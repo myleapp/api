@@ -1,0 +1,53 @@
+{
+  "name": "@myleapp/myle-mcp",
+  "version": "0.1.0",
+  "description": "The MCP server of the Myle API: one tool per operation, read-only by default",
+  "license": "Apache-2.0",
+  "homepage": "https://developers.myleapp.fr",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/myleapp/api.git",
+    "directory": "sdk/mcp"
+  },
+  "keywords": [
+    "myle",
+    "mcp",
+    "model-context-protocol",
+    "claude"
+  ],
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "bin": {
+    "myle-mcp": "./dist/index.js"
+  },
+  "main": "./dist/server.js",
+  "types": "./dist/server.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/server.d.ts",
+      "import": "./dist/server.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "sdk": "npm --prefix ../typescript run build",
+    "typecheck": "npm run sdk && tsc -p tsconfig.test.json --noEmit",
+    "test": "npm run sdk && tsc -p tsconfig.test.json && node --test build/test/*.test.js",
+    "prepublishOnly": "npm run build"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "@myleapp/myle": "0.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "20.19.43",
+    "typescript": "5.9.3"
+  }
+}

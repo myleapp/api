@@ -1,0 +1,3 @@
+# Maven's output, and the caches test.sh keeps inside this folder (the Maven distribution, the local repository).
+target/
+.tools/

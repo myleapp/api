@@ -1,0 +1,8 @@
+# PHPStan at its strictest level over the SDK and its tests: `vendor/bin/phpstan analyse` (or ./test.sh).
+parameters:
+    level: max
+    paths:
+        - src
+        - tests
+    tmpDir: .phpstan
+    treatPhpDocTypesAsCertain: false

@@ -1,0 +1,647 @@
+# The release of github.com/myleapp/api: on a tag vX.Y.Z, check every package, then publish each channel.
+#
+# Every publishing job is idempotent (it asks the registry, the release or the target repository first, and skips
+# what is already there: a re-run after a failure finishes the job) and skippable (workflow_dispatch inputs `only` /
+# `skip`, the repository variable RELEASE_SKIP; channels: npm pypi crates nuget maven go php cli homebrew scoop aur
+# apt winget). To re-run a release: Actions → release → Run workflow, « Use workflow from » the tag.
+#
+#   plan ─ checks ─┬─ npm, pypi, crates, nuget*, maven*, go*, php*            (* when the SDK is in sdk/)
+#                  └─ cli-build ─ cli-package ─ cli-release ─┬─ homebrew, scoop, aur, apt
+#                                                            └─ winget (a manifest to submit, nothing published)
+#
+# Publishing jobs run in the environment `release` (required reviewers: the owner). Registries with trusted
+# publishing (OIDC: npm, PyPI, crates.io, NuGet) get no long-lived token. Secrets, variables and the first release:
+# api/docs/api/step5-publication.md « Distribution » in the Myle monorepo; the names, in short:
+#
+#   secrets (environment release)  DEPLOY_KEY_MYLE_GO, DEPLOY_KEY_MYLE_PHP, DEPLOY_KEY_HOMEBREW_TAP,
+#                                  DEPLOY_KEY_SCOOP_BUCKET, DEPLOY_KEY_PACKAGES (one SSH deploy key with write access
+#                                  per target repository), PACKAGES_GPG_PRIVATE_KEY, PACKAGES_GPG_PASSPHRASE,
+#                                  AUR_SSH_PRIVATE_KEY, MAVEN_CENTRAL_USERNAME, MAVEN_CENTRAL_PASSWORD,
+#                                  MAVEN_GPG_PRIVATE_KEY, MAVEN_GPG_PASSPHRASE; optional: PACKAGIST_API_TOKEN, and
+#                                  for the first release only NPM_BOOTSTRAP_TOKEN, CARGO_BOOTSTRAP_TOKEN
+#   variables                      NUGET_USER, RELEASE_SKIP (optional)
+name: release
+
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+  workflow_dispatch:
+    inputs:
+      only:
+        description: "Channels to run, comma-separated (empty: all)"
+        type: string
+        default: ""
+      skip:
+        description: "Channels to skip, comma-separated"
+        type: string
+        default: ""
+
+permissions: {}
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  RUST_TOOLCHAIN: "1.98.1"
+  # github.com's SSH host key (https://api.github.com/meta, ssh_keys), pinned: the pushes with a deploy key check it.
+  GITHUB_SSH_HOST_KEY: "github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl"
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.plan.outputs.version }}
+      tag: ${{ steps.plan.outputs.tag }}
+      npm: ${{ steps.plan.outputs.npm }}
+      pypi: ${{ steps.plan.outputs.pypi }}
+      crates: ${{ steps.plan.outputs.crates }}
+      nuget: ${{ steps.plan.outputs.nuget }}
+      maven: ${{ steps.plan.outputs.maven }}
+      go: ${{ steps.plan.outputs.go }}
+      php: ${{ steps.plan.outputs.php }}
+      cli: ${{ steps.plan.outputs.cli }}
+      cli_released: ${{ steps.plan.outputs.cli_released }}
+      homebrew: ${{ steps.plan.outputs.homebrew }}
+      scoop: ${{ steps.plan.outputs.scoop }}
+      aur: ${{ steps.plan.outputs.aur }}
+      apt: ${{ steps.plan.outputs.apt }}
+      winget: ${{ steps.plan.outputs.winget }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: plan
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          ONLY: ${{ inputs.only }}
+          SKIP: ${{ inputs.skip }}
+          RELEASE_SKIP: ${{ vars.RELEASE_SKIP }}
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/release-plan.sh >>"$GITHUB_OUTPUT"
+
+  checks:
+    needs: plan
+    uses: ./.github/workflows/checks.yml
+    permissions:
+      contents: read
+
+  # ---------------------------------------------------------------- registries
+
+  npm:
+    needs: [plan, checks]
+    if: needs.plan.outputs.npm == 'true'
+    runs-on: ubuntu-24.04
+    environment: release
+    permissions:
+      contents: read
+      id-token: write  # trusted publishing and provenance
+    env:
+      VERSION: ${{ needs.plan.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+      - name: npm >= 11.5.1 (trusted publishing)
+        run: |
+          npm --version
+          if ! printf '11.5.1\n%s\n' "$(npm --version)" | sort -CV; then npm install -g npm@11.6.2; fi
+      - name: Publish @myleapp/myle, then @myleapp/myle-mcp
+        env:
+          # Only for the first release (npm declares a trusted publisher on an existing package): a granular token,
+          # deleted once the trusted publisher is declared. Unset: OIDC.
+          NPM_BOOTSTRAP_TOKEN: ${{ secrets.NPM_BOOTSTRAP_TOKEN }}
+        run: |
+          if [ -n "$NPM_BOOTSTRAP_TOKEN" ]; then
+            echo "::warning::npm: publishing with NPM_BOOTSTRAP_TOKEN; delete it once the trusted publishers are declared"
+            printf '//registry.npmjs.org/:_authToken=%s\n' "$NPM_BOOTSTRAP_TOKEN" >"$HOME/.npmrc"
+          fi
+          publish() {
+            state=$(scripts/published.sh npm "$2" "$VERSION")
+            if [ "$state" = yes ]; then echo "$2@$VERSION is already on npm: skipped"; return; fi
+            (cd "$1" && npm publish --access public --provenance)
+          }
+          (cd sdk/typescript && npm ci --no-audit --no-fund && npm run build)
+          publish sdk/typescript @myleapp/myle
+          # Built on the local SDK: the one just published may take a moment to be served.
+          (cd sdk/mcp && npm install --no-audit --no-fund --no-save ../typescript && npm run build)
+          publish sdk/mcp @myleapp/myle-mcp
+
+  pypi:
+    needs: [plan, checks]
+    if: needs.plan.outputs.pypi == 'true'
+    runs-on: ubuntu-24.04
+    environment: release
+    permissions:
+      contents: read
+      id-token: write  # trusted publishing
+    env:
+      VERSION: ${{ needs.plan.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: "0.13.9"
+          python-version: "3.12"
+          enable-cache: false
+      - name: Publish myle
+        working-directory: sdk/python
+        run: |
+          state=$(../../scripts/published.sh pypi myle "$VERSION")
+          if [ "$state" = yes ]; then echo "myle $VERSION is already on PyPI: skipped"; exit 0; fi
+          uv build
+          uv publish --trusted-publishing always --check-url https://pypi.org/simple/
+
+  crates:
+    needs: [plan, checks]
+    if: needs.plan.outputs.crates == 'true'
+    runs-on: ubuntu-24.04
+    environment: release
+    permissions:
+      contents: read
+      id-token: write  # trusted publishing
+    env:
+      VERSION: ${{ needs.plan.outputs.version }}
+      HAS_BOOTSTRAP_TOKEN: ${{ secrets.CARGO_BOOTSTRAP_TOKEN != '' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Rust ${{ env.RUST_TOOLCHAIN }}
+        run: |
+          rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal
+          rustup default "$RUST_TOOLCHAIN"
+      - id: auth
+        if: env.HAS_BOOTSTRAP_TOKEN != 'true'
+        uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1.0.6
+      - name: Publish myle, then myle-cli (the CLI depends on the SDK at the same version)
+        working-directory: sdk/rust
+        env:
+          # The first release only (crates.io declares a trusted publisher on an existing crate): a token scoped
+          # publish-new + publish-update to myle and myle-cli, deleted afterwards. Unset: OIDC.
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_BOOTSTRAP_TOKEN || steps.auth.outputs.token }}
+        run: |
+          [ "$HAS_BOOTSTRAP_TOKEN" != true ] || echo "::warning::crates.io: publishing with CARGO_BOOTSTRAP_TOKEN; delete it once the trusted publishers are declared"
+          for crate in myle myle-cli; do
+            state=$(../../scripts/published.sh crates "$crate" "$VERSION")
+            if [ "$state" = yes ]; then echo "$crate $VERSION is already on crates.io: skipped"; continue; fi
+            cargo publish --locked -p "$crate"
+          done
+
+  nuget:
+    needs: [plan, checks]
+    if: needs.plan.outputs.nuget == 'true'
+    runs-on: ubuntu-24.04
+    environment: release
+    permissions:
+      contents: read
+      id-token: write  # trusted publishing
+    env:
+      VERSION: ${{ needs.plan.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: "8.0.x"
+      - id: login
+        uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
+        with:
+          user: ${{ vars.NUGET_USER }}
+      - name: Publish Myle
+        env:
+          NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
+        run: |
+          state=$(scripts/published.sh nuget Myle "$VERSION")
+          if [ "$state" = yes ]; then echo "Myle $VERSION is already on NuGet: skipped"; exit 0; fi
+          dotnet pack sdk/csharp/src/Myle/Myle.csproj --configuration Release --output nupkg -p:Version="$VERSION"
+          dotnet nuget push "nupkg/*.nupkg" --api-key "$NUGET_API_KEY" \
+            --source https://api.nuget.org/v3/index.json --skip-duplicate
+
+  maven:
+    needs: [plan, checks]
+    if: needs.plan.outputs.maven == 'true'
+    runs-on: ubuntu-24.04
+    environment: release
+    permissions:
+      contents: read
+    env:
+      VERSION: ${{ needs.plan.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+          server-id: central  # the pom's central-publishing-maven-plugin publishingServerId
+          server-username: MAVEN_CENTRAL_USERNAME
+          server-password: MAVEN_CENTRAL_PASSWORD
+          gpg-private-key: ${{ secrets.MAVEN_GPG_PRIVATE_KEY }}
+          gpg-passphrase: MAVEN_GPG_PASSPHRASE
+      - name: Publish fr.myleapp:myle (Sonatype Central Portal)
+        env:
+          MAVEN_CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
+          MAVEN_CENTRAL_PASSWORD: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
+          MAVEN_GPG_PASSPHRASE: ${{ secrets.MAVEN_GPG_PASSPHRASE }}
+        run: |
+          state=$(scripts/published.sh maven fr.myleapp:myle "$VERSION")
+          if [ "$state" = yes ]; then echo "fr.myleapp:myle $VERSION is already on Maven Central: skipped"; exit 0; fi
+          mvn --batch-mode --no-transfer-progress -f sdk/java/pom.xml -P release deploy
+
+  go:
+    needs: [plan, checks]
+    if: needs.plan.outputs.go == 'true'
+    runs-on: ubuntu-24.04
+    environment: release
+    permissions:
+      contents: read
+    env:
+      VERSION: ${{ needs.plan.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - name: sdk/go → github.com/myleapp/myle-go, tag v${{ needs.plan.outputs.version }}
+        env:
+          DEPLOY_KEY: ${{ secrets.DEPLOY_KEY_MYLE_GO }}
+        run: |
+          umask 077
+          printf '%s\n' "$DEPLOY_KEY" >"$RUNNER_TEMP/deploy_key"
+          printf '%s\n' "$GITHUB_SSH_HOST_KEY" >"$RUNNER_TEMP/known_hosts"
+          export GIT_SSH_COMMAND="ssh -i $RUNNER_TEMP/deploy_key -o IdentitiesOnly=yes -o UserKnownHostsFile=$RUNNER_TEMP/known_hosts -o StrictHostKeyChecking=yes"
+          scripts/mirror-push.sh sdk/go "git@github.com:myleapp/myle-go.git" "v$VERSION"
+          rm -f "$RUNNER_TEMP/deploy_key"
+      - name: Ask the Go module proxy for it (pkg.go.dev follows)
+        run: |
+          curl -fsS --retry 5 --retry-all-errors --retry-delay 10 \
+            "https://proxy.golang.org/github.com/myleapp/myle-go/@v/v$VERSION.info" ||
+            echo "::warning::proxy.golang.org does not serve v$VERSION yet; it will on the first go get"
+
+  php:
+    needs: [plan, checks]
+    if: needs.plan.outputs.php == 'true'
+    runs-on: ubuntu-24.04
+    environment: release
+    permissions:
+      contents: read
+    env:
+      VERSION: ${{ needs.plan.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - name: sdk/php → github.com/myleapp/myle-php, tag v${{ needs.plan.outputs.version }}
+        env:
+          DEPLOY_KEY: ${{ secrets.DEPLOY_KEY_MYLE_PHP }}
+        run: |
+          umask 077
+          printf '%s\n' "$DEPLOY_KEY" >"$RUNNER_TEMP/deploy_key"
+          printf '%s\n' "$GITHUB_SSH_HOST_KEY" >"$RUNNER_TEMP/known_hosts"
+          export GIT_SSH_COMMAND="ssh -i $RUNNER_TEMP/deploy_key -o IdentitiesOnly=yes -o UserKnownHostsFile=$RUNNER_TEMP/known_hosts -o StrictHostKeyChecking=yes"
+          scripts/mirror-push.sh sdk/php "git@github.com:myleapp/myle-php.git" "v$VERSION"
+          rm -f "$RUNNER_TEMP/deploy_key"
+      - name: Packagist (its GitHub hook on myle-php does it; this only hurries it when a token is set)
+        env:
+          PACKAGIST_API_TOKEN: ${{ secrets.PACKAGIST_API_TOKEN }}
+        run: |
+          if [ -n "$PACKAGIST_API_TOKEN" ]; then
+            curl -fsS -X POST -H "Content-Type: application/json" -H "Authorization: Bearer myleapp:$PACKAGIST_API_TOKEN" \
+              "https://packagist.org/api/update-package?username=myleapp" \
+              -d '{"repository":{"url":"https://github.com/myleapp/myle-php"}}'
+          fi
+          state=$(scripts/published.sh packagist myleapp/myle "$VERSION")
+          echo "Packagist serves myleapp/myle $VERSION: $state (it can take a few minutes)"
+
+  # ---------------------------------------------------------------- the CLI
+
+  cli-build:
+    needs: [plan, checks]
+    if: needs.plan.outputs.cli == 'true' && needs.plan.outputs.cli_released != 'true'
+    uses: ./.github/workflows/cli-build.yml
+    permissions:
+      contents: read
+
+  cli-package:
+    needs: [plan, cli-build]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    env:
+      VERSION: ${{ needs.plan.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: cli-*
+          merge-multiple: true
+          path: bin
+      - name: Archives, completions, SHA256SUMS
+        run: scripts/cli-dist.sh --version "$VERSION" --bin-dir bin --out dist
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cli-dist
+          path: |
+            dist/
+            bin/
+          if-no-files-found: error
+          retention-days: 7
+
+  cli-release:
+    needs: [plan, cli-package]
+    runs-on: ubuntu-24.04
+    environment: release
+    permissions:
+      contents: write      # the GitHub release
+      id-token: write      # Sigstore (keyless) and the provenance attestation
+      attestations: write
+    env:
+      VERSION: ${{ needs.plan.outputs.version }}
+      TAG: ${{ needs.plan.outputs.tag }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: cli-dist
+          path: work
+      - name: Signed .rpm (dnf gpgcheck), .deb
+        env:
+          PACKAGES_GPG_PRIVATE_KEY: ${{ secrets.PACKAGES_GPG_PRIVATE_KEY }}
+          NFPM_RPM_PASSPHRASE: ${{ secrets.PACKAGES_GPG_PASSPHRASE }}
+        run: |
+          umask 077
+          printf '%s\n' "$PACKAGES_GPG_PRIVATE_KEY" >"$RUNNER_TEMP/packages.asc"
+          NFPM_RPM_KEY_FILE="$RUNNER_TEMP/packages.asc" \
+            packaging/nfpm/build.sh --version "$VERSION" --bin-dir work/bin --dist work/dist --out work/linux
+          rm -f "$RUNNER_TEMP/packages.asc"
+      - name: The release's files and SHA256SUMS
+        run: |
+          mkdir release
+          cp work/dist/*.tar.gz work/dist/*.zip work/linux/*.deb work/linux/*.rpm release/
+          cp openapi.json release/
+          (cd release && sha256sum -- * >SHA256SUMS && cat SHA256SUMS)
+      - uses: sigstore/cosign-installer@756fe2d284c7292c4e9b62c8a28f1e5629c59532 # v4.1.3
+      - name: Sign SHA256SUMS (Sigstore, keyless)
+        working-directory: release
+        run: cosign sign-blob --yes --bundle SHA256SUMS.sigstore.json SHA256SUMS
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-checksums: release/SHA256SUMS
+      - name: GitHub release ${{ needs.plan.outputs.tag }} (SHA256SUMS last, its presence marks the release complete)
+        run: |
+          scripts/release-notes.sh "$VERSION" >"$RUNNER_TEMP/notes.md"
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --verify-tag --title "$TAG" --notes-file "$RUNNER_TEMP/notes.md"
+          fi
+          find release -type f ! -name SHA256SUMS ! -name SHA256SUMS.sigstore.json -print0 |
+            xargs -0 gh release upload "$TAG" --clobber
+          gh release upload "$TAG" --clobber release/SHA256SUMS.sigstore.json
+          gh release upload "$TAG" --clobber release/SHA256SUMS
+
+  # ---------------------------------------------------------------- the CLI's channels (from the uploaded release)
+
+  homebrew:
+    needs: [plan, cli-release]
+    if: ${{ !cancelled() && !failure() && needs.plan.outputs.homebrew == 'true' }}
+    runs-on: ubuntu-24.04
+    environment: release
+    permissions:
+      contents: read
+    env:
+      VERSION: ${{ needs.plan.outputs.version }}
+      TAG: ${{ needs.plan.outputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: myleapp/homebrew-tap
+          ssh-key: ${{ secrets.DEPLOY_KEY_HOMEBREW_TAP }}
+          ssh-known-hosts: ${{ env.GITHUB_SSH_HOST_KEY }}
+          path: tap
+      - name: Formula/myle.rb
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern SHA256SUMS --dir "$RUNNER_TEMP"
+          sum() { scripts/sha256-of.sh "$RUNNER_TEMP/SHA256SUMS" "myle-$VERSION-$1"; }
+          mkdir -p tap/Formula
+          scripts/render.sh packaging/homebrew/myle.rb.in VERSION="$VERSION" \
+            SHA256_MACOS="$(sum universal-apple-darwin.tar.gz)" \
+            SHA256_LINUX_X86_64="$(sum x86_64-unknown-linux-musl.tar.gz)" \
+            SHA256_LINUX_AARCH64="$(sum aarch64-unknown-linux-musl.tar.gz)" >tap/Formula/myle.rb
+          ruby -c tap/Formula/myle.rb
+      - name: Push
+        run: scripts/commit-push.sh tap "myle $VERSION"
+
+  scoop:
+    needs: [plan, cli-release]
+    if: ${{ !cancelled() && !failure() && needs.plan.outputs.scoop == 'true' }}
+    runs-on: ubuntu-24.04
+    environment: release
+    permissions:
+      contents: read
+    env:
+      VERSION: ${{ needs.plan.outputs.version }}
+      TAG: ${{ needs.plan.outputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: myleapp/scoop-bucket
+          ssh-key: ${{ secrets.DEPLOY_KEY_SCOOP_BUCKET }}
+          ssh-known-hosts: ${{ env.GITHUB_SSH_HOST_KEY }}
+          path: bucket
+      - name: bucket/myle.json
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern SHA256SUMS --dir "$RUNNER_TEMP"
+          mkdir -p bucket/bucket
+          scripts/render.sh packaging/scoop/myle.json.in VERSION="$VERSION" \
+            SHA256_WINDOWS_X86_64="$(scripts/sha256-of.sh "$RUNNER_TEMP/SHA256SUMS" "myle-$VERSION-x86_64-pc-windows.zip")" \
+            >bucket/bucket/myle.json
+          jq -e . bucket/bucket/myle.json >/dev/null
+      - name: Push
+        run: scripts/commit-push.sh bucket "myle $VERSION"
+
+  aur:
+    needs: [plan, cli-release]
+    if: ${{ !cancelled() && !failure() && needs.plan.outputs.aur == 'true' }}
+    runs-on: ubuntu-24.04
+    environment: release
+    permissions:
+      contents: read
+    env:
+      VERSION: ${{ needs.plan.outputs.version }}
+      TAG: ${{ needs.plan.outputs.tag }}
+      # https://aur.archlinux.org (home page, « SSH fingerprints »)
+      AUR_ED25519_FINGERPRINT: "SHA256:RFzBCUItH9LZS0cKB5UE6ceAYhBD5C8GeOBip8Z11+4"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: PKGBUILD and .SRCINFO of myle-bin
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern SHA256SUMS --dir "$RUNNER_TEMP"
+          sum() { scripts/sha256-of.sh "$RUNNER_TEMP/SHA256SUMS" "myle-$VERSION-$1"; }
+          values=(VERSION="$VERSION" SHA256_LINUX_X86_64="$(sum x86_64-unknown-linux-musl.tar.gz)"
+            SHA256_LINUX_AARCH64="$(sum aarch64-unknown-linux-musl.tar.gz)")
+          mkdir -p "$RUNNER_TEMP/pkg"
+          scripts/render.sh packaging/aur/PKGBUILD.in "${values[@]}" >"$RUNNER_TEMP/pkg/PKGBUILD"
+          packaging/aur/srcinfo.sh "$RUNNER_TEMP/pkg"
+          # makepkg's .SRCINFO and the template's must agree: the template is what the tests check.
+          diff -u <(scripts/render.sh packaging/aur/.SRCINFO.in "${values[@]}") "$RUNNER_TEMP/pkg/.SRCINFO"
+      - name: SSH to the AUR (host key checked against its published fingerprint)
+        env:
+          AUR_SSH_PRIVATE_KEY: ${{ secrets.AUR_SSH_PRIVATE_KEY }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$AUR_SSH_PRIVATE_KEY" >~/.ssh/aur && chmod 600 ~/.ssh/aur
+          ssh-keyscan -t ed25519 aur.archlinux.org 2>/dev/null >"$RUNNER_TEMP/aur_host"
+          ssh-keygen -lf "$RUNNER_TEMP/aur_host" | grep -qF "$AUR_ED25519_FINGERPRINT" ||
+            { echo "::error::aur.archlinux.org's host key is not the published one"; exit 1; }
+          cat "$RUNNER_TEMP/aur_host" >>~/.ssh/known_hosts
+          printf 'Host aur.archlinux.org\n  User aur\n  IdentityFile ~/.ssh/aur\n  IdentitiesOnly yes\n' >>~/.ssh/config
+      - name: Push to aur.archlinux.org/myle-bin
+        run: |
+          git -c init.defaultBranch=master clone ssh://aur@aur.archlinux.org/myle-bin.git aur
+          cp "$RUNNER_TEMP/pkg/PKGBUILD" "$RUNNER_TEMP/pkg/.SRCINFO" aur/
+          GIT_AUTHOR_NAME="Myle release" GIT_AUTHOR_EMAIL="contact@myleapp.fr" \
+            scripts/commit-push.sh aur "myle-bin $VERSION" --branch master
+
+  apt:
+    name: apt and dnf repository
+    needs: [plan, cli-release]
+    if: ${{ !cancelled() && !failure() && needs.plan.outputs.apt == 'true' }}
+    runs-on: ubuntu-24.04
+    environment: release
+    permissions:
+      contents: read
+    env:
+      VERSION: ${{ needs.plan.outputs.version }}
+      TAG: ${{ needs.plan.outputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: myleapp/packages
+          ssh-key: ${{ secrets.DEPLOY_KEY_PACKAGES }}
+          ssh-known-hosts: ${{ env.GITHUB_SSH_HOST_KEY }}
+          path: site
+      - name: Already there?
+        id: state
+        run: |
+          if [ -f "site/deb/pool/main/m/myle/myle_${VERSION}-1_amd64.deb" ] && [ -f site/deb/dists/stable/InRelease ]; then
+            echo "packages.myleapp.fr already serves myle $VERSION: skipped"
+            echo "done=true" >>"$GITHUB_OUTPUT"
+          fi
+      - name: Tools, signing key
+        if: steps.state.outputs.done != 'true'
+        env:
+          PACKAGES_GPG_PRIVATE_KEY: ${{ secrets.PACKAGES_GPG_PRIVATE_KEY }}
+          PACKAGES_GPG_PASSPHRASE: ${{ secrets.PACKAGES_GPG_PASSPHRASE }}
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends apt-utils createrepo-c
+          printf '%s\n' "$PACKAGES_GPG_PRIVATE_KEY" |
+            gpg --batch --pinentry-mode loopback --passphrase-fd 3 --import 3<<<"$PACKAGES_GPG_PASSPHRASE"
+      - name: Regenerate and sign the repository
+        if: steps.state.outputs.done != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PACKAGES_GPG_PASSPHRASE: ${{ secrets.PACKAGES_GPG_PASSPHRASE }}
+        run: |
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern '*.deb' --pattern '*.rpm' --dir incoming
+          packaging/repo/build-repo.sh --site site --incoming incoming --keep 5
+          gpg --batch --verify site/deb/dists/stable/InRelease
+          gpg --batch --verify site/rpm/repodata/repomd.xml.asc site/rpm/repodata/repomd.xml
+      - name: Push (one commit, no history; GitHub Pages serves it as packages.myleapp.fr)
+        if: steps.state.outputs.done != 'true'
+        run: scripts/commit-push.sh site "myle $VERSION" --orphan
+
+  winget:
+    needs: [plan, cli-release]
+    if: ${{ !cancelled() && !failure() && needs.plan.outputs.winget == 'true' }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    env:
+      VERSION: ${{ needs.plan.outputs.version }}
+      TAG: ${{ needs.plan.outputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The manifests of myleapp.myle ${{ needs.plan.outputs.version }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern SHA256SUMS --dir "$RUNNER_TEMP"
+          sum=$(scripts/sha256-of.sh "$RUNNER_TEMP/SHA256SUMS" "myle-$VERSION-x86_64-pc-windows.zip")
+          dir="winget/manifests/m/myleapp/myle/$VERSION"
+          mkdir -p "$dir"
+          for f in myleapp.myle.yaml myleapp.myle.installer.yaml myleapp.myle.locale.en-US.yaml; do
+            scripts/render.sh "packaging/winget/$f.in" VERSION="$VERSION" RELEASE_DATE="$(date -u +%F)" \
+              SHA256_WINDOWS_X86_64_UPPER="$(printf '%s' "$sum" | tr '[:lower:]' '[:upper:]')" >"$dir/$f"
+          done
+          {
+            echo "### winget: myleapp.myle $VERSION"
+            echo "Download the artifact **winget-manifests**, then from a fork of microsoft/winget-pkgs:"
+            echo '```sh'
+            echo "cp -R manifests/m/myleapp/myle/$VERSION <fork>/manifests/m/myleapp/myle/"
+            echo "winget validate --manifest <fork>/manifests/m/myleapp/myle/$VERSION   # on Windows"
+            echo "git switch -c myleapp.myle-$VERSION && git add manifests/m/myleapp && git commit -m \"New version: myleapp.myle version $VERSION\""
+            echo '```'
+            echo "and open the pull request to microsoft/winget-pkgs (the first one by hand: its review checks the publisher)."
+          } >>"$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: winget-manifests
+          path: winget/
+          if-no-files-found: error
+          retention-days: 30
+
+  summary:
+    needs: [plan, checks, npm, pypi, crates, nuget, maven, go, php, cli-build, cli-package, cli-release, homebrew, scoop,
+      aur, apt, winget]
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    permissions: {}
+    steps:
+      - name: Result per channel
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+          TAG: ${{ needs.plan.outputs.tag }}
+        run: |
+          {
+            echo "### Release $TAG"
+            echo "| Job | Result |"
+            echo "|---|---|"
+            jq -r 'to_entries[] | "| \(.key) | \(.value.result) |"' <<<"$NEEDS"
+          } >>"$GITHUB_STEP_SUMMARY"
+          ! jq -e 'to_entries | any(.value.result == "failure" or .value.result == "cancelled")' <<<"$NEEDS" >/dev/null

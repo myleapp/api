@@ -1,0 +1,29 @@
+<!-- Hand-written: the tests of the Myle .NET SDK (Generated/ and fixtures/ come from sdk/generator). -->
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>12</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- CS0618: deprecated operations are still called; xUnit1030: ConfigureAwait in tests is fine. -->
+    <NoWarn>$(NoWarn);CS0618;xUnit1030</NoWarn>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <RootNamespace>Myle.Tests</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.11.0" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/Myle/Myle.csproj" />
+    <None Include="fixtures/examples.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

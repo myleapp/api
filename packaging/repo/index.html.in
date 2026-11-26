@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>packages.myleapp.fr: the Myle CLI for Debian, Ubuntu and Fedora</title>
+  <meta name="description" content="apt and dnf repository of myle, the command-line tool for the Myle API.">
+  <style>
+    body { font: 16px/1.5 system-ui, sans-serif; max-width: 46rem; margin: 2rem auto; padding: 0 1rem; color: #1d2a22; }
+    h1 { font-size: 1.6rem; } h2 { font-size: 1.15rem; margin-top: 2rem; }
+    pre { background: #f2f5f1; padding: .8rem 1rem; overflow-x: auto; border-radius: 6px; font-size: .9rem; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    a { color: #2f6b3a; } .muted { color: #5b6b60; font-size: .9rem; }
+  </style>
+</head>
+<body>
+  <h1>The Myle CLI: apt and dnf repository</h1>
+  <p><code>myle</code> calls the <a href="https://developers.myleapp.fr">Myle API</a> from a terminal
+    (<a href="https://developers.myleapp.fr/en/guides/cli">guide</a>). Newest version here: <strong>@VERSION@</strong>,
+    for x86_64 and aarch64.</p>
+
+  <h2>Debian, Ubuntu</h2>
+  <pre><code>curl -fsSL https://packages.myleapp.fr/myle.gpg | sudo tee /usr/share/keyrings/myle.gpg &gt;/dev/null
+echo "deb [signed-by=/usr/share/keyrings/myle.gpg] https://packages.myleapp.fr/deb stable main" | sudo tee /etc/apt/sources.list.d/myle.list
+sudo apt update &amp;&amp; sudo apt install myle</code></pre>
+
+  <h2>Fedora, RHEL, CentOS Stream</h2>
+  <pre><code>sudo curl -fsSLo /etc/yum.repos.d/myle.repo https://packages.myleapp.fr/rpm/myle.repo
+sudo dnf install myle</code></pre>
+
+  <h2>Upgrades</h2>
+  <p><code>sudo apt upgrade</code> or <code>sudo dnf upgrade</code> as for any package.</p>
+
+  <h2>Signing key</h2>
+  <p>The repository indexes (<code>InRelease</code>, <code>repomd.xml.asc</code>) and the <code>.rpm</code> files are
+    signed with this key: <a href="myle.asc">myle.asc</a> (<a href="myle.gpg">binary</a>), fingerprint</p>
+  <pre><code>@FINGERPRINT@</code></pre>
+
+  <p class="muted">Other systems (Homebrew, Scoop, winget, AUR, archives, <code>cargo install myle-cli</code>):
+    <a href="https://github.com/myleapp/api#the-myle-cli">github.com/myleapp/api</a>.
+    Security: <a href="https://github.com/myleapp/api/blob/main/SECURITY.md">SECURITY.md</a>.</p>
+</body>
+</html>

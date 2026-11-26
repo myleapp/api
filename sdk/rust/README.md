@@ -1,0 +1,549 @@
+# myle (Rust)
+
+The official Rust SDK of the [Myle API](https://developers.myleapp.fr): an async client on reqwest (rustls),
+serde models, a builder per call, one `Error` variant per error code, auto-pagination as a `Stream`,
+idempotent retries, `ETag` / `If-Match`. Generated from the API's OpenAPI document by `sdk/generator`
+(Apache-2.0). The `myle` command-line tool is built on it (`../cli`).
+
+SDK version `0.1.0`, built against `Myle-API-Version: 2026-11-21`. Rust ≥ 1.89 (edition 2024), Tokio.
+
+```sh
+cargo add myle
+cargo add tokio --features macros,rt-multi-thread
+```
+
+## Quick start
+
+```rust
+use myle::{Myle, ProductStatus};
+
+#[tokio::main]
+async fn main() -> Result<(), myle::Error> {
+    let myle = Myle::from_env(); // MYLE_API_KEY; or Myle::new("…")
+    let me = myle.me().get().send().await?;
+    println!("{} {}", me.first_name, me.last_name);
+
+    let org = myle.organization("organization_…");
+    let mut products = org.products().list().status(ProductStatus::Active).stream();
+    while let Some(product) = products.next().await {
+        let product = product?;
+        println!("{} {}", product.number, product.name);
+    }
+
+    let product = org.products().create().number("A0012").name("Foin de prairie").vat_rate("5.5").send().await?;
+    org.products().update(&product.id).name("Foin de luzerne").if_match(&product).send().await?;
+    Ok(())
+}
+```
+
+## The client
+
+```rust
+let myle = myle::Myle::builder()
+    .api_key("…")                       // default: MYLE_API_KEY (an organization or a user key, opaque)
+    .api_version("2026-11-21")            // the Myle-API-Version sent; default: this SDK's
+    .base_url("https://api.myleapp.fr")  // default: MYLE_BASE_URL, else this
+    .max_retries(2)                      // network errors, 429 and 5xx (when safe to repeat)
+    .timeout(Duration::from_secs(60))    // per attempt, body included; .no_timeout() for none
+    .accept_language("fr")              // the language of error messages; English by default
+    .on_deprecation(|n| eprintln!("{n:?}")) // once per operation served with an older behavior
+    .build()?;
+```
+
+Resources follow the API's paths: `myle.organization(id).products()` is `/organizations/{id}/products`,
+`myle.me()` is `/me`. A method takes the ids of its path, then returns the call's builder: one setter per
+body member and filter in snake_case (`vat_rate`, `updated_after`; required ones are checked before
+sending), `idempotency_key` / `if_match` where the operation takes them, the options (`timeout`,
+`max_retries`, `header`, `accept_language`), then `.send().await`. A member never set is not sent; in a
+merge patch, `clear_<member>()` sends `null` and clears it. Resources come back as a `Response<T>`:
+it dereferences to the struct (snake_case members, unknown ones in `extra`) and carries `etag()` and
+`info()` (status, headers, `request_id()`).
+
+Any other path: `myle.request(Method::GET, "/organizations/…/products").query("limit", "3").send().await?`,
+with the same key, headers, idempotency and retries.
+
+## Lists
+
+```rust
+let page = org.products().list().limit(100).send().await?;   // one Page: data, next_cursor, has_more()
+let next = page.next_page().await?;                          // Option<Page>
+
+let mut companies = org.companies().list().q("gaec").stream(); // a Stream following nextCursor
+while let Some(company) = companies.next().await { println!("{}", company?.name); }
+let everything = org.products().list().stream().to_vec(Some(1000)).await?;
+```
+
+`Paginator` implements `futures_core::Stream` (re-exported as `myle::Stream`) for `StreamExt` users.
+
+## Files
+
+An operation that answers a file (a PDF…) has a method of its own whose `send()` gives a `FileDownload`:
+`bytes` (as received), `file_name` (from `Content-Disposition`, or `None`), `content_type`, `info`, and
+`save(path)`. It is never parsed nor typed as the JSON resource; errors are the same `Error` as for any call.
+
+```rust
+let myle = myle::Myle::from_env();
+let pdf = myle.organization("organization_…").invoices().download_pdf("invoice_…")
+    .format(myle::models::InvoiceFormat::Facturx)
+    .send()
+    .await?;
+pdf.save(pdf.file_name.as_deref().unwrap_or("invoice.pdf"))?;
+```
+
+## Errors
+
+Every error answer of the API is the `Error` variant of its code, holding an `ApiError` whose `context`
+is typed by the code (`ApiError<CoreConflictContext>`); it dereferences to the status, code, message
+(French or English: never parse it) and `request_id`, what support asks for. A code this SDK does not
+know is `Error::Api`; `status_class()` tells the class of any status (`Conflict`, `NotFound`…). A network
+failure is `Error::Connection` / `Error::Timeout`; a call not sent (no key, a required member missing) is
+`Error::InvalidRequest`.
+
+```rust
+match org.products().create().number("A0012").name("Foin").vat_rate("5.5").send().await {
+    Ok(product) => println!("{}", product.id),
+    Err(myle::Error::CoreConflict(e)) => println!("number taken: {}", e.context.name),
+    Err(e) => println!("{:?} {:?} {e} {:?}", e.status(), e.code(), e.request_id()),
+}
+```
+
+| Code | Status | Variant |
+|---|---|---|
+| `core.bad-request` | 400 | `Error::CoreBadRequest` |
+| `core.api-version-unsupported` | — | `Error::CoreApiVersionUnsupported` |
+| `core.module-required` | 402 | `Error::CoreModuleRequired` |
+| `core.subscription-required` | 402 | `Error::CoreSubscriptionRequired` |
+| `core.plan-limit-reached` | 402 | `Error::CorePlanLimitReached` |
+| `core.not-found` | 404 | `Error::CoreNotFound` |
+| `core.method-not-allowed` | 405 | `Error::CoreMethodNotAllowed` |
+| `core.not-acceptable` | 406 | `Error::CoreNotAcceptable` |
+| `core.conflict` | 409 | `Error::CoreConflict` |
+| `core.precondition-failed` | 412 | `Error::CorePreconditionFailed` |
+| `core.payload-too-large` | 413 | `Error::CorePayloadTooLarge` |
+| `core.unsupported-media-type` | 415 | `Error::CoreUnsupportedMediaType` |
+| `core.validation-failed` | 422 | `Error::CoreValidationFailed` |
+| `core.idempotency-key-reused` | 422 | `Error::CoreIdempotencyKeyReused` |
+| `core.idempotency-key-in-use` | 409 | `Error::CoreIdempotencyKeyInUse` |
+| `core.rate-limited` | 429 | `Error::CoreRateLimited` |
+| `core.internal-error` | 500 | `Error::CoreInternal` |
+| `core.bad-gateway` | 502 | `Error::CoreBadGateway` |
+| `core.unavailable` | 503 | `Error::CoreUnavailable` |
+| `auth.credential.missing` | 401 | `Error::AuthCredentialMissing` |
+| `auth.credential.invalid` | 401 | `Error::AuthCredentialInvalid` |
+| `auth.credential.expired` | 401 | `Error::AuthCredentialExpired` |
+| `auth.credential.revoked` | 401 | `Error::AuthCredentialRevoked` |
+| `auth.right.missing` | 403 | `Error::AuthRightMissing` |
+| `auth.email.unconfirmed` | 403 | `Error::AuthEmailUnconfirmed` |
+| `auth.session.refused` | 403 | `Error::AuthSessionRefused` |
+| `auth.api-key.organization-not-allowed` | 403 | `Error::AuthApiKeyOrganizationNotAllowed` |
+| `auth.session.required` | 403 | `Error::AuthSessionRequired` |
+| `auth.step-up.required` | 403 | `Error::AuthStepUpRequired` |
+| `auth.api-key.limit-reached` | 409 | `Error::AuthApiKeyLimitReached` |
+| `products.barcode.duplicate` | 409 | `Error::ProductBarcodeDuplicate` |
+| `products.barcode.outside-company-prefix` | 422 | `Error::ProductBarcodeOutsideCompanyPrefix` |
+| `crm.company.identifier-required` | 422 | `Error::CrmCompanyIdentifierRequired` |
+| `crm.company.invalid-identifier` | 422 | `Error::CrmCompanyInvalidIdentifier` |
+| `crm.company.invalid-siret` | 422 | `Error::CrmCompanyInvalidSiret` |
+| `crm.company.accounting-number-taken` | 409 | `Error::CrmCompanyAccountingNumberTaken` |
+| `crm.postal-address.referenced` | 409 | `Error::CrmPostalAddressReferenced` |
+| `billing.invoice.not-a-draft` | 409 | `Error::BillingInvoiceNotADraft` |
+| `billing.invoice.stripe-imported` | 409 | `Error::BillingInvoiceStripeImported` |
+| `billing.invoice.foreign-product` | 422 | `Error::BillingInvoiceForeignProduct` |
+| `billing.invoice.out-of-scope-reference` | 422 | `Error::BillingInvoiceOutOfScopeReference` |
+| `billing.invoice.partial-credit-note` | 409 | `Error::BillingInvoicePartialCreditNote` |
+| `billing.invoice.facturx-unavailable` | 409 | `Error::BillingInvoiceFacturxUnavailable` |
+| `billing.invoice.not-payable` | 409 | `Error::BillingInvoiceNotPayable` |
+| `billing.invoice.already-paid` | 409 | `Error::BillingInvoiceAlreadyPaid` |
+| `billing.invoice.credit-note-linked` | 409 | `Error::BillingInvoiceCreditNoteLinked` |
+| `billing.payment.not-removable` | 409 | `Error::BillingPaymentNotRemovable` |
+| `billing.payment.stripe-collected` | 409 | `Error::BillingPaymentStripeCollected` |
+| `billing.invoice.not-creditable` | 409 | `Error::BillingInvoiceNotCreditable` |
+| `billing.invoice.already-credited` | 409 | `Error::BillingInvoiceAlreadyCredited` |
+| `billing.invoice.deposit-deducted` | 409 | `Error::BillingInvoiceDepositDeducted` |
+| `billing.invoice.einvoice-required` | 409 | `Error::BillingInvoiceEinvoiceRequired` |
+| `billing.invoice.recipient-unsubscribed` | — | `Error::BillingInvoiceRecipientUnsubscribed` |
+| `billing.invoice.transition-refused` | 409 | `Error::BillingInvoiceTransitionRefused` |
+| `billing.invoice.generated-credit-note` | 409 | `Error::BillingInvoiceGeneratedCreditNote` |
+| `billing.invoice.not-editable` | 409 | `Error::BillingInvoiceNotEditable` |
+| `billing.invoice.not-reinvoiceable` | 409 | `Error::BillingInvoiceNotReinvoiceable` |
+| `billing.invoice.already-reinvoiced` | 409 | `Error::BillingInvoiceAlreadyReinvoiced` |
+| `billing.invoice.not-a-credit-note` | 409 | `Error::BillingInvoiceNotACreditNote` |
+| `billing.invoice.correction-fixed` | 409 | `Error::BillingInvoiceCorrectionFixed` |
+| `billing.invoice.not-correctable` | 409 | `Error::BillingInvoiceNotCorrectable` |
+| `billing.invoice.not-duplicable` | — | `Error::BillingInvoiceNotDuplicable` |
+| `quotations.quotation.transition-refused` | 409 | `Error::QuotationQuotationTransitionRefused` |
+| `quotations.quotation.not-extendable` | 409 | `Error::QuotationQuotationNotExtendable` |
+| `quotations.quotation.converted` | 409 | `Error::QuotationQuotationConverted` |
+| `quotations.quotation.already-invoiced` | 409 | `Error::QuotationQuotationAlreadyInvoiced` |
+| `quotations.quotation.has-deposits` | 409 | `Error::QuotationQuotationHasDeposits` |
+| `quotations.quotation.not-editable` | 409 | `Error::QuotationQuotationNotEditable` |
+| `quotations.quotation.foreign-product` | 422 | `Error::QuotationQuotationForeignProduct` |
+| `quotations.quotation.out-of-scope-reference` | 422 | `Error::QuotationQuotationOutOfScopeReference` |
+| `quotations.quotation.recipient-unsubscribed` | — | `Error::QuotationQuotationRecipientUnsubscribed` |
+| `orders.order.transition-refused` | 409 | `Error::OrderOrderTransitionRefused` |
+| `orders.order.not-deletable` | 409 | `Error::OrderOrderNotDeletable` |
+| `orders.order.not-editable` | 409 | `Error::OrderOrderNotEditable` |
+| `orders.order.foreign-product` | 422 | `Error::OrderOrderForeignProduct` |
+| `orders.order.out-of-scope-reference` | 422 | `Error::OrderOrderOutOfScopeReference` |
+| `orders.order.already-invoiced` | 409 | `Error::OrderOrderAlreadyInvoiced` |
+| `orders.order.has-deposits` | 409 | `Error::OrderOrderHasDeposits` |
+| `orders.order.shop-billed` | 409 | `Error::OrderOrderShopBilled` |
+| `orders.order.recipient-unsubscribed` | — | `Error::OrderOrderRecipientUnsubscribed` |
+| `einvoicing.organization.paid-plan-required` | 402 | `Error::EinvoicingOrganizationPaidPlanRequired` |
+| `einvoicing.organization.not-subject` | 409 | `Error::EinvoicingOrganizationNotSubject` |
+| `einvoicing.connection.not-connected` | 409 | `Error::EinvoicingConnectionNotConnected` |
+| `einvoicing.routing-address.not-published` | 422 | `Error::EinvoicingRoutingAddressNotPublished` |
+| `einvoicing.einvoice.not-eligible` | 409 | `Error::EinvoicingEinvoiceNotEligible` |
+| `einvoicing.einvoice.not-retryable` | 409 | `Error::EinvoicingEinvoiceNotRetryable` |
+| `einvoicing.einvoice.credit-note-reference-missing` | 409 | `Error::EinvoicingEinvoiceCreditNoteReferenceMissing` |
+| `einvoicing.incoming-einvoice.already-settled` | 409 | `Error::EinvoicingIncomingEinvoiceAlreadySettled` |
+| `einvoicing.incoming-einvoice.not-on-platform` | 409 | `Error::EinvoicingIncomingEinvoiceNotOnPlatform` |
+| `einvoicing.incoming-einvoice.not-accepted` | 409 | `Error::EinvoicingIncomingEinvoiceNotAccepted` |
+| `payments.account.not-connected` | 409 | `Error::PaymentAccountNotConnected` |
+| `payments.account.demo` | 409 | `Error::PaymentAccountDemo` |
+| `payments.account.suspended` | 409 | `Error::PaymentAccountSuspended` |
+| `payments.collection.disabled` | 409 | `Error::PaymentCollectionDisabled` |
+| `payments.collection.paused` | 409 | `Error::PaymentCollectionPaused` |
+| `payments.plan.collection-required` | 402 | `Error::PaymentPlanCollectionRequired` |
+| `payments.mandate.missing` | 409 | `Error::PaymentMandateMissing` |
+| `payments.mandate.foreign-iban` | 409 | `Error::PaymentMandateForeignIban` |
+| `payments.mandate.invitations-throttled` | 429 | `Error::PaymentMandateInvitationsThrottled` |
+| `payments.debit.not-debitable` | 409 | `Error::PaymentDebitNotDebitable` |
+| `payments.debit.nothing-due` | 409 | `Error::PaymentDebitNothingDue` |
+| `payments.debit.below-minimum` | 409 | `Error::PaymentDebitBelowMinimum` |
+| `payments.debit.above-maximum` | 409 | `Error::PaymentDebitAboveMaximum` |
+| `payments.debit.quota-reached` | 409 | `Error::PaymentDebitQuotaReached` |
+| `payments.refund.nothing-to-refund` | 409 | `Error::PaymentRefundNothingToRefund` |
+
+## Idempotency, retries, concurrency
+
+- Operations that accept `Idempotency-Key` get one generated per call, reused by its retries: a create
+  retried after a network error never creates twice. `.idempotency_key(…)` chooses it;
+  `response.info().idempotent_replayed()` tells a replay.
+- Retries (`max_retries`, 2 by default): network errors and 5xx when the call is safe to repeat (`GET`, `PUT`,
+  `DELETE`, or a write with an idempotency key); 429 always, after `Retry-After` (not above 60 s: the error
+  is returned with `retry_after()`); backoff with jitter otherwise.
+- Every single resource comes with its `etag()`. Pass the resource (`&product`), or its etag, to
+  `.if_match(…)` on `update` / `delete`: if someone changed it since, the call fails with
+  `Error::CorePreconditionFailed` (412) and changes nothing.
+
+## Versioning
+
+Each release pins the contract date it was generated against (`API_VERSION`, `2026-11-21` here) and sends
+it as `Myle-API-Version`: an API change never changes what this code receives. When the API answers an
+operation with an older behavior (`Deprecation`, `Sunset`), `on_deprecation` is called once per operation
+(a warning on stderr by default; `no_deprecation_notice()` silences it).
+
+## Development
+
+```sh
+cargo test --workspace          # the SDK against the local mock (tests/fixtures), the CLI's tests
+cargo clippy --workspace --all-targets -- -D warnings
+RUSTDOCFLAGS=-Dwarnings cargo doc --no-deps -p myle
+```
+
+## Methods
+
+### `myle.rights()`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `list()` | `GET /rights` | List the rights |
+
+### `myle.products()`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `search()` | `GET /products` | Search the products across organizations |
+
+### `myle.companies()`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `search()` | `GET /companies` | Search the companies across organizations |
+
+### `myle.invoices()`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `search()` | `GET /invoices` | Search the invoices across organizations |
+
+### `myle.quotations()`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `search()` | `GET /quotations` | Search the quotations across organizations |
+
+### `myle.orders()`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `search()` | `GET /orders` | Search the orders across organizations |
+
+### `myle.me()`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `get()` | `GET /me` | Get the signed-in user |
+
+### `myle.me().api_keys()`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `list()` | `GET /me/api-keys` | List my API keys |
+| `create()` | `POST /me/api-keys` | Create a user key |
+| `get(api_key_id)` | `GET /me/api-keys/{apiKeyId}` | Get one of my API keys |
+| `revoke(api_key_id)` | `DELETE /me/api-keys/{apiKeyId}` | Revoke one of my API keys |
+| `update(api_key_id)` | `PATCH /me/api-keys/{apiKeyId}` | Change one of my API keys |
+| `rotate(api_key_id)` | `POST /me/api-keys/{apiKeyId}/rotate` | Rotate one of my API keys |
+
+### `myle.organization("organization_…")`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `get()` | `GET /organizations/{id}` | Get an organization |
+
+### `myle.organization("organization_…").api_keys()`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `list()` | `GET /organizations/{id}/api-keys` | List the organization's API keys |
+| `create()` | `POST /organizations/{id}/api-keys` | Create an organization key |
+| `get(api_key_id)` | `GET /organizations/{id}/api-keys/{apiKeyId}` | Get one of the organization's API keys |
+| `revoke(api_key_id)` | `DELETE /organizations/{id}/api-keys/{apiKeyId}` | Revoke one of the organization's API keys |
+| `update(api_key_id)` | `PATCH /organizations/{id}/api-keys/{apiKeyId}` | Change one of the organization's API keys |
+| `rotate(api_key_id)` | `POST /organizations/{id}/api-keys/{apiKeyId}/rotate` | Rotate one of the organization's API keys |
+
+### `myle.organization("organization_…").products()`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `list()` | `GET /organizations/{id}/products` | List the products |
+| `create()` | `POST /organizations/{id}/products` | Create a product |
+| `list_tags()` | `GET /organizations/{id}/products/tags` | List the products' tags |
+| `get(product_id)` | `GET /organizations/{id}/products/{productId}` | Get a product |
+| `delete(product_id)` | `DELETE /organizations/{id}/products/{productId}` | Delete a product |
+| `update(product_id)` | `PATCH /organizations/{id}/products/{productId}` | Change a product |
+| `get_neighbors(product_id)` | `GET /organizations/{id}/products/{productId}/neighbors` | Get a product's neighbors in the list |
+
+### `myle.organization("organization_…").products().barcodes()`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `create(product_id)` | `POST /organizations/{id}/products/{productId}/barcodes` | Add a barcode to a product |
+| `get(product_id, barcode_id)` | `GET /organizations/{id}/products/{productId}/barcodes/{barcodeId}` | Get a barcode of a product |
+| `delete(product_id, barcode_id)` | `DELETE /organizations/{id}/products/{productId}/barcodes/{barcodeId}` | Remove a barcode from a product |
+| `update(product_id, barcode_id)` | `PATCH /organizations/{id}/products/{productId}/barcodes/{barcodeId}` | Change a barcode of a product |
+
+### `myle.organization("organization_…").companies()`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `list_tags()` | `GET /organizations/{id}/companies/tags` | List the companies' tags |
+| `get_neighbors(company_id)` | `GET /organizations/{id}/companies/{companyId}/neighbors` | Get a company's neighbors in a list |
+| `list()` | `GET /organizations/{id}/companies` | List the companies |
+| `create()` | `POST /organizations/{id}/companies` | Create a company |
+| `get(company_id)` | `GET /organizations/{id}/companies/{companyId}` | Get a company |
+| `delete(company_id)` | `DELETE /organizations/{id}/companies/{companyId}` | Delete a company |
+| `update(company_id)` | `PATCH /organizations/{id}/companies/{companyId}` | Change a company |
+| `get_einvoicing_routing(company_id)` | `GET /organizations/{id}/companies/{companyId}/einvoicing-routing` | Get a customer's e-invoicing routing |
+| `replace_einvoicing_routing(company_id)` | `PUT /organizations/{id}/companies/{companyId}/einvoicing-routing` | Choose a customer's electronic address |
+| `get_sepa_mandate(company_id)` | `GET /organizations/{id}/companies/{companyId}/sepa-mandate` | Get a customer's SEPA mandate |
+
+### `myle.organization("organization_…").companies().email_addresses()`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `create(company_id)` | `POST /organizations/{id}/companies/{companyId}/email-addresses` | Add an e-mail address to a company |
+| `delete(company_id, company_email_address_id)` | `DELETE /organizations/{id}/companies/{companyId}/email-addresses/{companyEmailAddressId}` | Remove an e-mail address from a company |
+| `update(company_id, company_email_address_id)` | `PATCH /organizations/{id}/companies/{companyId}/email-addresses/{companyEmailAddressId}` | Change an e-mail address of a company |
+| `resubscribe(company_id, company_email_address_id)` | `POST /organizations/{id}/companies/{companyId}/email-addresses/{companyEmailAddressId}/resubscribe` | Subscribe an e-mail address of a company again |
+
+### `myle.organization("organization_…").companies().postal_addresses()`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `create(company_id)` | `POST /organizations/{id}/companies/{companyId}/postal-addresses` | Add a postal address to a company |
+| `get(company_id, postal_address_id)` | `GET /organizations/{id}/companies/{companyId}/postal-addresses/{postalAddressId}` | Get a postal address of a company |
+| `delete(company_id, postal_address_id)` | `DELETE /organizations/{id}/companies/{companyId}/postal-addresses/{postalAddressId}` | Remove a postal address from a company |
+| `update(company_id, postal_address_id)` | `PATCH /organizations/{id}/companies/{companyId}/postal-addresses/{postalAddressId}` | Change a postal address of a company |
+
+### `myle.organization("organization_…").companies().sepa_mandate()`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `create_invitation(company_id)` | `POST /organizations/{id}/companies/{companyId}/sepa-mandate/invitation` | Invite a customer to sign a SEPA mandate |
+| `revoke(company_id)` | `POST /organizations/{id}/companies/{companyId}/sepa-mandate/revoke` | Revoke a customer's SEPA mandate |
+
+### `myle.organization("organization_…").invoices()`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `list()` | `GET /organizations/{id}/invoices` | List the invoices |
+| `create()` | `POST /organizations/{id}/invoices` | Create a draft invoice |
+| `list_tags()` | `GET /organizations/{id}/invoices/tags` | List the invoices' tags |
+| `get_eligibility()` | `GET /organizations/{id}/invoices/eligibility` | Count what each batch would act on |
+| `get(invoice_id)` | `GET /organizations/{id}/invoices/{invoiceId}` | Get an invoice |
+| `download_pdf(invoice_id)` | `GET /organizations/{id}/invoices/{invoiceId}` | Get an invoice as a PDF file |
+| `delete(invoice_id)` | `DELETE /organizations/{id}/invoices/{invoiceId}` | Delete a draft invoice |
+| `update(invoice_id)` | `PATCH /organizations/{id}/invoices/{invoiceId}` | Change a draft invoice |
+| `get_neighbors(invoice_id)` | `GET /organizations/{id}/invoices/{invoiceId}/neighbors` | Get an invoice's neighbors in the list |
+| `validate(invoice_id)` | `POST /organizations/{id}/invoices/{invoiceId}/validate` | Validate an invoice |
+| `batch_validate()` | `POST /organizations/{id}/invoices/batch-validate` | Validate several invoices |
+| `batch_share()` | `POST /organizations/{id}/invoices/batch-share` | Mark several invoices as handed to their customers |
+| `batch_create_payments()` | `POST /organizations/{id}/invoices/batch-payments` | Record payments on several invoices |
+| `batch_create_credit_notes()` | `POST /organizations/{id}/invoices/batch-credit-notes` | Cancel several invoices with credit notes |
+| `batch_duplicate()` | `POST /organizations/{id}/invoices/batch-duplicate` | Duplicate several invoices as drafts |
+| `send(invoice_id)` | `POST /organizations/{id}/invoices/{invoiceId}/send` | Send an invoice by e-mail |
+| `edit(invoice_id)` | `POST /organizations/{id}/invoices/{invoiceId}/edit` | Change a draft's lines, customer or description |
+| `get_editability(invoice_id)` | `GET /organizations/{id}/invoices/{invoiceId}/editability` | Tell whether a draft can still be changed |
+| `share(invoice_id)` | `POST /organizations/{id}/invoices/{invoiceId}/share` | Mark an invoice as handed to its customer |
+| `mark_lost(invoice_id)` | `POST /organizations/{id}/invoices/{invoiceId}/mark-lost` | Write an invoice off as lost |
+| `unpay(invoice_id)` | `POST /organizations/{id}/invoices/{invoiceId}/unpay` | Take an invoice back to unpaid |
+| `reinvoice(invoice_id)` | `POST /organizations/{id}/invoices/{invoiceId}/reinvoice` | Re-bill a credit note as a new draft |
+| `set_corrected_invoice(invoice_id)` | `POST /organizations/{id}/invoices/{invoiceId}/set-corrected-invoice` | Name the invoice a credit note corrects |
+| `get_einvoice(invoice_id)` | `GET /organizations/{id}/invoices/{invoiceId}/einvoice` | Get an invoice's e-invoice |
+| `submit_einvoice(invoice_id)` | `POST /organizations/{id}/invoices/{invoiceId}/submit-einvoice` | Submit an invoice through the e-invoicing network |
+| `debit(invoice_id)` | `POST /organizations/{id}/invoices/{invoiceId}/debit` | Debit an invoice by SEPA |
+| `refund(invoice_id)` | `POST /organizations/{id}/invoices/{invoiceId}/refund` | Refund an invoice's Stripe payments |
+| `get_payment_status(invoice_id)` | `GET /organizations/{id}/invoices/{invoiceId}/payment-status` | Get an invoice's payment status |
+
+### `myle.organization("organization_…").invoices().credit_notes()`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `create(invoice_id)` | `POST /organizations/{id}/invoices/{invoiceId}/credit-notes` | Cancel an invoice with a credit note |
+
+### `myle.organization("organization_…").invoices().correctable_invoices()`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `list(invoice_id)` | `GET /organizations/{id}/invoices/{invoiceId}/correctable-invoices` | List the invoices a credit note can correct |
+
+### `myle.organization("organization_…").invoices().status_history()`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `list(invoice_id)` | `GET /organizations/{id}/invoices/{invoiceId}/status-history` | List an invoice's status history |
+
+### `myle.organization("organization_…").invoices().payments()`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `list(invoice_id)` | `GET /organizations/{id}/invoices/{invoiceId}/payments` | List an invoice's payments |
+| `create(invoice_id)` | `POST /organizations/{id}/invoices/{invoiceId}/payments` | Record a payment on an invoice |
+| `get(invoice_id, payment_id)` | `GET /organizations/{id}/invoices/{invoiceId}/payments/{paymentId}` | Get a payment of an invoice |
+| `delete(invoice_id, payment_id)` | `DELETE /organizations/{id}/invoices/{invoiceId}/payments/{paymentId}` | Remove a payment of an invoice |
+
+### `myle.organization("organization_…").quotations()`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `list()` | `GET /organizations/{id}/quotations` | List the quotations |
+| `create()` | `POST /organizations/{id}/quotations` | Create a quotation |
+| `list_tags()` | `GET /organizations/{id}/quotations/tags` | List the quotations' tags |
+| `get_eligibility()` | `GET /organizations/{id}/quotations/eligibility` | Count what each batch would act on |
+| `get(quotation_id)` | `GET /organizations/{id}/quotations/{quotationId}` | Get a quotation |
+| `download_pdf(quotation_id)` | `GET /organizations/{id}/quotations/{quotationId}` | Get a quotation as a PDF file |
+| `delete(quotation_id)` | `DELETE /organizations/{id}/quotations/{quotationId}` | Delete a quotation |
+| `update(quotation_id)` | `PATCH /organizations/{id}/quotations/{quotationId}` | Change a quotation |
+| `get_neighbors(quotation_id)` | `GET /organizations/{id}/quotations/{quotationId}/neighbors` | Get a quotation's neighbors in the list |
+| `edit(quotation_id)` | `POST /organizations/{id}/quotations/{quotationId}/edit` | Change a quotation's lines, customer or description |
+| `get_editability(quotation_id)` | `GET /organizations/{id}/quotations/{quotationId}/editability` | Tell whether a quotation can still be changed |
+| `share(quotation_id)` | `POST /organizations/{id}/quotations/{quotationId}/share` | Mark a quotation as handed to its customer |
+| `approve(quotation_id)` | `POST /organizations/{id}/quotations/{quotationId}/approve` | Record that the customer accepted a quotation |
+| `batch_share()` | `POST /organizations/{id}/quotations/batch-share` | Mark several quotations as handed to their customers |
+| `batch_approve()` | `POST /organizations/{id}/quotations/batch-approve` | Record that customers accepted several quotations |
+| `batch_order()` | `POST /organizations/{id}/quotations/batch-order` | Turn several accepted quotations into orders |
+| `cancel(quotation_id)` | `POST /organizations/{id}/quotations/{quotationId}/cancel` | Cancel a quotation (refused or withdrawn) |
+| `extend(quotation_id)` | `POST /organizations/{id}/quotations/{quotationId}/extend` | Extend a quotation's validity |
+| `order(quotation_id)` | `POST /organizations/{id}/quotations/{quotationId}/order` | Turn an accepted quotation into an order |
+| `invoice(quotation_id)` | `POST /organizations/{id}/quotations/{quotationId}/invoice` | Bill an accepted quotation |
+| `send(quotation_id)` | `POST /organizations/{id}/quotations/{quotationId}/send` | Send a quotation by e-mail |
+
+### `myle.organization("organization_…").quotations().status_history()`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `list(quotation_id)` | `GET /organizations/{id}/quotations/{quotationId}/status-history` | List a quotation's status history |
+
+### `myle.organization("organization_…").orders()`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `list()` | `GET /organizations/{id}/orders` | List the orders |
+| `create()` | `POST /organizations/{id}/orders` | Create an order |
+| `list_tags()` | `GET /organizations/{id}/orders/tags` | List the orders' tags |
+| `get_eligibility()` | `GET /organizations/{id}/orders/eligibility` | Count what each batch would act on |
+| `get(order_id)` | `GET /organizations/{id}/orders/{orderId}` | Get an order |
+| `download_pdf(order_id)` | `GET /organizations/{id}/orders/{orderId}` | Get an order as a PDF file |
+| `delete(order_id)` | `DELETE /organizations/{id}/orders/{orderId}` | Delete an order |
+| `update(order_id)` | `PATCH /organizations/{id}/orders/{orderId}` | Change an order |
+| `get_neighbors(order_id)` | `GET /organizations/{id}/orders/{orderId}/neighbors` | Get an order's neighbors in the list |
+| `edit(order_id)` | `POST /organizations/{id}/orders/{orderId}/edit` | Change an order's lines, customer, delivery address or description |
+| `get_editability(order_id)` | `GET /organizations/{id}/orders/{orderId}/editability` | Tell whether an order can still be changed |
+| `share(order_id)` | `POST /organizations/{id}/orders/{orderId}/share` | Mark an order as handed to its customer |
+| `approve(order_id)` | `POST /organizations/{id}/orders/{orderId}/approve` | Record that the customer confirmed an order |
+| `mark_waiting_for_delivery(order_id)` | `POST /organizations/{id}/orders/{orderId}/mark-waiting-for-delivery` | Mark an order as prepared, waiting for its delivery |
+| `cancel(order_id)` | `POST /organizations/{id}/orders/{orderId}/cancel` | Cancel an order |
+| `batch_share()` | `POST /organizations/{id}/orders/batch-share` | Mark several orders as handed to their customers |
+| `batch_approve()` | `POST /organizations/{id}/orders/batch-approve` | Record that customers confirmed several orders |
+| `get_stock_availability(order_id)` | `GET /organizations/{id}/orders/{orderId}/stock-availability` | List the stocks an order's goods can leave from |
+| `deliver(order_id)` | `POST /organizations/{id}/orders/{orderId}/deliver` | Deliver an order: make its delivery note |
+| `invoice(order_id)` | `POST /organizations/{id}/orders/{orderId}/invoice` | Bill an order |
+| `send(order_id)` | `POST /organizations/{id}/orders/{orderId}/send` | Send an order by e-mail |
+
+### `myle.organization("organization_…").orders().status_history()`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `list(order_id)` | `GET /organizations/{id}/orders/{orderId}/status-history` | List an order's status history |
+
+### `myle.organization("organization_…").delivery_notes()`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `get(delivery_note_id)` | `GET /organizations/{id}/delivery-notes/{deliveryNoteId}` | Get a delivery note |
+
+### `myle.organization("organization_…").einvoicing()`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `get()` | `GET /organizations/{id}/einvoicing` | Get the organization's e-invoicing |
+| `connect()` | `POST /organizations/{id}/einvoicing/connect` | Start connecting the organization to SuperPDP |
+| `disconnect()` | `POST /organizations/{id}/einvoicing/disconnect` | Disconnect the organization from SuperPDP |
+| `sync()` | `POST /organizations/{id}/einvoicing/sync` | Read the verification statuses from SuperPDP |
+| `get_address()` | `GET /organizations/{id}/einvoicing/address` | Get the organization's electronic address |
+| `replace_address()` | `PUT /organizations/{id}/einvoicing/address` | Choose the organization's electronic address |
+
+### `myle.organization("organization_…").einvoices()`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `list_outgoing_failures()` | `GET /organizations/{id}/einvoices/outgoing-failures` | List the failed submissions |
+
+### `myle.organization("organization_…").incoming_einvoices()`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `list()` | `GET /organizations/{id}/incoming-einvoices` | List the incoming e-invoices |
+| `get(incoming_einvoice_id)` | `GET /organizations/{id}/incoming-einvoices/{incomingEinvoiceId}` | Get an incoming e-invoice |
+| `download_pdf(incoming_einvoice_id)` | `GET /organizations/{id}/incoming-einvoices/{incomingEinvoiceId}` | Get an incoming e-invoice as a PDF file |
+| `download_xml(incoming_einvoice_id)` | `GET /organizations/{id}/incoming-einvoices/{incomingEinvoiceId}` | Get an incoming e-invoice as a XML file |
+| `accept(incoming_einvoice_id)` | `POST /organizations/{id}/incoming-einvoices/{incomingEinvoiceId}/accept` | Accept an incoming e-invoice |
+| `refuse(incoming_einvoice_id)` | `POST /organizations/{id}/incoming-einvoices/{incomingEinvoiceId}/refuse` | Refuse an incoming e-invoice |
+| `dispute(incoming_einvoice_id)` | `POST /organizations/{id}/incoming-einvoices/{incomingEinvoiceId}/dispute` | Dispute an incoming e-invoice |
+| `accept_partially(incoming_einvoice_id)` | `POST /organizations/{id}/incoming-einvoices/{incomingEinvoiceId}/accept-partially` | Accept an incoming e-invoice in part |
+| `mark_paid(incoming_einvoice_id)` | `POST /organizations/{id}/incoming-einvoices/{incomingEinvoiceId}/mark-paid` | Mark an incoming e-invoice paid |
+
+### `myle.organization("organization_…").payments_account()`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `get()` | `GET /organizations/{id}/payments-account` | Get the organization's Stripe account |
+| `start_onboarding()` | `POST /organizations/{id}/payments-account/onboarding` | Start or resume the Stripe onboarding |
+| `create_dashboard_link()` | `POST /organizations/{id}/payments-account/dashboard-link` | Open the Stripe dashboard |
+| `get_online_payment_setting()` | `GET /organizations/{id}/payments-account/online-payment` | Get the online payment of invoices |
+| `replace_online_payment_setting()` | `PUT /organizations/{id}/payments-account/online-payment` | Turn the online payment of invoices on or off |
+| `list_sepa_fees()` | `GET /organizations/{id}/payments-account/sepa-fees` | List the SEPA debits' fees |
+| `get_sepa_quota()` | `GET /organizations/{id}/payments-account/sepa-quota` | Get the SEPA quota |

@@ -1,0 +1,12 @@
+# The files sdk/generator writes in this folder (run python3 sdk/generator/generate.py); the others are hand-written.
+.gitignore
+LICENSE
+README.md
+package.json
+src/index.ts
+src/server.ts
+src/tools.ts
+src/version.ts
+test/fixtures/examples.json
+tsconfig.json
+tsconfig.test.json

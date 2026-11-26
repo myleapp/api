@@ -1,0 +1,75 @@
+# The myle CLI as a .deb and an .rpm (nFPM, https://nfpm.goreleaser.com), served by packages.myleapp.fr.
+# A template: packaging/nfpm/build.sh fills it (scripts/render.sh; nFPM does not expand variables in `contents`).
+# `contents` stays the LAST key of this file: build.sh appends the man page's entry when the CLI writes one.
+#
+#   @VERSION@  0.3.0                  @ARCH@   amd64 | arm64 (nFPM's names: .deb amd64/arm64, .rpm x86_64/aarch64)
+#   @BIN@      the static binary      @SHARE@  scripts/cli-dist.sh's share/ (completions, man)
+#   @ROOT@     this repository (LICENSE, README)
+#   @RPM_KEY_FILE@  the armored signing key of the .rpm, or empty (not signed); passphrase: NFPM_RPM_PASSPHRASE
+name: myle
+arch: @ARCH@
+platform: linux
+version: @VERSION@
+version_schema: semver
+release: "1"
+section: utils
+priority: optional
+maintainer: Myle <contact@myleapp.fr>
+vendor: Myle
+homepage: https://developers.myleapp.fr/en/guides/cli
+license: Apache-2.0
+description: |-
+  Command-line tool for the Myle API.
+  myle calls the Myle API (https://api.myleapp.fr) from a terminal, the Stripe
+  CLI's way: myle login --interactive, myle products list, myle get /me.
+
+rpm:
+  group: Applications/Internet
+  summary: Command-line tool for the Myle API
+  compression: zstd
+  # Signed with the repository's key when there is one (dnf's gpgcheck=1).
+  signature:
+    key_file: "@RPM_KEY_FILE@"
+
+deb:
+  compression: zstd
+
+contents:
+  - src: @BIN@
+    dst: /usr/bin/myle
+    file_info:
+      mode: 0755
+  - src: @SHARE@/completions/myle.bash
+    dst: /usr/share/bash-completion/completions/myle
+    file_info:
+      mode: 0644
+  - src: @SHARE@/completions/_myle
+    dst: /usr/share/zsh/vendor-completions/_myle
+    packager: deb
+    file_info:
+      mode: 0644
+  - src: @SHARE@/completions/_myle
+    dst: /usr/share/zsh/site-functions/_myle
+    packager: rpm
+    file_info:
+      mode: 0644
+  - src: @SHARE@/completions/myle.fish
+    dst: /usr/share/fish/vendor_completions.d/myle.fish
+    file_info:
+      mode: 0644
+  - src: @ROOT@/LICENSE
+    dst: /usr/share/doc/myle/copyright
+    packager: deb
+    file_info:
+      mode: 0644
+  - src: @ROOT@/LICENSE
+    dst: /usr/share/licenses/myle/LICENSE
+    packager: rpm
+    file_info:
+      mode: 0644
+    type: license
+  - src: @ROOT@/sdk/cli/README.md
+    dst: /usr/share/doc/myle/README.md
+    file_info:
+      mode: 0644
+    type: doc

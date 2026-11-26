@@ -1,0 +1,10 @@
+# The files sdk/generator writes in this folder (run python3 sdk/generator/generate.py); the others are hand-written.
+Cargo.toml
+LICENSE
+README.md
+src/commands.rs
+src/config.rs
+src/data.rs
+src/invoke.rs
+src/main.rs
+src/output.rs

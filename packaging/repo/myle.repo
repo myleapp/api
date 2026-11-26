@@ -1,0 +1,7 @@
+[myle]
+name=Myle CLI
+baseurl=https://packages.myleapp.fr/rpm
+enabled=1
+gpgcheck=1
+repo_gpgcheck=1
+gpgkey=https://packages.myleapp.fr/myle.asc

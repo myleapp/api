@@ -1,0 +1,49 @@
+{
+  "name": "@myleapp/myle",
+  "version": "0.1.0",
+  "description": "The official TypeScript/Node SDK of the Myle API (https://api.myleapp.fr)",
+  "license": "Apache-2.0",
+  "homepage": "https://developers.myleapp.fr",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/myleapp/api.git",
+    "directory": "sdk/typescript"
+  },
+  "keywords": [
+    "myle",
+    "api",
+    "sdk",
+    "agriculture",
+    "invoicing"
+  ],
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "src",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.test.json --noEmit",
+    "test": "tsc -p tsconfig.test.json && node --test build/test/*.test.js",
+    "prepublishOnly": "npm run build"
+  },
+  "devDependencies": {
+    "@types/node": "20.19.43",
+    "typescript": "5.9.3"
+  }
+}
