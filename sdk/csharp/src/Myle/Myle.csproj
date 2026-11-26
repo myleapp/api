@@ -15,7 +15,7 @@
     <AssemblyName>Myle</AssemblyName>
 
     <PackageId>Myle</PackageId>
-    <Version>0.1.0</Version>
+    <Version>0.1.1</Version>
     <Authors>Myle</Authors>
     <Company>Myle</Company>
     <Description>The official .NET SDK of the Myle API (https://api.myleapp.fr): typed resources, one exception class per error code, auto-pagination, idempotent retries, ETag / If-Match.</Description>

@@ -5,7 +5,7 @@ serde models, a builder per call, one `Error` variant per error code, auto-pagin
 idempotent retries, `ETag` / `If-Match`. Generated from the API's OpenAPI document by `sdk/generator`
 (Apache-2.0). The `myle` command-line tool is built on it (`../cli`).
 
-SDK version `0.1.0`, built against `Myle-API-Version: 2026-11-21`. Rust ≥ 1.89 (edition 2024), Tokio.
+SDK version `0.1.1`, built against `Myle-API-Version: 2026-11-21`. Rust ≥ 1.89 (edition 2024), Tokio.
 
 ```sh
 cargo add myle

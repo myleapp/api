@@ -11,7 +11,7 @@
 # before each release (scripts/sdk-check.sh --full).
 #
 #   scripts/check.sh                       # every part
-#   scripts/check.sh typescript python     # some: typescript, python, mcp, rust, go, java, php, csharp, package
+#   scripts/check.sh typescript python     # some: typescript, python, mcp, rust, go, java, scala, php, csharp, package
 #
 #   typescript  sdk/typescript: npm ci, tsc strict (package and tests), node:test when there are tests
 #   python      sdk/python: uv sync, mypy --strict, pytest when there are tests, import
@@ -21,19 +21,21 @@
 #   go          sdk/go: gofmt and go build of the package (go.mod's toolchain, fetched by go if older; go vet
 #               would read the tests too)
 #   java        sdk/java: ./mvnw verify without the tests (javac --release 17 -Xlint:all -Werror), Javadoc (doclint)
+#   scala       sdk/scala: sbt +compile +doc without the tests, Scala 3 and 2.13 (Scaladoc: the javadoc jars)
 #   php         sdk/php: composer validate --strict, composer install, PHPStan level max on src/
 #   csharp      sdk/csharp: dotnet build -warnaserror (the AOT and trim analyzers) of src/Myle
-#   package     npm pack --dry-run (both), uv build, cargo publish --workspace --dry-run, dotnet pack, the Maven jars
+#   package     npm pack --dry-run (both), uv build, cargo publish --workspace --dry-run, dotnet pack, the Maven jars,
+#               the Scala bundle (sbt +publish into the local staging directory, then sonaBundle: unsigned, not uploaded)
 #
-# go, java, php and csharp check the package itself: their test folders hold the monorepo's hand-written tests,
-# written against the internal document (above). Scala (sdk/scala) has no channel and no part: published by hand.
+# go, java, scala, php and csharp check the package itself: their test folders hold the monorepo's hand-written
+# tests, written against the internal document (above).
 #
 # Exit: 0 passed, 1 a check failed, 2 a tool is missing.
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/.." && pwd)
 parts=("$@")
-[ ${#parts[@]} -gt 0 ] || parts=(typescript python mcp rust go java php csharp package)
+[ ${#parts[@]} -gt 0 ] || parts=(typescript python mcp rust go java scala php csharp package)
 need() { command -v "$1" >/dev/null 2>&1 || { echo "check: $1 is required ($2)" >&2; exit 2; }; }
 
 has() { compgen -G "$1" >/dev/null; }
@@ -75,10 +77,29 @@ sdk_go() {
     { [ -z "$unformatted" ] || { echo "gofmt: $unformatted" >&2; exit 1; }; } &&
     go build ./...)
 }
+# The wrapper downloads Maven from repo.maven.apache.org once per run, without retrying: on GitHub's runners that
+# download fails now and then (twice in a row on 2026-11-26, then fine). Three tries, 30 s and 60 s apart, before
+# the real command; a broken distribution still fails on its SHA-256 (.mvn/wrapper/maven-wrapper.properties).
+mvnw_ready() {
+  local i
+  for i in 1 2 3; do
+    (cd "$root/sdk/java" && ./mvnw --version >/dev/null) && return 0
+    [ "$i" -lt 3 ] && { echo "check: the Maven wrapper's download failed, retrying in $((i * 30)) s" >&2; sleep $((i * 30)); }
+  done
+  return 1
+}
 sdk_java() {
   [ -f "$root/sdk/java/pom.xml" ] || { echo "check: no sdk/java, skipped"; return 0; }
   need java "a JDK >= 17"
+  mvnw_ready
   (cd "$root/sdk/java" && ./mvnw --batch-mode --no-transfer-progress -Dmaven.test.skip=true verify javadoc:javadoc)
+}
+# One JVM for both Scala versions (`+`); -batch: no prompt, no server.
+sbt_batch() { sbt -batch -no-colors "$@"; }
+sdk_scala() {
+  [ -f "$root/sdk/scala/build.sbt" ] || { echo "check: no sdk/scala, skipped"; return 0; }
+  need java "a JDK >= 17"; need sbt "sbt (scripts/setup-sbt.sh)"
+  (cd "$root/sdk/scala" && sbt_batch "+compile" "+doc")
 }
 sdk_php() {
   [ -f "$root/sdk/php/composer.json" ] || { echo "check: no sdk/php, skipped"; return 0; }
@@ -106,15 +127,29 @@ package() {
   fi
   if [ -f "$root/sdk/java/pom.xml" ]; then
     need java "a JDK >= 17"
+    mvnw_ready
     (cd "$root/sdk/java" && ./mvnw --batch-mode --no-transfer-progress -Dmaven.test.skip=true package && ls -l target/*.jar)
+  fi
+  if [ -f "$root/sdk/scala/build.sbt" ]; then
+    need java "a JDK >= 17"; need sbt "sbt (scripts/setup-sbt.sh)"
+    # What the scala release job uploads, minus the signatures: publishTo is sbt's localStaging, a directory
+    # (target/sona-staging), and sonaBundle zips it (target/sona-bundle/bundle.zip). Nothing leaves the machine.
+    (cd "$root/sdk/scala" && rm -rf target/sona-staging target/sona-bundle && sbt_batch "+publish" sonaBundle &&
+      bundle=$(unzip -Z1 target/sona-bundle/bundle.zip) &&
+      for artifact in myle-scala_3 myle-scala_2.13; do
+        for suffix in '\.jar' '-sources\.jar' '-javadoc\.jar' '\.pom'; do
+          grep -Eq "^fr/myleapp/$artifact/[0-9.]+/$artifact-[0-9.]+$suffix\$" <<<"$bundle" ||
+            { echo "check: the Scala bundle has no $artifact-X.Y.Z$suffix" >&2; exit 1; }
+        done
+      done && printf '%s\n' "$bundle" | grep -Ev '\.(md5|sha1)$')
   fi
 }
 
 for part in "${parts[@]}"; do
   case "$part" in
     typescript|python|mcp|rust|package) echo "==> check: $part"; "$part" ;;
-    go|java|php|csharp) echo "==> check: $part"; "sdk_$part" ;;
-    *) echo "usage: $0 [typescript|python|mcp|rust|go|java|php|csharp|package]..." >&2; exit 2 ;;
+    go|java|scala|php|csharp) echo "==> check: $part"; "sdk_$part" ;;
+    *) echo "usage: $0 [typescript|python|mcp|rust|go|java|scala|php|csharp|package]..." >&2; exit 2 ;;
   esac
 done
 echo "==> check: ${parts[*]}: passed"

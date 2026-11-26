@@ -20,7 +20,7 @@ package fr.myleapp.myle;
  */
 public final class MyleClient {
     /** The version of this SDK. */
-    public static final String VERSION = "0.1.0";
+    public static final String VERSION = "0.1.1";
 
     /** The contract date this SDK was generated against, sent as {@code Myle-API-Version} by default. */
     public static final String API_VERSION = "2026-11-21";

@@ -11,13 +11,13 @@
 #   GH_TOKEN            when set, asks GitHub whether the release vX.Y.Z is complete (its SHA256SUMS uploaded):
 #                       then the CLI is not rebuilt, and the CLI's channels use what was uploaded
 #
-# Channels: npm pypi crates nuget maven go php cli homebrew scoop aur apt winget. nuget, maven, go and php run only
-# when their SDK is in this repository (sdk/csharp, sdk/java, sdk/go, sdk/php: every snapshot made by the monorepo's
-# scripts/publish-api-spec.sh holds them). The Scala SDK (sdk/scala) has no channel: published by hand (sbt).
+# Channels: npm pypi crates nuget maven scala go php cli homebrew scoop aur apt winget. nuget, maven, scala, go and
+# php run only when their SDK is in this repository (sdk/csharp, sdk/java, sdk/scala, sdk/go, sdk/php: every snapshot
+# made by the monorepo's scripts/publish-api-spec.sh holds them).
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
-channels=(npm pypi crates nuget maven go php cli homebrew scoop aur apt winget)
+channels=(npm pypi crates nuget maven scala go php cli homebrew scoop aur apt winget)
 
 [ "${REF_TYPE:-}" = tag ] || { echo "release-plan: run from a tag vX.Y.Z, not ${REF_TYPE:-?} ${REF_NAME:-?}" >&2; exit 1; }
 printf '%s' "${REF_NAME:-}" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$' ||
@@ -35,6 +35,7 @@ present() {
   case "$1" in
     nuget) [ -f sdk/csharp/src/Myle/Myle.csproj ] ;;
     maven) [ -f sdk/java/pom.xml ] ;;
+    scala) [ -f sdk/scala/build.sbt ] ;;
     go) [ -f sdk/go/go.mod ] ;;
     php) [ -f sdk/php/composer.json ] ;;
     *) true ;;

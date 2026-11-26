@@ -47,7 +47,7 @@ pub use futures_core::Stream;
 pub use reqwest::Method;
 
 /// The version of this SDK.
-pub const VERSION: &str = "0.1.0";
+pub const VERSION: &str = "0.1.1";
 
 /// The contract date this SDK was generated against, sent as `Myle-API-Version` by default.
 pub const API_VERSION: &str = "2026-11-21";

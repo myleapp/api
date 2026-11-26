@@ -11,7 +11,7 @@ namespace Myle;
 final class Version
 {
     /** The version of this SDK, sent in `Myle-Client`. */
-    public const VERSION = '0.1.0';
+    public const VERSION = '0.1.1';
 
     /** The contract date this SDK was generated against, sent as `Myle-API-Version` by default. */
     public const API_VERSION = '2026-11-21';

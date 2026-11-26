@@ -5,7 +5,7 @@ exception class per error code, auto-pagination with `IAsyncEnumerable<T>`, idem
 `If-Match`, `CancellationToken` everywhere. .NET 8, `HttpClient`, System.Text.Json source generation (trimming
 and native AOT safe), no dependency. Generated from the API's OpenAPI document by `sdk/generator` (Apache-2.0).
 
-SDK version `0.1.0`, built against `Myle-API-Version: 2026-11-21`.
+SDK version `0.1.1`, built against `Myle-API-Version: 2026-11-21`.
 
 ```sh
 dotnet add package Myle

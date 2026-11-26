@@ -2,7 +2,7 @@
 # Do not edit: change the document or the generator, then run `python3 sdk/generator/generate.py`.
 """The versions of this SDK."""
 
-VERSION = "0.1.0"
+VERSION = "0.1.1"
 """The version of this SDK."""
 
 API_VERSION = "2026-11-21"

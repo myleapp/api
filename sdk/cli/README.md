@@ -2,7 +2,7 @@
 
 The Myle API from a terminal, with the [Stripe CLI](https://docs.stripe.com/cli)'s commands and habits: if you
 know `stripe`, you know `myle`. Built on the Rust SDK (`../rust`), generated from the API's OpenAPI document by
-`sdk/generator` (Apache-2.0). Version `0.1.0`, `Myle-API-Version: 2026-11-21`. Guide:
+`sdk/generator` (Apache-2.0). Version `0.1.1`, `Myle-API-Version: 2026-11-21`. Guide:
 <https://developers.myleapp.fr/en/guides/cli>.
 
 ```sh

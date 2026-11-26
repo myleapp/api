@@ -4,7 +4,7 @@ The official Python SDK of the [Myle API](https://developers.myleapp.fr): sync a
 typed (dataclasses, `py.typed`), one exception class per error code, auto-pagination, idempotent retries,
 `ETag` / `If-Match`. Generated from the API's OpenAPI document by `sdk/generator` (Apache-2.0).
 
-SDK version `0.1.0`, built against `Myle-API-Version: 2026-11-21`. Python ≥ 3.11.
+SDK version `0.1.1`, built against `Myle-API-Version: 2026-11-21`. Python ≥ 3.11.
 
 ```sh
 pip install myle

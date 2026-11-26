@@ -5,10 +5,10 @@ one on [sttp client 4](https://sttp.softwaremill.com), case classes with circe c
 error code in a sealed tree, auto-pagination, idempotent retries, `ETag` / `If-Match`. Scala 3 and 2.13, JDK ≥ 17.
 Generated from the API's OpenAPI document by `sdk/generator` (Apache-2.0).
 
-SDK version `0.1.0`, built against `Myle-API-Version: 2026-11-21`.
+SDK version `0.1.1`, built against `Myle-API-Version: 2026-11-21`.
 
 ```scala
-libraryDependencies += "fr.myleapp" %% "myle-scala" % "0.1.0"
+libraryDependencies += "fr.myleapp" %% "myle-scala" % "0.1.1"
 ```
 
 ## Quick start

@@ -26,7 +26,7 @@ namespace Myle;
 public sealed class MyleClient : IDisposable
 {
     /// <summary>The version of this SDK, sent in <c>Myle-Client</c> (<c>sdk-csharp/&lt;version&gt;</c>).</summary>
-    public const string SdkVersion = "0.1.0";
+    public const string SdkVersion = "0.1.1";
 
     /// <summary>The contract date this SDK was generated against, sent as <c>Myle-API-Version</c> by default.</summary>
     public const string DefaultApiVersion = "2026-11-21";

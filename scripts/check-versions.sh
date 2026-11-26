@@ -8,7 +8,8 @@
 # Checked: sdk/typescript and sdk/mcp (package.json, the MCP server's dependency on @myleapp/myle, no "private"),
 # sdk/python (pyproject.toml, no "Private :: Do Not Upload"), sdk/rust + sdk/cli (the workspace version, the CLI's
 # `myle = "=X"`, Cargo.lock, no `publish = false`), and the SDKs of pass C when their folder exists: sdk/go
-# (version.go), sdk/java (pom.xml, its release profile), sdk/scala (build.sbt), sdk/php (src/Version.php),
+# (version.go), sdk/java (pom.xml, its release profile), sdk/scala (build.sbt staging for Maven Central, sbt-pgp in
+# project/plugins.sbt, no publish / skip), sdk/php (src/Version.php),
 # sdk/csharp (Myle.csproj, packable).
 set -euo pipefail
 
@@ -56,6 +57,11 @@ PY
 fi
 if [ -f sdk/scala/build.sbt ]; then
   grep -Fqx "ThisBuild / version := \"$version\"" sdk/scala/build.sbt || fail "sdk/scala/build.sbt: version is not $version"
+  { grep -Fqx "ThisBuild / publishTo := localStaging.value" sdk/scala/build.sbt &&
+    ! grep -Eq '^ *publish(Local)? / skip := true' sdk/scala/build.sbt; } ||
+    fail "sdk/scala/build.sbt does not publish to the Central Portal's staging (the committed 0.0.0-dev copy?)"
+  grep -Fq 'addSbtPlugin("com.github.sbt" % "sbt-pgp" %' sdk/scala/project/plugins.sbt 2>/dev/null ||
+    fail "sdk/scala/project/plugins.sbt has no sbt-pgp: nothing would be signed"
 fi
 if [ -f sdk/php/composer.json ]; then
   grep -Fq "VERSION = '$version';" sdk/php/src/Version.php || fail "sdk/php/src/Version.php: VERSION is not $version"

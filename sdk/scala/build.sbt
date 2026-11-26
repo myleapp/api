@@ -5,7 +5,7 @@ val scala3 = "3.3.9"
 val scala213 = "2.13.18"
 
 ThisBuild / organization := "fr.myleapp"
-ThisBuild / version := "0.1.0"
+ThisBuild / version := "0.1.1"
 ThisBuild / scalaVersion := scala3
 ThisBuild / crossScalaVersions := Seq(scala3, scala213)
 ThisBuild / homepage := Some(url("https://developers.myleapp.fr"))
@@ -15,6 +15,12 @@ ThisBuild / scmInfo := Some(
 )
 ThisBuild / developers := List(Developer("myleapp", "Myle", "contact@myleapp.fr", url("https://myleapp.fr")))
 ThisBuild / versionScheme := Some("early-semver")
+// Maven Central, through sbt's own Central Portal support: `sbt +publishSigned sonaRelease` stages both Scala
+// versions in target/sona-staging, signed by sbt-pgp (project/plugins.sbt, gpg, PGP_PASSPHRASE), then uploads
+// them as one deployment (SONATYPE_USERNAME / SONATYPE_PASSWORD: a Central Portal user token) and waits until
+// it is published.
+ThisBuild / publishTo := localStaging.value
+ThisBuild / pomIncludeRepository := { _ => false }
 
 lazy val root = (project in file("."))
   .settings(

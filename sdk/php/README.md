@@ -4,7 +4,7 @@ The official PHP SDK of the [Myle API](https://developers.myleapp.fr): typed res
 one exception class per error code, auto-pagination, idempotent retries, `ETag` / `If-Match`. On any PSR-18
 HTTP client. Generated from the API's OpenAPI document by `sdk/generator` (Apache-2.0).
 
-SDK version `0.1.0`, built against `Myle-API-Version: 2026-11-21`. PHP ≥ 8.2.
+SDK version `0.1.1`, built against `Myle-API-Version: 2026-11-21`. PHP ≥ 8.2.
 
 ```sh
 composer require myleapp/myle guzzlehttp/guzzle

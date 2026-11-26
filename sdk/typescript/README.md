@@ -4,7 +4,7 @@ The official TypeScript/Node SDK of the [Myle API](https://developers.myleapp.fr
 error class per error code, auto-pagination, idempotent retries, `ETag` / `If-Match`. ESM, Node ≥ 20, no
 dependency. Generated from the API's OpenAPI document by `sdk/generator` (Apache-2.0).
 
-SDK version `0.1.0`, built against `Myle-API-Version: 2026-11-21`.
+SDK version `0.1.1`, built against `Myle-API-Version: 2026-11-21`.
 
 ```sh
 npm install @myleapp/myle

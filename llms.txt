@@ -17,10 +17,19 @@
 
 ## SDKs
 
-Not published yet: the SDKs, the CLI and the MCP server are written and tested, but none is on its registry, so there is nothing to install today. Do not suggest an install command. Call the API over HTTP from any language, or generate a client from the OpenAPI document (https://api.myleapp.fr/openapi.json). Status and planned names: https://developers.myleapp.fr/en/#sdks.
+Official SDKs (sources: https://github.com/myleapp/api), one per language, all at the same version:
 
-- Planned names: TypeScript/Node npm `@myleapp/myle`; Python PyPI `myle`; Go `github.com/myleapp/myle-go`; Rust crates.io `myle`; Java Maven `fr.myleapp:myle`; Scala Maven `fr.myleapp::myle-scala`; PHP Packagist `myleapp/myle`; .NET NuGet `Myle`; CLI `myle` (crates.io `myle-cli`); MCP server npm `@myleapp/myle-mcp`.
-- Each SDK will send `Myle-API-Version`, retry `429` and `503` after `Retry-After`, set an `Idempotency-Key` on every write that takes one, and follow the cursors.
+- TypeScript/Node: `npm install @myleapp/myle` (Node 20 or later).
+- Python: `pip install myle` (Python 3.11 or later).
+- Go: `go get github.com/myleapp/myle-go` (Go 1.23 or later).
+- Rust: `cargo add myle` (Rust 1.89 or later).
+- Java: Maven `fr.myleapp:myle` (Java 17 or later).
+- PHP: `composer require myleapp/myle` (PHP 8.2 or later).
+- .NET: `dotnet add package Myle` (.NET 8).
+- CLI `myle`: `brew install myleapp/tap/myle`, apt/dnf from https://packages.myleapp.fr, Scoop, or `cargo install myle-cli`; guide https://developers.myleapp.fr/en/guides/cli.
+- MCP server: `npx @myleapp/myle-mcp` (one tool per operation).
+- Scala (`fr.myleapp::myle-scala`) is not published yet: call the API over HTTP or use the Java SDK.
+- Each SDK sends `Myle-API-Version`, retries `429` and `503` after `Retry-After`, sets an `Idempotency-Key` on every write that takes one, and follows the cursors. Without an SDK: plain HTTP, or a client generated from the OpenAPI document (https://api.myleapp.fr/openapi.json).
 
 ## Docs
 

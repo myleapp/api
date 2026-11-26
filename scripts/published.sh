@@ -9,13 +9,15 @@
 #   scripts/published.sh crates myle-cli 0.3.0
 #   scripts/published.sh nuget Myle 0.3.0
 #   scripts/published.sh maven fr.myleapp:myle 0.3.0
+#   scripts/published.sh scala fr.myleapp:myle-scala 0.3.0     # myle-scala_3 and myle-scala_2.13, both or neither
 #   scripts/published.sh packagist myleapp/myle 0.3.0
 #   scripts/published.sh go github.com/myleapp/myle-go 0.3.0
 #
-# Exit: 0 answered (yes / no), 2 cannot tell (network, registry down: the job fails rather than guess).
+# Exit: 0 answered (yes / no), 2 cannot tell (network, registry down: the job fails rather than guess; for scala,
+# also one Scala version served without the other).
 set -euo pipefail
 
-[ $# -eq 3 ] || { echo "usage: $0 npm|pypi|crates|nuget|maven|packagist|go NAME VERSION" >&2; exit 2; }
+[ $# -eq 3 ] || { echo "usage: $0 npm|pypi|crates|nuget|maven|scala|packagist|go NAME VERSION" >&2; exit 2; }
 registry=$1 name=$2 version=$3
 ua="myleapp-api-release (https://github.com/myleapp/api)"   # crates.io refuses requests without a User-Agent
 
@@ -41,6 +43,19 @@ case "$registry" in
   maven)
     group=${name%%:*} artifact=${name#*:}
     probe "https://repo1.maven.org/maven2/${group//.//}/$artifact/$version/$artifact-$version.pom" ;;
+  scala)  # the artifact without its Scala suffix; sbt +publishSigned sonaRelease uploads both in one deployment
+    group=${name%%:*} artifact=${name#*:}
+    case "$artifact" in *_3 | *_2.1[0-9]) echo "published: scala takes the artifact without its Scala suffix" >&2; exit 2 ;; esac
+    found=0
+    for suffix in _3 _2.13; do  # build.sbt's crossScalaVersions
+      probe "https://repo1.maven.org/maven2/${group//.//}/$artifact$suffix/$version/$artifact$suffix-$version.pom"
+      case $? in 0) found=$((found + 1)) ;; 1) ;; *) exit 2 ;; esac
+    done
+    case "$found" in
+      2) (exit 0) ;;
+      0) (exit 1) ;;
+      *) echo "published: only one Scala version of $name $version is on Maven Central (still syncing?)" >&2; exit 2 ;;
+    esac ;;
   packagist)  # one file per package listing its versions; 404 while the package is not registered
     body=$(mktemp) && trap 'rm -f "$body"' EXIT
     probe "https://repo.packagist.org/p2/$name.json" "$body"

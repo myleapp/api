@@ -3,6 +3,7 @@
 LICENSE
 README.md
 build.sbt
+project/plugins.sbt
 src/main/scala/fr/myleapp/myle/Core.scala
 src/main/scala/fr/myleapp/myle/Errors.scala
 src/main/scala/fr/myleapp/myle/MyleClient.scala
