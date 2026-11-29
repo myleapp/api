@@ -3,6 +3,8 @@
 
 package fr.myleapp.myle;
 
+import java.time.LocalDate;
+import java.util.List;
 import java.util.Objects;
 
 /**
@@ -14,10 +16,259 @@ import java.util.Objects;
 public final class DeliveryNotes {
     private final HttpCore core;
     private final String organizationId;
+    private final DeliveryNoteStatusHistory statusHistory;
 
     DeliveryNotes(HttpCore core, String organizationId) {
         this.core = core;
         this.organizationId = Objects.requireNonNull(organizationId, "organizationId");
+        this.statusHistory = new DeliveryNoteStatusHistory(core, organizationId);
+    }
+
+    /**
+     * {@code /organizations/{id}/delivery-notes/{deliveryNoteId}/status-history}.
+     *
+     * @return the statusHistory
+     */
+    public DeliveryNoteStatusHistory statusHistory() {
+        return statusHistory;
+    }
+
+    /**
+     * List the delivery notes. With no parameter and the client's options.
+     *
+     * @return see {@link #list(DeliveryNoteListParams, RequestOptions)}
+     */
+    public Paginator<DeliveryNote> list() {
+        return list(DeliveryNoteListParams.builder().build(), RequestOptions.none());
+    }
+
+    /**
+     * List the delivery notes. With no parameter.
+     *
+     * @param options the options of this call
+     * @return see {@link #list(DeliveryNoteListParams, RequestOptions)}
+     */
+    public Paginator<DeliveryNote> list(RequestOptions options) {
+        return list(DeliveryNoteListParams.builder().build(), options);
+    }
+
+    /**
+     * List the delivery notes. With the client's options.
+     *
+     * @param params the query parameters
+     * @return see {@link #list(DeliveryNoteListParams, RequestOptions)}
+     */
+    public Paginator<DeliveryNote> list(DeliveryNoteListParams params) {
+        return list(params, RequestOptions.none());
+    }
+
+    /**
+     * List the delivery notes.
+     *
+     * <p>Returns the organization's delivery notes the caller can see (its tag scope applies), deleted ones never,
+     * filtered and sorted, one page at a time. For a synchronization: updatedAfter with the largest updatedAt already
+     * seen, sort updatedAt.
+     *
+     * <p><code>GET /organizations/{id}/delivery-notes · requires DELIVERYFORMS_LIST</code>
+     *
+     * <pre>{@code
+     * DeliveryNoteListParams params = DeliveryNoteListParams.builder().status(DeliveryNoteStatus.WAITING_FOR_INVOICING).build();
+     * for (DeliveryNote deliveryNote : client.organization("organization_…").deliveryNotes().list(params)) {
+     *     System.out.println(deliveryNote.id());
+     * }
+     * }</pre>
+     *
+     * @param params the query parameters
+     * @param options the options of this call ({@link RequestOptions#none()} for none)
+     * @return the items, page after page (a page of delivery notes); {@code firstPage()} for one page
+     * @throws CoreModuleRequiredException 402 {@code core.module-required}: The organization's plan or settings lack
+     *     the module this operation belongs to.
+     * @throws AuthRightMissingException 403 {@code auth.right.missing}: The caller lacks the right this operation
+     *     requires in this organization.
+     * @throws CoreNotFoundException 404 {@code core.not-found}: What the path names does not exist, or the caller
+     *     cannot see it (the same answer for both).
+     * @throws CoreValidationFailedException 422 {@code core.validation-failed}: Fields of the request are invalid.
+     */
+    public Paginator<DeliveryNote> list(DeliveryNoteListParams params, RequestOptions options) {
+        Objects.requireNonNull(params, "params");
+        HttpCore.Call call = new HttpCore.Call("listDeliveryNotes", "GET", "/organizations/{id}/delivery-notes",
+                organizationId)
+                .query(params.query())
+                .retrySafe(true);
+        return new Paginator<>(cursor -> core.send(call.page(cursor), options), DeliveryNote::fromJson, true);
+    }
+
+    /**
+     * Create a delivery note. With the client's options.
+     *
+     * @param params the body's members
+     * @return see {@link #create(DeliveryNoteCreateParams, RequestOptions)}
+     */
+    public DeliveryNote create(DeliveryNoteCreateParams params) {
+        return create(params, RequestOptions.none());
+    }
+
+    /**
+     * Create a delivery note.
+     *
+     * <p>Records goods handed to a customer, as from the web app: a delivery note born WAITING_FOR_INVOICING with its
+     * number (a delivery note has no draft). A line naming a stock (one of the organization's stocks of its article,
+     * 422 otherwise) and a lot writes the stock movement the goods leave by; a lot blocked, by hand or by a recall, no
+     * longer leaves (409 delivery-notes.delivery-note.lot-blocked). Without DELIVERYFORMS_CUSTOMIZE_PRICE, lines take
+     * their catalog price. The organization is notified, its webhooks called, the note published to the customer's
+     * linked organization if any, and mailed at once to the customer's addresses marked « Bon de livraison » (the
+     * company's emailAddresses with DELIVERY_NOTE among their purposes), as the web app does. Billed later: alone (POST
+     * …/invoice), with others (POST …/batch-invoice), or by the nightly invoicing as the customer's invoicing period
+     * says. Send an Idempotency-Key to retry safely.
+     *
+     * <p><code>POST /organizations/{id}/delivery-notes · requires DELIVERYFORMS_CREATE</code>
+     *
+     * <p>Safe to retry: an {@code Idempotency-Key} is generated for the call and reused by its retries (give your own
+     * with {@link RequestOptions.Builder#idempotencyKey(String)}).
+     *
+     * <pre>{@code
+     * DeliveryNoteCreateParams params = DeliveryNoteCreateParams.builder().companyId("company_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").lines(List.of(DeliveryNoteLineInput.builder().name("name").quantity("20").unitPrice(new Money("12.50", "EUR")).vatRate("20").build())).build();
+     * DeliveryNote deliveryNote = client.organization("organization_…").deliveryNotes().create(params);
+     * System.out.println(deliveryNote.id() + " " + deliveryNote.etag());
+     * }</pre>
+     *
+     * @param params the body's members
+     * @param options the options of this call ({@link RequestOptions#none()} for none)
+     * @return the new delivery note, with its {@code etag()}
+     * @throws CoreModuleRequiredException 402 {@code core.module-required}: The organization's plan or settings lack
+     *     the module this operation belongs to.
+     * @throws CoreSubscriptionRequiredException 402 {@code core.subscription-required}: The organization has no active
+     *     paid subscription: it is read-only, it can read and export but not write.
+     * @throws AuthRightMissingException 403 {@code auth.right.missing}: The caller lacks the right this operation
+     *     requires in this organization.
+     * @throws CoreNotFoundException 404 {@code core.not-found}: What the path names does not exist, or the caller
+     *     cannot see it (the same answer for both).
+     * @throws DeliveryNoteDeliveryNoteLotBlockedException 409 {@code delivery-notes.delivery-note.lot-blocked}: A line
+     *     takes stock out of a lot that is blocked (by hand, or by a recall): a blocked lot no longer leaves the stock,
+     *     on no delivery note. Unblock the lot, or choose another one. Nothing was written.
+     * @throws CoreValidationFailedException 422 {@code core.validation-failed}: Fields of the request are invalid.
+     * @throws CoreIdempotencyKeyReusedException 422 {@code core.idempotency-key-reused}: This Idempotency-Key was
+     *     already used for a request with another body.
+     * @throws DeliveryNoteDeliveryNoteForeignArticleException 422 {@code delivery-notes.delivery-note.foreign-article}:
+     *     A line names an article of another organization: nothing was written.
+     * @throws DeliveryNoteDeliveryNoteOutOfScopeReferenceException 422 {@code
+     *     delivery-notes.delivery-note.out-of-scope-reference}: The delivery note references a customer or articles
+     *     outside the caller's tag scope: nothing was written.
+     */
+    public DeliveryNote create(DeliveryNoteCreateParams params, RequestOptions options) {
+        Objects.requireNonNull(params, "params");
+        HttpCore.Call call = new HttpCore.Call("createDeliveryNote", "POST", "/organizations/{id}/delivery-notes",
+                organizationId)
+                .body(params.body(), "application/json")
+                .idempotent()
+                .retrySafe(true);
+        HttpCore.Answer answer = core.send(call, options);
+        return DeliveryNote.fromJson(answer.body(), ResponseMeta.of(answer.body(), answer.info()));
+    }
+
+    /**
+     * List the delivery notes' tags. With the client's options.
+     *
+     * @return see {@link #listTags(RequestOptions)}
+     */
+    public Paginator<String> listTags() {
+        return listTags(RequestOptions.none());
+    }
+
+    /**
+     * List the delivery notes' tags.
+     *
+     * <p>Returns the tags the organization's delivery notes carry, sorted: the values a tag filter of the list can
+     * take. For a tag-scoped caller, only the tags of the notes in its scope. All of them at once: nextCursor is never
+     * present.
+     *
+     * <p><code>GET /organizations/{id}/delivery-notes/tags · requires DELIVERYFORMS_LIST</code>
+     *
+     * <pre>{@code
+     * for (String tag : client.organization("organization_…").deliveryNotes().listTags()) {
+     *     System.out.println(tag);
+     * }
+     * }</pre>
+     *
+     * @param options the options of this call ({@link RequestOptions#none()} for none)
+     * @return the items, page after page (the tags, sorted); {@code firstPage()} for one page
+     * @throws CoreModuleRequiredException 402 {@code core.module-required}: The organization's plan or settings lack
+     *     the module this operation belongs to.
+     * @throws AuthRightMissingException 403 {@code auth.right.missing}: The caller lacks the right this operation
+     *     requires in this organization.
+     * @throws CoreNotFoundException 404 {@code core.not-found}: What the path names does not exist, or the caller
+     *     cannot see it (the same answer for both).
+     */
+    public Paginator<String> listTags(RequestOptions options) {
+        HttpCore.Call call = new HttpCore.Call("listDeliveryNoteTags", "GET", "/organizations/{id}/delivery-notes/tags",
+                organizationId)
+                .retrySafe(true);
+        return new Paginator<>(cursor -> core.send(call.page(cursor), options), Json::stringOf, false);
+    }
+
+    /**
+     * Bill several delivery notes: one invoice per customer. With the client's options.
+     *
+     * @param params the body's members
+     * @return see {@link #batchInvoice(DeliveryNoteBatchInvoiceParams, RequestOptions)}
+     */
+    public Paginator<ItemResultWithCreatedId> batchInvoice(DeliveryNoteBatchInvoiceParams params) {
+        return batchInvoice(params, RequestOptions.none());
+    }
+
+    /**
+     * Bill several delivery notes: one invoice per customer.
+     *
+     * <p>Bills several delivery notes at once, as « Facturer » on the web app's list: one invoice per customer, holding
+     * its notes' lines, each made as POST …/invoice makes one (VALIDATED, numbered, sent and booked), the notes
+     * INVOICED. At most 1000 ids, each answered once. The answer is one result per id, in the order sent: SUCCEEDED
+     * with createdId, the invoice that billed it (shared by the notes of one customer), or FAILED with its error
+     * (core.not-found for unknown, deleted, outside the caller's tag scope;
+     * delivery-notes.delivery-note.already-invoiced, .billed-with-order, .deposit-draft-pending;
+     * core.plan-limit-reached once the plan's invoices of the month ran out on the way, the notes left waiting), the
+     * others billed all the same. Counts in the plan's invoices per month (402 once reached before any). Send an
+     * Idempotency-Key to retry safely.
+     *
+     * <p><code>POST /organizations/{id}/delivery-notes/batch-invoice · requires
+     * DELIVERYFORMS_TRANSFORM_TO_INVOICE</code>
+     *
+     * <p>Safe to retry: an {@code Idempotency-Key} is generated for the call and reused by its retries (give your own
+     * with {@link RequestOptions.Builder#idempotencyKey(String)}).
+     *
+     * <pre>{@code
+     * DeliveryNoteBatchInvoiceParams params = DeliveryNoteBatchInvoiceParams.builder().ids(List.of("ids")).build();
+     * for (ItemResultWithCreatedId itemResultWithCreatedId : client.organization("organization_…").deliveryNotes().batchInvoice(params)) {
+     *     System.out.println(itemResultWithCreatedId.id());
+     * }
+     * }</pre>
+     *
+     * @param params the body's members
+     * @param options the options of this call ({@link RequestOptions#none()} for none)
+     * @return the items, page after page (the result per delivery note, with the invoice that billed it); {@code
+     *     firstPage()} for one page
+     * @throws CoreModuleRequiredException 402 {@code core.module-required}: The organization's plan or settings lack
+     *     the module this operation belongs to.
+     * @throws CoreSubscriptionRequiredException 402 {@code core.subscription-required}: The organization has no active
+     *     paid subscription: it is read-only, it can read and export but not write.
+     * @throws CorePlanLimitReachedException 402 {@code core.plan-limit-reached}: The organization's plan allows no more
+     *     of what this operation creates.
+     * @throws AuthRightMissingException 403 {@code auth.right.missing}: The caller lacks the right this operation
+     *     requires in this organization.
+     * @throws CoreNotFoundException 404 {@code core.not-found}: What the path names does not exist, or the caller
+     *     cannot see it (the same answer for both).
+     * @throws CoreValidationFailedException 422 {@code core.validation-failed}: Fields of the request are invalid.
+     * @throws CoreIdempotencyKeyReusedException 422 {@code core.idempotency-key-reused}: This Idempotency-Key was
+     *     already used for a request with another body.
+     */
+    public Paginator<ItemResultWithCreatedId> batchInvoice(
+            DeliveryNoteBatchInvoiceParams params, RequestOptions options) {
+        Objects.requireNonNull(params, "params");
+        HttpCore.Call call = new HttpCore.Call("batchInvoiceDeliveryNotes", "POST", "/organizations/{id}/delivery-notes/batch-invoice",
+                organizationId)
+                .body(params.body(), "application/json")
+                .idempotent()
+                .retrySafe(true);
+        return new Paginator<>(cursor -> core.send(call.page(cursor), options), ItemResultWithCreatedId::fromJson, false);
     }
 
     /**
@@ -33,9 +284,8 @@ public final class DeliveryNotes {
     /**
      * Get a delivery note.
      *
-     * <p>Returns a delivery note the caller can see — one an order's delivery made (POST …/orders/{orderId}/deliver),
-     * or any other —; one outside its tag scope, deleted or unknown is a 404. The rest of the delivery notes comes with
-     * their own lot.
+     * <p>Returns a delivery note the caller can see; one outside its tag scope, deleted or unknown is a 404. As JSON by
+     * default; with Accept: application/pdf, its PDF (the delivery note Myle prints and sends).
      *
      * <p><code>GET /organizations/{id}/delivery-notes/{deliveryNoteId} · requires DELIVERYFORMS_LIST</code>
      *
@@ -60,5 +310,530 @@ public final class DeliveryNotes {
                 .retrySafe(true);
         HttpCore.Answer answer = core.send(call, options);
         return DeliveryNote.fromJson(answer.body(), ResponseMeta.of(answer.body(), answer.info()));
+    }
+
+    /**
+     * Get a delivery note as a PDF file. With the client's options.
+     *
+     * @param deliveryNoteId The deliveryNote's id (deliveryNote_&lt;uuid&gt;).
+     * @return see {@link #downloadPdf(String, RequestOptions)}
+     */
+    public FileDownload downloadPdf(String deliveryNoteId) {
+        return downloadPdf(deliveryNoteId, RequestOptions.none());
+    }
+
+    /**
+     * Get a delivery note as a PDF file.
+     *
+     * <p>Returns a delivery note the caller can see; one outside its tag scope, deleted or unknown is a 404. As JSON by
+     * default; with Accept: application/pdf, its PDF (the delivery note Myle prints and sends).
+     *
+     * <p>Sends {@code Accept: application/pdf} and answers the file's bytes untouched, with its name and its media
+     * type. An error is answered as JSON and thrown as its class, like any call.
+     *
+     * <p><code>GET /organizations/{id}/delivery-notes/{deliveryNoteId} · requires DELIVERYFORMS_LIST</code>
+     *
+     * <pre>{@code
+     * FileDownload file = client.organization("organization_…").deliveryNotes().downloadPdf("deliveryNote_…");
+     * file.save(Path.of(file.filename() != null ? file.filename() : "deliveryNote.pdf"));
+     * }</pre>
+     *
+     * @param deliveryNoteId The deliveryNote's id (deliveryNote_&lt;uuid&gt;).
+     * @param options the options of this call ({@link RequestOptions#none()} for none)
+     * @return the file ({@code application/pdf}): {@link FileDownload#data()}, {@link FileDownload#filename()}, {@link
+     *     FileDownload#save(java.nio.file.Path)}
+     * @throws CoreModuleRequiredException 402 {@code core.module-required}: The organization's plan or settings lack
+     *     the module this operation belongs to.
+     * @throws AuthRightMissingException 403 {@code auth.right.missing}: The caller lacks the right this operation
+     *     requires in this organization.
+     * @throws CoreNotFoundException 404 {@code core.not-found}: What the path names does not exist, or the caller
+     *     cannot see it (the same answer for both).
+     */
+    public FileDownload downloadPdf(String deliveryNoteId, RequestOptions options) {
+        HttpCore.Call call = new HttpCore.Call("getDeliveryNote", "GET", "/organizations/{id}/delivery-notes/{deliveryNoteId}",
+                organizationId, deliveryNoteId)
+                .accept("application/pdf")
+                .retrySafe(true);
+        return core.file(call, options);
+    }
+
+    /**
+     * Delete a delivery note. With the client's options.
+     *
+     * @param deliveryNoteId The deliveryNote's id (deliveryNote_&lt;uuid&gt;).
+     */
+    public void delete(String deliveryNoteId) {
+        delete(deliveryNoteId, RequestOptions.none());
+    }
+
+    /**
+     * Delete a delivery note.
+     *
+     * <p>Deletes a delivery note, as the web app does: not an INVOICED one (409: credit its invoice). Its stock
+     * movements are cancelled (the goods are back in stock), the order it was made from goes back to
+     * WAITING_FOR_DELIVERY and both are unlinked, a copy published at the customer's linked organization is reversed.
+     * With If-Match, refused (412) if the note changed since it was read.
+     *
+     * <p><code>DELETE /organizations/{id}/delivery-notes/{deliveryNoteId} · requires DELIVERYFORMS_DELETE</code>
+     *
+     * <p>Pass the resource you read (or its etag) as {@link RequestOptions.Builder#ifMatch(MyleObject)}: the call then
+     * fails with {@link CorePreconditionFailedException} (412) if it changed since.
+     *
+     * <pre>{@code
+     * DeliveryNote deliveryNote = client.organization("organization_…").deliveryNotes().get("deliveryNote_…");
+     * client.organization("organization_…").deliveryNotes().delete("deliveryNote_…", RequestOptions.builder().ifMatch(deliveryNote).build());
+     * }</pre>
+     *
+     * @param deliveryNoteId The deliveryNote's id (deliveryNote_&lt;uuid&gt;).
+     * @param options the options of this call ({@link RequestOptions#none()} for none)
+     * @throws CoreModuleRequiredException 402 {@code core.module-required}: The organization's plan or settings lack
+     *     the module this operation belongs to.
+     * @throws CoreSubscriptionRequiredException 402 {@code core.subscription-required}: The organization has no active
+     *     paid subscription: it is read-only, it can read and export but not write.
+     * @throws AuthRightMissingException 403 {@code auth.right.missing}: The caller lacks the right this operation
+     *     requires in this organization.
+     * @throws CoreNotFoundException 404 {@code core.not-found}: What the path names does not exist, or the caller
+     *     cannot see it (the same answer for both).
+     * @throws DeliveryNoteDeliveryNoteNotDeletableException 409 {@code delivery-notes.delivery-note.not-deletable}: A
+     *     billed delivery note is never deleted: its invoice carries a legal number (credit the invoice instead).
+     *     Nothing was deleted.
+     * @throws CorePreconditionFailedException 412 {@code core.precondition-failed}: The If-Match sent is stale: the
+     *     resource has changed since.
+     */
+    public void delete(String deliveryNoteId, RequestOptions options) {
+        HttpCore.Call call = new HttpCore.Call("deleteDeliveryNote", "DELETE", "/organizations/{id}/delivery-notes/{deliveryNoteId}",
+                organizationId, deliveryNoteId)
+                .conditional()
+                .retrySafe(true);
+        core.send(call, options);
+    }
+
+    /**
+     * Change a delivery note. With no parameter and the client's options.
+     *
+     * @param deliveryNoteId The deliveryNote's id (deliveryNote_&lt;uuid&gt;).
+     * @return see {@link #update(String, DeliveryNoteUpdateParams, RequestOptions)}
+     */
+    public DeliveryNote update(String deliveryNoteId) {
+        return update(deliveryNoteId, DeliveryNoteUpdateParams.builder().build(), RequestOptions.none());
+    }
+
+    /**
+     * Change a delivery note. With no parameter.
+     *
+     * @param deliveryNoteId The deliveryNote's id (deliveryNote_&lt;uuid&gt;).
+     * @param options the options of this call
+     * @return see {@link #update(String, DeliveryNoteUpdateParams, RequestOptions)}
+     */
+    public DeliveryNote update(String deliveryNoteId, RequestOptions options) {
+        return update(deliveryNoteId, DeliveryNoteUpdateParams.builder().build(), options);
+    }
+
+    /**
+     * Change a delivery note. With the client's options.
+     *
+     * @param deliveryNoteId The deliveryNote's id (deliveryNote_&lt;uuid&gt;).
+     * @param params the body's members
+     * @return see {@link #update(String, DeliveryNoteUpdateParams, RequestOptions)}
+     */
+    public DeliveryNote update(String deliveryNoteId, DeliveryNoteUpdateParams params) {
+        return update(deliveryNoteId, params, RequestOptions.none());
+    }
+
+    /**
+     * Change a delivery note.
+     *
+     * <p>Changes the members sent (a JSON merge patch): its date (its order's delivery date follows, and a published
+     * copy at the customer's linked organization is updated) and its tags, whatever its status, as the web app does.
+     * Its lines, customer and description: POST …/edit. A patch that changes nothing writes nothing. With If-Match,
+     * refused (412) if the note changed since it was read.
+     *
+     * <p><code>PATCH /organizations/{id}/delivery-notes/{deliveryNoteId} · requires DELIVERYFORMS_PATCH</code>
+     *
+     * <p>Pass the resource you read (or its etag) as {@link RequestOptions.Builder#ifMatch(MyleObject)}: the call then
+     * fails with {@link CorePreconditionFailedException} (412) if it changed since.
+     *
+     * <pre>{@code
+     * DeliveryNote deliveryNote = client.organization("organization_…").deliveryNotes().get("deliveryNote_…");
+     * DeliveryNote updated = client.organization("organization_…").deliveryNotes().update("deliveryNote_…", DeliveryNoteUpdateParams.builder().deliveryDate(LocalDate.parse("2026-11-21")).build(), RequestOptions.builder().ifMatch(deliveryNote).build());
+     * System.out.println(updated.etag());
+     * }</pre>
+     *
+     * @param deliveryNoteId The deliveryNote's id (deliveryNote_&lt;uuid&gt;).
+     * @param params the body's members
+     * @param options the options of this call ({@link RequestOptions#none()} for none)
+     * @return the delivery note, changed, with its {@code etag()}
+     * @throws CoreModuleRequiredException 402 {@code core.module-required}: The organization's plan or settings lack
+     *     the module this operation belongs to.
+     * @throws CoreSubscriptionRequiredException 402 {@code core.subscription-required}: The organization has no active
+     *     paid subscription: it is read-only, it can read and export but not write.
+     * @throws AuthRightMissingException 403 {@code auth.right.missing}: The caller lacks the right this operation
+     *     requires in this organization.
+     * @throws CoreNotFoundException 404 {@code core.not-found}: What the path names does not exist, or the caller
+     *     cannot see it (the same answer for both).
+     * @throws CorePreconditionFailedException 412 {@code core.precondition-failed}: The If-Match sent is stale: the
+     *     resource has changed since.
+     * @throws CoreValidationFailedException 422 {@code core.validation-failed}: Fields of the request are invalid.
+     */
+    public DeliveryNote update(String deliveryNoteId, DeliveryNoteUpdateParams params, RequestOptions options) {
+        Objects.requireNonNull(params, "params");
+        HttpCore.Call call = new HttpCore.Call("updateDeliveryNote", "PATCH", "/organizations/{id}/delivery-notes/{deliveryNoteId}",
+                organizationId, deliveryNoteId)
+                .body(params.body(), "application/merge-patch+json")
+                .conditional()
+                .retrySafe(false);
+        HttpCore.Answer answer = core.send(call, options);
+        return DeliveryNote.fromJson(answer.body(), ResponseMeta.of(answer.body(), answer.info()));
+    }
+
+    /**
+     * Get a delivery note's neighbors in the list. With no parameter and the client's options.
+     *
+     * @param deliveryNoteId The deliveryNote's id (deliveryNote_&lt;uuid&gt;).
+     * @return see {@link #getNeighbors(String, DeliveryNoteGetNeighborsParams, RequestOptions)}
+     */
+    public DeliveryNoteNeighbors getNeighbors(String deliveryNoteId) {
+        return getNeighbors(deliveryNoteId, DeliveryNoteGetNeighborsParams.builder().build(), RequestOptions.none());
+    }
+
+    /**
+     * Get a delivery note's neighbors in the list. With no parameter.
+     *
+     * @param deliveryNoteId The deliveryNote's id (deliveryNote_&lt;uuid&gt;).
+     * @param options the options of this call
+     * @return see {@link #getNeighbors(String, DeliveryNoteGetNeighborsParams, RequestOptions)}
+     */
+    public DeliveryNoteNeighbors getNeighbors(String deliveryNoteId, RequestOptions options) {
+        return getNeighbors(deliveryNoteId, DeliveryNoteGetNeighborsParams.builder().build(), options);
+    }
+
+    /**
+     * Get a delivery note's neighbors in the list. With the client's options.
+     *
+     * @param deliveryNoteId The deliveryNote's id (deliveryNote_&lt;uuid&gt;).
+     * @param params the query parameters
+     * @return see {@link #getNeighbors(String, DeliveryNoteGetNeighborsParams, RequestOptions)}
+     */
+    public DeliveryNoteNeighbors getNeighbors(String deliveryNoteId, DeliveryNoteGetNeighborsParams params) {
+        return getNeighbors(deliveryNoteId, params, RequestOptions.none());
+    }
+
+    /**
+     * Get a delivery note's neighbors in the list.
+     *
+     * <p>Returns the delivery notes right before and right after this one in the list read with the same filters and
+     * sort (the list's query parameters, without limit, cursor and includeTotal): next is the first note of the page
+     * that follows a page ending on this one, previous the one before it in that order. Each is null at an end of the
+     * list, and both are null when the filters leave the note out of it. The note must be one the caller can see (404
+     * otherwise); its tag scope applies to the neighbors too.
+     *
+     * <p><code>GET /organizations/{id}/delivery-notes/{deliveryNoteId}/neighbors · requires DELIVERYFORMS_LIST</code>
+     *
+     * <pre>{@code
+     * DeliveryNoteNeighbors deliveryNoteNeighbors = client.organization("organization_…").deliveryNotes().getNeighbors("deliveryNote_…");
+     * System.out.println(deliveryNoteNeighbors);
+     * }</pre>
+     *
+     * @param deliveryNoteId The deliveryNote's id (deliveryNote_&lt;uuid&gt;).
+     * @param params the query parameters
+     * @param options the options of this call ({@link RequestOptions#none()} for none)
+     * @return the delivery note's neighbors
+     * @throws CoreModuleRequiredException 402 {@code core.module-required}: The organization's plan or settings lack
+     *     the module this operation belongs to.
+     * @throws AuthRightMissingException 403 {@code auth.right.missing}: The caller lacks the right this operation
+     *     requires in this organization.
+     * @throws CoreNotFoundException 404 {@code core.not-found}: What the path names does not exist, or the caller
+     *     cannot see it (the same answer for both).
+     * @throws CoreValidationFailedException 422 {@code core.validation-failed}: Fields of the request are invalid.
+     */
+    public DeliveryNoteNeighbors getNeighbors(
+            String deliveryNoteId, DeliveryNoteGetNeighborsParams params, RequestOptions options) {
+        Objects.requireNonNull(params, "params");
+        HttpCore.Call call = new HttpCore.Call("getDeliveryNoteNeighbors", "GET", "/organizations/{id}/delivery-notes/{deliveryNoteId}/neighbors",
+                organizationId, deliveryNoteId)
+                .query(params.query())
+                .retrySafe(true);
+        HttpCore.Answer answer = core.send(call, options);
+        return DeliveryNoteNeighbors.fromJson(answer.body(), ResponseMeta.of(answer.body(), answer.info()));
+    }
+
+    /**
+     * Change a delivery note's lines, customer, date or description. With no parameter and the client's options.
+     *
+     * @param deliveryNoteId The deliveryNote's id (deliveryNote_&lt;uuid&gt;).
+     * @return see {@link #edit(String, DeliveryNoteEditParams, RequestOptions)}
+     */
+    public DeliveryNote edit(String deliveryNoteId) {
+        return edit(deliveryNoteId, DeliveryNoteEditParams.builder().build(), RequestOptions.none());
+    }
+
+    /**
+     * Change a delivery note's lines, customer, date or description. With no parameter.
+     *
+     * @param deliveryNoteId The deliveryNote's id (deliveryNote_&lt;uuid&gt;).
+     * @param options the options of this call
+     * @return see {@link #edit(String, DeliveryNoteEditParams, RequestOptions)}
+     */
+    public DeliveryNote edit(String deliveryNoteId, RequestOptions options) {
+        return edit(deliveryNoteId, DeliveryNoteEditParams.builder().build(), options);
+    }
+
+    /**
+     * Change a delivery note's lines, customer, date or description. With the client's options.
+     *
+     * @param deliveryNoteId The deliveryNote's id (deliveryNote_&lt;uuid&gt;).
+     * @param params the body's members
+     * @return see {@link #edit(String, DeliveryNoteEditParams, RequestOptions)}
+     */
+    public DeliveryNote edit(String deliveryNoteId, DeliveryNoteEditParams params) {
+        return edit(deliveryNoteId, params, RequestOptions.none());
+    }
+
+    /**
+     * Change a delivery note's lines, customer, date or description.
+     *
+     * <p>Changes what a delivery note holds, as « Modifier » in the web app: its lines (the whole list: add, change,
+     * remove and reorder them in one write), its customer and address, its date, its description; an absent member is
+     * unchanged. Only while it waits for its invoice and has not left the organization: not mailed (the creation mails
+     * it when the customer has an address marked « Bon de livraison »), shared, signed, published to the customer's
+     * linked organization, not made from an order and having moved no stock (GET …/editability says; 409
+     * delivery-notes.delivery-note.not-editable otherwise). The write replays the creation: the price customization
+     * guard (a line kept as it was keeps its price), the tenant and tag scope guards, the stocks and lots of the lines
+     * (their movements written), a new customer's name, address and legal details. Without lines, the stored lines are
+     * kept as they are; for a new customer, a line kept as it was at the previous customer's tariff takes the new
+     * customer's. A body that changes nothing writes nothing. With If-Match, refused (412) if the delivery note changed
+     * since it was read. Send an Idempotency-Key to retry safely.
+     *
+     * <p><code>POST /organizations/{id}/delivery-notes/{deliveryNoteId}/edit · requires DELIVERYFORMS_PATCH</code>
+     *
+     * <p>Safe to retry: an {@code Idempotency-Key} is generated for the call and reused by its retries (give your own
+     * with {@link RequestOptions.Builder#idempotencyKey(String)}).
+     *
+     * <p>Pass the resource you read (or its etag) as {@link RequestOptions.Builder#ifMatch(MyleObject)}: the call then
+     * fails with {@link CorePreconditionFailedException} (412) if it changed since.
+     *
+     * <pre>{@code
+     * DeliveryNoteEditParams params = DeliveryNoteEditParams.builder().companyId("company_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").build();
+     * DeliveryNote deliveryNote = client.organization("organization_…").deliveryNotes().edit("deliveryNote_…", params);
+     * System.out.println(deliveryNote.id() + " " + deliveryNote.etag());
+     * }</pre>
+     *
+     * @param deliveryNoteId The deliveryNote's id (deliveryNote_&lt;uuid&gt;).
+     * @param params the body's members
+     * @param options the options of this call ({@link RequestOptions#none()} for none)
+     * @return the delivery note, changed, with its {@code etag()}
+     * @throws CoreModuleRequiredException 402 {@code core.module-required}: The organization's plan or settings lack
+     *     the module this operation belongs to.
+     * @throws CoreSubscriptionRequiredException 402 {@code core.subscription-required}: The organization has no active
+     *     paid subscription: it is read-only, it can read and export but not write.
+     * @throws AuthRightMissingException 403 {@code auth.right.missing}: The caller lacks the right this operation
+     *     requires in this organization.
+     * @throws CoreNotFoundException 404 {@code core.not-found}: What the path names does not exist, or the caller
+     *     cannot see it (the same answer for both).
+     * @throws DeliveryNoteDeliveryNoteNotEditableException 409 {@code delivery-notes.delivery-note.not-editable}: The
+     *     delivery note has left the organization (mailed, shared by a link, read online, signed, published to the
+     *     customer's linked organization), was made from an order, moved stock or is no longer waiting for its invoice:
+     *     its lines, customer and description are kept as they are (delete it and make another one). Nothing was
+     *     written.
+     * @throws DeliveryNoteDeliveryNoteLotBlockedException 409 {@code delivery-notes.delivery-note.lot-blocked}: A line
+     *     takes stock out of a lot that is blocked (by hand, or by a recall): a blocked lot no longer leaves the stock,
+     *     on no delivery note. Unblock the lot, or choose another one. Nothing was written.
+     * @throws CorePreconditionFailedException 412 {@code core.precondition-failed}: The If-Match sent is stale: the
+     *     resource has changed since.
+     * @throws CoreValidationFailedException 422 {@code core.validation-failed}: Fields of the request are invalid.
+     * @throws CoreIdempotencyKeyReusedException 422 {@code core.idempotency-key-reused}: This Idempotency-Key was
+     *     already used for a request with another body.
+     * @throws DeliveryNoteDeliveryNoteForeignArticleException 422 {@code delivery-notes.delivery-note.foreign-article}:
+     *     A line names an article of another organization: nothing was written.
+     * @throws DeliveryNoteDeliveryNoteOutOfScopeReferenceException 422 {@code
+     *     delivery-notes.delivery-note.out-of-scope-reference}: The delivery note references a customer or articles
+     *     outside the caller's tag scope: nothing was written.
+     */
+    public DeliveryNote edit(String deliveryNoteId, DeliveryNoteEditParams params, RequestOptions options) {
+        Objects.requireNonNull(params, "params");
+        HttpCore.Call call = new HttpCore.Call("editDeliveryNote", "POST", "/organizations/{id}/delivery-notes/{deliveryNoteId}/edit",
+                organizationId, deliveryNoteId)
+                .body(params.body(), "application/json")
+                .idempotent()
+                .conditional()
+                .retrySafe(true);
+        HttpCore.Answer answer = core.send(call, options);
+        return DeliveryNote.fromJson(answer.body(), ResponseMeta.of(answer.body(), answer.info()));
+    }
+
+    /**
+     * Tell whether a delivery note can still be changed. With the client's options.
+     *
+     * @param deliveryNoteId The deliveryNote's id (deliveryNote_&lt;uuid&gt;).
+     * @return see {@link #getEditability(String, RequestOptions)}
+     */
+    public DeliveryNoteEditability getEditability(String deliveryNoteId) {
+        return getEditability(deliveryNoteId, RequestOptions.none());
+    }
+
+    /**
+     * Tell whether a delivery note can still be changed.
+     *
+     * <p>Answers whether POST …/edit can still change the lines, the customer and the description of this delivery
+     * note: editable while it waits for its invoice and has not left the organization; otherwise the reason. The rule
+     * POST …/edit replays under the note's lock.
+     *
+     * <p><code>GET /organizations/{id}/delivery-notes/{deliveryNoteId}/editability · requires
+     * DELIVERYFORMS_PATCH</code>
+     *
+     * <pre>{@code
+     * DeliveryNoteEditability deliveryNoteEditability = client.organization("organization_…").deliveryNotes().getEditability("deliveryNote_…");
+     * System.out.println(deliveryNoteEditability);
+     * }</pre>
+     *
+     * @param deliveryNoteId The deliveryNote's id (deliveryNote_&lt;uuid&gt;).
+     * @param options the options of this call ({@link RequestOptions#none()} for none)
+     * @return whether the delivery note can be changed
+     * @throws CoreModuleRequiredException 402 {@code core.module-required}: The organization's plan or settings lack
+     *     the module this operation belongs to.
+     * @throws AuthRightMissingException 403 {@code auth.right.missing}: The caller lacks the right this operation
+     *     requires in this organization.
+     * @throws CoreNotFoundException 404 {@code core.not-found}: What the path names does not exist, or the caller
+     *     cannot see it (the same answer for both).
+     */
+    public DeliveryNoteEditability getEditability(String deliveryNoteId, RequestOptions options) {
+        HttpCore.Call call = new HttpCore.Call("getDeliveryNoteEditability", "GET", "/organizations/{id}/delivery-notes/{deliveryNoteId}/editability",
+                organizationId, deliveryNoteId)
+                .retrySafe(true);
+        HttpCore.Answer answer = core.send(call, options);
+        return DeliveryNoteEditability.fromJson(answer.body(), ResponseMeta.of(answer.body(), answer.info()));
+    }
+
+    /**
+     * Bill a delivery note. With the client's options.
+     *
+     * @param deliveryNoteId The deliveryNote's id (deliveryNote_&lt;uuid&gt;).
+     * @return see {@link #invoice(String, RequestOptions)}
+     */
+    public Invoice invoice(String deliveryNoteId) {
+        return invoice(deliveryNoteId, RequestOptions.none());
+    }
+
+    /**
+     * Bill a delivery note.
+     *
+     * <p>Turns a WAITING_FOR_INVOICING delivery note into an invoice, as « Facturer » in the web app: a VALIDATED
+     * invoice at once, with its legal number (the organization's sequence, without gaps) and today's date, its lines
+     * (and the customer's discount), the note's stock movements and tags, linked both ways (the note lists it in
+     * invoiceIds); the note becomes INVOICED. Then, as from the web app, the invoice is sent the way the customer's
+     * settings say and booked. The same caller asking again gets the same invoice (409 when that invoice was deleted
+     * since); billed by someone else or by the nightly invoicing, 409. A note billed with its order (deposits, then a
+     * final invoice) is never billed alone (409), nor one whose order has a draft deposit (409). Counts in the plan's
+     * invoices per month (402 once reached). Send an Idempotency-Key to retry safely.
+     *
+     * <p><code>POST /organizations/{id}/delivery-notes/{deliveryNoteId}/invoice · requires
+     * DELIVERYFORMS_TRANSFORM_TO_INVOICE</code>
+     *
+     * <p>Safe to retry: an {@code Idempotency-Key} is generated for the call and reused by its retries (give your own
+     * with {@link RequestOptions.Builder#idempotencyKey(String)}).
+     *
+     * <pre>{@code
+     * Invoice invoice = client.organization("organization_…").deliveryNotes().invoice("deliveryNote_…");
+     * System.out.println(invoice.id() + " " + invoice.etag());
+     * }</pre>
+     *
+     * @param deliveryNoteId The deliveryNote's id (deliveryNote_&lt;uuid&gt;).
+     * @param options the options of this call ({@link RequestOptions#none()} for none)
+     * @return the invoice it made, with its {@code etag()}
+     * @throws CoreModuleRequiredException 402 {@code core.module-required}: The organization's plan or settings lack
+     *     the module this operation belongs to.
+     * @throws CoreSubscriptionRequiredException 402 {@code core.subscription-required}: The organization has no active
+     *     paid subscription: it is read-only, it can read and export but not write.
+     * @throws CorePlanLimitReachedException 402 {@code core.plan-limit-reached}: The organization's plan allows no more
+     *     of what this operation creates.
+     * @throws AuthRightMissingException 403 {@code auth.right.missing}: The caller lacks the right this operation
+     *     requires in this organization.
+     * @throws CoreNotFoundException 404 {@code core.not-found}: What the path names does not exist, or the caller
+     *     cannot see it (the same answer for both).
+     * @throws DeliveryNoteDeliveryNoteAlreadyInvoicedException 409 {@code
+     *     delivery-notes.delivery-note.already-invoiced}: The delivery note is billed already: by another member or
+     *     key, by the nightly invoicing, or by the caller's own billing whose invoice was deleted since (the caller's
+     *     own billing is otherwise answered again). Nothing was created.
+     * @throws DeliveryNoteDeliveryNoteBilledWithOrderException 409 {@code
+     *     delivery-notes.delivery-note.billed-with-order}: The delivery note's order is billed in several times
+     *     (deposit invoices, then a final invoice that settles it): the note is billed with its order, never alone,
+     *     which would bill its lines twice. Nothing was created.
+     * @throws DeliveryNoteDeliveryNoteDepositDraftPendingException 409 {@code
+     *     delivery-notes.delivery-note.deposit-draft-pending}: The delivery note's order is billed in proportion to its
+     *     deposits, and one of them is still a draft: validate or delete it first, otherwise this invoice would not
+     *     deduct it. Nothing was created.
+     * @throws CoreIdempotencyKeyReusedException 422 {@code core.idempotency-key-reused}: This Idempotency-Key was
+     *     already used for a request with another body.
+     */
+    public Invoice invoice(String deliveryNoteId, RequestOptions options) {
+        HttpCore.Call call = new HttpCore.Call("invoiceDeliveryNote", "POST", "/organizations/{id}/delivery-notes/{deliveryNoteId}/invoice",
+                organizationId, deliveryNoteId)
+                .idempotent()
+                .retrySafe(true);
+        HttpCore.Answer answer = core.send(call, options);
+        return Invoice.fromJson(answer.body(), ResponseMeta.of(answer.body(), answer.info()));
+    }
+
+    /**
+     * Send a delivery note by e-mail. With the client's options.
+     *
+     * @param deliveryNoteId The deliveryNote's id (deliveryNote_&lt;uuid&gt;).
+     * @param params the body's members
+     * @return see {@link #send(String, DeliveryNoteSendParams, RequestOptions)}
+     */
+    public Paginator<ItemResult> send(String deliveryNoteId, DeliveryNoteSendParams params) {
+        return send(deliveryNoteId, params, RequestOptions.none());
+    }
+
+    /**
+     * Send a delivery note by e-mail.
+     *
+     * <p>Sends a delivery note to some of its customer's e-mail addresses, by their ids, as from the web app: the PDF
+     * attached, with the organization's letter, logged and counted in its monthly e-mail quota. Synchronous: the answer
+     * is the result per recipient, in the order sent (SUCCEEDED, or FAILED with its error:
+     * delivery-notes.delivery-note.recipient-unsubscribed for an address that unsubscribed, core.plan-limit-reached
+     * when the quota ran out on the way, core.internal-error when the mail could not go). Refused as a whole, sending
+     * nothing: an id that is not one of the customer's addresses (422), a quota short of the recipients (402
+     * core.plan-limit-reached, limit emailsPerMonth). Send an Idempotency-Key to retry safely: without it, a retry
+     * sends again.
+     *
+     * <p><code>POST /organizations/{id}/delivery-notes/{deliveryNoteId}/send · requires DELIVERYFORMS_SEND_EMAIL</code>
+     *
+     * <p>Safe to retry: an {@code Idempotency-Key} is generated for the call and reused by its retries (give your own
+     * with {@link RequestOptions.Builder#idempotencyKey(String)}).
+     *
+     * <pre>{@code
+     * DeliveryNoteSendParams params = DeliveryNoteSendParams.builder().to(List.of("to")).build();
+     * for (ItemResult itemResult : client.organization("organization_…").deliveryNotes().send("deliveryNote_…", params)) {
+     *     System.out.println(itemResult.id());
+     * }
+     * }</pre>
+     *
+     * @param deliveryNoteId The deliveryNote's id (deliveryNote_&lt;uuid&gt;).
+     * @param params the body's members
+     * @param options the options of this call ({@link RequestOptions#none()} for none)
+     * @return the items, page after page (the result per recipient); {@code firstPage()} for one page
+     * @throws CoreModuleRequiredException 402 {@code core.module-required}: The organization's plan or settings lack
+     *     the module this operation belongs to.
+     * @throws CoreSubscriptionRequiredException 402 {@code core.subscription-required}: The organization has no active
+     *     paid subscription: it is read-only, it can read and export but not write.
+     * @throws CorePlanLimitReachedException 402 {@code core.plan-limit-reached}: The organization's plan allows no more
+     *     of what this operation creates.
+     * @throws AuthRightMissingException 403 {@code auth.right.missing}: The caller lacks the right this operation
+     *     requires in this organization.
+     * @throws CoreNotFoundException 404 {@code core.not-found}: What the path names does not exist, or the caller
+     *     cannot see it (the same answer for both).
+     * @throws CoreValidationFailedException 422 {@code core.validation-failed}: Fields of the request are invalid.
+     * @throws CoreIdempotencyKeyReusedException 422 {@code core.idempotency-key-reused}: This Idempotency-Key was
+     *     already used for a request with another body.
+     */
+    public Paginator<ItemResult> send(String deliveryNoteId, DeliveryNoteSendParams params, RequestOptions options) {
+        Objects.requireNonNull(params, "params");
+        HttpCore.Call call = new HttpCore.Call("sendDeliveryNote", "POST", "/organizations/{id}/delivery-notes/{deliveryNoteId}/send",
+                organizationId, deliveryNoteId)
+                .body(params.body(), "application/json")
+                .idempotent()
+                .retrySafe(true);
+        return new Paginator<>(cursor -> core.send(call.page(cursor), options), ItemResult::fromJson, false);
     }
 }

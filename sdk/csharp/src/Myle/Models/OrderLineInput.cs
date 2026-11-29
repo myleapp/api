@@ -17,10 +17,10 @@ namespace Myle;
 /// </summary>
 public sealed class OrderLineInput : IJsonWritable
 {
-    /// <summary>The catalog product it orders (product_&lt;uuid&gt;).</summary>
-    public required string ProductId { get; init; }
+    /// <summary>The catalog article it orders (article_&lt;uuid&gt;).</summary>
+    public required string ArticleId { get; init; }
 
-    /// <summary>The product's reference as printed.</summary>
+    /// <summary>The article's reference as printed.</summary>
     public string? Number { get; init; }
 
     /// <summary>The line's label.</summary>
@@ -53,8 +53,8 @@ public sealed class OrderLineInput : IJsonWritable
     void IJsonWritable.WriteJson(Utf8JsonWriter w)
     {
         w.WriteStartObject();
-        w.WritePropertyName("productId");
-        Wire.Write(w, ProductId);
+        w.WritePropertyName("articleId");
+        Wire.Write(w, ArticleId);
         if (Number is not null)
         {
             w.WritePropertyName("number");

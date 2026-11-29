@@ -2,22 +2,22 @@
 
 The Myle API from a terminal, with the [Stripe CLI](https://docs.stripe.com/cli)'s commands and habits: if you
 know `stripe`, you know `myle`. Built on the Rust SDK (`../rust`), generated from the API's OpenAPI document by
-`sdk/generator` (Apache-2.0). Version `0.1.1`, `Myle-API-Version: 2026-11-21`. Guide:
+`sdk/generator` (Apache-2.0). Version `0.2.0`, `Myle-API-Version: 2026-11-21`. Guide:
 <https://developers.myleapp.fr/en/guides/cli>.
 
 ```sh
 myle login --interactive                       # paste a key: stored in ~/.config/myle/config.toml (mode 600)
 myle whoami
-myle products list --status ACTIVE --limit 3   # the project's organization, or --organization organization_…
-myle products retrieve product_…
-myle products create -d name="Œufs" -d number=A0012 -d vatRate=5.5 -d unitPrice[amount]=0.45 -d unitPrice[currency]=EUR
-myle products update product_… --name "Œufs bio"
-myle products delete product_… --confirm
-myle get /organizations/organization_…/products --limit 3
-myle post /organizations/organization_…/products -d @product.json
-myle products list --all --format jsonl | jq -r .name
+myle articles list --status ACTIVE --limit 3   # the project's organization, or --organization organization_…
+myle articles retrieve article_…
+myle articles create -d name="Œufs" -d number=A0012 -d vatRate=5.5 -d unitPrice[amount]=0.45 -d unitPrice[currency]=EUR
+myle articles update article_… --name "Œufs bio"
+myle articles delete article_… --confirm
+myle get /organizations/organization_…/articles --limit 3
+myle post /organizations/organization_…/articles -d @article.json
+myle articles list --all --format jsonl | jq -r .name
 myle invoices retrieve invoice_… --format facturx -o invoice.pdf
-etag=$(myle products retrieve product_… -i --format json | jq -r '.headers.etag')
+etag=$(myle articles retrieve article_… -i --format json | jq -r '.headers.etag')
 ```
 
 ## Commands
@@ -64,11 +64,12 @@ a create needs (its `id` and `myle-idempotent-replayed`).
 | Command | HTTP | Summary |
 |---|---|---|
 | `myle rights list` | `GET /rights` | List the rights |
-| `myle search-products search` | `GET /products` | Search the products across organizations |
+| `myle search-articles search` | `GET /articles` | Search the articles across organizations |
 | `myle search-companies search` | `GET /companies` | Search the companies across organizations |
 | `myle search-invoices search` | `GET /invoices` | Search the invoices across organizations |
 | `myle search-quotations search` | `GET /quotations` | Search the quotations across organizations |
 | `myle search-orders search` | `GET /orders` | Search the orders across organizations |
+| `myle search-delivery-notes search` | `GET /delivery-notes` | Search the delivery notes across organizations |
 | `myle me` | `GET /me` | Get the signed-in user |
 | `myle my-api-keys list` | `GET /me/api-keys` | List my API keys |
 | `myle my-api-keys create` | `POST /me/api-keys` | Create a user key |
@@ -83,17 +84,17 @@ a create needs (its `id` and `myle-idempotent-replayed`).
 | `myle api-keys revoke <apiKeyId>` | `DELETE /organizations/{id}/api-keys/{apiKeyId}` | Revoke one of the organization's API keys |
 | `myle api-keys update <apiKeyId>` | `PATCH /organizations/{id}/api-keys/{apiKeyId}` | Change one of the organization's API keys |
 | `myle api-keys rotate <apiKeyId>` | `POST /organizations/{id}/api-keys/{apiKeyId}/rotate` | Rotate one of the organization's API keys |
-| `myle products list` | `GET /organizations/{id}/products` | List the products |
-| `myle products create` | `POST /organizations/{id}/products` | Create a product |
-| `myle products list-tags` | `GET /organizations/{id}/products/tags` | List the products' tags |
-| `myle products retrieve <productId>` | `GET /organizations/{id}/products/{productId}` | Get a product |
-| `myle products delete <productId>` | `DELETE /organizations/{id}/products/{productId}` | Delete a product |
-| `myle products update <productId>` | `PATCH /organizations/{id}/products/{productId}` | Change a product |
-| `myle products get-neighbors <productId>` | `GET /organizations/{id}/products/{productId}/neighbors` | Get a product's neighbors in the list |
-| `myle product-barcodes create <productId>` | `POST /organizations/{id}/products/{productId}/barcodes` | Add a barcode to a product |
-| `myle product-barcodes retrieve <productId> <barcodeId>` | `GET /organizations/{id}/products/{productId}/barcodes/{barcodeId}` | Get a barcode of a product |
-| `myle product-barcodes delete <productId> <barcodeId>` | `DELETE /organizations/{id}/products/{productId}/barcodes/{barcodeId}` | Remove a barcode from a product |
-| `myle product-barcodes update <productId> <barcodeId>` | `PATCH /organizations/{id}/products/{productId}/barcodes/{barcodeId}` | Change a barcode of a product |
+| `myle articles list` | `GET /organizations/{id}/articles` | List the articles |
+| `myle articles create` | `POST /organizations/{id}/articles` | Create an article |
+| `myle articles list-tags` | `GET /organizations/{id}/articles/tags` | List the articles' tags |
+| `myle articles retrieve <articleId>` | `GET /organizations/{id}/articles/{articleId}` | Get an article |
+| `myle articles delete <articleId>` | `DELETE /organizations/{id}/articles/{articleId}` | Delete an article |
+| `myle articles update <articleId>` | `PATCH /organizations/{id}/articles/{articleId}` | Change an article |
+| `myle articles get-neighbors <articleId>` | `GET /organizations/{id}/articles/{articleId}/neighbors` | Get an article's neighbors in the list |
+| `myle article-barcodes create <articleId>` | `POST /organizations/{id}/articles/{articleId}/barcodes` | Add a barcode to an article |
+| `myle article-barcodes retrieve <articleId> <barcodeId>` | `GET /organizations/{id}/articles/{articleId}/barcodes/{barcodeId}` | Get a barcode of an article |
+| `myle article-barcodes delete <articleId> <barcodeId>` | `DELETE /organizations/{id}/articles/{articleId}/barcodes/{barcodeId}` | Remove a barcode from an article |
+| `myle article-barcodes update <articleId> <barcodeId>` | `PATCH /organizations/{id}/articles/{articleId}/barcodes/{barcodeId}` | Change a barcode of an article |
 | `myle companies list-tags` | `GET /organizations/{id}/companies/tags` | List the companies' tags |
 | `myle companies get-neighbors <companyId>` | `GET /organizations/{id}/companies/{companyId}/neighbors` | Get a company's neighbors in a list |
 | `myle companies list` | `GET /organizations/{id}/companies` | List the companies |
@@ -190,7 +191,21 @@ a create needs (its `id` and `myle-idempotent-replayed`).
 | `myle orders invoice <orderId>` | `POST /organizations/{id}/orders/{orderId}/invoice` | Bill an order |
 | `myle orders send <orderId>` | `POST /organizations/{id}/orders/{orderId}/send` | Send an order by e-mail |
 | `myle order-status-history list <orderId>` | `GET /organizations/{id}/orders/{orderId}/status-history` | List an order's status history |
+| `myle delivery-notes list` | `GET /organizations/{id}/delivery-notes` | List the delivery notes |
+| `myle delivery-notes create` | `POST /organizations/{id}/delivery-notes` | Create a delivery note |
+| `myle delivery-notes list-tags` | `GET /organizations/{id}/delivery-notes/tags` | List the delivery notes' tags |
+| `myle delivery-notes batch-invoice` | `POST /organizations/{id}/delivery-notes/batch-invoice` | Bill several delivery notes: one invoice per customer |
 | `myle delivery-notes retrieve <deliveryNoteId>` | `GET /organizations/{id}/delivery-notes/{deliveryNoteId}` | Get a delivery note |
+| `myle delivery-notes delete <deliveryNoteId>` | `DELETE /organizations/{id}/delivery-notes/{deliveryNoteId}` | Delete a delivery note |
+| `myle delivery-notes update <deliveryNoteId>` | `PATCH /organizations/{id}/delivery-notes/{deliveryNoteId}` | Change a delivery note |
+| `myle delivery-notes get-neighbors <deliveryNoteId>` | `GET /organizations/{id}/delivery-notes/{deliveryNoteId}/neighbors` | Get a delivery note's neighbors in the list |
+| `myle delivery-notes edit <deliveryNoteId>` | `POST /organizations/{id}/delivery-notes/{deliveryNoteId}/edit` | Change a delivery note's lines, customer, date or description |
+| `myle delivery-notes get-editability <deliveryNoteId>` | `GET /organizations/{id}/delivery-notes/{deliveryNoteId}/editability` | Tell whether a delivery note can still be changed |
+| `myle delivery-notes invoice <deliveryNoteId>` | `POST /organizations/{id}/delivery-notes/{deliveryNoteId}/invoice` | Bill a delivery note |
+| `myle delivery-notes send <deliveryNoteId>` | `POST /organizations/{id}/delivery-notes/{deliveryNoteId}/send` | Send a delivery note by e-mail |
+| `myle delivery-note-status-history list <deliveryNoteId>` | `GET /organizations/{id}/delivery-notes/{deliveryNoteId}/status-history` | List a delivery note's status history |
+| `myle delivery-modes list` | `GET /organizations/{id}/delivery-modes` | List the delivery modes |
+| `myle delivery-modes retrieve <deliveryModeId>` | `GET /organizations/{id}/delivery-modes/{deliveryModeId}` | Get a delivery mode |
 | `myle einvoicing-resource retrieve` | `GET /organizations/{id}/einvoicing` | Get the organization's e-invoicing |
 | `myle einvoicing-resource connect` | `POST /organizations/{id}/einvoicing/connect` | Start connecting the organization to SuperPDP |
 | `myle einvoicing-resource disconnect` | `POST /organizations/{id}/einvoicing/disconnect` | Disconnect the organization from SuperPDP |

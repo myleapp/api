@@ -26,13 +26,13 @@ final readonly class LineStockAvailability extends MyleObject
     public function __construct(
         /** The line's index: a lot's lineIndex. */
         public int $lineIndex,
-        /** Its product (product_<uuid>), or null. */
-        public ?string $productId,
+        /** Its article (article_<uuid>), or null. */
+        public ?string $articleId,
         /** Its label. */
         public string $name,
         /** The quantity ordered, a decimal string. */
         public string $quantity,
-        /** The stocks of its product. */
+        /** The stocks of its article. */
         public array $stocks,
         array $raw = [],
         ?ResponseInfo $lastResponse = null,
@@ -49,7 +49,7 @@ final readonly class LineStockAvailability extends MyleObject
     {
         return new self(
             lineIndex: Json::asInt($data['lineIndex'] ?? null),
-            productId: Json::asStringOrNull($data['productId'] ?? null),
+            articleId: Json::asStringOrNull($data['articleId'] ?? null),
             name: Json::asString($data['name'] ?? null),
             quantity: Json::asString($data['quantity'] ?? null),
             stocks: Json::asList($data['stocks'] ?? null, static fn (mixed $x): LineStock => LineStock::fromArray(Json::asObject($x))),

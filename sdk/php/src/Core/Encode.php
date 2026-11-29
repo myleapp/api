@@ -16,7 +16,7 @@ use Myle\NotGiven;
 final class Encode
 {
     /**
-     * The path with each id percent-encoded: `/organizations/{id}/products` → `/organizations/organization_…/products`.
+     * The path with each id percent-encoded: `/organizations/{id}/articles` → `/organizations/organization_…/articles`.
      *
      * @param array<string, string> $ids
      */

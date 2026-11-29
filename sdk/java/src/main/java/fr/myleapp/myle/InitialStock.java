@@ -6,9 +6,9 @@ package fr.myleapp.myle;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 
 /**
- * The stock created with a product, in the same transaction: the product is not created without it. Requires the Stocks
- * module and STOCKS_CREATE, and STOCKLINES_CREATE for a quantity above 0. lot: the lot of that quantity (declared empty
- * without a quantity); absent or null for none. A member of a request body.
+ * The stock created with an article, in the same transaction: the article is not created without it. Requires the
+ * Stocks module and STOCKS_CREATE, and STOCKLINES_CREATE for a quantity above 0. lot: the lot of that quantity
+ * (declared empty without a quantity); absent or null for none. A member of a request body.
  *
  * <pre>{@code
  * InitialStock value = InitialStock.builder().build();
@@ -61,7 +61,7 @@ public final class InitialStock {
         private Builder() {}
 
         /**
-         * The stock's name; absent or null: the product's name. {@code null} is sent as {@code null} (an update clears
+         * The stock's name; absent or null: the article's name. {@code null} is sent as {@code null} (an update clears
          * the member).
          *
          * @param label the value

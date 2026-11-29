@@ -21,11 +21,11 @@ public sealed record OrderLine : MyleObject
     [JsonPropertyName("index")]
     public int Index { get; init; }
 
-    /// <summary>The catalog product it orders (product_&lt;uuid&gt;), or null for a line without a product.</summary>
-    [JsonPropertyName("productId")]
-    public string? ProductId { get; init; }
+    /// <summary>The catalog article it orders (article_&lt;uuid&gt;), or null for a line without an article.</summary>
+    [JsonPropertyName("articleId")]
+    public string? ArticleId { get; init; }
 
-    /// <summary>The product's reference as printed, or null.</summary>
+    /// <summary>The article's reference as printed, or null.</summary>
     [JsonPropertyName("number")]
     public string? Number { get; init; }
 

@@ -19,6 +19,11 @@ from ._core import NOT_GIVEN, MyleObject, encode, encode_list, given, model, mod
 __all__ = [
     "AddressParam",
     "ApiKey",
+    "Article",
+    "ArticleBarcodeDuplicateContext",
+    "ArticleBarcodeOutsideCompanyPrefixContext",
+    "ArticleNeighbors",
+    "ArticleSummary",
     "AuthApiKeyLimitReachedContext",
     "AuthRightMissingContext",
     "AuthStepUpRequiredContext",
@@ -28,7 +33,7 @@ __all__ = [
     "BillingInvoiceAlreadyCreditedContext",
     "BillingInvoiceAlreadyReinvoicedContext",
     "BillingInvoiceCorrectionFixedContext",
-    "BillingInvoiceForeignProductContext",
+    "BillingInvoiceForeignArticleContext",
     "BillingInvoiceNotADraftContext",
     "BillingInvoiceNotCorrectableContext",
     "BillingInvoiceNotCreditableContext",
@@ -62,8 +67,22 @@ __all__ = [
     "CrmPostalAddressReferencedContext",
     "DebitFee",
     "DeliveryAddressParam",
+    "DeliveryMode",
     "DeliveryNote",
+    "DeliveryNoteDeliveryNoteAlreadyInvoicedContext",
+    "DeliveryNoteDeliveryNoteBilledWithOrderContext",
+    "DeliveryNoteDeliveryNoteForeignArticleContext",
+    "DeliveryNoteDeliveryNoteLotBlockedContext",
+    "DeliveryNoteDeliveryNoteNotDeletableContext",
+    "DeliveryNoteDeliveryNoteNotEditableContext",
+    "DeliveryNoteDeliveryNoteOutOfScopeReferenceContext",
+    "DeliveryNoteDeliveryNoteRecipientUnsubscribedContext",
+    "DeliveryNoteEditability",
     "DeliveryNoteLine",
+    "DeliveryNoteLineParam",
+    "DeliveryNoteNeighbors",
+    "DeliveryNoteStatusChange",
+    "DeliveryNoteSummary",
     "Einvoice",
     "EinvoiceEligibility",
     "EinvoiceEvent",
@@ -124,7 +143,7 @@ __all__ = [
     "OrderLotParam",
     "OrderNeighbors",
     "OrderOrderAlreadyInvoicedContext",
-    "OrderOrderForeignProductContext",
+    "OrderOrderForeignArticleContext",
     "OrderOrderNotDeletableContext",
     "OrderOrderNotEditableContext",
     "OrderOrderOutOfScopeReferenceContext",
@@ -145,11 +164,6 @@ __all__ = [
     "PaymentsCollection",
     "PostalAddress",
     "PostalAddressGeocode",
-    "Product",
-    "ProductBarcodeDuplicateContext",
-    "ProductBarcodeOutsideCompanyPrefixContext",
-    "ProductNeighbors",
-    "ProductSummary",
     "PublicSectorCustomers",
     "Quotation",
     "QuotationCompanySnapshot",
@@ -160,7 +174,7 @@ __all__ = [
     "QuotationNeighbors",
     "QuotationQuotationAlreadyInvoicedContext",
     "QuotationQuotationConvertedContext",
-    "QuotationQuotationForeignProductContext",
+    "QuotationQuotationForeignArticleContext",
     "QuotationQuotationNotEditableContext",
     "QuotationQuotationNotExtendableContext",
     "QuotationQuotationOutOfScopeReferenceContext",
@@ -275,6 +289,168 @@ class ApiKey(MyleObject):
 
 
 @dataclass(kw_only=True)
+class Article(MyleObject):
+    """An article of the organization's catalog, goods or a service. unitPrice: its unit price excluding VAT, up to
+    4 decimals, or null when the catalog gives none; costPrice: its purchase price excluding VAT (set by a
+    supplier catalog import), or null; createdBy: who created it, a person or an organization key's robot, or
+    null when that is not known; shelfLife: the dates its goods carry (DLC, DCR, DDM).
+    """
+
+    id: str
+    """The article's id (article_<uuid>)"""
+    object: str
+    """Always "article\""""
+    organization_id: str
+    """The organization it belongs to (organization_<uuid>)"""
+    number: str
+    """The article's reference in the catalog, unique among the organization's articles (A0012)"""
+    name: str
+    """The article's name"""
+    status: Literal["ACTIVE"] | str
+    """ACTIVE. An open enum: tolerate a value you do not know. A deleted article is never returned (404)"""
+    unit_price: Money | None
+    """Its unit price excluding VAT, up to 4 decimals, or null when the catalog gives none."""
+    cost_price: Money | None
+    """Its purchase price excluding VAT (set by a supplier catalog import), or null."""
+    vat_rate: str
+    """The VAT rate, a decimal string in percent: "20", "5.5\""""
+    accounting_number: str | None
+    """The accounting account sales of this article are booked to (706000…), or null for the default"""
+    barcodes: list[Barcode]
+    """The article's barcodes, its main one first"""
+    tags: list[str]
+    """The article's tags, sorted"""
+    created_at: str
+    """When the article was created (RFC 3339, UTC)"""
+    updated_at: str
+    """When the article last changed (RFC 3339, UTC), its barcodes included"""
+    created_by: Author | None
+    """Who created it, a person or an organization key's robot, or null when that is not known."""
+    origins: list[str]
+    """Where the article comes from, as its labels say (« France », « Bretagne »), in their order"""
+    shelf_life: ShelfLife
+    """The dates its goods carry (DLC, DCR, DDM)."""
+    weight_grams: int | None
+    """The weight of one unit, in grams (an integer), or null when not known; a tour's load adds it up"""
+    volume_milliliters: int | None
+    """The volume of one unit, in milliliters (an integer), or null when not known; a tour's load adds it up"""
+    margin_coefficient: str | None
+    """The coefficient its unit price was derived from its cost price with (unitPrice = costPrice × coefficient), a
+    decimal string ("1.35"), set by a supplier catalog import; null otherwise. Read-only
+    """
+    import_supplier: str | None
+    """The supplier catalog it was imported from, a key of Myle's import profiles (pointp…); null for an article
+    created otherwise. Read-only
+    """
+
+    @classmethod
+    def from_dict(cls, data: Any) -> Article:
+        obj = cls(
+            id=data.get("id"),
+            object=data.get("object"),
+            organization_id=data.get("organizationId"),
+            number=data.get("number"),
+            name=data.get("name"),
+            status=data.get("status"),
+            unit_price=model(Money, data.get("unitPrice")),
+            cost_price=model(Money, data.get("costPrice")),
+            vat_rate=data.get("vatRate"),
+            accounting_number=data.get("accountingNumber"),
+            barcodes=models(Barcode, data.get("barcodes")),
+            tags=data.get("tags"),
+            created_at=data.get("createdAt"),
+            updated_at=data.get("updatedAt"),
+            created_by=model(Author, data.get("createdBy")),
+            origins=data.get("origins"),
+            shelf_life=model(ShelfLife, data.get("shelfLife")),
+            weight_grams=data.get("weightGrams"),
+            volume_milliliters=data.get("volumeMilliliters"),
+            margin_coefficient=data.get("marginCoefficient"),
+            import_supplier=data.get("importSupplier"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class ArticleBarcodeDuplicateContext(MyleObject):
+    """The detail of this error"""
+
+    value: str
+    """The barcode sent"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> ArticleBarcodeDuplicateContext:
+        obj = cls(
+            value=data.get("value"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class ArticleBarcodeOutsideCompanyPrefixContext(MyleObject):
+    """The detail of this error"""
+
+    company_prefix: str
+    """The organization's GS1 company prefix"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> ArticleBarcodeOutsideCompanyPrefixContext:
+        obj = cls(
+            company_prefix=data.get("companyPrefix"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class ArticleNeighbors(MyleObject):
+    """An article's place in the article list: previous, the article right before it, and next, the article right
+    after it; each null at an end of the list, both null when the filters leave the article out of it
+    """
+
+    previous: ArticleSummary | None
+    """An article, in short: enough to name it and to fetch it"""
+    next: ArticleSummary | None
+    """An article, in short: enough to name it and to fetch it"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> ArticleNeighbors:
+        obj = cls(
+            previous=model(ArticleSummary, data.get("previous")),
+            next=model(ArticleSummary, data.get("next")),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class ArticleSummary(MyleObject):
+    """An article, in short: enough to name it and to fetch it"""
+
+    id: str
+    """The article's id (article_<uuid>)"""
+    object: str
+    """Always "article\""""
+    number: str
+    """The article's reference in the catalog"""
+    name: str
+    """The article's name"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> ArticleSummary:
+        obj = cls(
+            id=data.get("id"),
+            object=data.get("object"),
+            number=data.get("number"),
+            name=data.get("name"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
 class AuthApiKeyLimitReachedContext(MyleObject):
     """The detail of this error"""
 
@@ -351,7 +527,7 @@ class Author(MyleObject):
 
 @dataclass(kw_only=True)
 class Barcode(MyleObject):
-    """A barcode of a product (EAN-13, GTIN…)"""
+    """A barcode of an article (EAN-13, GTIN…)"""
 
     id: str
     """The barcode's id (barcode_<uuid>)"""
@@ -360,7 +536,7 @@ class Barcode(MyleObject):
     format: Literal["EAN_13", "EAN_8", "CODE_128", "QR_CODE"] | str
     """Its symbology: EAN_13, EAN_8, CODE_128 or QR_CODE. An open enum: tolerate a value you do not know"""
     is_primary: bool
-    """Whether it is the product's main barcode (at most one is)"""
+    """Whether it is the article's main barcode (at most one is)"""
 
     @classmethod
     def from_dict(cls, data: Any) -> Barcode:
@@ -425,16 +601,16 @@ class BillingInvoiceCorrectionFixedContext(MyleObject):
 
 
 @dataclass(kw_only=True)
-class BillingInvoiceForeignProductContext(MyleObject):
+class BillingInvoiceForeignArticleContext(MyleObject):
     """The detail of this error"""
 
-    product_ids: list[str]
-    """The products refused (product_<uuid>), as sent"""
+    article_ids: list[str]
+    """The articles refused (article_<uuid>)"""
 
     @classmethod
-    def from_dict(cls, data: Any) -> BillingInvoiceForeignProductContext:
+    def from_dict(cls, data: Any) -> BillingInvoiceForeignArticleContext:
         obj = cls(
-            product_ids=data.get("productIds"),
+            article_ids=data.get("articleIds"),
         )
         obj._keep(data)
         return obj
@@ -493,7 +669,7 @@ class BillingInvoiceNotDuplicableContext(MyleObject):
     """The detail of this error"""
 
     reason: str
-    """Why: CREDIT_NOTE (a credit note, generated or hand-made), OUT_OF_SCOPE_REFERENCE (its customer or a product
+    """Why: CREDIT_NOTE (a credit note, generated or hand-made), OUT_OF_SCOPE_REFERENCE (its customer or an article
     outside the caller's tag scope), CUSTOMER_NOT_FOUND (its customer is no longer on file)
     """
 
@@ -563,9 +739,9 @@ class BillingInvoiceOutOfScopeReferenceContext(MyleObject):
     """The detail of this error"""
 
     kind: str
-    """What is out of scope: company or product"""
+    """What is out of scope: company or article"""
     ids: list[str]
-    """The ids refused (company_<uuid>, product_<uuid>), as sent"""
+    """The ids refused (company_<uuid>, article_<uuid>)"""
 
     @classmethod
     def from_dict(cls, data: Any) -> BillingInvoiceOutOfScopeReferenceContext:
@@ -1175,9 +1351,41 @@ class DebitFee(MyleObject):
 
 
 @dataclass(kw_only=True)
+class DeliveryMode(MyleObject):
+    """A delivery mode the organization offers: the label a delivery note carries"""
+
+    id: str
+    """The delivery mode's id (deliveryMode_<uuid>)"""
+    object: str
+    """Always "deliveryMode\""""
+    name: str
+    """Its label, as a delivery note carries it (deliveryMode)"""
+    position: int
+    """Its place in the organization's list, from 1"""
+    active: bool
+    """false once retired: kept for the notes that carry it, no longer offered"""
+    created_at: str
+    """When it was created (RFC 3339, UTC)"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> DeliveryMode:
+        obj = cls(
+            id=data.get("id"),
+            object=data.get("object"),
+            name=data.get("name"),
+            position=data.get("position"),
+            active=data.get("active"),
+            created_at=data.get("createdAt"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
 class DeliveryNote(MyleObject):
     """A delivery note (« bon de livraison »): the goods handed to a customer, with the stock lots they left from.
-    Read alone for now: the rest of the delivery notes (list, create, send, bill) comes with their own lot
+    Born WAITING_FOR_INVOICING with its number (there is no draft). subtotal: the lines' quantity × unitPrice,
+    excluding VAT; vat: their VAT; total: both.
     """
 
     id: str
@@ -1214,6 +1422,14 @@ class DeliveryNote(MyleObject):
     """When it was created (RFC 3339, UTC)"""
     updated_at: str
     """When it, its lines or its status last changed (RFC 3339, UTC)"""
+    delivery_mode: str | None
+    """How the goods were delivered: the label of one of the organization's delivery modes, or null"""
+    subtotal: Money
+    """The lines' quantity × unitPrice, excluding VAT."""
+    vat: Money
+    """Their VAT."""
+    total: Money
+    """Both."""
 
     @classmethod
     def from_dict(cls, data: Any) -> DeliveryNote:
@@ -1234,6 +1450,175 @@ class DeliveryNote(MyleObject):
             tags=data.get("tags"),
             created_at=data.get("createdAt"),
             updated_at=data.get("updatedAt"),
+            delivery_mode=data.get("deliveryMode"),
+            subtotal=model(Money, data.get("subtotal")),
+            vat=model(Money, data.get("vat")),
+            total=model(Money, data.get("total")),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class DeliveryNoteDeliveryNoteAlreadyInvoicedContext(MyleObject):
+    """The detail of this error"""
+
+    invoice_id: str
+    """The invoice that billed it (invoice_<uuid>), or null when none lives any more"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> DeliveryNoteDeliveryNoteAlreadyInvoicedContext:
+        obj = cls(
+            invoice_id=data.get("invoiceId"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class DeliveryNoteDeliveryNoteBilledWithOrderContext(MyleObject):
+    """The detail of this error"""
+
+    order_id: str
+    """Its order (order_<uuid>), or null"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> DeliveryNoteDeliveryNoteBilledWithOrderContext:
+        obj = cls(
+            order_id=data.get("orderId"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class DeliveryNoteDeliveryNoteForeignArticleContext(MyleObject):
+    """The detail of this error"""
+
+    article_ids: list[str]
+    """The articles refused (article_<uuid>)"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> DeliveryNoteDeliveryNoteForeignArticleContext:
+        obj = cls(
+            article_ids=data.get("articleIds"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class DeliveryNoteDeliveryNoteLotBlockedContext(MyleObject):
+    """The detail of this error"""
+
+    lot: str
+    """The first lot refused, as the web app shows it"""
+    lots: list[str]
+    """Every lot refused"""
+    stock_ids: list[str]
+    """Their stocks (stock_<uuid>), in the order of lots"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> DeliveryNoteDeliveryNoteLotBlockedContext:
+        obj = cls(
+            lot=data.get("lot"),
+            lots=data.get("lots"),
+            stock_ids=data.get("stockIds"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class DeliveryNoteDeliveryNoteNotDeletableContext(MyleObject):
+    """The detail of this error"""
+
+    status: str
+    """The delivery note's status: INVOICED"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> DeliveryNoteDeliveryNoteNotDeletableContext:
+        obj = cls(
+            status=data.get("status"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class DeliveryNoteDeliveryNoteNotEditableContext(MyleObject):
+    """The detail of this error"""
+
+    reason: str
+    """Why: NOT_DRAFT (no longer WAITING_FOR_INVOICING), FROM_ORDER, STOCK_MOVED, MAILED, SHARE_LINK,
+    PUBLIC_ACCESS, SIGNED, TRANSMITTED
+    """
+
+    @classmethod
+    def from_dict(cls, data: Any) -> DeliveryNoteDeliveryNoteNotEditableContext:
+        obj = cls(
+            reason=data.get("reason"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class DeliveryNoteDeliveryNoteOutOfScopeReferenceContext(MyleObject):
+    """The detail of this error"""
+
+    kind: str
+    """What is out of scope: company or article"""
+    ids: list[str]
+    """The ids refused (company_<uuid>, article_<uuid>)"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> DeliveryNoteDeliveryNoteOutOfScopeReferenceContext:
+        obj = cls(
+            kind=data.get("kind"),
+            ids=data.get("ids"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class DeliveryNoteDeliveryNoteRecipientUnsubscribedContext(MyleObject):
+    """The detail of this error"""
+
+    email_address_id: str
+    """The address refused (companyEmailAddress_<uuid>)"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> DeliveryNoteDeliveryNoteRecipientUnsubscribedContext:
+        obj = cls(
+            email_address_id=data.get("emailAddressId"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class DeliveryNoteEditability(MyleObject):
+    """Whether a delivery note's lines, customer and description can still be changed: editable, or reason says why
+    not
+    """
+
+    editable: bool
+    """true while it waits for its invoice and has not left the organization (no mail, link, online read,
+    signature, publication to the customer's linked organization), was not made from an order and moved no stock
+    """
+    reason: str | None
+    """Why it cannot, or null: NOT_DRAFT (no longer WAITING_FOR_INVOICING), FROM_ORDER, STOCK_MOVED (delete it and
+    make another), MAILED, SHARE_LINK, PUBLIC_ACCESS (read online), SIGNED, TRANSMITTED (published to the
+    customer's linked organization). An open list
+    """
+
+    @classmethod
+    def from_dict(cls, data: Any) -> DeliveryNoteEditability:
+        obj = cls(
+            editable=data.get("editable"),
+            reason=data.get("reason"),
         )
         obj._keep(data)
         return obj
@@ -1245,10 +1630,10 @@ class DeliveryNoteLine(MyleObject):
 
     index: int
     """The line's position in the delivery note, from 0"""
-    product_id: str | None
-    """The catalog product it delivers (product_<uuid>), or null"""
+    article_id: str | None
+    """The catalog article it delivers (article_<uuid>), or null"""
     number: str | None
-    """The product's reference as printed, or null"""
+    """The article's reference as printed, or null"""
     name: str
     """The line's label"""
     quantity: str
@@ -1271,12 +1656,16 @@ class DeliveryNoteLine(MyleObject):
     """The days until the « date de consommation recommandée » (DCR) printed, or null"""
     best_before_days: int | None
     """The days until the « date de durabilité minimale » (DDM) printed, or null"""
+    lot_best_before_date: str | None
+    """The lot's best-before date (YYYY-MM-DD), or null"""
+    accounting_number: str | None
+    """The accounting account its invoice line is booked to (706000…), or null for the default"""
 
     @classmethod
     def from_dict(cls, data: Any) -> DeliveryNoteLine:
         obj = cls(
             index=data.get("index"),
-            product_id=data.get("productId"),
+            article_id=data.get("articleId"),
             number=data.get("number"),
             name=data.get("name"),
             quantity=data.get("quantity"),
@@ -1289,6 +1678,83 @@ class DeliveryNoteLine(MyleObject):
             use_by_days=data.get("useByDays"),
             consume_before_days=data.get("consumeBeforeDays"),
             best_before_days=data.get("bestBeforeDays"),
+            lot_best_before_date=data.get("lotBestBeforeDate"),
+            accounting_number=data.get("accountingNumber"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class DeliveryNoteNeighbors(MyleObject):
+    """A delivery note's place in the list: previous, the note right before it, and next, the one right after it;
+    each null at an end of the list, both null when the filters leave the note out of it
+    """
+
+    previous: DeliveryNoteSummary | None
+    """A delivery note, in short: enough to name it and to fetch it"""
+    next: DeliveryNoteSummary | None
+    """A delivery note, in short: enough to name it and to fetch it"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> DeliveryNoteNeighbors:
+        obj = cls(
+            previous=model(DeliveryNoteSummary, data.get("previous")),
+            next=model(DeliveryNoteSummary, data.get("next")),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class DeliveryNoteStatusChange(MyleObject):
+    """One status a delivery note went through. author: the person or the organization key's robot that set it, or
+    null when Myle did (its creation, the nightly invoicing)
+    """
+
+    status: str
+    """The status it took (see the delivery note's)"""
+    changed_at: str
+    """When it took it (RFC 3339, UTC)"""
+    author: Author | None
+    """Who did something: a person (USER) or the robot account of an organization API key (ROBOT), which acts in
+    the key's name
+    """
+
+    @classmethod
+    def from_dict(cls, data: Any) -> DeliveryNoteStatusChange:
+        obj = cls(
+            status=data.get("status"),
+            changed_at=data.get("changedAt"),
+            author=model(Author, data.get("author")),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class DeliveryNoteSummary(MyleObject):
+    """A delivery note, in short: enough to name it and to fetch it"""
+
+    id: str
+    """The delivery note's id (deliveryNote_<uuid>)"""
+    object: str
+    """Always "deliveryNote\""""
+    number: str | None
+    """Its number, or null"""
+    status: str
+    """Its status (see the delivery note's)"""
+    company_name: str
+    """The customer's name as the note froze it"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> DeliveryNoteSummary:
+        obj = cls(
+            id=data.get("id"),
+            object=data.get("object"),
+            number=data.get("number"),
+            status=data.get("status"),
+            company_name=data.get("companyName"),
         )
         obj._keep(data)
         return obj
@@ -2157,10 +2623,10 @@ class InvoiceLine(MyleObject):
 
     index: int
     """The line's position in the invoice, from 0"""
-    product_id: str | None
-    """The catalog product it sells (product_<uuid>), or null for a free line"""
+    article_id: str | None
+    """The catalog article it sells (article_<uuid>), or null for a free line"""
     number: str | None
-    """The product's reference as printed, or null"""
+    """The article's reference as printed, or null"""
     name: str
     """The line's label"""
     description: str | None
@@ -2186,7 +2652,7 @@ class InvoiceLine(MyleObject):
     def from_dict(cls, data: Any) -> InvoiceLine:
         obj = cls(
             index=data.get("index"),
-            product_id=data.get("productId"),
+            article_id=data.get("articleId"),
             number=data.get("number"),
             name=data.get("name"),
             description=data.get("description"),
@@ -2368,7 +2834,7 @@ class LegalForm(MyleObject):
 
 @dataclass(kw_only=True)
 class LineStock(MyleObject):
-    """A stock of a line's product, and what it can give"""
+    """A stock of a line's article, and what it can give"""
 
     stock_id: str
     """The stock (stock_<uuid>): send it as a lot's stockId"""
@@ -2403,20 +2869,20 @@ class LineStockAvailability(MyleObject):
 
     line_index: int
     """The line's index: a lot's lineIndex"""
-    product_id: str | None
-    """Its product (product_<uuid>), or null"""
+    article_id: str | None
+    """Its article (article_<uuid>), or null"""
     name: str
     """Its label"""
     quantity: str
     """The quantity ordered, a decimal string"""
     stocks: list[LineStock]
-    """The stocks of its product"""
+    """The stocks of its article"""
 
     @classmethod
     def from_dict(cls, data: Any) -> LineStockAvailability:
         obj = cls(
             line_index=data.get("lineIndex"),
-            product_id=data.get("productId"),
+            article_id=data.get("articleId"),
             name=data.get("name"),
             quantity=data.get("quantity"),
             stocks=models(LineStock, data.get("stocks")),
@@ -2741,10 +3207,10 @@ class OrderLine(MyleObject):
 
     index: int
     """The line's position in the order, from 0"""
-    product_id: str | None
-    """The catalog product it orders (product_<uuid>), or null for a line without a product"""
+    article_id: str | None
+    """The catalog article it orders (article_<uuid>), or null for a line without an article"""
     number: str | None
-    """The product's reference as printed, or null"""
+    """The article's reference as printed, or null"""
     name: str
     """The line's label"""
     description: str | None
@@ -2772,7 +3238,7 @@ class OrderLine(MyleObject):
     def from_dict(cls, data: Any) -> OrderLine:
         obj = cls(
             index=data.get("index"),
-            product_id=data.get("productId"),
+            article_id=data.get("articleId"),
             number=data.get("number"),
             name=data.get("name"),
             description=data.get("description"),
@@ -2828,16 +3294,16 @@ class OrderOrderAlreadyInvoicedContext(MyleObject):
 
 
 @dataclass(kw_only=True)
-class OrderOrderForeignProductContext(MyleObject):
+class OrderOrderForeignArticleContext(MyleObject):
     """The detail of this error"""
 
-    product_ids: list[str]
-    """The products refused (product_<uuid>)"""
+    article_ids: list[str]
+    """The articles refused (article_<uuid>)"""
 
     @classmethod
-    def from_dict(cls, data: Any) -> OrderOrderForeignProductContext:
+    def from_dict(cls, data: Any) -> OrderOrderForeignArticleContext:
         obj = cls(
-            product_ids=data.get("productIds"),
+            article_ids=data.get("articleIds"),
         )
         obj._keep(data)
         return obj
@@ -2882,9 +3348,9 @@ class OrderOrderOutOfScopeReferenceContext(MyleObject):
     """The detail of this error"""
 
     kind: str
-    """What is out of scope: company or product"""
+    """What is out of scope: company or article"""
     ids: list[str]
-    """The ids refused (company_<uuid>, product_<uuid>)"""
+    """The ids refused (company_<uuid>, article_<uuid>)"""
 
     @classmethod
     def from_dict(cls, data: Any) -> OrderOrderOutOfScopeReferenceContext:
@@ -3401,168 +3867,6 @@ class PostalAddressGeocode(MyleObject):
 
 
 @dataclass(kw_only=True)
-class Product(MyleObject):
-    """A product or a service of the organization's catalog. unitPrice: its unit price excluding VAT, up to 4
-    decimals, or null when the catalog gives none; costPrice: its purchase price excluding VAT (set by a
-    supplier catalog import), or null; createdBy: who created it, a person or an organization key's robot, or
-    null when that is not known; shelfLife: the dates its goods carry (DLC, DCR, DDM).
-    """
-
-    id: str
-    """The product's id (product_<uuid>)"""
-    object: str
-    """Always "product\""""
-    organization_id: str
-    """The organization it belongs to (organization_<uuid>)"""
-    number: str
-    """The product's reference in the catalog, unique among the organization's products (A0012)"""
-    name: str
-    """The product's name"""
-    status: Literal["ACTIVE"] | str
-    """ACTIVE. An open enum: tolerate a value you do not know. A deleted product is never returned (404)"""
-    unit_price: Money | None
-    """Its unit price excluding VAT, up to 4 decimals, or null when the catalog gives none."""
-    cost_price: Money | None
-    """Its purchase price excluding VAT (set by a supplier catalog import), or null."""
-    vat_rate: str
-    """The VAT rate, a decimal string in percent: "20", "5.5\""""
-    accounting_number: str | None
-    """The accounting account sales of this product are booked to (706000…), or null for the default"""
-    barcodes: list[Barcode]
-    """The product's barcodes, its main one first"""
-    tags: list[str]
-    """The product's tags, sorted"""
-    created_at: str
-    """When the product was created (RFC 3339, UTC)"""
-    updated_at: str
-    """When the product last changed (RFC 3339, UTC), its barcodes included"""
-    created_by: Author | None
-    """Who created it, a person or an organization key's robot, or null when that is not known."""
-    origins: list[str]
-    """Where the product comes from, as its labels say (« France », « Bretagne »), in their order"""
-    shelf_life: ShelfLife
-    """The dates its goods carry (DLC, DCR, DDM)."""
-    weight_grams: int | None
-    """The weight of one unit, in grams (an integer), or null when not known; a tour's load adds it up"""
-    volume_milliliters: int | None
-    """The volume of one unit, in milliliters (an integer), or null when not known; a tour's load adds it up"""
-    margin_coefficient: str | None
-    """The coefficient its unit price was derived from its cost price with (unitPrice = costPrice × coefficient), a
-    decimal string ("1.35"), set by a supplier catalog import; null otherwise. Read-only
-    """
-    import_supplier: str | None
-    """The supplier catalog it was imported from, a key of Myle's import profiles (pointp…); null for a product
-    created otherwise. Read-only
-    """
-
-    @classmethod
-    def from_dict(cls, data: Any) -> Product:
-        obj = cls(
-            id=data.get("id"),
-            object=data.get("object"),
-            organization_id=data.get("organizationId"),
-            number=data.get("number"),
-            name=data.get("name"),
-            status=data.get("status"),
-            unit_price=model(Money, data.get("unitPrice")),
-            cost_price=model(Money, data.get("costPrice")),
-            vat_rate=data.get("vatRate"),
-            accounting_number=data.get("accountingNumber"),
-            barcodes=models(Barcode, data.get("barcodes")),
-            tags=data.get("tags"),
-            created_at=data.get("createdAt"),
-            updated_at=data.get("updatedAt"),
-            created_by=model(Author, data.get("createdBy")),
-            origins=data.get("origins"),
-            shelf_life=model(ShelfLife, data.get("shelfLife")),
-            weight_grams=data.get("weightGrams"),
-            volume_milliliters=data.get("volumeMilliliters"),
-            margin_coefficient=data.get("marginCoefficient"),
-            import_supplier=data.get("importSupplier"),
-        )
-        obj._keep(data)
-        return obj
-
-
-@dataclass(kw_only=True)
-class ProductBarcodeDuplicateContext(MyleObject):
-    """The detail of this error"""
-
-    value: str
-    """The barcode sent"""
-
-    @classmethod
-    def from_dict(cls, data: Any) -> ProductBarcodeDuplicateContext:
-        obj = cls(
-            value=data.get("value"),
-        )
-        obj._keep(data)
-        return obj
-
-
-@dataclass(kw_only=True)
-class ProductBarcodeOutsideCompanyPrefixContext(MyleObject):
-    """The detail of this error"""
-
-    company_prefix: str
-    """The organization's GS1 company prefix"""
-
-    @classmethod
-    def from_dict(cls, data: Any) -> ProductBarcodeOutsideCompanyPrefixContext:
-        obj = cls(
-            company_prefix=data.get("companyPrefix"),
-        )
-        obj._keep(data)
-        return obj
-
-
-@dataclass(kw_only=True)
-class ProductNeighbors(MyleObject):
-    """A product's place in the product list: previous, the product right before it, and next, the product right
-    after it; each null at an end of the list, both null when the filters leave the product out of it
-    """
-
-    previous: ProductSummary | None
-    """A product, in short: enough to name it and to fetch it"""
-    next: ProductSummary | None
-    """A product, in short: enough to name it and to fetch it"""
-
-    @classmethod
-    def from_dict(cls, data: Any) -> ProductNeighbors:
-        obj = cls(
-            previous=model(ProductSummary, data.get("previous")),
-            next=model(ProductSummary, data.get("next")),
-        )
-        obj._keep(data)
-        return obj
-
-
-@dataclass(kw_only=True)
-class ProductSummary(MyleObject):
-    """A product, in short: enough to name it and to fetch it"""
-
-    id: str
-    """The product's id (product_<uuid>)"""
-    object: str
-    """Always "product\""""
-    number: str
-    """The product's reference in the catalog"""
-    name: str
-    """The product's name"""
-
-    @classmethod
-    def from_dict(cls, data: Any) -> ProductSummary:
-        obj = cls(
-            id=data.get("id"),
-            object=data.get("object"),
-            number=data.get("number"),
-            name=data.get("name"),
-        )
-        obj._keep(data)
-        return obj
-
-
-@dataclass(kw_only=True)
 class PublicSectorCustomers(MyleObject):
     """Public bodies among the customers of the drafts: validating mails them the original (Chorus Pro)"""
 
@@ -3755,10 +4059,10 @@ class QuotationLine(MyleObject):
 
     index: int
     """The line's position in the quotation, from 0"""
-    product_id: str
-    """The catalog product it offers (product_<uuid>)"""
+    article_id: str
+    """The catalog article it offers (article_<uuid>)"""
     number: str | None
-    """The product's reference as printed, or null"""
+    """The article's reference as printed, or null"""
     name: str
     """The line's label"""
     description: str | None
@@ -3786,7 +4090,7 @@ class QuotationLine(MyleObject):
     def from_dict(cls, data: Any) -> QuotationLine:
         obj = cls(
             index=data.get("index"),
-            product_id=data.get("productId"),
+            article_id=data.get("articleId"),
             number=data.get("number"),
             name=data.get("name"),
             description=data.get("description"),
@@ -3861,16 +4165,16 @@ class QuotationQuotationConvertedContext(MyleObject):
 
 
 @dataclass(kw_only=True)
-class QuotationQuotationForeignProductContext(MyleObject):
+class QuotationQuotationForeignArticleContext(MyleObject):
     """The detail of this error"""
 
-    product_ids: list[str]
-    """The products refused (product_<uuid>)"""
+    article_ids: list[str]
+    """The articles refused (article_<uuid>)"""
 
     @classmethod
-    def from_dict(cls, data: Any) -> QuotationQuotationForeignProductContext:
+    def from_dict(cls, data: Any) -> QuotationQuotationForeignArticleContext:
         obj = cls(
-            product_ids=data.get("productIds"),
+            article_ids=data.get("articleIds"),
         )
         obj._keep(data)
         return obj
@@ -3913,9 +4217,9 @@ class QuotationQuotationOutOfScopeReferenceContext(MyleObject):
     """The detail of this error"""
 
     kind: str
-    """What is out of scope: company or product"""
+    """What is out of scope: company or article"""
     ids: list[str]
-    """The ids refused (company_<uuid>, product_<uuid>)"""
+    """The ids refused (company_<uuid>, article_<uuid>)"""
 
     @classmethod
     def from_dict(cls, data: Any) -> QuotationQuotationOutOfScopeReferenceContext:
@@ -4346,17 +4650,17 @@ class SepaQuotaLimit(MyleObject):
 
 @dataclass(kw_only=True)
 class ShelfLife(MyleObject):
-    """The dates a product's goods carry (French food labelling): useBy, the « date limite de consommation » (DLC);
-    consumeBefore, the « date de consommation recommandée » (DCR); bestBefore, the « date de durabilité minimale
-    » (DDM)
+    """The dates an article's goods carry (French food labelling): useBy, the « date limite de consommation »
+    (DLC); consumeBefore, the « date de consommation recommandée » (DCR); bestBefore, the « date de durabilité
+    minimale » (DDM)
     """
 
     use_by: ShelfLifeDate
-    """One of the dates a product's goods carry: whether the documents' lines give it, and its default delay"""
+    """One of the dates an article's goods carry: whether the documents' lines give it, and its default delay"""
     consume_before: ShelfLifeDate
-    """One of the dates a product's goods carry: whether the documents' lines give it, and its default delay"""
+    """One of the dates an article's goods carry: whether the documents' lines give it, and its default delay"""
     best_before: ShelfLifeDate
-    """One of the dates a product's goods carry: whether the documents' lines give it, and its default delay"""
+    """One of the dates an article's goods carry: whether the documents' lines give it, and its default delay"""
 
     @classmethod
     def from_dict(cls, data: Any) -> ShelfLife:
@@ -4371,10 +4675,10 @@ class ShelfLife(MyleObject):
 
 @dataclass(kw_only=True)
 class ShelfLifeDate(MyleObject):
-    """One of the dates a product's goods carry: whether the documents' lines give it, and its default delay"""
+    """One of the dates an article's goods carry: whether the documents' lines give it, and its default delay"""
 
     is_enabled: bool
-    """Whether the lines of a document (quotation, order, delivery note, invoice) for this product carry this date
+    """Whether the lines of a document (quotation, order, delivery note, invoice) for this article carry this date
     """
     days: int | None
     """Its default delay in days: the date a line proposes is the document's date plus this many days; null for
@@ -4546,6 +4850,68 @@ def encode_delivery_address_param(value: DeliveryAddressParam | Mapping[str, Any
     )
 
 
+class DeliveryNoteLineParam(TypedDict):
+    """A line of a delivery note. unitPrice: in EUR, excluding VAT. One line is one lot: deliver from several lots
+    with one line each (in a request; snake_case keys).
+    """
+
+    article_id: NotRequired[str | None]
+    """The catalog article it delivers (article_<uuid>); absent for a line without an article"""
+    number: NotRequired[str | None]
+    """The article's reference as printed"""
+    name: str
+    """The line's label"""
+    quantity: str
+    """The quantity delivered, a decimal string: "12.5\""""
+    unit_price: MoneyParam | Money
+    """In EUR, excluding VAT."""
+    vat_rate: str
+    """The VAT rate in percent, a decimal string from 0 to 100: "20\""""
+    accounting_number: NotRequired[str | None]
+    """The accounting account its invoice line is booked to; absent for the default"""
+    stock_id: NotRequired[str | None]
+    """The stock the goods leave (stock_<uuid>, one of the organization's stocks of the line's article): its stock
+    movement is written; absent, no stock moves
+    """
+    lot_number: NotRequired[str | None]
+    """The lot's number (traceability code) the goods leave from, in the stock named (a number the stock does not
+    know yet is created)
+    """
+    lot_best_before_date: NotRequired[str | None]
+    """The lot's best-before date (YYYY-MM-DD)"""
+    origin: NotRequired[str | None]
+    """Where the goods come from"""
+    use_by_days: NotRequired[int | None]
+    """The days until the « date limite de consommation » (DLC) to print"""
+    consume_before_days: NotRequired[int | None]
+    """The days until the « date de consommation recommandée » (DCR) to print"""
+    best_before_days: NotRequired[int | None]
+    """The days until the « date de durabilité minimale » (DDM) to print"""
+
+
+def encode_delivery_note_line_param(value: DeliveryNoteLineParam | Mapping[str, Any]) -> dict[str, Any]:
+    """A DeliveryNoteLineParam as sent: camelCase members, the ones not given left out."""
+    v: Mapping[str, Any] = value
+    return given(
+        {
+            "articleId": encode(v.get("article_id", NOT_GIVEN)),
+            "number": encode(v.get("number", NOT_GIVEN)),
+            "name": encode(v.get("name", NOT_GIVEN)),
+            "quantity": encode(v.get("quantity", NOT_GIVEN)),
+            "unitPrice": encode(v.get("unit_price", NOT_GIVEN), encode_money_param),
+            "vatRate": encode(v.get("vat_rate", NOT_GIVEN)),
+            "accountingNumber": encode(v.get("accounting_number", NOT_GIVEN)),
+            "stockId": encode(v.get("stock_id", NOT_GIVEN)),
+            "lotNumber": encode(v.get("lot_number", NOT_GIVEN)),
+            "lotBestBeforeDate": encode(v.get("lot_best_before_date", NOT_GIVEN)),
+            "origin": encode(v.get("origin", NOT_GIVEN)),
+            "useByDays": encode(v.get("use_by_days", NOT_GIVEN)),
+            "consumeBeforeDays": encode(v.get("consume_before_days", NOT_GIVEN)),
+            "bestBeforeDays": encode(v.get("best_before_days", NOT_GIVEN)),
+        }
+    )
+
+
 class EmailAddressParam(TypedDict):
     """An e-mail address to give a company (in a request; snake_case keys)."""
 
@@ -4570,13 +4936,13 @@ def encode_email_address_param(value: EmailAddressParam | Mapping[str, Any]) -> 
 
 
 class InitialStockParam(TypedDict):
-    """The stock created with a product, in the same transaction: the product is not created without it. Requires
+    """The stock created with an article, in the same transaction: the article is not created without it. Requires
     the Stocks module and STOCKS_CREATE, and STOCKLINES_CREATE for a quantity above 0. lot: the lot of that
     quantity (declared empty without a quantity); absent or null for none. (in a request; snake_case keys).
     """
 
     label: NotRequired[str | None]
-    """The stock's name; absent or null: the product's name"""
+    """The stock's name; absent or null: the article's name"""
     quantity: NotRequired[str | None]
     """The quantity in stock at once, a decimal string from 0 to 10000000, written as one « Stock initial »
     movement; absent or "0": no movement
@@ -4598,7 +4964,7 @@ def encode_initial_stock_param(value: InitialStockParam | Mapping[str, Any]) -> 
 
 
 class InitialStockLotParam(TypedDict):
-    """A lot of the stock created with a product (in a request; snake_case keys)."""
+    """A lot of the stock created with an article (in a request; snake_case keys)."""
 
     number: str
     """The lot's number, as printed on the goods"""
@@ -4620,10 +4986,10 @@ def encode_initial_stock_lot_param(value: InitialStockLotParam | Mapping[str, An
 class InvoiceLineParam(TypedDict):
     """A line of a new invoice (in a request; snake_case keys)."""
 
-    product_id: NotRequired[str | None]
-    """The catalog product it sells (product_<uuid>); absent for a free line"""
+    article_id: NotRequired[str | None]
+    """The catalog article it sells (article_<uuid>); absent for a free line"""
     number: NotRequired[str | None]
-    """The product's reference as printed"""
+    """The article's reference as printed"""
     name: str
     """The line's label"""
     description: NotRequired[str | None]
@@ -4647,7 +5013,7 @@ def encode_invoice_line_param(value: InvoiceLineParam | Mapping[str, Any]) -> di
     v: Mapping[str, Any] = value
     return given(
         {
-            "productId": encode(v.get("product_id", NOT_GIVEN)),
+            "articleId": encode(v.get("article_id", NOT_GIVEN)),
             "number": encode(v.get("number", NOT_GIVEN)),
             "name": encode(v.get("name", NOT_GIVEN)),
             "description": encode(v.get("description", NOT_GIVEN)),
@@ -4754,10 +5120,10 @@ class OrderLineParam(TypedDict):
     chosen when the goods leave (POST …/deliver, POST …/invoice) (in a request; snake_case keys).
     """
 
-    product_id: str
-    """The catalog product it orders (product_<uuid>)"""
+    article_id: str
+    """The catalog article it orders (article_<uuid>)"""
     number: NotRequired[str | None]
-    """The product's reference as printed"""
+    """The article's reference as printed"""
     name: str
     """The line's label"""
     description: NotRequired[str | None]
@@ -4783,7 +5149,7 @@ def encode_order_line_param(value: OrderLineParam | Mapping[str, Any]) -> dict[s
     v: Mapping[str, Any] = value
     return given(
         {
-            "productId": encode(v.get("product_id", NOT_GIVEN)),
+            "articleId": encode(v.get("article_id", NOT_GIVEN)),
             "number": encode(v.get("number", NOT_GIVEN)),
             "name": encode(v.get("name", NOT_GIVEN)),
             "description": encode(v.get("description", NOT_GIVEN)),
@@ -4805,7 +5171,7 @@ class OrderLotParam(TypedDict):
     """The order line it serves (its index; one the order does not have: 422)"""
     stock_id: NotRequired[str | None]
     """The stock they leave (stock_<uuid>, one of the stocks GET …/stock-availability offers the line: a stock of
-    another product is a 422)
+    another article is a 422)
     """
     lot_number: NotRequired[str | None]
     """The lot's number (its traceability code), as GET …/stock-availability gives it"""
@@ -4845,10 +5211,10 @@ class QuotationLineParam(TypedDict):
     a fixed amount in EUR, excluding VAT (it adds up with discountRate) (in a request; snake_case keys).
     """
 
-    product_id: str
-    """The catalog product it offers (product_<uuid>): a quotation's lines all name one"""
+    article_id: str
+    """The catalog article it offers (article_<uuid>): a quotation's lines all name one"""
     number: NotRequired[str | None]
-    """The product's reference as printed"""
+    """The article's reference as printed"""
     name: str
     """The line's label"""
     description: NotRequired[str | None]
@@ -4874,7 +5240,7 @@ def encode_quotation_line_param(value: QuotationLineParam | Mapping[str, Any]) -
     v: Mapping[str, Any] = value
     return given(
         {
-            "productId": encode(v.get("product_id", NOT_GIVEN)),
+            "articleId": encode(v.get("article_id", NOT_GIVEN)),
             "number": encode(v.get("number", NOT_GIVEN)),
             "name": encode(v.get("name", NOT_GIVEN)),
             "description": encode(v.get("description", NOT_GIVEN)),
@@ -4890,12 +5256,12 @@ def encode_quotation_line_param(value: QuotationLineParam | Mapping[str, Any]) -
 
 
 class ShelfLifeDateParam(TypedDict):
-    """One of a product's shelf-life dates. On a creation, an absent member takes its default (disabled, no delay);
-    on a change (merge patch), an absent member is unchanged (in a request; snake_case keys).
+    """One of an article's shelf-life dates. On a creation, an absent member takes its default (disabled, no
+    delay); on a change (merge patch), an absent member is unchanged (in a request; snake_case keys).
     """
 
     is_enabled: NotRequired[bool | None]
-    """Whether the lines of a document for this product carry this date"""
+    """Whether the lines of a document for this article carry this date"""
     days: NotRequired[int | None]
     """Its default delay in days, an integer from 0: the date a line proposes is the document's date plus this many
     days; null for none
@@ -4914,21 +5280,21 @@ def encode_shelf_life_date_param(value: ShelfLifeDateParam | Mapping[str, Any]) 
 
 
 class ShelfLifeParam(TypedDict):
-    """The dates a product's goods carry: useBy (DLC), consumeBefore (DCR), bestBefore (DDM). An absent date is
+    """The dates an article's goods carry: useBy (DLC), consumeBefore (DCR), bestBefore (DDM). An absent date is
     unchanged (a change) or disabled without a delay (a creation) (in a request; snake_case keys).
     """
 
     use_by: NotRequired[ShelfLifeDateParam | None]
-    """One of a product's shelf-life dates. On a creation, an absent member takes its default (disabled, no delay);
-    on a change (merge patch), an absent member is unchanged
+    """One of an article's shelf-life dates. On a creation, an absent member takes its default (disabled, no
+    delay); on a change (merge patch), an absent member is unchanged
     """
     consume_before: NotRequired[ShelfLifeDateParam | None]
-    """One of a product's shelf-life dates. On a creation, an absent member takes its default (disabled, no delay);
-    on a change (merge patch), an absent member is unchanged
+    """One of an article's shelf-life dates. On a creation, an absent member takes its default (disabled, no
+    delay); on a change (merge patch), an absent member is unchanged
     """
     best_before: NotRequired[ShelfLifeDateParam | None]
-    """One of a product's shelf-life dates. On a creation, an absent member takes its default (disabled, no delay);
-    on a change (merge patch), an absent member is unchanged
+    """One of an article's shelf-life dates. On a creation, an absent member takes its default (disabled, no
+    delay); on a change (merge patch), an absent member is unchanged
     """
 
 

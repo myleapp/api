@@ -6,7 +6,7 @@ package fr.myleapp.myle;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 
 /**
- * One of a product's shelf-life dates. On a creation, an absent member takes its default (disabled, no delay); on a
+ * One of an article's shelf-life dates. On a creation, an absent member takes its default (disabled, no delay); on a
  * change (merge patch), an absent member is unchanged. A member of a request body.
  *
  * <pre>{@code
@@ -60,7 +60,7 @@ public final class ShelfLifeDateInput {
         private Builder() {}
 
         /**
-         * Whether the lines of a document for this product carry this date. {@code null} is sent as {@code null} (an
+         * Whether the lines of a document for this article carry this date. {@code null} is sent as {@code null} (an
          * update clears the member).
          *
          * @param isEnabled the value

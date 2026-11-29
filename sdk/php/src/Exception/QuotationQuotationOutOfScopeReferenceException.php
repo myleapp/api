@@ -10,7 +10,7 @@ namespace Myle\Exception;
 use Myle\Model\QuotationQuotationOutOfScopeReferenceContext;
 
 /**
- * `422 quotations.quotation.out-of-scope-reference`: The quotation references a customer or products outside the
+ * `422 quotations.quotation.out-of-scope-reference`: The quotation references a customer or articles outside the
  * caller's tag scope: nothing was written.
  */
 final class QuotationQuotationOutOfScopeReferenceException extends UnprocessableEntityException

@@ -32,9 +32,9 @@ interface Envelope<T> {
  *
  * @example
  * ```ts
- * for await (const product of org.products.list({ status: 'ACTIVE' })) console.log(product.name);
+ * for await (const article of org.articles.list({ status: 'ACTIVE' })) console.log(article.name);
  *
- * const page = await org.products.list({ limit: 200 }).firstPage();
+ * const page = await org.articles.list({ limit: 200 }).firstPage();
  * console.log(page.data.length, page.hasMore);
  * ```
  */

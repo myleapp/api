@@ -14,7 +14,7 @@ namespace Myle;
 public sealed record BillingInvoiceNotDuplicableContext : MyleObject
 {
     /// <summary>
-    /// Why: CREDIT_NOTE (a credit note, generated or hand-made), OUT_OF_SCOPE_REFERENCE (its customer or a product
+    /// Why: CREDIT_NOTE (a credit note, generated or hand-made), OUT_OF_SCOPE_REFERENCE (its customer or an article
     /// outside the caller's tag scope), CUSTOMER_NOT_FOUND (its customer is no longer on file).
     /// </summary>
     [JsonPropertyName("reason")]

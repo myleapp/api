@@ -30,7 +30,7 @@ public sealed class InvoiceEditParams : IJsonWritable
 
     /// <summary>
     /// Its lines, all of them, at least one, in order (as at the creation). Without INVOICES_CUSTOMIZE_PRICE, a new
-    /// catalog product's line takes its catalog price and no discount; a line kept as it was keeps its price.
+    /// catalog article's line takes its catalog price and no discount; a line kept as it was keeps its price.
     /// </summary>
     public IReadOnlyList<InvoiceLineInput>? Lines { get; init; }
 

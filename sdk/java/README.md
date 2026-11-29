@@ -5,18 +5,18 @@ exception class per error code, auto-pagination, idempotent retries, `ETag` / `I
 `java.net.http`, Jackson as the only dependency. Generated from the API's OpenAPI document by `sdk/generator`
 (Apache-2.0).
 
-SDK version `0.1.1`, built against `Myle-API-Version: 2026-11-21`.
+SDK version `0.2.0`, built against `Myle-API-Version: 2026-11-21`.
 
 ```xml
 <dependency>
     <groupId>fr.myleapp</groupId>
     <artifactId>myle</artifactId>
-    <version>0.1.1</version>
+    <version>0.2.0</version>
 </dependency>
 ```
 
 ```kotlin
-implementation("fr.myleapp:myle:0.1.1") // Gradle
+implementation("fr.myleapp:myle:0.2.0") // Gradle
 ```
 
 ## Quick start
@@ -33,12 +33,12 @@ OrganizationScope org = client.organization("organization_…");
 ### 1. List, page after page
 
 ```java
-for (Product product : org.products().list(ProductListParams.builder().status(ProductStatus.ACTIVE).build())) {
-    System.out.println(product.number() + " " + product.name()); // follows nextCursor
+for (Article article : org.articles().list(ArticleListParams.builder().status(ArticleStatus.ACTIVE).build())) {
+    System.out.println(article.number() + " " + article.name()); // follows nextCursor
 }
 
-Page<Product> page = org.products().list(ProductListParams.builder().limit(200).build()).firstPage();
-page.data(); page.hasMore(); page.nextPage(); // Optional<Page<Product>>
+Page<Article> page = org.articles().list(ArticleListParams.builder().limit(200).build()).firstPage();
+page.data(); page.hasMore(); page.nextPage(); // Optional<Page<Article>>
 List<Company> some = org.companies().list().toList(1000);
 long gaec = org.companies().list(CompanyListParams.builder().q("gaec").build()).stream().count();
 ```
@@ -46,11 +46,11 @@ long gaec = org.companies().list(CompanyListParams.builder().q("gaec").build()).
 ### 2. Create
 
 ```java
-Product product = org.products().create(ProductCreateParams.builder()
+Article article = org.articles().create(ArticleCreateParams.builder()
     .number("A0012").name("Foin de prairie").vatRate("5.5")
     .unitPrice(new Money("12.50", "EUR"))
     .build());
-product.etag(); // its version, for If-Match
+article.etag(); // its version, for If-Match
 ```
 
 An `Idempotency-Key` is generated per call and reused by its retries: a create retried after a network error
@@ -59,9 +59,9 @@ never creates twice. Choose it with `RequestOptions.builder().idempotencyKey("or
 ### 3. Update with If-Match
 
 ```java
-Product current = org.products().get("product_…");
-Product updated = org.products().update(current.id(),
-    ProductUpdateParams.builder().name("Foin de luzerne").accountingNumber(null).build(), // null clears
+Article current = org.articles().get("article_…");
+Article updated = org.articles().update(current.id(),
+    ArticleUpdateParams.builder().name("Foin de luzerne").accountingNumber(null).build(), // null clears
     RequestOptions.builder().ifMatch(current).build());   // 412 if someone changed it since
 ```
 
@@ -72,7 +72,7 @@ Updates are merge patches: a member never set is not sent (unchanged), a member 
 
 ```java
 try {
-    org.products().create(ProductCreateParams.builder().number("A0012").name("Foin").vatRate("5.5").build());
+    org.articles().create(ArticleCreateParams.builder().number("A0012").name("Foin").vatRate("5.5").build());
 } catch (CoreConflictException e) {
     System.out.println("number taken: " + e.context().name());
 } catch (MyleApiException e) {
@@ -115,17 +115,17 @@ MyleClient client = MyleClient.builder()
     .build();
 ```
 
-Resources follow the API's paths: `client.organization(id).products()` is `/organizations/{id}/products`,
+Resources follow the API's paths: `client.organization(id).articles()` is `/organizations/{id}/articles`,
 `client.me()` is `/me`. A method takes the ids of its path first, then one parameters object built with its
-builder (`ProductCreateParams.builder()…build()`: the body's members and the query parameters, camelCase as
+builder (`ArticleCreateParams.builder()…build()`: the body's members and the query parameters, camelCase as
 on the wire), then `RequestOptions` (`timeout`, `maxRetries`, `header`, `acceptLanguage`, and `idempotencyKey`
 or `ifMatch` where the operation takes them). A builder's `build()` throws `IllegalStateException` when a
 required member is missing.
 
-Responses are records with the API's member names (`product.unitPrice()`); an empty member is `null`. Every
+Responses are records with the API's member names (`article.unitPrice()`); an empty member is `null`. Every
 record implements `MyleObject`: `toJson()` gives the JSON as received (members this SDK does not know
 included), `etag()` the resource's version, `lastResponse()` the status, headers and request id. Their last
-component, `meta`, carries these and takes no part in `equals`. Enums are open (`ProductStatus.of("NEW")`
+component, `meta`, carries these and takes no part in `equals`. Enums are open (`ArticleStatus.of("NEW")`
 keeps a value added after this SDK, `isKnown()` tells it): switch on `value()` with a `default`.
 
 The client is thread-safe and synchronous (on `java.net.http`); call it from virtual threads or your own
@@ -172,8 +172,8 @@ network failure is a `MyleConnectionException` (`MyleTimeoutException` for a tim
 | `auth.session.required` | 403 | `AuthSessionRequiredException` |
 | `auth.step-up.required` | 403 | `AuthStepUpRequiredException` |
 | `auth.api-key.limit-reached` | 409 | `AuthApiKeyLimitReachedException` |
-| `products.barcode.duplicate` | 409 | `ProductBarcodeDuplicateException` |
-| `products.barcode.outside-company-prefix` | 422 | `ProductBarcodeOutsideCompanyPrefixException` |
+| `articles.barcode.duplicate` | 409 | `ArticleBarcodeDuplicateException` |
+| `articles.barcode.outside-company-prefix` | 422 | `ArticleBarcodeOutsideCompanyPrefixException` |
 | `crm.company.identifier-required` | 422 | `CrmCompanyIdentifierRequiredException` |
 | `crm.company.invalid-identifier` | 422 | `CrmCompanyInvalidIdentifierException` |
 | `crm.company.invalid-siret` | 422 | `CrmCompanyInvalidSiretException` |
@@ -181,7 +181,7 @@ network failure is a `MyleConnectionException` (`MyleTimeoutException` for a tim
 | `crm.postal-address.referenced` | 409 | `CrmPostalAddressReferencedException` |
 | `billing.invoice.not-a-draft` | 409 | `BillingInvoiceNotADraftException` |
 | `billing.invoice.stripe-imported` | 409 | `BillingInvoiceStripeImportedException` |
-| `billing.invoice.foreign-product` | 422 | `BillingInvoiceForeignProductException` |
+| `billing.invoice.foreign-article` | 422 | `BillingInvoiceForeignArticleException` |
 | `billing.invoice.out-of-scope-reference` | 422 | `BillingInvoiceOutOfScopeReferenceException` |
 | `billing.invoice.partial-credit-note` | 409 | `BillingInvoicePartialCreditNoteException` |
 | `billing.invoice.facturx-unavailable` | 409 | `BillingInvoiceFacturxUnavailableException` |
@@ -210,18 +210,27 @@ network failure is a `MyleConnectionException` (`MyleTimeoutException` for a tim
 | `quotations.quotation.already-invoiced` | 409 | `QuotationQuotationAlreadyInvoicedException` |
 | `quotations.quotation.has-deposits` | 409 | `QuotationQuotationHasDepositsException` |
 | `quotations.quotation.not-editable` | 409 | `QuotationQuotationNotEditableException` |
-| `quotations.quotation.foreign-product` | 422 | `QuotationQuotationForeignProductException` |
+| `quotations.quotation.foreign-article` | 422 | `QuotationQuotationForeignArticleException` |
 | `quotations.quotation.out-of-scope-reference` | 422 | `QuotationQuotationOutOfScopeReferenceException` |
 | `quotations.quotation.recipient-unsubscribed` | — | `QuotationQuotationRecipientUnsubscribedException` |
 | `orders.order.transition-refused` | 409 | `OrderOrderTransitionRefusedException` |
 | `orders.order.not-deletable` | 409 | `OrderOrderNotDeletableException` |
 | `orders.order.not-editable` | 409 | `OrderOrderNotEditableException` |
-| `orders.order.foreign-product` | 422 | `OrderOrderForeignProductException` |
+| `orders.order.foreign-article` | 422 | `OrderOrderForeignArticleException` |
 | `orders.order.out-of-scope-reference` | 422 | `OrderOrderOutOfScopeReferenceException` |
 | `orders.order.already-invoiced` | 409 | `OrderOrderAlreadyInvoicedException` |
 | `orders.order.has-deposits` | 409 | `OrderOrderHasDepositsException` |
 | `orders.order.shop-billed` | 409 | `OrderOrderShopBilledException` |
 | `orders.order.recipient-unsubscribed` | — | `OrderOrderRecipientUnsubscribedException` |
+| `delivery-notes.delivery-note.not-deletable` | 409 | `DeliveryNoteDeliveryNoteNotDeletableException` |
+| `delivery-notes.delivery-note.not-editable` | 409 | `DeliveryNoteDeliveryNoteNotEditableException` |
+| `delivery-notes.delivery-note.foreign-article` | 422 | `DeliveryNoteDeliveryNoteForeignArticleException` |
+| `delivery-notes.delivery-note.out-of-scope-reference` | 422 | `DeliveryNoteDeliveryNoteOutOfScopeReferenceException` |
+| `delivery-notes.delivery-note.already-invoiced` | 409 | `DeliveryNoteDeliveryNoteAlreadyInvoicedException` |
+| `delivery-notes.delivery-note.billed-with-order` | 409 | `DeliveryNoteDeliveryNoteBilledWithOrderException` |
+| `delivery-notes.delivery-note.deposit-draft-pending` | 409 | `DeliveryNoteDeliveryNoteDepositDraftPendingException` |
+| `delivery-notes.delivery-note.recipient-unsubscribed` | — | `DeliveryNoteDeliveryNoteRecipientUnsubscribedException` |
+| `delivery-notes.delivery-note.lot-blocked` | 409 | `DeliveryNoteDeliveryNoteLotBlockedException` |
 | `einvoicing.organization.paid-plan-required` | 402 | `EinvoicingOrganizationPaidPlanRequiredException` |
 | `einvoicing.organization.not-subject` | 409 | `EinvoicingOrganizationNotSubjectException` |
 | `einvoicing.connection.not-connected` | 409 | `EinvoicingConnectionNotConnectedException` |
@@ -275,11 +284,11 @@ operation (a warning through `System.Logger` `fr.myleapp.myle` by default). `Myl
 |---|---|---|
 | `list()` | `GET /rights` | List the rights |
 
-### `client.products()`
+### `client.articles()`
 
 | Method | HTTP | Summary |
 |---|---|---|
-| `search(SearchProductSearchParams)` | `GET /products` | Search the products across organizations |
+| `search(SearchArticleSearchParams)` | `GET /articles` | Search the articles across organizations |
 
 ### `client.companies()`
 
@@ -304,6 +313,12 @@ operation (a warning through `System.Logger` `fr.myleapp.myle` by default). `Myl
 | Method | HTTP | Summary |
 |---|---|---|
 | `search(SearchOrderSearchParams)` | `GET /orders` | Search the orders across organizations |
+
+### `client.deliveryNotes()`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `search(SearchDeliveryNoteSearchParams)` | `GET /delivery-notes` | Search the delivery notes across organizations |
 
 ### `client.me()`
 
@@ -339,26 +354,26 @@ operation (a warning through `System.Logger` `fr.myleapp.myle` by default). `Myl
 | `update(apiKeyId, ApiKeyUpdateParams)` | `PATCH /organizations/{id}/api-keys/{apiKeyId}` | Change one of the organization's API keys |
 | `rotate(apiKeyId)` | `POST /organizations/{id}/api-keys/{apiKeyId}/rotate` | Rotate one of the organization's API keys |
 
-### `client.organization("organization_…").products()`
+### `client.organization("organization_…").articles()`
 
 | Method | HTTP | Summary |
 |---|---|---|
-| `list(ProductListParams)` | `GET /organizations/{id}/products` | List the products |
-| `create(ProductCreateParams)` | `POST /organizations/{id}/products` | Create a product |
-| `listTags()` | `GET /organizations/{id}/products/tags` | List the products' tags |
-| `get(productId)` | `GET /organizations/{id}/products/{productId}` | Get a product |
-| `delete(productId)` | `DELETE /organizations/{id}/products/{productId}` | Delete a product |
-| `update(productId, ProductUpdateParams)` | `PATCH /organizations/{id}/products/{productId}` | Change a product |
-| `getNeighbors(productId, ProductGetNeighborsParams)` | `GET /organizations/{id}/products/{productId}/neighbors` | Get a product's neighbors in the list |
+| `list(ArticleListParams)` | `GET /organizations/{id}/articles` | List the articles |
+| `create(ArticleCreateParams)` | `POST /organizations/{id}/articles` | Create an article |
+| `listTags()` | `GET /organizations/{id}/articles/tags` | List the articles' tags |
+| `get(articleId)` | `GET /organizations/{id}/articles/{articleId}` | Get an article |
+| `delete(articleId)` | `DELETE /organizations/{id}/articles/{articleId}` | Delete an article |
+| `update(articleId, ArticleUpdateParams)` | `PATCH /organizations/{id}/articles/{articleId}` | Change an article |
+| `getNeighbors(articleId, ArticleGetNeighborsParams)` | `GET /organizations/{id}/articles/{articleId}/neighbors` | Get an article's neighbors in the list |
 
-### `client.organization("organization_…").products().barcodes()`
+### `client.organization("organization_…").articles().barcodes()`
 
 | Method | HTTP | Summary |
 |---|---|---|
-| `create(productId, ProductBarcodeCreateParams)` | `POST /organizations/{id}/products/{productId}/barcodes` | Add a barcode to a product |
-| `get(productId, barcodeId)` | `GET /organizations/{id}/products/{productId}/barcodes/{barcodeId}` | Get a barcode of a product |
-| `delete(productId, barcodeId)` | `DELETE /organizations/{id}/products/{productId}/barcodes/{barcodeId}` | Remove a barcode from a product |
-| `update(productId, barcodeId, ProductBarcodeUpdateParams)` | `PATCH /organizations/{id}/products/{productId}/barcodes/{barcodeId}` | Change a barcode of a product |
+| `create(articleId, ArticleBarcodeCreateParams)` | `POST /organizations/{id}/articles/{articleId}/barcodes` | Add a barcode to an article |
+| `get(articleId, barcodeId)` | `GET /organizations/{id}/articles/{articleId}/barcodes/{barcodeId}` | Get a barcode of an article |
+| `delete(articleId, barcodeId)` | `DELETE /organizations/{id}/articles/{articleId}/barcodes/{barcodeId}` | Remove a barcode from an article |
+| `update(articleId, barcodeId, ArticleBarcodeUpdateParams)` | `PATCH /organizations/{id}/articles/{articleId}/barcodes/{barcodeId}` | Change a barcode of an article |
 
 ### `client.organization("organization_…").companies()`
 
@@ -528,7 +543,32 @@ operation (a warning through `System.Logger` `fr.myleapp.myle` by default). `Myl
 
 | Method | HTTP | Summary |
 |---|---|---|
+| `list(DeliveryNoteListParams)` | `GET /organizations/{id}/delivery-notes` | List the delivery notes |
+| `create(DeliveryNoteCreateParams)` | `POST /organizations/{id}/delivery-notes` | Create a delivery note |
+| `listTags()` | `GET /organizations/{id}/delivery-notes/tags` | List the delivery notes' tags |
+| `batchInvoice(DeliveryNoteBatchInvoiceParams)` | `POST /organizations/{id}/delivery-notes/batch-invoice` | Bill several delivery notes: one invoice per customer |
 | `get(deliveryNoteId)` | `GET /organizations/{id}/delivery-notes/{deliveryNoteId}` | Get a delivery note |
+| `downloadPdf(deliveryNoteId)` | `GET /organizations/{id}/delivery-notes/{deliveryNoteId}` (`Accept: application/pdf`) | Get a delivery note as a PDF file |
+| `delete(deliveryNoteId)` | `DELETE /organizations/{id}/delivery-notes/{deliveryNoteId}` | Delete a delivery note |
+| `update(deliveryNoteId, DeliveryNoteUpdateParams)` | `PATCH /organizations/{id}/delivery-notes/{deliveryNoteId}` | Change a delivery note |
+| `getNeighbors(deliveryNoteId, DeliveryNoteGetNeighborsParams)` | `GET /organizations/{id}/delivery-notes/{deliveryNoteId}/neighbors` | Get a delivery note's neighbors in the list |
+| `edit(deliveryNoteId, DeliveryNoteEditParams)` | `POST /organizations/{id}/delivery-notes/{deliveryNoteId}/edit` | Change a delivery note's lines, customer, date or description |
+| `getEditability(deliveryNoteId)` | `GET /organizations/{id}/delivery-notes/{deliveryNoteId}/editability` | Tell whether a delivery note can still be changed |
+| `invoice(deliveryNoteId)` | `POST /organizations/{id}/delivery-notes/{deliveryNoteId}/invoice` | Bill a delivery note |
+| `send(deliveryNoteId, DeliveryNoteSendParams)` | `POST /organizations/{id}/delivery-notes/{deliveryNoteId}/send` | Send a delivery note by e-mail |
+
+### `client.organization("organization_…").deliveryNotes().statusHistory()`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `list(deliveryNoteId)` | `GET /organizations/{id}/delivery-notes/{deliveryNoteId}/status-history` | List a delivery note's status history |
+
+### `client.organization("organization_…").deliveryModes()`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `list(DeliveryModeListParams)` | `GET /organizations/{id}/delivery-modes` | List the delivery modes |
+| `get(deliveryModeId)` | `GET /organizations/{id}/delivery-modes/{deliveryModeId}` | Get a delivery mode |
 
 ### `client.organization("organization_…").einvoicing()`
 

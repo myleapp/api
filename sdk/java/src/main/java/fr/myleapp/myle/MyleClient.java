@@ -13,14 +13,14 @@ package fr.myleapp.myle;
  * <pre>{@code
  * MyleClient client = MyleClient.builder().build(); // reads MYLE_API_KEY
  * OrganizationScope org = client.organization("organization_…");
- * for (Product product : org.products().list(ProductListParams.builder().status(ProductStatus.ACTIVE).build())) {
- *     System.out.println(product.name());
+ * for (Article article : org.articles().list(ArticleListParams.builder().status(ArticleStatus.ACTIVE).build())) {
+ *     System.out.println(article.name());
  * }
  * }</pre>
  */
 public final class MyleClient {
     /** The version of this SDK. */
-    public static final String VERSION = "0.1.1";
+    public static final String VERSION = "0.2.0";
 
     /** The contract date this SDK was generated against, sent as {@code Myle-API-Version} by default. */
     public static final String API_VERSION = "2026-11-21";
@@ -28,21 +28,23 @@ public final class MyleClient {
     private final HttpCore core;
     private final Me me;
     private final Rights rights;
-    private final SearchProducts products;
+    private final SearchArticles articles;
     private final SearchCompanies companies;
     private final SearchInvoices invoices;
     private final SearchQuotations quotations;
     private final SearchOrders orders;
+    private final SearchDeliveryNotes deliveryNotes;
 
     MyleClient(HttpCore core) {
         this.core = core;
         this.me = new Me(core);
         this.rights = new Rights(core);
-        this.products = new SearchProducts(core);
+        this.articles = new SearchArticles(core);
         this.companies = new SearchCompanies(core);
         this.invoices = new SearchInvoices(core);
         this.quotations = new SearchQuotations(core);
         this.orders = new SearchOrders(core);
+        this.deliveryNotes = new SearchDeliveryNotes(core);
     }
 
     /**
@@ -91,13 +93,13 @@ public final class MyleClient {
     }
 
     /**
-     * The organization's catalog: the products and services it sells, with their prices and barcodes. {@code
-     * /products}.
+     * The organization's catalog: the articles it sells, goods and services, with their prices and barcodes. {@code
+     * /articles}.
      *
-     * @return the products
+     * @return the articles
      */
-    public SearchProducts products() {
-        return products;
+    public SearchArticles articles() {
+        return articles;
     }
 
     /**
@@ -138,6 +140,16 @@ public final class MyleClient {
      */
     public SearchOrders orders() {
         return orders;
+    }
+
+    /**
+     * The organization's delivery notes: the goods handed to a customer, with the lots they left from. {@code
+     * /delivery-notes}.
+     *
+     * @return the deliveryNotes
+     */
+    public SearchDeliveryNotes deliveryNotes() {
+        return deliveryNotes;
     }
 
     /**

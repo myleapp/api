@@ -6,7 +6,7 @@
 
 - Base URL: `https://api.myleapp.fr`. No version in paths. Organization data lives under `/organizations/{id}/…`, the caller's own under `/me`.
 - Authentication: `Authorization: Bearer <API key>`. An organization key acts as its own robot account with the rights configured on it; a user key acts as its owner. Keys are opaque strings: never parse them. Each operation requires a Myle right (`ARTICLES_LIST`…): missing it answers `403 auth.right.missing`.
-- JSON: camelCase members; ids are opaque strings `<entity>_<uuid>` (`product_…`); every resource has `object` (its entity name); money is `{"amount": "1250.00", "currency": "EUR"}` (a decimal string); dates `YYYY-MM-DD`, instants RFC 3339 UTC; an empty optional member is `null`, never absent. Enums are open: tolerate unknown values. Ignore unknown members.
+- JSON: camelCase members; ids are opaque strings `<entity>_<uuid>` (`article_…`); every resource has `object` (its entity name); money is `{"amount": "1250.00", "currency": "EUR"}` (a decimal string); dates `YYYY-MM-DD`, instants RFC 3339 UTC; an empty optional member is `null`, never absent. Enums are open: tolerate unknown values. Ignore unknown members.
 - Errors: every 4xx/5xx answers `{code, context, error, request_id}`. Branch on `code` (`<module>.<area>.<reason>`, stable, one HTTP status per code); read `context` with that code's shape; show `error` to a person (French or English from `Accept-Language`), never parse it; quote `request_id` (also the `Myle-Request-Id` header) to support.
 - Lists answer `{data, nextCursor}`: pass `nextCursor` as `?cursor=` for the next page, until it is absent. `?limit=` (50 by default, 200 at most). Filters are named after the field; repeat a parameter for several values.
 - Idempotency: a `POST` that accepts `Idempotency-Key` (a unique string, kept 24 h) replays the first answer for the same key and body (`Myle-Idempotent-Replayed: true`); another body with the same key answers `422 core.idempotency-key-reused`; a request still running with it answers `409 core.idempotency-key-in-use` with `Retry-After`. Send one on every create, and reuse it when you retry.
@@ -28,7 +28,7 @@ Official SDKs (sources: https://github.com/myleapp/api), one per language, all a
 - .NET: `dotnet add package Myle` (.NET 8).
 - CLI `myle`: `brew install myleapp/tap/myle`, apt/dnf from https://packages.myleapp.fr, Scoop, or `cargo install myle-cli`; guide https://developers.myleapp.fr/en/guides/cli.
 - MCP server: `npx @myleapp/myle-mcp` (one tool per operation).
-- Scala (`fr.myleapp::myle-scala`) is not published yet: call the API over HTTP or use the Java SDK.
+- Scala: sbt `"fr.myleapp" %% "myle-scala"` (Scala 3 and 2.13, JDK 17 or later).
 - Each SDK sends `Myle-API-Version`, retries `429` and `503` after `Retry-After`, sets an `Idempotency-Key` on every write that takes one, and follows the cursors. Without an SDK: plain HTTP, or a client generated from the OpenAPI document (https://api.myleapp.fr/openapi.json).
 
 ## Docs
@@ -84,22 +84,22 @@ The rights of the Myle permission model, which members and API keys hold.
 
 - `GET /rights` (listRights): List the rights.
 
-### Products
+### Articles
 
-The organization's catalog: the products and services it sells, with their prices and barcodes.
+The organization's catalog: the articles it sells, goods and services, with their prices and barcodes.
 
-- `GET /organizations/{id}/products` (listProducts): List the products.
-- `POST /organizations/{id}/products` (createProduct): Create a product.
-- `GET /organizations/{id}/products/tags` (listProductTags): List the products' tags.
-- `GET /organizations/{id}/products/{productId}` (getProduct): Get a product.
-- `DELETE /organizations/{id}/products/{productId}` (deleteProduct): Delete a product.
-- `PATCH /organizations/{id}/products/{productId}` (updateProduct): Change a product.
-- `GET /organizations/{id}/products/{productId}/neighbors` (getProductNeighbors): Get a product's neighbors in the list.
-- `POST /organizations/{id}/products/{productId}/barcodes` (createProductBarcode): Add a barcode to a product.
-- `GET /organizations/{id}/products/{productId}/barcodes/{barcodeId}` (getProductBarcode): Get a barcode of a product.
-- `DELETE /organizations/{id}/products/{productId}/barcodes/{barcodeId}` (deleteProductBarcode): Remove a barcode from a product.
-- `PATCH /organizations/{id}/products/{productId}/barcodes/{barcodeId}` (updateProductBarcode): Change a barcode of a product.
-- `GET /products` (searchProducts): Search the products across organizations.
+- `GET /organizations/{id}/articles` (listArticles): List the articles.
+- `POST /organizations/{id}/articles` (createArticle): Create an article.
+- `GET /organizations/{id}/articles/tags` (listArticleTags): List the articles' tags.
+- `GET /organizations/{id}/articles/{articleId}` (getArticle): Get an article.
+- `DELETE /organizations/{id}/articles/{articleId}` (deleteArticle): Delete an article.
+- `PATCH /organizations/{id}/articles/{articleId}` (updateArticle): Change an article.
+- `GET /organizations/{id}/articles/{articleId}/neighbors` (getArticleNeighbors): Get an article's neighbors in the list.
+- `POST /organizations/{id}/articles/{articleId}/barcodes` (createArticleBarcode): Add a barcode to an article.
+- `GET /organizations/{id}/articles/{articleId}/barcodes/{barcodeId}` (getArticleBarcode): Get a barcode of an article.
+- `DELETE /organizations/{id}/articles/{articleId}/barcodes/{barcodeId}` (deleteArticleBarcode): Remove a barcode from an article.
+- `PATCH /organizations/{id}/articles/{articleId}/barcodes/{barcodeId}` (updateArticleBarcode): Change a barcode of an article.
+- `GET /articles` (searchArticles): Search the articles across organizations.
 
 ### Companies
 
@@ -215,7 +215,22 @@ The organization's orders: what its customers order, confirmed, prepared, delive
 
 The organization's delivery notes: the goods handed to a customer, with the lots they left from.
 
+- `GET /organizations/{id}/delivery-notes` (listDeliveryNotes): List the delivery notes.
+- `POST /organizations/{id}/delivery-notes` (createDeliveryNote): Create a delivery note.
+- `GET /organizations/{id}/delivery-notes/tags` (listDeliveryNoteTags): List the delivery notes' tags.
+- `POST /organizations/{id}/delivery-notes/batch-invoice` (batchInvoiceDeliveryNotes): Bill several delivery notes: one invoice per customer.
 - `GET /organizations/{id}/delivery-notes/{deliveryNoteId}` (getDeliveryNote): Get a delivery note.
+- `DELETE /organizations/{id}/delivery-notes/{deliveryNoteId}` (deleteDeliveryNote): Delete a delivery note.
+- `PATCH /organizations/{id}/delivery-notes/{deliveryNoteId}` (updateDeliveryNote): Change a delivery note.
+- `GET /organizations/{id}/delivery-notes/{deliveryNoteId}/neighbors` (getDeliveryNoteNeighbors): Get a delivery note's neighbors in the list.
+- `POST /organizations/{id}/delivery-notes/{deliveryNoteId}/edit` (editDeliveryNote): Change a delivery note's lines, customer, date or description.
+- `GET /organizations/{id}/delivery-notes/{deliveryNoteId}/editability` (getDeliveryNoteEditability): Tell whether a delivery note can still be changed.
+- `POST /organizations/{id}/delivery-notes/{deliveryNoteId}/invoice` (invoiceDeliveryNote): Bill a delivery note.
+- `POST /organizations/{id}/delivery-notes/{deliveryNoteId}/send` (sendDeliveryNote): Send a delivery note by e-mail.
+- `GET /organizations/{id}/delivery-notes/{deliveryNoteId}/status-history` (listDeliveryNoteStatusHistory): List a delivery note's status history.
+- `GET /delivery-notes` (searchDeliveryNotes): Search the delivery notes across organizations.
+- `GET /organizations/{id}/delivery-modes` (listDeliveryModes): List the delivery modes.
+- `GET /organizations/{id}/delivery-modes/{deliveryModeId}` (getDeliveryMode): Get a delivery mode.
 
 ### E-invoicing
 

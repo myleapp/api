@@ -36,11 +36,11 @@ pub type DeprecationHook = Arc<dyn Fn(&DeprecationNotice) + Send + Sync>;
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct DeprecationNotice {
-    /// The operation (`listProducts`), or `request` for a raw request.
+    /// The operation (`listArticles`), or `request` for a raw request.
     pub operation_id: String,
     /// `GET`, `POST`…
     pub method: String,
-    /// The path template: `/organizations/{id}/products`.
+    /// The path template: `/organizations/{id}/articles`.
     pub path: String,
     /// The `Myle-API-Version` the client sent.
     pub api_version: String,
@@ -430,7 +430,7 @@ impl<T: Serialize> Serialize for Response<T> {
     }
 }
 
-/// The version you read, for `if_match`: the resource as a call returned it (`&product`), or its etag.
+/// The version you read, for `if_match`: the resource as a call returned it (`&article`), or its etag.
 pub trait IfMatch {
     /// The `If-Match` value; `None` sends no header.
     fn if_match_value(&self) -> Option<String>;
@@ -466,7 +466,7 @@ pub(crate) fn json<T: Serialize>(value: T) -> Value {
     serde_json::to_value(value).unwrap_or(Value::Null)
 }
 
-/// `/organizations/{id}/products` with each id percent-encoded.
+/// `/organizations/{id}/articles` with each id percent-encoded.
 pub(crate) fn path(template: &str, ids: &[(&str, &str)]) -> String {
     let mut out = template.to_string();
     for (name, value) in ids {
@@ -896,7 +896,7 @@ fn deprecation_link(value: &str) -> Option<String> {
 /// # async fn example() -> Result<(), myle::Error> {
 /// let myle = myle::Myle::from_env();
 /// let answer = myle
-///     .request(myle::Method::GET, "/organizations/organization_…/products")
+///     .request(myle::Method::GET, "/organizations/organization_…/articles")
 ///     .query("limit", "3")
 ///     .send()
 ///     .await?;
@@ -924,7 +924,7 @@ impl RawRequest {
         Self { core, request }
     }
 
-    /// Names the operation, for the deprecation notice (`listProducts`), and its path template.
+    /// Names the operation, for the deprecation notice (`listArticles`), and its path template.
     pub fn operation(mut self, operation_id: &'static str, path_template: &str) -> Self {
         self.request.operation_id = operation_id;
         self.request.path_template = path_template.to_string();

@@ -6,11 +6,12 @@ import { ERROR_CLASSES } from './errors.js';
 import { Me } from './resources/me.js';
 import { OrganizationScope } from './resources/organization-scope.js';
 import { Rights } from './resources/rights.js';
-import { SearchProducts } from './resources/search-products.js';
+import { SearchArticles } from './resources/search-articles.js';
 import { SearchCompanies } from './resources/search-companies.js';
 import { SearchInvoices } from './resources/search-invoices.js';
 import { SearchQuotations } from './resources/search-quotations.js';
 import { SearchOrders } from './resources/search-orders.js';
+import { SearchDeliveryNotes } from './resources/search-delivery-notes.js';
 import { API_VERSION, VERSION } from './version.js';
 
 /**
@@ -25,7 +26,7 @@ import { API_VERSION, VERSION } from './version.js';
  *
  * const myle = new Myle(); // MYLE_API_KEY
  * const org = myle.organization('organization_…');
- * for await (const product of org.products.list({ status: 'ACTIVE' })) console.log(product.name);
+ * for await (const article of org.articles.list({ status: 'ACTIVE' })) console.log(article.name);
  * ```
  */
 export class Myle {
@@ -34,9 +35,10 @@ export class Myle {
   /** The rights of the Myle permission model, which members and API keys hold. `/rights`. */
   readonly rights: Rights;
   /**
-   * The organization's catalog: the products and services it sells, with their prices and barcodes. `/products`.
+   * The organization's catalog: the articles it sells, goods and services, with their prices and barcodes.
+   * `/articles`.
    */
-  readonly products: SearchProducts;
+  readonly articles: SearchArticles;
   /**
    * The organization's customers: businesses, consumers and foreign clients, with their addresses and e-mail
    * addresses. `/companies`.
@@ -57,6 +59,11 @@ export class Myle {
    * goods leave from) and billed. `/orders`.
    */
   readonly orders: SearchOrders;
+  /**
+   * The organization's delivery notes: the goods handed to a customer, with the lots they left from.
+   * `/delivery-notes`.
+   */
+  readonly deliveryNotes: SearchDeliveryNotes;
   /** @internal */
   readonly client: ApiClient;
 
@@ -67,11 +74,12 @@ export class Myle {
     });
     this.me = new Me(this.client);
     this.rights = new Rights(this.client);
-    this.products = new SearchProducts(this.client);
+    this.articles = new SearchArticles(this.client);
     this.companies = new SearchCompanies(this.client);
     this.invoices = new SearchInvoices(this.client);
     this.quotations = new SearchQuotations(this.client);
     this.orders = new SearchOrders(this.client);
+    this.deliveryNotes = new SearchDeliveryNotes(this.client);
   }
 
   /** The `Myle-API-Version` this client sends. */
@@ -86,7 +94,7 @@ export class Myle {
    * @example
    * ```ts
    * const org = myle.organization('organization_…');
-   * const product = await org.products.get('product_…');
+   * const article = await org.articles.get('article_…');
    * ```
    */
   organization(organizationId: string): OrganizationScope {

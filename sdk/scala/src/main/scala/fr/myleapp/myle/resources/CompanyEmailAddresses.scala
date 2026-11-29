@@ -65,7 +65,7 @@ final class CompanyEmailAddresses private[myle] (core: SyncCore, organizationId:
     *
     * @param companyId The company's id (company_<uuid>)
     * @param companyEmailAddressId The companyEmailAddress's id (companyEmailAddress_<uuid>)
-    * @param ifMatch the resource you read, or its etag (`IfMatch(product)`): the call fails with 412 if it changed
+    * @param ifMatch the resource you read, or its etag (`IfMatch(article)`): the call fails with 412 if it changed
     *   since
     * @param options timeout, retries, headers, language of this call
     * @return nothing (The e-mail address is removed)
@@ -104,7 +104,7 @@ final class CompanyEmailAddresses private[myle] (core: SyncCore, organizationId:
     * @param companyId The company's id (company_<uuid>)
     * @param companyEmailAddressId The companyEmailAddress's id (companyEmailAddress_<uuid>)
     * @param params the body (`UpdateCompanyEmailAddress`)
-    * @param ifMatch the resource you read, or its etag (`IfMatch(product)`): the call fails with 412 if it changed
+    * @param ifMatch the resource you read, or its etag (`IfMatch(article)`): the call fails with 412 if it changed
     *   since
     * @param options timeout, retries, headers, language of this call
     * @return the e-mail address, changed, with its `etag`
@@ -228,7 +228,7 @@ final class FutureCompanyEmailAddresses private[myle] (core: FutureCore, organiz
     *
     * @param companyId The company's id (company_<uuid>)
     * @param companyEmailAddressId The companyEmailAddress's id (companyEmailAddress_<uuid>)
-    * @param ifMatch the resource you read, or its etag (`IfMatch(product)`): the call fails with 412 if it changed
+    * @param ifMatch the resource you read, or its etag (`IfMatch(article)`): the call fails with 412 if it changed
     *   since
     * @param options timeout, retries, headers, language of this call
     * @return nothing (The e-mail address is removed)
@@ -267,7 +267,7 @@ final class FutureCompanyEmailAddresses private[myle] (core: FutureCore, organiz
     * @param companyId The company's id (company_<uuid>)
     * @param companyEmailAddressId The companyEmailAddress's id (companyEmailAddress_<uuid>)
     * @param params the body (`UpdateCompanyEmailAddress`)
-    * @param ifMatch the resource you read, or its etag (`IfMatch(product)`): the call fails with 412 if it changed
+    * @param ifMatch the resource you read, or its etag (`IfMatch(article)`): the call fails with 412 if it changed
     *   since
     * @param options timeout, retries, headers, language of this call
     * @return the e-mail address, changed, with its `etag`

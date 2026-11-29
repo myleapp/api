@@ -12,7 +12,7 @@ import java.util.Objects;
  * The parameters of {@link Quotations#create(QuotationCreateParams, RequestOptions)}: create a quotation.
  *
  * <pre>{@code
- * QuotationCreateParams params = QuotationCreateParams.builder().companyId("company_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").lines(List.of(QuotationLineInput.builder().productId("product_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").name("name").quantity("20").unitPrice(new Money("12.50", "EUR")).vatRate("20").build())).build();
+ * QuotationCreateParams params = QuotationCreateParams.builder().companyId("company_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").lines(List.of(QuotationLineInput.builder().articleId("article_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").name("name").quantity("20").unitPrice(new Money("12.50", "EUR")).vatRate("20").build())).build();
  * }</pre>
  */
 public final class QuotationCreateParams {

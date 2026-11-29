@@ -10,8 +10,8 @@ import com.fasterxml.jackson.databind.JsonNode;
  * excluding VAT; total: the subtotal with its VAT.
  *
  * @param index The line's position in the invoice, from 0.
- * @param productId The catalog product it sells (product_&lt;uuid&gt;), or null for a free line. Can be {@code null}.
- * @param number The product's reference as printed, or null. Can be {@code null}.
+ * @param articleId The catalog article it sells (article_&lt;uuid&gt;), or null for a free line. Can be {@code null}.
+ * @param number The article's reference as printed, or null. Can be {@code null}.
  * @param name The line's label.
  * @param description A longer description printed under the label, or null. Can be {@code null}.
  * @param quantity The quantity, a decimal string: "12.5".
@@ -28,7 +28,7 @@ import com.fasterxml.jackson.databind.JsonNode;
  */
 public record InvoiceLine(
         int index,
-        String productId,
+        String articleId,
         String number,
         String name,
         String description,
@@ -46,8 +46,8 @@ public record InvoiceLine(
      * A InvoiceLine built by hand (tests, requests): no JSON, no etag, no response.
      *
      * @param index The line's position in the invoice, from 0.
-     * @param productId The catalog product it sells (product_&lt;uuid&gt;), or null for a free line.
-     * @param number The product's reference as printed, or null.
+     * @param articleId The catalog article it sells (article_&lt;uuid&gt;), or null for a free line.
+     * @param number The article's reference as printed, or null.
      * @param name The line's label.
      * @param description A longer description printed under the label, or null.
      * @param quantity The quantity, a decimal string: "12.5".
@@ -60,10 +60,10 @@ public record InvoiceLine(
      * @param accountingNumber The accounting account the line is booked to (706000…), or null for the default.
      */
     public InvoiceLine(
-            int index, String productId, String number, String name, String description, String quantity, String unit,
+            int index, String articleId, String number, String name, String description, String quantity, String unit,
             Money unitPrice, String vatRate, String discountRate, Money subtotal, Money total, String accountingNumber) {
         this(
-                index, productId, number, name, description, quantity, unit, unitPrice, vatRate, discountRate, subtotal,
+                index, articleId, number, name, description, quantity, unit, unitPrice, vatRate, discountRate, subtotal,
                 total, accountingNumber, ResponseMeta.NONE);
     }
 
@@ -74,7 +74,7 @@ public record InvoiceLine(
     static InvoiceLine fromJson(JsonNode json, ResponseMeta meta) {
         return new InvoiceLine(
                 Json.int32OrZero(json, "index"),
-                Json.string(json, "productId"),
+                Json.string(json, "articleId"),
                 Json.string(json, "number"),
                 Json.string(json, "name"),
                 Json.string(json, "description"),

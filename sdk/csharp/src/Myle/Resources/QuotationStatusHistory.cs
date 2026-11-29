@@ -32,7 +32,7 @@ public sealed class QuotationStatusHistory
     /// </summary>
     /// <remarks>
     /// <para>
-    /// Returns every status a quotation went through, newest first, with when and by whom — a person, an organization
+    /// Returns every status a quotation went through, newest first, with when and by whom: a person, an organization
     /// key's robot, or null when Myle set it (its creation, the customer's answer on the public page, the validity
     /// passing). All at once: nextCursor is never present.
     /// </para>

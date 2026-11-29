@@ -32,8 +32,8 @@ public sealed class OrderStatusHistory
     /// </summary>
     /// <remarks>
     /// <para>
-    /// Returns every status an order went through, newest first, with when and by whom — a person, an organization
-    /// key's robot, or null when Myle set it (its creation). All at once: nextCursor is never present.
+    /// Returns every status an order went through, newest first, with when and by whom: a person, an organization key's
+    /// robot, or null when Myle set it (its creation). All at once: nextCursor is never present.
     /// </para>
     /// <para>
     /// <c>GET /organizations/{id}/orders/{orderId}/status-history · requires one of ORDER_LIST, QUOTATION_LIST</c>

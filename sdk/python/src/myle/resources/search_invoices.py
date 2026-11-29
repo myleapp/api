@@ -56,9 +56,9 @@ class SearchInvoices:
     ) -> Paginator[Invoice]:
         """Search the invoices across organizations.
 
-        Returns the invoices of every organization the caller may read them in — a member with INVOICES_LIST (a
+        Returns the invoices of every organization the caller may read them in (a member with INVOICES_LIST (a
         user key: among the organizations it reaches, its rights narrowed; an organization key: its own), whose
-        plan carries the « Invoices » module —, each inside the caller's tag scope there, drafts included,
+        plan carries the « Invoices » module), each inside the caller's tag scope there, drafts included,
         deleted ones never. The same filters, sort and pages as an organization's list, plus organizationId;
         each invoice says its organizationId.
 
@@ -137,9 +137,9 @@ class AsyncSearchInvoices:
     ) -> AsyncPaginator[Invoice]:
         """Search the invoices across organizations.
 
-        Returns the invoices of every organization the caller may read them in — a member with INVOICES_LIST (a
+        Returns the invoices of every organization the caller may read them in (a member with INVOICES_LIST (a
         user key: among the organizations it reaches, its rights narrowed; an organization key: its own), whose
-        plan carries the « Invoices » module —, each inside the caller's tag scope there, drafts included,
+        plan carries the « Invoices » module), each inside the caller's tag scope there, drafts included,
         deleted ones never. The same filters, sort and pages as an organization's list, plus organizationId;
         each invoice says its organizationId.
 

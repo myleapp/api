@@ -11,12 +11,12 @@ using System.Text.Json.Nodes;
 namespace Myle;
 
 /// <summary>
-/// One of a product's shelf-life dates. On a creation, an absent member takes its default (disabled, no delay); on a
+/// One of an article's shelf-life dates. On a creation, an absent member takes its default (disabled, no delay); on a
 /// change (merge patch), an absent member is unchanged. Sent in a request; a member left null is not sent.
 /// </summary>
 public sealed class ShelfLifeDateInput : IJsonWritable
 {
-    /// <summary>Whether the lines of a document for this product carry this date.</summary>
+    /// <summary>Whether the lines of a document for this article carry this date.</summary>
     public bool? IsEnabled { get; init; }
 
     /// <summary>

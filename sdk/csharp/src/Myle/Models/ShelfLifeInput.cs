@@ -11,25 +11,25 @@ using System.Text.Json.Nodes;
 namespace Myle;
 
 /// <summary>
-/// The dates a product's goods carry: useBy (DLC), consumeBefore (DCR), bestBefore (DDM). An absent date is unchanged
+/// The dates an article's goods carry: useBy (DLC), consumeBefore (DCR), bestBefore (DDM). An absent date is unchanged
 /// (a change) or disabled without a delay (a creation). Sent in a request; a member left null is not sent.
 /// </summary>
 public sealed class ShelfLifeInput : IJsonWritable
 {
     /// <summary>
-    /// One of a product's shelf-life dates. On a creation, an absent member takes its default (disabled, no delay); on
+    /// One of an article's shelf-life dates. On a creation, an absent member takes its default (disabled, no delay); on
     /// a change (merge patch), an absent member is unchanged.
     /// </summary>
     public ShelfLifeDateInput? UseBy { get; init; }
 
     /// <summary>
-    /// One of a product's shelf-life dates. On a creation, an absent member takes its default (disabled, no delay); on
+    /// One of an article's shelf-life dates. On a creation, an absent member takes its default (disabled, no delay); on
     /// a change (merge patch), an absent member is unchanged.
     /// </summary>
     public ShelfLifeDateInput? ConsumeBefore { get; init; }
 
     /// <summary>
-    /// One of a product's shelf-life dates. On a creation, an absent member takes its default (disabled, no delay); on
+    /// One of an article's shelf-life dates. On a creation, an absent member takes its default (disabled, no delay); on
     /// a change (merge patch), an absent member is unchanged.
     /// </summary>
     public ShelfLifeDateInput? BestBefore { get; init; }

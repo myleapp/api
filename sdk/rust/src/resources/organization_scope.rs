@@ -8,7 +8,7 @@ use reqwest::Method;
 use crate::transport::{path, request_options, Core, Request, RequestOptions, Response};
 use crate::Result;
 use crate::models::Organization;
-use crate::resources::{ApiKeys, Companies, DeliveryNotes, Einvoices, EinvoicingResource, IncomingEinvoices, Invoices, Orders, PaymentsAccountResource, Products, Quotations};
+use crate::resources::{ApiKeys, Articles, Companies, DeliveryModes, DeliveryNotes, Einvoices, EinvoicingResource, IncomingEinvoices, Invoices, Orders, PaymentsAccountResource, Quotations};
 
 /// `myle.organization("organization_…")`: one organization and what it holds.
 #[derive(Debug, Clone)]
@@ -33,10 +33,10 @@ impl OrganizationScope {
         ApiKeys::new(self.core.clone(), self.organization_id.clone())
     }
 
-    /// `myle.organization("organization_…").products()`: The organization's catalog: the products and services it
-    /// sells, with their prices and barcodes.
-    pub fn products(&self) -> Products {
-        Products::new(self.core.clone(), self.organization_id.clone())
+    /// `myle.organization("organization_…").articles()`: The organization's catalog: the articles it sells, goods
+    /// and services, with their prices and barcodes.
+    pub fn articles(&self) -> Articles {
+        Articles::new(self.core.clone(), self.organization_id.clone())
     }
 
     /// `myle.organization("organization_…").companies()`: The organization's customers: businesses, consumers and
@@ -67,6 +67,11 @@ impl OrganizationScope {
     /// handed to a customer, with the lots they left from.
     pub fn delivery_notes(&self) -> DeliveryNotes {
         DeliveryNotes::new(self.core.clone(), self.organization_id.clone())
+    }
+
+    /// `myle.organization("organization_…").delivery_modes()`: the delivery modes.
+    pub fn delivery_modes(&self) -> DeliveryModes {
+        DeliveryModes::new(self.core.clone(), self.organization_id.clone())
     }
 
     /// `myle.organization("organization_…").einvoicing()`: the einvoicing.

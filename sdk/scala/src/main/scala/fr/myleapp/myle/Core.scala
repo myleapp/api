@@ -75,7 +75,7 @@ private[myle] final case class Request(
 
 private[myle] object Request {
 
-  /** `/organizations/{id}/products` with each id percent-encoded. */
+  /** `/organizations/{id}/articles` with each id percent-encoded. */
   def path(template: String, ids: (String, String)*): String =
     ids.foldLeft(template) { case (p, (name, value)) => p.replace(s"{$name}", Core.encodeSegment(value)) }
 

@@ -5,7 +5,7 @@ val scala3 = "3.3.9"
 val scala213 = "2.13.18"
 
 ThisBuild / organization := "fr.myleapp"
-ThisBuild / version := "0.1.1"
+ThisBuild / version := "0.2.0"
 ThisBuild / scalaVersion := scala3
 ThisBuild / crossScalaVersions := Seq(scala3, scala213)
 ThisBuild / homepage := Some(url("https://developers.myleapp.fr"))

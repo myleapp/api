@@ -13,11 +13,11 @@ namespace Myle;
 /// <summary>The detail of this error. The typed context of an error.</summary>
 public sealed record QuotationQuotationOutOfScopeReferenceContext : MyleObject
 {
-    /// <summary>What is out of scope: company or product.</summary>
+    /// <summary>What is out of scope: company or article.</summary>
     [JsonPropertyName("kind")]
     public string Kind { get; init; } = "";
 
-    /// <summary>The ids refused (company_&lt;uuid&gt;, product_&lt;uuid&gt;).</summary>
+    /// <summary>The ids refused (company_&lt;uuid&gt;, article_&lt;uuid&gt;).</summary>
     [JsonPropertyName("ids")]
     public IReadOnlyList<string> Ids { get; init; } = [];
 }

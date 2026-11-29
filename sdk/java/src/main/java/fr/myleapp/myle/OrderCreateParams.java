@@ -12,7 +12,7 @@ import java.util.Objects;
  * The parameters of {@link Orders#create(OrderCreateParams, RequestOptions)}: create an order.
  *
  * <pre>{@code
- * OrderCreateParams params = OrderCreateParams.builder().companyId("company_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").lines(List.of(OrderLineInput.builder().productId("product_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").name("name").quantity("20").unitPrice(new Money("12.50", "EUR")).vatRate("20").build())).build();
+ * OrderCreateParams params = OrderCreateParams.builder().companyId("company_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").lines(List.of(OrderLineInput.builder().articleId("article_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").name("name").quantity("20").unitPrice(new Money("12.50", "EUR")).vatRate("20").build())).build();
  * }</pre>
  */
 public final class OrderCreateParams {

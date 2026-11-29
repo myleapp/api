@@ -8,7 +8,7 @@ using System.Text.Json.Serialization.Metadata;
 
 namespace Myle;
 
-// The exceptions every call can throw. The classes of the error codes (ProductBarcodeDuplicateException…) are
+// The exceptions every call can throw. The classes of the error codes (ArticleBarcodeDuplicateException…) are
 // generated in Exceptions.cs and extend the class of their HTTP status here.
 //
 // MyleException
@@ -18,7 +18,7 @@ namespace Myle;
 //     ├── BadRequestException (400), AuthenticationException (401), PaymentRequiredException (402),
 //     │   PermissionDeniedException (403), NotFoundException (404), ConflictException (409),
 //     │   PreconditionFailedException (412), UnprocessableEntityException (422), RateLimitException (429)…
-//     │   └── one class per error code: CoreNotFoundException, ProductBarcodeDuplicateException…
+//     │   └── one class per error code: CoreNotFoundException, ArticleBarcodeDuplicateException…
 //     └── InternalServerErrorException (500 and any other 5xx)
 //         └── BadGatewayException (502), ServiceUnavailableException (503)
 
@@ -75,7 +75,7 @@ public sealed class MyleApiErrorDetails
 }
 
 /// <summary>
-/// An error answered by the Myle API. Catch the code's class (<c>ProductBarcodeDuplicateException</c>) or its status's
+/// An error answered by the Myle API. Catch the code's class (<c>ArticleBarcodeDuplicateException</c>) or its status's
 /// (<see cref="ConflictException"/>), or branch on <see cref="Code"/>; read <c>Context</c>, typed on a code's class;
 /// show <see cref="Exception.Message"/> to a person (French or English, from <c>AcceptLanguage</c>), never parse it.
 /// Give <see cref="RequestId"/> to Myle's support.
@@ -84,9 +84,9 @@ public sealed class MyleApiErrorDetails
 /// <code>
 /// try
 /// {
-///     await org.Products.Barcodes.CreateAsync("product_…", new ProductBarcodeCreateParams { Value = "3017620422003", Format = BarcodeFormat.Ean13 });
+///     await org.Articles.Barcodes.CreateAsync("article_…", new ArticleBarcodeCreateParams { Value = "3017620422003", Format = BarcodeFormat.Ean13 });
 /// }
-/// catch (ProductBarcodeDuplicateException e)
+/// catch (ArticleBarcodeDuplicateException e)
 /// {
 ///     Console.WriteLine($"already there: {e.Context.Value}");
 /// }
@@ -113,7 +113,7 @@ public class MyleApiException : MyleException
     /// <summary>The HTTP status: 404, 409…</summary>
     public int Status { get; }
 
-    /// <summary>The error code, <c>&lt;module&gt;.&lt;area&gt;.&lt;reason&gt;</c>: <c>products.barcode.duplicate</c>. Stable: branch on it.</summary>
+    /// <summary>The error code, <c>&lt;module&gt;.&lt;area&gt;.&lt;reason&gt;</c>: <c>articles.barcode.duplicate</c>. Stable: branch on it.</summary>
     public string Code { get; }
 
     /// <summary>The detail of the error as received (<c>{}</c> when it has none); a code's class also offers it typed.</summary>

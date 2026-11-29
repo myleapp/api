@@ -53,6 +53,23 @@ final class Encoders
         return Encode::object($value);
     }
 
+    /** How a `DeliveryNoteLineInput` is sent. */
+    public static function deliveryNoteLineInput(mixed $value): mixed
+    {
+        if (!is_array($value)) {
+            return Encode::object($value);
+        }
+        $out = [];
+        foreach ($value as $key => $member) {
+            $out[$key] = match ($key) {
+                'unitPrice' => Encoders::money($member),
+                default => Encode::value($member),
+            };
+        }
+
+        return $out === [] ? new \stdClass() : $out;
+    }
+
     /** How a `EmailAddressInput` is sent. */
     public static function emailAddressInput(mixed $value): mixed
     {

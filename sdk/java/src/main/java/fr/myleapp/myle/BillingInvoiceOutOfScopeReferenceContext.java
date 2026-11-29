@@ -11,8 +11,8 @@ import java.util.List;
  *
  * <p>The detail ({@code context}) of an error answer.
  *
- * @param kind What is out of scope: company or product.
- * @param ids The ids refused (company_&lt;uuid&gt;, product_&lt;uuid&gt;), as sent.
+ * @param kind What is out of scope: company or article.
+ * @param ids The ids refused (company_&lt;uuid&gt;, article_&lt;uuid&gt;).
  * @param meta the JSON as received, the etag and the response: see {@link MyleObject}
  */
 public record BillingInvoiceOutOfScopeReferenceContext(
@@ -23,8 +23,8 @@ public record BillingInvoiceOutOfScopeReferenceContext(
     /**
      * A BillingInvoiceOutOfScopeReferenceContext built by hand (tests, requests): no JSON, no etag, no response.
      *
-     * @param kind What is out of scope: company or product.
-     * @param ids The ids refused (company_&lt;uuid&gt;, product_&lt;uuid&gt;), as sent.
+     * @param kind What is out of scope: company or article.
+     * @param ids The ids refused (company_&lt;uuid&gt;, article_&lt;uuid&gt;).
      */
     public BillingInvoiceOutOfScopeReferenceContext(String kind, List<String> ids) {
         this(kind, ids, ResponseMeta.NONE);

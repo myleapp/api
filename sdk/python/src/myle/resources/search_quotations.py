@@ -60,9 +60,9 @@ class SearchQuotations:
     ) -> Paginator[Quotation]:
         """Search the quotations across organizations.
 
-        Returns the quotations of every organization the caller may read them in — a member with QUOTATION_LIST
+        Returns the quotations of every organization the caller may read them in (a member with QUOTATION_LIST
         or INVOICES_CREATE (a user key: among the organizations it reaches, its rights narrowed; an organization
-        key: its own), whose plan carries the « Quotations » module —, each inside the caller's tag scope there,
+        key: its own), whose plan carries the « Quotations » module), each inside the caller's tag scope there,
         deleted ones never. The same filters, sort and pages as an organization's list, plus organizationId;
         each quotation says its organizationId.
 
@@ -149,9 +149,9 @@ class AsyncSearchQuotations:
     ) -> AsyncPaginator[Quotation]:
         """Search the quotations across organizations.
 
-        Returns the quotations of every organization the caller may read them in — a member with QUOTATION_LIST
+        Returns the quotations of every organization the caller may read them in (a member with QUOTATION_LIST
         or INVOICES_CREATE (a user key: among the organizations it reaches, its rights narrowed; an organization
-        key: its own), whose plan carries the « Quotations » module —, each inside the caller's tag scope there,
+        key: its own), whose plan carries the « Quotations » module), each inside the caller's tag scope there,
         deleted ones never. The same filters, sort and pages as an organization's list, plus organizationId;
         each quotation says its organizationId.
 

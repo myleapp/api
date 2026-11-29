@@ -72,7 +72,7 @@ public final class OrderLotInput {
 
         /**
          * The stock they leave (stock_&lt;uuid&gt;, one of the stocks GET …/stock-availability offers the line: a stock
-         * of another product is a 422). {@code null} is sent as {@code null} (an update clears the member).
+         * of another article is a 422). {@code null} is sent as {@code null} (an update clears the member).
          *
          * @param stockId the value
          * @return this builder

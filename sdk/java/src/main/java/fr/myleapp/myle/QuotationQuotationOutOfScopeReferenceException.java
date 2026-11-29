@@ -4,7 +4,7 @@
 package fr.myleapp.myle;
 
 /**
- * {@code 422 quotations.quotation.out-of-scope-reference}: The quotation references a customer or products outside the
+ * {@code 422 quotations.quotation.out-of-scope-reference}: The quotation references a customer or articles outside the
  * caller's tag scope: nothing was written.
  */
 public final class QuotationQuotationOutOfScopeReferenceException extends UnprocessableEntityException {

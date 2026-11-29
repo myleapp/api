@@ -41,9 +41,9 @@ import org.junit.jupiter.api.Test;
 class BehaviorTest {
     static final MockApi MOCK = new MockApi();
     static final String ORG = "organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f";
-    static final String PRODUCT = "product_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f";
-    static final String PRODUCT_PATH = "/organizations/" + ORG + "/products/" + PRODUCT;
-    static final String LIST_PATH = "/organizations/" + ORG + "/products";
+    static final String ARTICLE = "article_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f";
+    static final String ARTICLE_PATH = "/organizations/" + ORG + "/articles/" + ARTICLE;
+    static final String LIST_PATH = "/organizations/" + ORG + "/articles";
 
     @AfterAll
     static void stop() {
@@ -58,32 +58,32 @@ class BehaviorTest {
         return builder().build();
     }
 
-    static Products products(MyleClient client) {
-        return client.organization(ORG).products();
+    static Articles articles(MyleClient client) {
+        return client.organization(ORG).articles();
     }
 
     static ObjectNode example(String operationId) {
         return (ObjectNode) MockApi.operation(operationId).get("success").get("body").deepCopy();
     }
 
-    static ObjectNode product(int n) {
-        ObjectNode p = example("getProduct");
-        p.put("id", "product_" + n);
+    static ObjectNode article(int n) {
+        ObjectNode p = example("getArticle");
+        p.put("id", "article_" + n);
         p.put("name", "P" + n);
         return p;
     }
 
-    static Product create(MyleClient client, RequestOptions options) {
-        return products(client).create(
-                ProductCreateParams.builder().number("A1").name("Foin").vatRate("5.5").build(), options);
+    static Article create(MyleClient client, RequestOptions options) {
+        return articles(client).create(
+                ArticleCreateParams.builder().number("A1").name("Foin").vatRate("5.5").build(), options);
     }
 
     @Nested
     class Pagination {
         final Map<String, Object> pages = Map.of(
-                "", Map.of("data", List.of(product(1), product(2)), "nextCursor", "c2"),
-                "c2", Map.of("data", List.of(product(3)), "nextCursor", "c3"),
-                "c3", Map.of("data", List.of(product(4))));
+                "", Map.of("data", List.of(article(1), article(2)), "nextCursor", "c2"),
+                "c2", Map.of("data", List.of(article(3)), "nextCursor", "c3"),
+                "c3", Map.of("data", List.of(article(4))));
 
         void paged() {
             MOCK.on((r, a) -> r.path().equals(LIST_PATH)
@@ -95,8 +95,8 @@ class BehaviorTest {
         void iterationFollowsNextCursorWithTheFilters() {
             paged();
             List<String> names = new ArrayList<>();
-            for (Product p : products(client()).list(ProductListParams.builder()
-                    .status(ProductStatus.ACTIVE).tag("bio", "local").build())) {
+            for (Article p : articles(client()).list(ArticleListParams.builder()
+                    .status(ArticleStatus.ACTIVE).tag("bio", "local").build())) {
                 names.add(p.name());
             }
             assertEquals(List.of("P1", "P2", "P3", "P4"), names);
@@ -112,25 +112,25 @@ class BehaviorTest {
         void streamIsLazy() {
             paged();
             assertEquals(List.of("P1", "P2", "P3", "P4"),
-                    products(client()).list().stream().map(Product::name).collect(Collectors.toList()));
+                    articles(client()).list().stream().map(Article::name).collect(Collectors.toList()));
             MOCK.on(null);
             paged();
-            assertEquals(2, products(client()).list().stream().limit(2).count());
+            assertEquals(2, articles(client()).list().stream().limit(2).count());
             assertEquals(1, MOCK.received.size());
         }
 
         @Test
         void firstPageNextPageToList() {
             paged();
-            Paginator<Product> listing = products(client()).list(ProductListParams.builder().limit(2).build());
-            Page<Product> first = listing.firstPage();
+            Paginator<Article> listing = articles(client()).list(ArticleListParams.builder().limit(2).build());
+            Page<Article> first = listing.firstPage();
             assertEquals(2, first.data().size());
             assertTrue(first.hasMore());
             assertEquals("c2", first.nextCursor());
             assertEquals("2", MOCK.request(0).param("limit"));
-            Page<Product> second = first.nextPage().orElseThrow();
+            Page<Article> second = first.nextPage().orElseThrow();
             assertEquals(1, second.data().size());
-            Page<Product> third = second.nextPage().orElseThrow();
+            Page<Article> third = second.nextPage().orElseThrow();
             assertFalse(third.hasMore());
             assertTrue(third.nextPage().isEmpty());
             assertEquals(3, listing.toList(3).size());
@@ -140,8 +140,8 @@ class BehaviorTest {
         @Test
         void aGivenCursorStartsTheListingThere() {
             paged();
-            List<String> names = products(client()).list(ProductListParams.builder().cursor("c2").build())
-                    .stream().map(Product::name).collect(Collectors.toList());
+            List<String> names = articles(client()).list(ArticleListParams.builder().cursor("c2").build())
+                    .stream().map(Article::name).collect(Collectors.toList());
             assertEquals(List.of("P3", "P4"), names);
             assertEquals(List.of("c2", "c3"), MOCK.received.stream().map(r -> r.param("cursor")).collect(Collectors.toList()));
         }
@@ -149,9 +149,9 @@ class BehaviorTest {
         @Test
         void toListStopsAtMaxWithoutFetchingMore() {
             paged();
-            assertEquals(2, products(client()).list().toList(2).size());
+            assertEquals(2, articles(client()).list().toList(2).size());
             assertEquals(1, MOCK.received.size());
-            assertEquals(List.of(), products(client()).list().toList(0));
+            assertEquals(List.of(), articles(client()).list().toList(0));
             assertEquals(1, MOCK.received.size());
         }
 
@@ -159,7 +159,7 @@ class BehaviorTest {
         void aListWithoutCursorIsOnePage() {
             MOCK.on((r, a) -> MockApi.Reply.json(200, Map.of("data", List.of("a", "b"), "nextCursor", "ignored")));
             List<String> tags = new ArrayList<>();
-            products(client()).listTags().forEach(tags::add);
+            articles(client()).listTags().forEach(tags::add);
             assertEquals(List.of("a", "b"), tags);
             assertEquals(1, MOCK.received.size());
         }
@@ -170,8 +170,8 @@ class BehaviorTest {
         @Test
         void oneKeyPerCallTheSameOnRetries() {
             MOCK.on((r, a) -> a == 1 ? MockApi.Reply.json(503, MockApi.envelope("core.unavailable", null)) : null);
-            Product created = create(builder().maxRetries(2).build(), RequestOptions.none());
-            assertEquals("product", created.object());
+            Article created = create(builder().maxRetries(2).build(), RequestOptions.none());
+            assertEquals("article", created.object());
             List<String> keys = MOCK.received.stream().map(r -> r.header("Idempotency-Key")).collect(Collectors.toList());
             assertEquals(2, keys.size());
             assertTrue(keys.get(0).matches("[0-9a-f-]{36}"), keys.get(0));
@@ -193,8 +193,8 @@ class BehaviorTest {
 
         @Test
         void aReplayIsTold() {
-            MOCK.on((r, a) -> MockApi.Reply.json(201, Map.of("Myle-Idempotent-Replayed", "true", "ETag", "\"7\""), product(9)));
-            Product created = create(client(), RequestOptions.none());
+            MOCK.on((r, a) -> MockApi.Reply.json(201, Map.of("Myle-Idempotent-Replayed", "true", "ETag", "\"7\""), article(9)));
+            Article created = create(client(), RequestOptions.none());
             assertTrue(created.lastResponse().idempotentReplayed());
             assertEquals("\"7\"", created.etag());
             assertEquals(201, created.lastResponse().status());
@@ -203,8 +203,8 @@ class BehaviorTest {
         @Test
         void aWriteWithoutKeyIsNotRetriedOn5xx() {
             MOCK.on((r, a) -> MockApi.Reply.json(500, MockApi.envelope("core.internal-error", null)));
-            assertThrows(InternalServerException.class, () -> products(builder().maxRetries(2).build())
-                    .update(PRODUCT, ProductUpdateParams.builder().name("x").build()));
+            assertThrows(InternalServerException.class, () -> articles(builder().maxRetries(2).build())
+                    .update(ARTICLE, ArticleUpdateParams.builder().name("x").build()));
             assertEquals(1, MOCK.received.size());
         }
 
@@ -212,7 +212,7 @@ class BehaviorTest {
         void aGetIsRetriedOn5xx() {
             MOCK.on((r, a) -> MockApi.Reply.json(502, MockApi.envelope("core.bad-gateway", Map.of("service", "einvoicing"))));
             CoreBadGatewayException e = assertThrows(CoreBadGatewayException.class,
-                    () -> products(builder().maxRetries(1).build()).get(PRODUCT));
+                    () -> articles(builder().maxRetries(1).build()).get(ARTICLE));
             assertInstanceOf(BadGatewayException.class, e);
             assertEquals("einvoicing", e.context().service());
             assertEquals(2, MOCK.received.size());
@@ -238,8 +238,8 @@ class BehaviorTest {
         @Test
         void perCallMaxRetries() {
             MOCK.on((r, a) -> MockApi.Reply.json(503, MockApi.envelope("core.unavailable", null)));
-            CoreUnavailableException e = assertThrows(CoreUnavailableException.class, () -> products(builder().maxRetries(0).build())
-                    .get(PRODUCT, RequestOptions.builder().maxRetries(1).build()));
+            CoreUnavailableException e = assertThrows(CoreUnavailableException.class, () -> articles(builder().maxRetries(0).build())
+                    .get(ARTICLE, RequestOptions.builder().maxRetries(1).build()));
             assertSame(ServiceUnavailableException.class, CoreUnavailableException.class.getSuperclass());
             assertEquals(503, e.status());
             assertEquals(2, MOCK.received.size());
@@ -254,9 +254,9 @@ class BehaviorTest {
                     ? MockApi.Reply.json(429, Map.of("Retry-After", "1"), MockApi.envelope("core.rate-limited", Map.of("policy", "write")))
                     : null);
             long started = System.nanoTime();
-            Product updated = products(client()).update(PRODUCT, ProductUpdateParams.builder().name("x").build());
+            Article updated = articles(client()).update(ARTICLE, ArticleUpdateParams.builder().name("x").build());
             assertTrue(System.nanoTime() - started >= 950_000_000L, "waited a second");
-            assertEquals("product", updated.object());
+            assertEquals("article", updated.object());
             assertEquals(2, MOCK.received.size());
         }
 
@@ -267,7 +267,7 @@ class BehaviorTest {
                     ? MockApi.Reply.json(429, Map.of("Retry-After", when), MockApi.envelope("core.rate-limited", Map.of("policy", "read")))
                     : null);
             long started = System.nanoTime();
-            products(client()).get(PRODUCT);
+            articles(client()).get(ARTICLE);
             long waited = System.nanoTime() - started;
             assertTrue(waited >= 900_000_000L && waited < 3_500_000_000L, "waited until the date: " + waited);
             assertEquals(2, MOCK.received.size());
@@ -278,7 +278,7 @@ class BehaviorTest {
             MOCK.on((r, a) -> MockApi.Reply.json(429, Map.of("Retry-After", "0"),
                     MockApi.envelope("core.rate-limited", Map.of("policy", "read"))));
             CoreRateLimitedException e = assertThrows(CoreRateLimitedException.class,
-                    () -> products(builder().maxRetries(2).build()).get(PRODUCT));
+                    () -> articles(builder().maxRetries(2).build()).get(ARTICLE));
             assertInstanceOf(RateLimitException.class, e);
             assertEquals("read", e.context().policy());
             assertEquals(Duration.ZERO, e.retryAfter().orElseThrow());
@@ -290,7 +290,7 @@ class BehaviorTest {
             MOCK.on((r, a) -> MockApi.Reply.json(429, Map.of("Retry-After", "3600"),
                     MockApi.envelope("core.rate-limited", Map.of("policy", "read"))));
             long started = System.nanoTime();
-            CoreRateLimitedException e = assertThrows(CoreRateLimitedException.class, () -> products(client()).get(PRODUCT));
+            CoreRateLimitedException e = assertThrows(CoreRateLimitedException.class, () -> articles(client()).get(ARTICLE));
             assertTrue(System.nanoTime() - started < 5_000_000_000L);
             assertEquals(Duration.ofHours(1), e.retryAfter().orElseThrow());
             assertEquals(1, MOCK.received.size());
@@ -303,11 +303,11 @@ class BehaviorTest {
 
         void conditional() {
             MOCK.on((r, a) -> {
-                if (!r.path().equals(PRODUCT_PATH)) {
+                if (!r.path().equals(ARTICLE_PATH)) {
                     return null;
                 }
                 if (r.method().equals("GET")) {
-                    return MockApi.Reply.json(200, Map.of("ETag", CURRENT), product(1));
+                    return MockApi.Reply.json(200, Map.of("ETag", CURRENT), article(1));
                 }
                 String ifMatch = r.header("If-Match");
                 if (ifMatch != null && !ifMatch.equals(CURRENT)) {
@@ -315,14 +315,14 @@ class BehaviorTest {
                 }
                 return r.method().equals("DELETE")
                         ? MockApi.Reply.empty(204, Map.of())
-                        : MockApi.Reply.json(200, Map.of("ETag", "\"3\""), product(1));
+                        : MockApi.Reply.json(200, Map.of("ETag", "\"3\""), article(1));
             });
         }
 
         @Test
         void everySingleResourceCarriesItsEtag() {
             conditional();
-            Product p = products(client()).get(PRODUCT);
+            Article p = articles(client()).get(ARTICLE);
             assertEquals(CURRENT, p.etag());
             assertEquals(MockApi.REQUEST_ID, p.lastResponse().requestId());
             assertFalse(p.toJson().has("etag"));
@@ -332,27 +332,27 @@ class BehaviorTest {
         @Test
         void ifMatchTakesTheResourceOrItsEtagAnd412Throws() {
             conditional();
-            Products products = products(client());
-            Product p = products.get(PRODUCT);
-            Product updated = products.update(PRODUCT, ProductUpdateParams.builder().name("x").build(),
+            Articles articles = articles(client());
+            Article p = articles.get(ARTICLE);
+            Article updated = articles.update(ARTICLE, ArticleUpdateParams.builder().name("x").build(),
                     RequestOptions.builder().ifMatch(p).build());
             assertEquals(CURRENT, MOCK.request(1).header("If-Match"));
             assertEquals("application/merge-patch+json", MOCK.request(1).header("Content-Type"));
             assertEquals("\"3\"", updated.etag());
             CorePreconditionFailedException e = assertThrows(CorePreconditionFailedException.class,
-                    () -> products.update(PRODUCT, ProductUpdateParams.builder().name("y").build(),
+                    () -> articles.update(ARTICLE, ArticleUpdateParams.builder().name("y").build(),
                             RequestOptions.builder().ifMatch("\"1\"").build()));
             assertEquals(412, e.status());
             assertInstanceOf(PreconditionFailedException.class, e);
             assertThrows(CorePreconditionFailedException.class,
-                    () -> products.delete(PRODUCT, RequestOptions.builder().ifMatch("\"1\"").build()));
-            products.delete(PRODUCT, RequestOptions.builder().ifMatch(CURRENT).build());
+                    () -> articles.delete(ARTICLE, RequestOptions.builder().ifMatch("\"1\"").build()));
+            articles.delete(ARTICLE, RequestOptions.builder().ifMatch(CURRENT).build());
         }
 
         @Test
         void ifMatchAndIdempotencyKeyAreSentOnlyWhereTheOperationTakesThem() {
             conditional();
-            products(client()).get(PRODUCT, RequestOptions.builder().ifMatch("\"1\"").idempotencyKey("k").build());
+            articles(client()).get(ARTICLE, RequestOptions.builder().ifMatch("\"1\"").idempotencyKey("k").build());
             assertNull(MOCK.request(0).header("If-Match"));
             assertNull(MOCK.request(0).header("Idempotency-Key"));
         }
@@ -360,7 +360,7 @@ class BehaviorTest {
         @Test
         void nullClearsAMemberAndNotSetLeavesItOut() {
             conditional();
-            products(client()).update(PRODUCT, ProductUpdateParams.builder().accountingNumber(null).name("x").build());
+            articles(client()).update(ARTICLE, ArticleUpdateParams.builder().accountingNumber(null).name("x").build());
             JsonNode body = MOCK.request(0).json();
             assertEquals(2, body.size());
             assertTrue(body.get("accountingNumber").isNull());
@@ -371,7 +371,7 @@ class BehaviorTest {
         @Test
         void nestedRequestObjectsAreSentCamelCase() {
             MOCK.on(null);
-            products(client()).create(ProductCreateParams.builder().number("A1").name("Foin").vatRate("5.5")
+            articles(client()).create(ArticleCreateParams.builder().number("A1").name("Foin").vatRate("5.5")
                     .unitPrice(new Money("12.50", "EUR"))
                     .initialStock(InitialStock.builder().quantity("3").lot(InitialStockLot.builder().number("L1")
                             .bestBeforeDate(LocalDate.of(2027, 1, 31)).build()).build())
@@ -385,9 +385,9 @@ class BehaviorTest {
         @Test
         void aRequiredMemberLeftOutFailsInTheBuilder() {
             IllegalStateException e = assertThrows(IllegalStateException.class,
-                    () -> ProductCreateParams.builder().number("A1").build());
+                    () -> ArticleCreateParams.builder().number("A1").build());
             assertTrue(e.getMessage().contains("name"), e.getMessage());
-            assertThrows(NullPointerException.class, () -> ProductCreateParams.builder().number(null));
+            assertThrows(NullPointerException.class, () -> ArticleCreateParams.builder().number(null));
         }
     }
 
@@ -426,11 +426,11 @@ class BehaviorTest {
                     "Deprecation", "@1772323200",
                     "Sunset", "Tue, 01 Sep 2027 00:00:00 GMT",
                     "Link", "<https://developers.myleapp.fr/changelog/2027-03-01>; rel=\"deprecation\"");
-            MOCK.on((r, a) -> MockApi.Reply.json(200, headers, r.path().equals("/me") ? example("getMe") : product(1)));
+            MOCK.on((r, a) -> MockApi.Reply.json(200, headers, r.path().equals("/me") ? example("getMe") : article(1)));
             MyleClient myle = builder().onDeprecation(notices::add).build();
             myle.me().get();
             myle.me().get();
-            products(myle).get(PRODUCT);
+            articles(myle).get(ARTICLE);
             assertEquals(2, notices.size());
             assertEquals(new DeprecationNotice("getMe", "GET", "/me", MockApi.FIXTURES.get("apiVersion").asText(),
                     "@1772323200", "Tue, 01 Sep 2027 00:00:00 GMT", "https://developers.myleapp.fr/changelog/2027-03-01"),
@@ -493,9 +493,9 @@ class BehaviorTest {
             assertEquals("401 auth.credential.something-new: auth.credential.something-new!", e.getMessage());
             MOCK.on((r, a) -> MockApi.Reply.json(418, MockApi.envelope("core.teapot", null)));
             assertSame(MyleApiException.class, assertThrows(MyleApiException.class, () -> client().me().get()).getClass());
-            MOCK.on((r, a) -> MockApi.Reply.json(404, MockApi.envelope("core.not-found", Map.of("kind", "product", "name", PRODUCT))));
-            CoreNotFoundException found = assertThrows(CoreNotFoundException.class, () -> products(client()).get(PRODUCT));
-            assertEquals("product", found.context().kind());
+            MOCK.on((r, a) -> MockApi.Reply.json(404, MockApi.envelope("core.not-found", Map.of("kind", "article", "name", ARTICLE))));
+            CoreNotFoundException found = assertThrows(CoreNotFoundException.class, () -> articles(client()).get(ARTICLE));
+            assertEquals("article", found.context().kind());
             assertInstanceOf(NotFoundException.class, found);
         }
 
@@ -514,23 +514,23 @@ class BehaviorTest {
     class Tolerance {
         @Test
         void unknownMembersAndEnumValuesAreKept() {
-            ObjectNode body = product(1);
+            ObjectNode body = article(1);
             body.put("status", "ARCHIVED");
             body.put("someNewMember", 42);
             MOCK.on((r, a) -> MockApi.Reply.json(200, body));
-            Product p = products(client()).get(PRODUCT);
+            Article p = articles(client()).get(ARTICLE);
             assertEquals("ARCHIVED", p.status().value());
             assertFalse(p.status().isKnown());
-            assertNotEquals(ProductStatus.ACTIVE, p.status());
+            assertNotEquals(ArticleStatus.ACTIVE, p.status());
             assertEquals(42, p.toJson().get("someNewMember").asInt());
-            assertSame(ProductStatus.ACTIVE, ProductStatus.of("ACTIVE"));
+            assertSame(ArticleStatus.ACTIVE, ArticleStatus.of("ACTIVE"));
         }
 
         @Test
         void recordsCompareByMembersNotByResponse() {
-            MOCK.on((r, a) -> MockApi.Reply.json(200, Map.of("ETag", "\"" + a + "\""), product(1)));
-            Product a = products(client()).get(PRODUCT);
-            Product b = products(client()).get(PRODUCT);
+            MOCK.on((r, a) -> MockApi.Reply.json(200, Map.of("ETag", "\"" + a + "\""), article(1)));
+            Article a = articles(client()).get(ARTICLE);
+            Article b = articles(client()).get(ARTICLE);
             assertNotEquals(a.etag(), b.etag());
             assertEquals(a, b);
             assertEquals(a.hashCode(), b.hashCode());

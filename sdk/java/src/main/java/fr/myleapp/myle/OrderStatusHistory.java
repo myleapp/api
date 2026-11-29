@@ -33,7 +33,7 @@ public final class OrderStatusHistory {
     /**
      * List an order's status history.
      *
-     * <p>Returns every status an order went through, newest first, with when and by whom — a person, an organization
+     * <p>Returns every status an order went through, newest first, with when and by whom: a person, an organization
      * key's robot, or null when Myle set it (its creation). All at once: nextCursor is never present.
      *
      * <p><code>GET /organizations/{id}/orders/{orderId}/status-history · requires one of ORDER_LIST,

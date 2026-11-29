@@ -72,15 +72,15 @@ public static class Fixtures
     public static object Envelope(string code, object? context = null) =>
         new { code, context = context ?? new { }, error = code + "!", request_id = "REQ" };
 
-    public static JsonObject Product(int n)
+    public static JsonObject Article(int n)
     {
-        var p = Example("getProduct");
-        p["id"] = $"product_{n}";
+        var p = Example("getArticle");
+        p["id"] = $"article_{n}";
         p["name"] = $"P{n}";
         return p;
     }
 
-    /// <summary>The C# class of an IR error class: ProductBarcodeDuplicateError → ProductBarcodeDuplicateException.</summary>
+    /// <summary>The C# class of an IR error class: ArticleBarcodeDuplicateError → ArticleBarcodeDuplicateException.</summary>
     public static string ExceptionName(string irClass) =>
         (irClass.EndsWith("Error", StringComparison.Ordinal) ? irClass[..^5] : irClass) + "Exception";
 

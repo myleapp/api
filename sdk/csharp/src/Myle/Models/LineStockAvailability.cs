@@ -17,9 +17,9 @@ public sealed record LineStockAvailability : MyleObject
     [JsonPropertyName("lineIndex")]
     public int LineIndex { get; init; }
 
-    /// <summary>Its product (product_&lt;uuid&gt;), or null.</summary>
-    [JsonPropertyName("productId")]
-    public string? ProductId { get; init; }
+    /// <summary>Its article (article_&lt;uuid&gt;), or null.</summary>
+    [JsonPropertyName("articleId")]
+    public string? ArticleId { get; init; }
 
     /// <summary>Its label.</summary>
     [JsonPropertyName("name")]
@@ -29,7 +29,7 @@ public sealed record LineStockAvailability : MyleObject
     [JsonPropertyName("quantity")]
     public string Quantity { get; init; } = "";
 
-    /// <summary>The stocks of its product.</summary>
+    /// <summary>The stocks of its article.</summary>
     [JsonPropertyName("stocks")]
     public IReadOnlyList<LineStock> Stocks { get; init; } = [];
 }

@@ -25,12 +25,13 @@ public sealed class OrganizationScope
         _http = http;
         _organizationId = organizationId;
         ApiKeys = new ApiKeys(http, organizationId);
-        Products = new Products(http, organizationId);
+        Articles = new Articles(http, organizationId);
         Companies = new Companies(http, organizationId);
         Invoices = new Invoices(http, organizationId);
         Quotations = new Quotations(http, organizationId);
         Orders = new Orders(http, organizationId);
         DeliveryNotes = new DeliveryNotes(http, organizationId);
+        DeliveryModes = new DeliveryModes(http, organizationId);
         Einvoicing = new EinvoicingResource(http, organizationId);
         Einvoices = new Einvoices(http, organizationId);
         IncomingEinvoices = new IncomingEinvoices(http, organizationId);
@@ -47,10 +48,10 @@ public sealed class OrganizationScope
     public ApiKeys ApiKeys { get; }
 
     /// <summary>
-    /// The organization's catalog: the products and services it sells, with their prices and barcodes.
-    /// <c>/organizations/{id}/products</c>.
+    /// The organization's catalog: the articles it sells, goods and services, with their prices and barcodes.
+    /// <c>/organizations/{id}/articles</c>.
     /// </summary>
-    public Products Products { get; }
+    public Articles Articles { get; }
 
     /// <summary>
     /// The organization's customers: businesses, consumers and foreign clients, with their addresses and e-mail
@@ -81,6 +82,12 @@ public sealed class OrganizationScope
     /// <c>/organizations/{id}/delivery-notes</c>.
     /// </summary>
     public DeliveryNotes DeliveryNotes { get; }
+
+    /// <summary>
+    /// The organization's delivery notes: the goods handed to a customer, with the lots they left from.
+    /// <c>/organizations/{id}/delivery-modes</c>.
+    /// </summary>
+    public DeliveryModes DeliveryModes { get; }
 
     /// <summary>
     /// E-invoicing through the organization's approved platform (SuperPDP): its connection and address, a customer's

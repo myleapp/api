@@ -12,8 +12,8 @@ final class InvoiceStatusHistory private[myle] (core: SyncCore, organizationId: 
 
   /** List an invoice's status history.
     *
-    * Returns every status an invoice went through, newest first, with when and by whom — a person, an organization
-    * key's robot, or null when Myle set it (the delivered e-mail, the e-invoicing network, the due date passing, a SEPA
+    * Returns every status an invoice went through, newest first, with when and by whom: a person, an organization key's
+    * robot, or null when Myle set it (the delivered e-mail, the e-invoicing network, the due date passing, a SEPA
     * debit). All at once: nextCursor is never present.
     *
     * `GET /organizations/{id}/invoices/{invoiceId}/status-history · requires INVOICES_LIST`
@@ -41,8 +41,8 @@ final class FutureInvoiceStatusHistory private[myle] (core: FutureCore, organiza
 
   /** List an invoice's status history.
     *
-    * Returns every status an invoice went through, newest first, with when and by whom — a person, an organization
-    * key's robot, or null when Myle set it (the delivered e-mail, the e-invoicing network, the due date passing, a SEPA
+    * Returns every status an invoice went through, newest first, with when and by whom: a person, an organization key's
+    * robot, or null when Myle set it (the delivered e-mail, the e-invoicing network, the due date passing, a SEPA
     * debit). All at once: nextCursor is never present.
     *
     * `GET /organizations/{id}/invoices/{invoiceId}/status-history · requires INVOICES_LIST`

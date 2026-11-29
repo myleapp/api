@@ -1,6 +1,6 @@
 {
   "name": "@myleapp/myle",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "The official TypeScript/Node SDK of the Myle API (https://api.myleapp.fr)",
   "license": "Apache-2.0",
   "homepage": "https://developers.myleapp.fr",

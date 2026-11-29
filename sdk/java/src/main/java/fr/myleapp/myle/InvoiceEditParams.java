@@ -73,7 +73,7 @@ public final class InvoiceEditParams {
 
         /**
          * Its lines, all of them, at least one, in order (as at the creation). Without INVOICES_CUSTOMIZE_PRICE, a new
-         * catalog product's line takes its catalog price and no discount; a line kept as it was keeps its price. {@code
+         * catalog article's line takes its catalog price and no discount; a line kept as it was keeps its price. {@code
          * null} is sent as {@code null} (an update clears the member).
          *
          * @param lines the value

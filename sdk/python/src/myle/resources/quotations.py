@@ -184,12 +184,12 @@ class Quotations:
             CoreNotFoundError: 404 ``core.not-found``. What the path names does not exist, or the caller cannot see it (the same answer for both).
             CoreValidationFailedError: 422 ``core.validation-failed``. Fields of the request are invalid.
             CoreIdempotencyKeyReusedError: 422 ``core.idempotency-key-reused``. This Idempotency-Key was already used for a request with another body.
-            QuotationQuotationForeignProductError: 422 ``quotations.quotation.foreign-product``. A line names a product of another organization: nothing was written.
-            QuotationQuotationOutOfScopeReferenceError: 422 ``quotations.quotation.out-of-scope-reference``. The quotation references a customer or products outside the caller's tag scope: nothing was written.
+            QuotationQuotationForeignArticleError: 422 ``quotations.quotation.foreign-article``. A line names an article of another organization: nothing was written.
+            QuotationQuotationOutOfScopeReferenceError: 422 ``quotations.quotation.out-of-scope-reference``. The quotation references a customer or articles outside the caller's tag scope: nothing was written.
 
         Example:
             ```python
-            quotation = myle.organization("organization_…").quotations.create(company_id="company_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", lines=[{"product_id": "product_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", "name": "name", "quantity": "20", "unit_price": {"amount": "12.50", "currency": "EUR"}, "vat_rate": "20"}])
+            quotation = myle.organization("organization_…").quotations.create(company_id="company_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", lines=[{"article_id": "article_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", "name": "name", "quantity": "20", "unit_price": {"amount": "12.50", "currency": "EUR"}, "vat_rate": "20"}])
             print(quotation.id, quotation.etag)
             ```
         """
@@ -426,7 +426,7 @@ class Quotations:
     ) -> None:
         """Delete a quotation.
 
-        Deletes a quotation, whatever its status, as the web app does — but one converted (ORDERED, INVOICED)
+        Deletes a quotation, whatever its status, as the web app does, except one converted (ORDERED, INVOICED)
         whose order or invoice still exists (409: delete that one first; a converted quotation whose document is
         gone is taken back to APPROVED, then deleted). With If-Match, refused (412) if the quotation changed
         since it was read.
@@ -627,15 +627,15 @@ class Quotations:
 
         Changes what a quotation offers, as « Modifier » in the web app: its lines (the whole list: add, change,
         remove and reorder them in one write), its customer, its description; an absent member is unchanged.
-        Only while it is VALIDATED and has not left the organization — not mailed (the creation mails it when
-        the customer has an address marked « Devis »), shared by a link, read online, marked shared, converted
-        (GET …/editability says; 409 quotations.quotation.not-editable otherwise). The write replays the
-        creation: the price customization guard (a line kept as it was keeps its price), the tenant and tag
-        scope guards, and a new customer's recipient and legal details. Without lines, the stored lines are kept
-        as they are (their barcodes too), except, for a new customer, the price of a line at the previous
-        customer's tariff: it takes the new customer's, as a creation for it would (a line at another price
-        keeps it). A body that changes nothing writes nothing. With If-Match, refused (412) if the quotation
-        changed since it was read. Send an Idempotency-Key to retry safely.
+        Only while it is VALIDATED and has not left the organization: not mailed (the creation mails it when the
+        customer has an address marked « Devis »), shared by a link, read online, marked shared, converted (GET
+        …/editability says; 409 quotations.quotation.not-editable otherwise). The write replays the creation:
+        the price customization guard (a line kept as it was keeps its price), the tenant and tag scope guards,
+        and a new customer's recipient and legal details. Without lines, the stored lines are kept as they are
+        (their barcodes too), except, for a new customer, the price of a line at the previous customer's tariff:
+        it takes the new customer's, as a creation for it would (a line at another price keeps it). A body that
+        changes nothing writes nothing. With If-Match, refused (412) if the quotation changed since it was read.
+        Send an Idempotency-Key to retry safely.
 
         ``POST /organizations/{id}/quotations/{quotationId}/edit · requires QUOTATION_PATCH``
 
@@ -646,7 +646,7 @@ class Quotations:
             quotation_id: The quotation's id (quotation_<uuid>)
             company_id: The customer (company_<uuid>): the quotation takes the recipient and legal details a creation would give it for this customer; its lines are kept as they are (a quotation carries no customer discount)
             description: A description printed on the quotation; null for none
-            lines: Its lines, all of them, at least one, in order (as at the creation). Without DELIVERYFORMS_CUSTOMIZE_PRICE, a new line takes its product's catalog price and no discount; a line kept as it was keeps its price
+            lines: Its lines, all of them, at least one, in order (as at the creation). Without DELIVERYFORMS_CUSTOMIZE_PRICE, a new line takes its article's catalog price and no discount; a line kept as it was keeps its price
             idempotency_key: The Idempotency-Key to send; one is generated when not given.
             if_match: The resource you read, or its etag: the call fails with 412 if it changed since.
             **options: timeout, max_retries, extra_headers, accept_language.
@@ -663,8 +663,8 @@ class Quotations:
             CorePreconditionFailedError: 412 ``core.precondition-failed``. The If-Match sent is stale: the resource has changed since.
             CoreValidationFailedError: 422 ``core.validation-failed``. Fields of the request are invalid.
             CoreIdempotencyKeyReusedError: 422 ``core.idempotency-key-reused``. This Idempotency-Key was already used for a request with another body.
-            QuotationQuotationForeignProductError: 422 ``quotations.quotation.foreign-product``. A line names a product of another organization: nothing was written.
-            QuotationQuotationOutOfScopeReferenceError: 422 ``quotations.quotation.out-of-scope-reference``. The quotation references a customer or products outside the caller's tag scope: nothing was written.
+            QuotationQuotationForeignArticleError: 422 ``quotations.quotation.foreign-article``. A line names an article of another organization: nothing was written.
+            QuotationQuotationOutOfScopeReferenceError: 422 ``quotations.quotation.out-of-scope-reference``. The quotation references a customer or articles outside the caller's tag scope: nothing was written.
 
         Example:
             ```python
@@ -746,8 +746,8 @@ class Quotations:
     ) -> Quotation:
         """Mark a quotation as handed to its customer.
 
-        Declares that the customer has the quotation — handed over, sent by your own e-mail or shop, by any
-        channel —, as « Partager » in the web app: a VALIDATED quotation becomes SHARED. Nothing is sent (POST
+        Declares that the customer has the quotation (handed over, sent by your own e-mail or shop, by any
+        channel), as « Partager » in the web app: a VALIDATED quotation becomes SHARED. Nothing is sent (POST
         …/send mails it). A quotation SHARED already is answered as it is. The change is audited. With If-Match,
         refused (412) if the quotation changed since it was read. Send an Idempotency-Key to retry safely.
 
@@ -867,9 +867,9 @@ class Quotations:
 
         Declares several quotations handed to their customers, each as POST …/share does: a VALIDATED quotation
         becomes SHARED, SHARED already is answered as it is; nothing is sent. At most 1000 ids, each answered
-        once. The answer is one result per id, in the order sent: SUCCEEDED, or FAILED with its error —
-        core.not-found (unknown, deleted, outside the caller's tag scope),
-        quotations.quotation.transition-refused —, the others shared all the same. Send an Idempotency-Key to
+        once. The answer is one result per id, in the order sent: SUCCEEDED, or FAILED with its error
+        (core.not-found for unknown, deleted, outside the caller's tag scope;
+        quotations.quotation.transition-refused), the others shared all the same. Send an Idempotency-Key to
         retry safely.
 
         ``POST /organizations/{id}/quotations/batch-share · requires QUOTATION_PATCH``
@@ -933,7 +933,7 @@ class Quotations:
         Records the customers' yes on several quotations, each as POST …/approve does: a SHARED quotation
         becomes APPROVED, APPROVED already is answered as it is; one notification for the batch (« N devis
         acceptés »). At most 1000 ids, each answered once. The answer is one result per id, in the order sent:
-        SUCCEEDED, or FAILED with its error — core.not-found, quotations.quotation.transition-refused —, the
+        SUCCEEDED, or FAILED with its error (core.not-found, quotations.quotation.transition-refused), the
         others approved all the same. Send an Idempotency-Key to retry safely.
 
         ``POST /organizations/{id}/quotations/batch-approve · requires QUOTATION_PATCH``
@@ -996,8 +996,8 @@ class Quotations:
 
         Turns several quotations into orders, each as POST …/order does: an APPROVED quotation becomes ORDERED
         and makes its order. At most 1000 ids, each answered once. The answer is one result per id, in the order
-        sent: SUCCEEDED with createdId, the order it made, or FAILED with its error — core.not-found (unknown,
-        deleted, outside the caller's tag scope), quotations.quotation.transition-refused —, the others ordered
+        sent: SUCCEEDED with createdId, the order it made, or FAILED with its error (core.not-found for unknown,
+        deleted, outside the caller's tag scope; quotations.quotation.transition-refused), the others ordered
         all the same. Send an Idempotency-Key to retry safely.
 
         ``POST /organizations/{id}/quotations/batch-order · requires QUOTATION_TRANSFORM_TO_ORDER``
@@ -1510,12 +1510,12 @@ class AsyncQuotations:
             CoreNotFoundError: 404 ``core.not-found``. What the path names does not exist, or the caller cannot see it (the same answer for both).
             CoreValidationFailedError: 422 ``core.validation-failed``. Fields of the request are invalid.
             CoreIdempotencyKeyReusedError: 422 ``core.idempotency-key-reused``. This Idempotency-Key was already used for a request with another body.
-            QuotationQuotationForeignProductError: 422 ``quotations.quotation.foreign-product``. A line names a product of another organization: nothing was written.
-            QuotationQuotationOutOfScopeReferenceError: 422 ``quotations.quotation.out-of-scope-reference``. The quotation references a customer or products outside the caller's tag scope: nothing was written.
+            QuotationQuotationForeignArticleError: 422 ``quotations.quotation.foreign-article``. A line names an article of another organization: nothing was written.
+            QuotationQuotationOutOfScopeReferenceError: 422 ``quotations.quotation.out-of-scope-reference``. The quotation references a customer or articles outside the caller's tag scope: nothing was written.
 
         Example:
             ```python
-            quotation = await myle.organization("organization_…").quotations.create(company_id="company_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", lines=[{"product_id": "product_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", "name": "name", "quantity": "20", "unit_price": {"amount": "12.50", "currency": "EUR"}, "vat_rate": "20"}])
+            quotation = await myle.organization("organization_…").quotations.create(company_id="company_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", lines=[{"article_id": "article_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", "name": "name", "quantity": "20", "unit_price": {"amount": "12.50", "currency": "EUR"}, "vat_rate": "20"}])
             print(quotation.id, quotation.etag)
             ```
         """
@@ -1752,7 +1752,7 @@ class AsyncQuotations:
     ) -> None:
         """Delete a quotation.
 
-        Deletes a quotation, whatever its status, as the web app does — but one converted (ORDERED, INVOICED)
+        Deletes a quotation, whatever its status, as the web app does, except one converted (ORDERED, INVOICED)
         whose order or invoice still exists (409: delete that one first; a converted quotation whose document is
         gone is taken back to APPROVED, then deleted). With If-Match, refused (412) if the quotation changed
         since it was read.
@@ -1953,15 +1953,15 @@ class AsyncQuotations:
 
         Changes what a quotation offers, as « Modifier » in the web app: its lines (the whole list: add, change,
         remove and reorder them in one write), its customer, its description; an absent member is unchanged.
-        Only while it is VALIDATED and has not left the organization — not mailed (the creation mails it when
-        the customer has an address marked « Devis »), shared by a link, read online, marked shared, converted
-        (GET …/editability says; 409 quotations.quotation.not-editable otherwise). The write replays the
-        creation: the price customization guard (a line kept as it was keeps its price), the tenant and tag
-        scope guards, and a new customer's recipient and legal details. Without lines, the stored lines are kept
-        as they are (their barcodes too), except, for a new customer, the price of a line at the previous
-        customer's tariff: it takes the new customer's, as a creation for it would (a line at another price
-        keeps it). A body that changes nothing writes nothing. With If-Match, refused (412) if the quotation
-        changed since it was read. Send an Idempotency-Key to retry safely.
+        Only while it is VALIDATED and has not left the organization: not mailed (the creation mails it when the
+        customer has an address marked « Devis »), shared by a link, read online, marked shared, converted (GET
+        …/editability says; 409 quotations.quotation.not-editable otherwise). The write replays the creation:
+        the price customization guard (a line kept as it was keeps its price), the tenant and tag scope guards,
+        and a new customer's recipient and legal details. Without lines, the stored lines are kept as they are
+        (their barcodes too), except, for a new customer, the price of a line at the previous customer's tariff:
+        it takes the new customer's, as a creation for it would (a line at another price keeps it). A body that
+        changes nothing writes nothing. With If-Match, refused (412) if the quotation changed since it was read.
+        Send an Idempotency-Key to retry safely.
 
         ``POST /organizations/{id}/quotations/{quotationId}/edit · requires QUOTATION_PATCH``
 
@@ -1972,7 +1972,7 @@ class AsyncQuotations:
             quotation_id: The quotation's id (quotation_<uuid>)
             company_id: The customer (company_<uuid>): the quotation takes the recipient and legal details a creation would give it for this customer; its lines are kept as they are (a quotation carries no customer discount)
             description: A description printed on the quotation; null for none
-            lines: Its lines, all of them, at least one, in order (as at the creation). Without DELIVERYFORMS_CUSTOMIZE_PRICE, a new line takes its product's catalog price and no discount; a line kept as it was keeps its price
+            lines: Its lines, all of them, at least one, in order (as at the creation). Without DELIVERYFORMS_CUSTOMIZE_PRICE, a new line takes its article's catalog price and no discount; a line kept as it was keeps its price
             idempotency_key: The Idempotency-Key to send; one is generated when not given.
             if_match: The resource you read, or its etag: the call fails with 412 if it changed since.
             **options: timeout, max_retries, extra_headers, accept_language.
@@ -1989,8 +1989,8 @@ class AsyncQuotations:
             CorePreconditionFailedError: 412 ``core.precondition-failed``. The If-Match sent is stale: the resource has changed since.
             CoreValidationFailedError: 422 ``core.validation-failed``. Fields of the request are invalid.
             CoreIdempotencyKeyReusedError: 422 ``core.idempotency-key-reused``. This Idempotency-Key was already used for a request with another body.
-            QuotationQuotationForeignProductError: 422 ``quotations.quotation.foreign-product``. A line names a product of another organization: nothing was written.
-            QuotationQuotationOutOfScopeReferenceError: 422 ``quotations.quotation.out-of-scope-reference``. The quotation references a customer or products outside the caller's tag scope: nothing was written.
+            QuotationQuotationForeignArticleError: 422 ``quotations.quotation.foreign-article``. A line names an article of another organization: nothing was written.
+            QuotationQuotationOutOfScopeReferenceError: 422 ``quotations.quotation.out-of-scope-reference``. The quotation references a customer or articles outside the caller's tag scope: nothing was written.
 
         Example:
             ```python
@@ -2072,8 +2072,8 @@ class AsyncQuotations:
     ) -> Quotation:
         """Mark a quotation as handed to its customer.
 
-        Declares that the customer has the quotation — handed over, sent by your own e-mail or shop, by any
-        channel —, as « Partager » in the web app: a VALIDATED quotation becomes SHARED. Nothing is sent (POST
+        Declares that the customer has the quotation (handed over, sent by your own e-mail or shop, by any
+        channel), as « Partager » in the web app: a VALIDATED quotation becomes SHARED. Nothing is sent (POST
         …/send mails it). A quotation SHARED already is answered as it is. The change is audited. With If-Match,
         refused (412) if the quotation changed since it was read. Send an Idempotency-Key to retry safely.
 
@@ -2193,9 +2193,9 @@ class AsyncQuotations:
 
         Declares several quotations handed to their customers, each as POST …/share does: a VALIDATED quotation
         becomes SHARED, SHARED already is answered as it is; nothing is sent. At most 1000 ids, each answered
-        once. The answer is one result per id, in the order sent: SUCCEEDED, or FAILED with its error —
-        core.not-found (unknown, deleted, outside the caller's tag scope),
-        quotations.quotation.transition-refused —, the others shared all the same. Send an Idempotency-Key to
+        once. The answer is one result per id, in the order sent: SUCCEEDED, or FAILED with its error
+        (core.not-found for unknown, deleted, outside the caller's tag scope;
+        quotations.quotation.transition-refused), the others shared all the same. Send an Idempotency-Key to
         retry safely.
 
         ``POST /organizations/{id}/quotations/batch-share · requires QUOTATION_PATCH``
@@ -2259,7 +2259,7 @@ class AsyncQuotations:
         Records the customers' yes on several quotations, each as POST …/approve does: a SHARED quotation
         becomes APPROVED, APPROVED already is answered as it is; one notification for the batch (« N devis
         acceptés »). At most 1000 ids, each answered once. The answer is one result per id, in the order sent:
-        SUCCEEDED, or FAILED with its error — core.not-found, quotations.quotation.transition-refused —, the
+        SUCCEEDED, or FAILED with its error (core.not-found, quotations.quotation.transition-refused), the
         others approved all the same. Send an Idempotency-Key to retry safely.
 
         ``POST /organizations/{id}/quotations/batch-approve · requires QUOTATION_PATCH``
@@ -2322,8 +2322,8 @@ class AsyncQuotations:
 
         Turns several quotations into orders, each as POST …/order does: an APPROVED quotation becomes ORDERED
         and makes its order. At most 1000 ids, each answered once. The answer is one result per id, in the order
-        sent: SUCCEEDED with createdId, the order it made, or FAILED with its error — core.not-found (unknown,
-        deleted, outside the caller's tag scope), quotations.quotation.transition-refused —, the others ordered
+        sent: SUCCEEDED with createdId, the order it made, or FAILED with its error (core.not-found for unknown,
+        deleted, outside the caller's tag scope; quotations.quotation.transition-refused), the others ordered
         all the same. Send an Idempotency-Key to retry safely.
 
         ``POST /organizations/{id}/quotations/batch-order · requires QUOTATION_TRANSFORM_TO_ORDER``

@@ -81,7 +81,7 @@ object MyleObject {
   * or sent with a value.
   *
   * {{{
-  * UpdateProduct(name = Patch("Foin de luzerne"), accountingNumber = Patch.Null) // tags: Patch.Absent, untouched
+  * UpdateArticle(name = Patch("Foin de luzerne"), accountingNumber = Patch.Null) // tags: Patch.Absent, untouched
   * }}}
   */
 sealed trait Patch[+A] extends scala.Product with Serializable {
@@ -168,7 +168,7 @@ object RequestOptions {
   * @param method
   *   its HTTP method
   * @param path
-  *   its path template: `/organizations/{id}/products`
+  *   its path template: `/organizations/{id}/articles`
   * @param apiVersion
   *   the `Myle-API-Version` the client sent
   * @param deprecation

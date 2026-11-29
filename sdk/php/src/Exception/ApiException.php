@@ -11,14 +11,14 @@ use Myle\MyleObject;
 /**
  * An error answered by the Myle API.
  *
- * Catch the class of a code (`ProductBarcodeDuplicateException`) or of a status (`ConflictException`), or branch on
+ * Catch the class of a code (`ArticleBarcodeDuplicateException`) or of a status (`ConflictException`), or branch on
  * `errorCode`; read `context()`, typed by the code; show `getMessage()` to a person (French or English, from
  * `acceptLanguage`): never parse it. Give `requestId` to Myle's support. `getCode()` is the HTTP status.
  *
  * ```php
  * try {
- *     $org->products->barcodes->create('product_…', value: '3017620422003', format: 'EAN_13');
- * } catch (ProductBarcodeDuplicateException $e) {
+ *     $org->articles->barcodes->create('article_…', value: '3017620422003', format: 'EAN_13');
+ * } catch (ArticleBarcodeDuplicateException $e) {
  *     echo 'already there: ', $e->context()->value;
  * } catch (ApiException $e) {
  *     echo $e->status, ' ', $e->errorCode, ' ', $e->getMessage(), ' ', $e->requestId;
@@ -27,7 +27,7 @@ use Myle\MyleObject;
  */
 class ApiException extends MyleException
 {
-    /** The error code of the class (`products.barcode.duplicate`); null for a status class. */
+    /** The error code of the class (`articles.barcode.duplicate`); null for a status class. */
     public const CODE = null;
 
     /** The HTTP status the code is answered with; null when the document names none. */
@@ -35,7 +35,7 @@ class ApiException extends MyleException
 
     /**
      * @param int $status The HTTP status: 404, 409…
-     * @param string $errorCode The error code, `<module>.<area>.<reason>`: `products.barcode.duplicate`. Stable:
+     * @param string $errorCode The error code, `<module>.<area>.<reason>`: `articles.barcode.duplicate`. Stable:
      *                          branch on it. Empty when the answer was not the API's JSON envelope.
      * @param array<string, mixed> $rawContext The context as received.
      * @param string $message The human sentence (`error`), French or English: never parse it.

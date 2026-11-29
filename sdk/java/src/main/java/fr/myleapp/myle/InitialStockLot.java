@@ -8,7 +8,7 @@ import java.time.LocalDate;
 import java.util.Objects;
 
 /**
- * A lot of the stock created with a product. A member of a request body.
+ * A lot of the stock created with an article. A member of a request body.
  *
  * <pre>{@code
  * InitialStockLot value = InitialStockLot.builder().number("number").build();

@@ -13,12 +13,13 @@ from ..models import (
     Organization,
 )
 from .api_keys import AsyncApiKeys, ApiKeys
-from .products import AsyncProducts, Products
+from .articles import AsyncArticles, Articles
 from .companies import AsyncCompanies, Companies
 from .invoices import AsyncInvoices, Invoices
 from .quotations import AsyncQuotations, Quotations
 from .orders import AsyncOrders, Orders
 from .delivery_notes import AsyncDeliveryNotes, DeliveryNotes
+from .delivery_modes import AsyncDeliveryModes, DeliveryModes
 from .einvoicing_resource import AsyncEinvoicingResource, EinvoicingResource
 from .einvoices import AsyncEinvoices, Einvoices
 from .incoming_einvoices import AsyncIncomingEinvoices, IncomingEinvoices
@@ -41,9 +42,9 @@ class OrganizationScope:
         """Credentials for programs: user keys act as their owner, organization keys as their own robot account,
         with Myle rights. Managed with a signed-in session only. ``/organizations/{id}/api-keys``.
         """
-        self.products = Products(client, organization_id)
-        """The organization's catalog: the products and services it sells, with their prices and barcodes.
-        ``/organizations/{id}/products``.
+        self.articles = Articles(client, organization_id)
+        """The organization's catalog: the articles it sells, goods and services, with their prices and barcodes.
+        ``/organizations/{id}/articles``.
         """
         self.companies = Companies(client, organization_id)
         """The organization's customers: businesses, consumers and foreign clients, with their addresses and e-mail
@@ -64,6 +65,10 @@ class OrganizationScope:
         self.delivery_notes = DeliveryNotes(client, organization_id)
         """The organization's delivery notes: the goods handed to a customer, with the lots they left from.
         ``/organizations/{id}/delivery-notes``.
+        """
+        self.delivery_modes = DeliveryModes(client, organization_id)
+        """The organization's delivery notes: the goods handed to a customer, with the lots they left from.
+        ``/organizations/{id}/delivery-modes``.
         """
         self.einvoicing = EinvoicingResource(client, organization_id)
         """E-invoicing through the organization's approved platform (SuperPDP): its connection and address, a
@@ -139,9 +144,9 @@ class AsyncOrganizationScope:
         """Credentials for programs: user keys act as their owner, organization keys as their own robot account,
         with Myle rights. Managed with a signed-in session only. ``/organizations/{id}/api-keys``.
         """
-        self.products = AsyncProducts(client, organization_id)
-        """The organization's catalog: the products and services it sells, with their prices and barcodes.
-        ``/organizations/{id}/products``.
+        self.articles = AsyncArticles(client, organization_id)
+        """The organization's catalog: the articles it sells, goods and services, with their prices and barcodes.
+        ``/organizations/{id}/articles``.
         """
         self.companies = AsyncCompanies(client, organization_id)
         """The organization's customers: businesses, consumers and foreign clients, with their addresses and e-mail
@@ -162,6 +167,10 @@ class AsyncOrganizationScope:
         self.delivery_notes = AsyncDeliveryNotes(client, organization_id)
         """The organization's delivery notes: the goods handed to a customer, with the lots they left from.
         ``/organizations/{id}/delivery-notes``.
+        """
+        self.delivery_modes = AsyncDeliveryModes(client, organization_id)
+        """The organization's delivery notes: the goods handed to a customer, with the lots they left from.
+        ``/organizations/{id}/delivery-modes``.
         """
         self.einvoicing = AsyncEinvoicingResource(client, organization_id)
         """E-invoicing through the organization's approved platform (SuperPDP): its connection and address, a

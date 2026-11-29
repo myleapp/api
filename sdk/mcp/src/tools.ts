@@ -112,9 +112,9 @@ export const TOOLS: ToolDefinition[] = [
     call: (myle, _a, signal) => page(myle.rights.list({ signal })),
   },
   {
-    name: "list_products",
-    title: "List the products",
-    description: "List the products. Returns the organization's products the caller can see (its tag scope applies), filtered and sorted, one page at a time. For a synchronization: updatedAfter with the largest updatedAt already seen. (GET /organizations/{id}/products · requires ARTICLES_LIST) Answers one page {data, nextCursor}; pass nextCursor as cursor for the next. Errors to act on: core.module-required (402), auth.right.missing (403), core.not-found (404), core.validation-failed (422).",
+    name: "list_articles",
+    title: "List the articles",
+    description: "List the articles. Returns the organization's articles the caller can see (its tag scope applies), filtered and sorted, one page at a time. For a synchronization: updatedAfter with the largest updatedAt already seen. (GET /organizations/{id}/articles · requires ARTICLES_LIST) Answers one page {data, nextCursor}; pass nextCursor as cursor for the next. Errors to act on: core.module-required (402), auth.right.missing (403), core.not-found (404), core.validation-failed (422).",
     inputSchema: {
       "type": "object",
       "properties": {
@@ -127,7 +127,7 @@ export const TOOLS: ToolDefinition[] = [
           "type": "string"
         },
         "status": {
-          "description": "Products of one of these statuses (repeat it for several): ACTIVE",
+          "description": "Articles of one of these statuses (repeat it for several): ACTIVE",
           "type": "array",
           "items": {
             "type": "string",
@@ -137,14 +137,14 @@ export const TOOLS: ToolDefinition[] = [
           }
         },
         "tag": {
-          "description": "Products carrying one of these tags (repeat it for several); with tagMode=ALL, every one of them",
+          "description": "Articles carrying one of these tags (repeat it for several); with tagMode=ALL, every one of them",
           "type": "array",
           "items": {
             "type": "string"
           }
         },
         "tagMode": {
-          "description": "How the tag filter matches: ANY (the default), a product carrying one of the tags; ALL, a product carrying every one of them",
+          "description": "How the tag filter matches: ANY (the default), an article carrying one of the tags; ALL, an article carrying every one of them",
           "type": "string",
           "enum": [
             "ANY",
@@ -152,47 +152,47 @@ export const TOOLS: ToolDefinition[] = [
           ]
         },
         "excludeTag": {
-          "description": "Leaves out the products carrying every one of these tags (repeat it for several): one tag leaves out the products carrying it; with several, a product carrying only some of them stays",
+          "description": "Leaves out the articles carrying every one of these tags (repeat it for several): one tag leaves out the articles carrying it; with several, an article carrying only some of them stays",
           "type": "array",
           "items": {
             "type": "string"
           }
         },
         "barcode": {
-          "description": "Products carrying this barcode, exactly",
+          "description": "Articles carrying this barcode, exactly",
           "type": "string"
         },
         "updatedAfter": {
-          "description": "Products changed strictly after this instant (RFC 3339): the delta of a synchronization",
+          "description": "Articles changed strictly after this instant (RFC 3339): the delta of a synchronization",
           "type": "string",
           "format": "date-time"
         },
         "name": {
-          "description": "Products whose name contains these words, in this order, accents and case ignored",
+          "description": "Articles whose name contains these words, in this order, accents and case ignored",
           "type": "string"
         },
         "number": {
-          "description": "Products whose number contains this text, case ignored",
+          "description": "Articles whose number contains this text, case ignored",
           "type": "string"
         },
         "accountingNumber": {
-          "description": "Products whose accounting account contains this text, case ignored",
+          "description": "Articles whose accounting account contains this text, case ignored",
           "type": "string"
         },
         "createdBy": {
-          "description": "Products created by this person (user_<uuid>) or this organization key's robot (robot_<uuid>)",
+          "description": "Articles created by this person (user_<uuid>) or this organization key's robot (robot_<uuid>)",
           "type": "string"
         },
         "createdByName": {
-          "description": "Products whose author's name (first name and last name) contains this text, case ignored",
+          "description": "Articles whose author's name (first name and last name) contains this text, case ignored",
           "type": "string"
         },
         "hasBarcode": {
-          "description": "true: products carrying at least one barcode; false: products carrying none",
+          "description": "true: articles carrying at least one barcode; false: articles carrying none",
           "type": "boolean"
         },
         "sort": {
-          "description": "name (the default), number, accountingNumber, createdAt or updatedAt; with a leading - for descending (-name). Ties are broken by the product's id",
+          "description": "name (the default), number, accountingNumber, createdAt or updatedAt; with a leading - for descending (-name). Ties are broken by the article's id",
           "type": "string",
           "enum": [
             "name",
@@ -218,7 +218,7 @@ export const TOOLS: ToolDefinition[] = [
           "type": "string"
         },
         "includeTotal": {
-          "description": "true: the answer gives totalCount, the number of products of the whole list with these filters (one more count on the server); absent or false: it does not",
+          "description": "true: the answer gives totalCount, the number of articles of the whole list with these filters (one more count on the server); absent or false: it does not",
           "type": "boolean"
         }
       },
@@ -228,16 +228,16 @@ export const TOOLS: ToolDefinition[] = [
       "additionalProperties": false
     },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
-    operationId: "listProducts",
+    operationId: "listArticles",
     method: "GET",
-    path: "/organizations/{id}/products",
+    path: "/organizations/{id}/articles",
     write: false,
-    call: (myle, a, signal) => page(myle.organization(id(a, 'organizationId')).products.list(params(a, ["q", "status", "tag", "tagMode", "excludeTag", "barcode", "updatedAfter", "name", "number", "accountingNumber", "createdBy", "createdByName", "hasBarcode", "sort", "limit", "cursor", "includeTotal"]), { signal })),
+    call: (myle, a, signal) => page(myle.organization(id(a, 'organizationId')).articles.list(params(a, ["q", "status", "tag", "tagMode", "excludeTag", "barcode", "updatedAfter", "name", "number", "accountingNumber", "createdBy", "createdByName", "hasBarcode", "sort", "limit", "cursor", "includeTotal"]), { signal })),
   },
   {
-    name: "create_product",
-    title: "Create a product",
-    description: "Create a product. Creates a product in the catalog. Its number must not be used by another product (409). With initialStock, creates its stock too, in the same transaction: that requires the Stocks module (402) and STOCKS_CREATE, and STOCKLINES_CREATE for a quantity above 0 (403); the stock's reference derives from the product's. Send an Idempotency-Key to retry safely. (POST /organizations/{id}/products · requires ARTICLES_CREATE) Answers {etag, data}; pass etag as ifMatch to update or delete it. Errors to act on: core.module-required (402), core.subscription-required (402), auth.right.missing (403), core.not-found (404), core.conflict (409), core.validation-failed (422), core.idempotency-key-reused (422).",
+    name: "create_article",
+    title: "Create an article",
+    description: "Create an article. Creates an article in the catalog. Its number must not be used by another article (409). With initialStock, creates its stock too, in the same transaction: that requires the Stocks module (402) and STOCKS_CREATE, and STOCKLINES_CREATE for a quantity above 0 (403); the stock's reference derives from the article's. Send an Idempotency-Key to retry safely. (POST /organizations/{id}/articles · requires ARTICLES_CREATE) Answers {etag, data}; pass etag as ifMatch to update or delete it. Errors to act on: core.module-required (402), core.subscription-required (402), auth.right.missing (403), core.not-found (404), core.conflict (409), core.validation-failed (422), core.idempotency-key-reused (422).",
     inputSchema: {
       "type": "object",
       "properties": {
@@ -246,7 +246,7 @@ export const TOOLS: ToolDefinition[] = [
           "description": "The organization's id (organization_<uuid>)"
         },
         "number": {
-          "description": "Its reference in the catalog, unique among the organization's products",
+          "description": "Its reference in the catalog, unique among the organization's articles",
           "type": "string"
         },
         "name": {
@@ -303,7 +303,7 @@ export const TOOLS: ToolDefinition[] = [
           ],
           "properties": {
             "label": {
-              "description": "The stock's name; absent or null: the product's name",
+              "description": "The stock's name; absent or null: the article's name",
               "type": [
                 "string",
                 "null"
@@ -360,14 +360,14 @@ export const TOOLS: ToolDefinition[] = [
           ],
           "properties": {
             "useBy": {
-              "description": "One of a product's shelf-life dates. On a creation, an absent member takes its default (disabled, no delay); on a change (merge patch), an absent member is unchanged",
+              "description": "One of an article's shelf-life dates. On a creation, an absent member takes its default (disabled, no delay); on a change (merge patch), an absent member is unchanged",
               "type": [
                 "object",
                 "null"
               ],
               "properties": {
                 "isEnabled": {
-                  "description": "Whether the lines of a document for this product carry this date",
+                  "description": "Whether the lines of a document for this article carry this date",
                   "type": [
                     "boolean",
                     "null"
@@ -383,14 +383,14 @@ export const TOOLS: ToolDefinition[] = [
               }
             },
             "consumeBefore": {
-              "description": "One of a product's shelf-life dates. On a creation, an absent member takes its default (disabled, no delay); on a change (merge patch), an absent member is unchanged",
+              "description": "One of an article's shelf-life dates. On a creation, an absent member takes its default (disabled, no delay); on a change (merge patch), an absent member is unchanged",
               "type": [
                 "object",
                 "null"
               ],
               "properties": {
                 "isEnabled": {
-                  "description": "Whether the lines of a document for this product carry this date",
+                  "description": "Whether the lines of a document for this article carry this date",
                   "type": [
                     "boolean",
                     "null"
@@ -406,14 +406,14 @@ export const TOOLS: ToolDefinition[] = [
               }
             },
             "bestBefore": {
-              "description": "One of a product's shelf-life dates. On a creation, an absent member takes its default (disabled, no delay); on a change (merge patch), an absent member is unchanged",
+              "description": "One of an article's shelf-life dates. On a creation, an absent member takes its default (disabled, no delay); on a change (merge patch), an absent member is unchanged",
               "type": [
                 "object",
                 "null"
               ],
               "properties": {
                 "isEnabled": {
-                  "description": "Whether the lines of a document for this product carry this date",
+                  "description": "Whether the lines of a document for this article carry this date",
                   "type": [
                     "boolean",
                     "null"
@@ -458,16 +458,16 @@ export const TOOLS: ToolDefinition[] = [
       "additionalProperties": false
     },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
-    operationId: "createProduct",
+    operationId: "createArticle",
     method: "POST",
-    path: "/organizations/{id}/products",
+    path: "/organizations/{id}/articles",
     write: true,
-    call: (myle, a, signal) => single(myle.organization(id(a, 'organizationId')).products.create(params(a, ["number", "name", "unitPrice", "vatRate", "accountingNumber", "tags", "initialStock", "origins", "shelfLife", "weightGrams", "volumeMilliliters"]), { signal, idempotencyKey: optional(a, 'idempotencyKey') })),
+    call: (myle, a, signal) => single(myle.organization(id(a, 'organizationId')).articles.create(params(a, ["number", "name", "unitPrice", "vatRate", "accountingNumber", "tags", "initialStock", "origins", "shelfLife", "weightGrams", "volumeMilliliters"]), { signal, idempotencyKey: optional(a, 'idempotencyKey') })),
   },
   {
-    name: "list_product_tags",
-    title: "List the products' tags",
-    description: "List the products' tags. Returns the tags the organization's products carry, sorted: the values a tag filter of the product list can take. For a tag-scoped caller, only the tags of the products in its scope. All of them at once: nextCursor is never present. Open to whoever composes a document as well (quotations, orders, delivery notes, invoices), not only to who lists the catalog. (GET /organizations/{id}/products/tags · requires one of ARTICLES_LIST, ORDER_CREATE, QUOTATION_CREATE, DELIVERYFORMS_CREATE, INVOICES_CREATE) Answers {data}: the whole list. Errors to act on: core.module-required (402), auth.right.missing (403), core.not-found (404).",
+    name: "list_article_tags",
+    title: "List the articles' tags",
+    description: "List the articles' tags. Returns the tags the organization's articles carry, sorted: the values a tag filter of the article list can take. For a tag-scoped caller, only the tags of the articles in its scope. All of them at once: nextCursor is never present. Open to whoever composes a document as well (quotations, orders, delivery notes, invoices), not only to who lists the catalog. (GET /organizations/{id}/articles/tags · requires one of ARTICLES_LIST, ORDER_CREATE, QUOTATION_CREATE, DELIVERYFORMS_CREATE, INVOICES_CREATE) Answers {data}: the whole list. Errors to act on: core.module-required (402), auth.right.missing (403), core.not-found (404).",
     inputSchema: {
       "type": "object",
       "properties": {
@@ -482,16 +482,16 @@ export const TOOLS: ToolDefinition[] = [
       "additionalProperties": false
     },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
-    operationId: "listProductTags",
+    operationId: "listArticleTags",
     method: "GET",
-    path: "/organizations/{id}/products/tags",
+    path: "/organizations/{id}/articles/tags",
     write: false,
-    call: (myle, a, signal) => page(myle.organization(id(a, 'organizationId')).products.listTags({ signal })),
+    call: (myle, a, signal) => page(myle.organization(id(a, 'organizationId')).articles.listTags({ signal })),
   },
   {
-    name: "get_product",
-    title: "Get a product",
-    description: "Get a product. Returns a product the caller can see; one outside its tag scope, deleted or unknown is a 404. (GET /organizations/{id}/products/{productId} · requires ARTICLES_LIST) Answers {etag, data}; pass etag as ifMatch to update or delete it. Errors to act on: core.module-required (402), auth.right.missing (403), core.not-found (404).",
+    name: "get_article",
+    title: "Get an article",
+    description: "Get an article. Returns an article the caller can see; one outside its tag scope, deleted or unknown is a 404. (GET /organizations/{id}/articles/{articleId} · requires ARTICLES_LIST) Answers {etag, data}; pass etag as ifMatch to update or delete it. Errors to act on: core.module-required (402), auth.right.missing (403), core.not-found (404).",
     inputSchema: {
       "type": "object",
       "properties": {
@@ -499,28 +499,28 @@ export const TOOLS: ToolDefinition[] = [
           "type": "string",
           "description": "The organization's id (organization_<uuid>)"
         },
-        "productId": {
+        "articleId": {
           "type": "string",
-          "description": "The product's id (product_<uuid>)"
+          "description": "The article's id (article_<uuid>)"
         }
       },
       "required": [
         "organizationId",
-        "productId"
+        "articleId"
       ],
       "additionalProperties": false
     },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
-    operationId: "getProduct",
+    operationId: "getArticle",
     method: "GET",
-    path: "/organizations/{id}/products/{productId}",
+    path: "/organizations/{id}/articles/{articleId}",
     write: false,
-    call: (myle, a, signal) => single(myle.organization(id(a, 'organizationId')).products.get(id(a, 'productId'), { signal })),
+    call: (myle, a, signal) => single(myle.organization(id(a, 'organizationId')).articles.get(id(a, 'articleId'), { signal })),
   },
   {
-    name: "delete_product",
-    title: "Delete a product",
-    description: "Delete a product. Deletes a product: it leaves the catalog, the documents that name it keep it. With If-Match, refused (412) if the product changed since it was read. (DELETE /organizations/{id}/products/{productId} · requires ARTICLES_DELETE) Errors to act on: core.module-required (402), core.subscription-required (402), auth.right.missing (403), core.not-found (404), core.precondition-failed (412).",
+    name: "delete_article",
+    title: "Delete an article",
+    description: "Delete an article. Deletes an article: it leaves the catalog, the documents that name it keep it. With If-Match, refused (412) if the article changed since it was read. (DELETE /organizations/{id}/articles/{articleId} · requires ARTICLES_DELETE) Errors to act on: core.module-required (402), core.subscription-required (402), auth.right.missing (403), core.not-found (404), core.precondition-failed (412).",
     inputSchema: {
       "type": "object",
       "properties": {
@@ -528,9 +528,9 @@ export const TOOLS: ToolDefinition[] = [
           "type": "string",
           "description": "The organization's id (organization_<uuid>)"
         },
-        "productId": {
+        "articleId": {
           "type": "string",
-          "description": "The product's id (product_<uuid>)"
+          "description": "The article's id (article_<uuid>)"
         },
         "ifMatch": {
           "type": "string",
@@ -539,21 +539,21 @@ export const TOOLS: ToolDefinition[] = [
       },
       "required": [
         "organizationId",
-        "productId"
+        "articleId"
       ],
       "additionalProperties": false
     },
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
-    operationId: "deleteProduct",
+    operationId: "deleteArticle",
     method: "DELETE",
-    path: "/organizations/{id}/products/{productId}",
+    path: "/organizations/{id}/articles/{articleId}",
     write: true,
-    call: (myle, a, signal) => done(myle.organization(id(a, 'organizationId')).products.delete(id(a, 'productId'), { signal, ifMatch: optional(a, 'ifMatch') })),
+    call: (myle, a, signal) => done(myle.organization(id(a, 'organizationId')).articles.delete(id(a, 'articleId'), { signal, ifMatch: optional(a, 'ifMatch') })),
   },
   {
-    name: "update_product",
-    title: "Change a product",
-    description: "Change a product. Changes the members sent (a JSON merge patch); the others stay as they are. With If-Match, refused (412) if the product changed since it was read. Its number must not be used by another product (409). (PATCH /organizations/{id}/products/{productId} · requires ARTICLES_PATCH) Answers {etag, data}; pass etag as ifMatch to update or delete it. Errors to act on: core.module-required (402), core.subscription-required (402), auth.right.missing (403), core.not-found (404), core.conflict (409), core.precondition-failed (412), core.validation-failed (422).",
+    name: "update_article",
+    title: "Change an article",
+    description: "Change an article. Changes the members sent (a JSON merge patch); the others stay as they are. With If-Match, refused (412) if the article changed since it was read. Its number must not be used by another article (409). (PATCH /organizations/{id}/articles/{articleId} · requires ARTICLES_PATCH) Answers {etag, data}; pass etag as ifMatch to update or delete it. Errors to act on: core.module-required (402), core.subscription-required (402), auth.right.missing (403), core.not-found (404), core.conflict (409), core.precondition-failed (412), core.validation-failed (422).",
     inputSchema: {
       "type": "object",
       "properties": {
@@ -561,12 +561,12 @@ export const TOOLS: ToolDefinition[] = [
           "type": "string",
           "description": "The organization's id (organization_<uuid>)"
         },
-        "productId": {
+        "articleId": {
           "type": "string",
-          "description": "The product's id (product_<uuid>)"
+          "description": "The article's id (article_<uuid>)"
         },
         "number": {
-          "description": "A new reference, unique among the organization's products",
+          "description": "A new reference, unique among the organization's articles",
           "type": [
             "string",
             "null"
@@ -615,7 +615,7 @@ export const TOOLS: ToolDefinition[] = [
           ]
         },
         "tags": {
-          "description": "The product's tags, all of them; null for none",
+          "description": "The article's tags, all of them; null for none",
           "type": [
             "array",
             "null"
@@ -625,7 +625,7 @@ export const TOOLS: ToolDefinition[] = [
           }
         },
         "origins": {
-          "description": "The product's origins, all of them, in their order; null for none",
+          "description": "The article's origins, all of them, in their order; null for none",
           "type": [
             "array",
             "null"
@@ -642,14 +642,14 @@ export const TOOLS: ToolDefinition[] = [
           ],
           "properties": {
             "useBy": {
-              "description": "One of a product's shelf-life dates. On a creation, an absent member takes its default (disabled, no delay); on a change (merge patch), an absent member is unchanged",
+              "description": "One of an article's shelf-life dates. On a creation, an absent member takes its default (disabled, no delay); on a change (merge patch), an absent member is unchanged",
               "type": [
                 "object",
                 "null"
               ],
               "properties": {
                 "isEnabled": {
-                  "description": "Whether the lines of a document for this product carry this date",
+                  "description": "Whether the lines of a document for this article carry this date",
                   "type": [
                     "boolean",
                     "null"
@@ -665,14 +665,14 @@ export const TOOLS: ToolDefinition[] = [
               }
             },
             "consumeBefore": {
-              "description": "One of a product's shelf-life dates. On a creation, an absent member takes its default (disabled, no delay); on a change (merge patch), an absent member is unchanged",
+              "description": "One of an article's shelf-life dates. On a creation, an absent member takes its default (disabled, no delay); on a change (merge patch), an absent member is unchanged",
               "type": [
                 "object",
                 "null"
               ],
               "properties": {
                 "isEnabled": {
-                  "description": "Whether the lines of a document for this product carry this date",
+                  "description": "Whether the lines of a document for this article carry this date",
                   "type": [
                     "boolean",
                     "null"
@@ -688,14 +688,14 @@ export const TOOLS: ToolDefinition[] = [
               }
             },
             "bestBefore": {
-              "description": "One of a product's shelf-life dates. On a creation, an absent member takes its default (disabled, no delay); on a change (merge patch), an absent member is unchanged",
+              "description": "One of an article's shelf-life dates. On a creation, an absent member takes its default (disabled, no delay); on a change (merge patch), an absent member is unchanged",
               "type": [
                 "object",
                 "null"
               ],
               "properties": {
                 "isEnabled": {
-                  "description": "Whether the lines of a document for this product carry this date",
+                  "description": "Whether the lines of a document for this article carry this date",
                   "type": [
                     "boolean",
                     "null"
@@ -733,21 +733,21 @@ export const TOOLS: ToolDefinition[] = [
       },
       "required": [
         "organizationId",
-        "productId"
+        "articleId"
       ],
       "additionalProperties": false
     },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
-    operationId: "updateProduct",
+    operationId: "updateArticle",
     method: "PATCH",
-    path: "/organizations/{id}/products/{productId}",
+    path: "/organizations/{id}/articles/{articleId}",
     write: true,
-    call: (myle, a, signal) => single(myle.organization(id(a, 'organizationId')).products.update(id(a, 'productId'), params(a, ["number", "name", "unitPrice", "vatRate", "accountingNumber", "tags", "origins", "shelfLife", "weightGrams", "volumeMilliliters"]), { signal, ifMatch: optional(a, 'ifMatch') })),
+    call: (myle, a, signal) => single(myle.organization(id(a, 'organizationId')).articles.update(id(a, 'articleId'), params(a, ["number", "name", "unitPrice", "vatRate", "accountingNumber", "tags", "origins", "shelfLife", "weightGrams", "volumeMilliliters"]), { signal, ifMatch: optional(a, 'ifMatch') })),
   },
   {
-    name: "get_product_neighbors",
-    title: "Get a product's neighbors in the list",
-    description: "Get a product's neighbors in the list. Returns the products right before and right after this one in the product list read with the same filters and sort (the list's query parameters, without limit, cursor and includeTotal): next is the first product of the page that follows a page ending on this one, previous the one before it in that order. Each is null at an end of the list, and both are null when the filters leave the product out of it. The product must be one the caller can see (404 otherwise); its tag scope applies to the neighbors too. (GET /organizations/{id}/products/{productId}/neighbors · requires ARTICLES_LIST) Answers {etag, data}. Errors to act on: core.module-required (402), auth.right.missing (403), core.not-found (404), core.validation-failed (422).",
+    name: "get_article_neighbors",
+    title: "Get an article's neighbors in the list",
+    description: "Get an article's neighbors in the list. Returns the articles right before and right after this one in the article list read with the same filters and sort (the list's query parameters, without limit, cursor and includeTotal): next is the first article of the page that follows a page ending on this one, previous the one before it in that order. Each is null at an end of the list, and both are null when the filters leave the article out of it. The article must be one the caller can see (404 otherwise); its tag scope applies to the neighbors too. (GET /organizations/{id}/articles/{articleId}/neighbors · requires ARTICLES_LIST) Answers {etag, data}. Errors to act on: core.module-required (402), auth.right.missing (403), core.not-found (404), core.validation-failed (422).",
     inputSchema: {
       "type": "object",
       "properties": {
@@ -755,16 +755,16 @@ export const TOOLS: ToolDefinition[] = [
           "type": "string",
           "description": "The organization's id (organization_<uuid>)"
         },
-        "productId": {
+        "articleId": {
           "type": "string",
-          "description": "The product's id (product_<uuid>)"
+          "description": "The article's id (article_<uuid>)"
         },
         "q": {
           "description": "Text searched in the name and the number, accents and case ignored",
           "type": "string"
         },
         "status": {
-          "description": "Products of one of these statuses (repeat it for several): ACTIVE",
+          "description": "Articles of one of these statuses (repeat it for several): ACTIVE",
           "type": "array",
           "items": {
             "type": "string",
@@ -774,14 +774,14 @@ export const TOOLS: ToolDefinition[] = [
           }
         },
         "tag": {
-          "description": "Products carrying one of these tags (repeat it for several); with tagMode=ALL, every one of them",
+          "description": "Articles carrying one of these tags (repeat it for several); with tagMode=ALL, every one of them",
           "type": "array",
           "items": {
             "type": "string"
           }
         },
         "tagMode": {
-          "description": "How the tag filter matches: ANY (the default), a product carrying one of the tags; ALL, a product carrying every one of them",
+          "description": "How the tag filter matches: ANY (the default), an article carrying one of the tags; ALL, an article carrying every one of them",
           "type": "string",
           "enum": [
             "ANY",
@@ -789,47 +789,47 @@ export const TOOLS: ToolDefinition[] = [
           ]
         },
         "excludeTag": {
-          "description": "Leaves out the products carrying every one of these tags (repeat it for several): one tag leaves out the products carrying it; with several, a product carrying only some of them stays",
+          "description": "Leaves out the articles carrying every one of these tags (repeat it for several): one tag leaves out the articles carrying it; with several, an article carrying only some of them stays",
           "type": "array",
           "items": {
             "type": "string"
           }
         },
         "barcode": {
-          "description": "Products carrying this barcode, exactly",
+          "description": "Articles carrying this barcode, exactly",
           "type": "string"
         },
         "updatedAfter": {
-          "description": "Products changed strictly after this instant (RFC 3339): the delta of a synchronization",
+          "description": "Articles changed strictly after this instant (RFC 3339): the delta of a synchronization",
           "type": "string",
           "format": "date-time"
         },
         "name": {
-          "description": "Products whose name contains these words, in this order, accents and case ignored",
+          "description": "Articles whose name contains these words, in this order, accents and case ignored",
           "type": "string"
         },
         "number": {
-          "description": "Products whose number contains this text, case ignored",
+          "description": "Articles whose number contains this text, case ignored",
           "type": "string"
         },
         "accountingNumber": {
-          "description": "Products whose accounting account contains this text, case ignored",
+          "description": "Articles whose accounting account contains this text, case ignored",
           "type": "string"
         },
         "createdBy": {
-          "description": "Products created by this person (user_<uuid>) or this organization key's robot (robot_<uuid>)",
+          "description": "Articles created by this person (user_<uuid>) or this organization key's robot (robot_<uuid>)",
           "type": "string"
         },
         "createdByName": {
-          "description": "Products whose author's name (first name and last name) contains this text, case ignored",
+          "description": "Articles whose author's name (first name and last name) contains this text, case ignored",
           "type": "string"
         },
         "hasBarcode": {
-          "description": "true: products carrying at least one barcode; false: products carrying none",
+          "description": "true: articles carrying at least one barcode; false: articles carrying none",
           "type": "boolean"
         },
         "sort": {
-          "description": "name (the default), number, accountingNumber, createdAt or updatedAt; with a leading - for descending (-name). Ties are broken by the product's id",
+          "description": "name (the default), number, accountingNumber, createdAt or updatedAt; with a leading - for descending (-name). Ties are broken by the article's id",
           "type": "string",
           "enum": [
             "name",
@@ -847,21 +847,21 @@ export const TOOLS: ToolDefinition[] = [
       },
       "required": [
         "organizationId",
-        "productId"
+        "articleId"
       ],
       "additionalProperties": false
     },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
-    operationId: "getProductNeighbors",
+    operationId: "getArticleNeighbors",
     method: "GET",
-    path: "/organizations/{id}/products/{productId}/neighbors",
+    path: "/organizations/{id}/articles/{articleId}/neighbors",
     write: false,
-    call: (myle, a, signal) => single(myle.organization(id(a, 'organizationId')).products.getNeighbors(id(a, 'productId'), params(a, ["q", "status", "tag", "tagMode", "excludeTag", "barcode", "updatedAfter", "name", "number", "accountingNumber", "createdBy", "createdByName", "hasBarcode", "sort"]), { signal })),
+    call: (myle, a, signal) => single(myle.organization(id(a, 'organizationId')).articles.getNeighbors(id(a, 'articleId'), params(a, ["q", "status", "tag", "tagMode", "excludeTag", "barcode", "updatedAfter", "name", "number", "accountingNumber", "createdBy", "createdByName", "hasBarcode", "sort"]), { signal })),
   },
   {
-    name: "create_product_barcode",
-    title: "Add a barcode to a product",
-    description: "Add a barcode to a product. Adds a barcode to a product the caller can see. The value must be valid for its format (an EAN's check digit), and, for an organization that declared its GS1 company prefix, an EAN-13 must start with it (422). A product carries a value once (409); two products may carry the same one. A new main barcode replaces the previous one. The product's version moves. Send an Idempotency-Key to retry safely. (POST /organizations/{id}/products/{productId}/barcodes · requires ARTICLES_BARCODES_CREATE) Answers {etag, data}; pass etag as ifMatch to update or delete it. Errors to act on: core.module-required (402), core.subscription-required (402), auth.right.missing (403), core.not-found (404), products.barcode.duplicate (409), core.validation-failed (422), core.idempotency-key-reused (422), products.barcode.outside-company-prefix (422).",
+    name: "create_article_barcode",
+    title: "Add a barcode to an article",
+    description: "Add a barcode to an article. Adds a barcode to an article the caller can see. The value must be valid for its format (an EAN's check digit), and, for an organization that declared its GS1 company prefix, an EAN-13 must start with it (422). An article carries a value once (409); two articles may carry the same one. A new main barcode replaces the previous one. The article's version moves. Send an Idempotency-Key to retry safely. (POST /organizations/{id}/articles/{articleId}/barcodes · requires ARTICLES_BARCODES_CREATE) Answers {etag, data}; pass etag as ifMatch to update or delete it. Errors to act on: core.module-required (402), core.subscription-required (402), auth.right.missing (403), core.not-found (404), articles.barcode.duplicate (409), core.validation-failed (422), core.idempotency-key-reused (422), articles.barcode.outside-company-prefix (422).",
     inputSchema: {
       "type": "object",
       "properties": {
@@ -869,9 +869,9 @@ export const TOOLS: ToolDefinition[] = [
           "type": "string",
           "description": "The organization's id (organization_<uuid>)"
         },
-        "productId": {
+        "articleId": {
           "type": "string",
-          "description": "The product's id (product_<uuid>)"
+          "description": "The article's id (article_<uuid>)"
         },
         "value": {
           "description": "The barcode, as printed: an EAN-13 or an EAN-8 with its check digit, up to 80 characters for a Code 128, up to 2048 for a QR code",
@@ -888,7 +888,7 @@ export const TOOLS: ToolDefinition[] = [
           ]
         },
         "isPrimary": {
-          "description": "Whether it becomes the product's main barcode (the previous one stops being); absent: false",
+          "description": "Whether it becomes the article's main barcode (the previous one stops being); absent: false",
           "type": [
             "boolean",
             "null"
@@ -901,23 +901,23 @@ export const TOOLS: ToolDefinition[] = [
       },
       "required": [
         "organizationId",
-        "productId",
+        "articleId",
         "value",
         "format"
       ],
       "additionalProperties": false
     },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
-    operationId: "createProductBarcode",
+    operationId: "createArticleBarcode",
     method: "POST",
-    path: "/organizations/{id}/products/{productId}/barcodes",
+    path: "/organizations/{id}/articles/{articleId}/barcodes",
     write: true,
-    call: (myle, a, signal) => single(myle.organization(id(a, 'organizationId')).products.barcodes.create(id(a, 'productId'), params(a, ["value", "format", "isPrimary"]), { signal, idempotencyKey: optional(a, 'idempotencyKey') })),
+    call: (myle, a, signal) => single(myle.organization(id(a, 'organizationId')).articles.barcodes.create(id(a, 'articleId'), params(a, ["value", "format", "isPrimary"]), { signal, idempotencyKey: optional(a, 'idempotencyKey') })),
   },
   {
-    name: "get_product_barcode",
-    title: "Get a barcode of a product",
-    description: "Get a barcode of a product. Returns one barcode of a product the caller can see (the product embeds them all), with the product's ETag. (GET /organizations/{id}/products/{productId}/barcodes/{barcodeId} · requires ARTICLES_BARCODES_LIST) Answers {etag, data}; pass etag as ifMatch to update or delete it. Errors to act on: core.module-required (402), auth.right.missing (403), core.not-found (404).",
+    name: "get_article_barcode",
+    title: "Get a barcode of an article",
+    description: "Get a barcode of an article. Returns one barcode of an article the caller can see (the article embeds them all), with the article's ETag. (GET /organizations/{id}/articles/{articleId}/barcodes/{barcodeId} · requires ARTICLES_BARCODES_LIST) Answers {etag, data}; pass etag as ifMatch to update or delete it. Errors to act on: core.module-required (402), auth.right.missing (403), core.not-found (404).",
     inputSchema: {
       "type": "object",
       "properties": {
@@ -925,9 +925,9 @@ export const TOOLS: ToolDefinition[] = [
           "type": "string",
           "description": "The organization's id (organization_<uuid>)"
         },
-        "productId": {
+        "articleId": {
           "type": "string",
-          "description": "The product's id (product_<uuid>)"
+          "description": "The article's id (article_<uuid>)"
         },
         "barcodeId": {
           "type": "string",
@@ -936,22 +936,22 @@ export const TOOLS: ToolDefinition[] = [
       },
       "required": [
         "organizationId",
-        "productId",
+        "articleId",
         "barcodeId"
       ],
       "additionalProperties": false
     },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
-    operationId: "getProductBarcode",
+    operationId: "getArticleBarcode",
     method: "GET",
-    path: "/organizations/{id}/products/{productId}/barcodes/{barcodeId}",
+    path: "/organizations/{id}/articles/{articleId}/barcodes/{barcodeId}",
     write: false,
-    call: (myle, a, signal) => single(myle.organization(id(a, 'organizationId')).products.barcodes.get(id(a, 'productId'), id(a, 'barcodeId'), { signal })),
+    call: (myle, a, signal) => single(myle.organization(id(a, 'organizationId')).articles.barcodes.get(id(a, 'articleId'), id(a, 'barcodeId'), { signal })),
   },
   {
-    name: "delete_product_barcode",
-    title: "Remove a barcode from a product",
-    description: "Remove a barcode from a product. Removes a barcode from a product the caller can see; the documents that printed it keep it. With If-Match (the product's ETag), refused (412) if the product changed since it was read. (DELETE /organizations/{id}/products/{productId}/barcodes/{barcodeId} · requires ARTICLES_BARCODES_DELETE) Errors to act on: core.module-required (402), core.subscription-required (402), auth.right.missing (403), core.not-found (404), core.precondition-failed (412).",
+    name: "delete_article_barcode",
+    title: "Remove a barcode from an article",
+    description: "Remove a barcode from an article. Removes a barcode from an article the caller can see; the documents that printed it keep it. With If-Match (the article's ETag), refused (412) if the article changed since it was read. (DELETE /organizations/{id}/articles/{articleId}/barcodes/{barcodeId} · requires ARTICLES_BARCODES_DELETE) Errors to act on: core.module-required (402), core.subscription-required (402), auth.right.missing (403), core.not-found (404), core.precondition-failed (412).",
     inputSchema: {
       "type": "object",
       "properties": {
@@ -959,9 +959,9 @@ export const TOOLS: ToolDefinition[] = [
           "type": "string",
           "description": "The organization's id (organization_<uuid>)"
         },
-        "productId": {
+        "articleId": {
           "type": "string",
-          "description": "The product's id (product_<uuid>)"
+          "description": "The article's id (article_<uuid>)"
         },
         "barcodeId": {
           "type": "string",
@@ -974,22 +974,22 @@ export const TOOLS: ToolDefinition[] = [
       },
       "required": [
         "organizationId",
-        "productId",
+        "articleId",
         "barcodeId"
       ],
       "additionalProperties": false
     },
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
-    operationId: "deleteProductBarcode",
+    operationId: "deleteArticleBarcode",
     method: "DELETE",
-    path: "/organizations/{id}/products/{productId}/barcodes/{barcodeId}",
+    path: "/organizations/{id}/articles/{articleId}/barcodes/{barcodeId}",
     write: true,
-    call: (myle, a, signal) => done(myle.organization(id(a, 'organizationId')).products.barcodes.delete(id(a, 'productId'), id(a, 'barcodeId'), { signal, ifMatch: optional(a, 'ifMatch') })),
+    call: (myle, a, signal) => done(myle.organization(id(a, 'organizationId')).articles.barcodes.delete(id(a, 'articleId'), id(a, 'barcodeId'), { signal, ifMatch: optional(a, 'ifMatch') })),
   },
   {
-    name: "update_product_barcode",
-    title: "Change a barcode of a product",
-    description: "Change a barcode of a product. Makes the barcode the product's main one ({\"isPrimary\": true}, a JSON merge patch); the previous main barcode stops being. Already the main one, nothing changes. With If-Match (the product's ETag), refused (412) if the product changed since it was read. (PATCH /organizations/{id}/products/{productId}/barcodes/{barcodeId} · requires ARTICLES_BARCODES_CREATE) Answers {etag, data}; pass etag as ifMatch to update or delete it. Errors to act on: core.module-required (402), core.subscription-required (402), auth.right.missing (403), core.not-found (404), core.precondition-failed (412), core.validation-failed (422).",
+    name: "update_article_barcode",
+    title: "Change a barcode of an article",
+    description: "Change a barcode of an article. Makes the barcode the article's main one ({\"isPrimary\": true}, a JSON merge patch); the previous main barcode stops being. Already the main one, nothing changes. With If-Match (the article's ETag), refused (412) if the article changed since it was read. (PATCH /organizations/{id}/articles/{articleId}/barcodes/{barcodeId} · requires ARTICLES_BARCODES_CREATE) Answers {etag, data}; pass etag as ifMatch to update or delete it. Errors to act on: core.module-required (402), core.subscription-required (402), auth.right.missing (403), core.not-found (404), core.precondition-failed (412), core.validation-failed (422).",
     inputSchema: {
       "type": "object",
       "properties": {
@@ -997,16 +997,16 @@ export const TOOLS: ToolDefinition[] = [
           "type": "string",
           "description": "The organization's id (organization_<uuid>)"
         },
-        "productId": {
+        "articleId": {
           "type": "string",
-          "description": "The product's id (product_<uuid>)"
+          "description": "The article's id (article_<uuid>)"
         },
         "barcodeId": {
           "type": "string",
           "description": "The barcode's id (barcode_<uuid>)"
         },
         "isPrimary": {
-          "description": "true: the barcode becomes the product's main one, the previous one stops being. Only true is accepted: a product's main barcode is replaced, never removed",
+          "description": "true: the barcode becomes the article's main one, the previous one stops being. Only true is accepted: an article's main barcode is replaced, never removed",
           "type": [
             "boolean",
             "null"
@@ -1019,22 +1019,22 @@ export const TOOLS: ToolDefinition[] = [
       },
       "required": [
         "organizationId",
-        "productId",
+        "articleId",
         "barcodeId"
       ],
       "additionalProperties": false
     },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
-    operationId: "updateProductBarcode",
+    operationId: "updateArticleBarcode",
     method: "PATCH",
-    path: "/organizations/{id}/products/{productId}/barcodes/{barcodeId}",
+    path: "/organizations/{id}/articles/{articleId}/barcodes/{barcodeId}",
     write: true,
-    call: (myle, a, signal) => single(myle.organization(id(a, 'organizationId')).products.barcodes.update(id(a, 'productId'), id(a, 'barcodeId'), params(a, ["isPrimary"]), { signal, ifMatch: optional(a, 'ifMatch') })),
+    call: (myle, a, signal) => single(myle.organization(id(a, 'organizationId')).articles.barcodes.update(id(a, 'articleId'), id(a, 'barcodeId'), params(a, ["isPrimary"]), { signal, ifMatch: optional(a, 'ifMatch') })),
   },
   {
-    name: "search_products",
-    title: "Search the products across organizations",
-    description: "Search the products across organizations. Returns the products of every organization the caller may read them in — a member with ARTICLES_LIST (a user key: among the organizations it reaches, its rights narrowed; an organization key: its own), whose plan carries the « Products » module —, each inside the caller's tag scope there. The same filters, sort and pages as an organization's list, plus organizationId; each product says its organizationId. (GET /products) Answers one page {data, nextCursor}; pass nextCursor as cursor for the next. Errors to act on: core.validation-failed (422).",
+    name: "search_articles",
+    title: "Search the articles across organizations",
+    description: "Search the articles across organizations. Returns the articles of every organization the caller may read them in (a member with ARTICLES_LIST (a user key: among the organizations it reaches, its rights narrowed; an organization key: its own), whose plan carries the « Articles » module), each inside the caller's tag scope there. The same filters, sort and pages as an organization's list, plus organizationId; each article says its organizationId. (GET /articles) Answers one page {data, nextCursor}; pass nextCursor as cursor for the next. Errors to act on: core.validation-failed (422).",
     inputSchema: {
       "type": "object",
       "properties": {
@@ -1050,7 +1050,7 @@ export const TOOLS: ToolDefinition[] = [
           "type": "string"
         },
         "status": {
-          "description": "Products of one of these statuses (repeat it for several): ACTIVE",
+          "description": "Articles of one of these statuses (repeat it for several): ACTIVE",
           "type": "array",
           "items": {
             "type": "string",
@@ -1060,14 +1060,14 @@ export const TOOLS: ToolDefinition[] = [
           }
         },
         "tag": {
-          "description": "Products carrying one of these tags (repeat it for several); with tagMode=ALL, every one of them",
+          "description": "Articles carrying one of these tags (repeat it for several); with tagMode=ALL, every one of them",
           "type": "array",
           "items": {
             "type": "string"
           }
         },
         "tagMode": {
-          "description": "How the tag filter matches: ANY (the default), a product carrying one of the tags; ALL, a product carrying every one of them",
+          "description": "How the tag filter matches: ANY (the default), an article carrying one of the tags; ALL, an article carrying every one of them",
           "type": "string",
           "enum": [
             "ANY",
@@ -1075,47 +1075,47 @@ export const TOOLS: ToolDefinition[] = [
           ]
         },
         "excludeTag": {
-          "description": "Leaves out the products carrying every one of these tags (repeat it for several): one tag leaves out the products carrying it; with several, a product carrying only some of them stays",
+          "description": "Leaves out the articles carrying every one of these tags (repeat it for several): one tag leaves out the articles carrying it; with several, an article carrying only some of them stays",
           "type": "array",
           "items": {
             "type": "string"
           }
         },
         "barcode": {
-          "description": "Products carrying this barcode, exactly",
+          "description": "Articles carrying this barcode, exactly",
           "type": "string"
         },
         "updatedAfter": {
-          "description": "Products changed strictly after this instant (RFC 3339): the delta of a synchronization",
+          "description": "Articles changed strictly after this instant (RFC 3339): the delta of a synchronization",
           "type": "string",
           "format": "date-time"
         },
         "name": {
-          "description": "Products whose name contains these words, in this order, accents and case ignored",
+          "description": "Articles whose name contains these words, in this order, accents and case ignored",
           "type": "string"
         },
         "number": {
-          "description": "Products whose number contains this text, case ignored",
+          "description": "Articles whose number contains this text, case ignored",
           "type": "string"
         },
         "accountingNumber": {
-          "description": "Products whose accounting account contains this text, case ignored",
+          "description": "Articles whose accounting account contains this text, case ignored",
           "type": "string"
         },
         "createdBy": {
-          "description": "Products created by this person (user_<uuid>) or this organization key's robot (robot_<uuid>)",
+          "description": "Articles created by this person (user_<uuid>) or this organization key's robot (robot_<uuid>)",
           "type": "string"
         },
         "createdByName": {
-          "description": "Products whose author's name (first name and last name) contains this text, case ignored",
+          "description": "Articles whose author's name (first name and last name) contains this text, case ignored",
           "type": "string"
         },
         "hasBarcode": {
-          "description": "true: products carrying at least one barcode; false: products carrying none",
+          "description": "true: articles carrying at least one barcode; false: articles carrying none",
           "type": "boolean"
         },
         "sort": {
-          "description": "name (the default), number, accountingNumber, createdAt or updatedAt; with a leading - for descending (-name). Ties are broken by the product's id",
+          "description": "name (the default), number, accountingNumber, createdAt or updatedAt; with a leading - for descending (-name). Ties are broken by the article's id",
           "type": "string",
           "enum": [
             "name",
@@ -1141,18 +1141,18 @@ export const TOOLS: ToolDefinition[] = [
           "type": "string"
         },
         "includeTotal": {
-          "description": "true: the answer gives totalCount, the number of products of the whole list with these filters (one more count on the server); absent or false: it does not",
+          "description": "true: the answer gives totalCount, the number of articles of the whole list with these filters (one more count on the server); absent or false: it does not",
           "type": "boolean"
         }
       },
       "additionalProperties": false
     },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
-    operationId: "searchProducts",
+    operationId: "searchArticles",
     method: "GET",
-    path: "/products",
+    path: "/articles",
     write: false,
-    call: (myle, a, signal) => page(myle.products.search(params(a, ["organizationId", "q", "status", "tag", "tagMode", "excludeTag", "barcode", "updatedAfter", "name", "number", "accountingNumber", "createdBy", "createdByName", "hasBarcode", "sort", "limit", "cursor", "includeTotal"]), { signal })),
+    call: (myle, a, signal) => page(myle.articles.search(params(a, ["organizationId", "q", "status", "tag", "tagMode", "excludeTag", "barcode", "updatedAfter", "name", "number", "accountingNumber", "createdBy", "createdByName", "hasBarcode", "sort", "limit", "cursor", "includeTotal"]), { signal })),
   },
   {
     name: "list_company_tags",
@@ -1615,7 +1615,7 @@ export const TOOLS: ToolDefinition[] = [
   {
     name: "get_company_postal_address",
     title: "Get a postal address of a company",
-    description: "Get a postal address of a company. Returns a postal address of a customer — its headquarters, billing or delivery address —, as the company embeds it, with the company's ETag (an address has no version of its own). (GET /organizations/{id}/companies/{companyId}/postal-addresses/{postalAddressId} · requires COMPANIES_LIST) Answers {etag, data}; pass etag as ifMatch to update or delete it. Errors to act on: core.module-required (402), auth.right.missing (403), core.not-found (404).",
+    description: "Get a postal address of a company. Returns a postal address of a customer (its headquarters, billing or delivery address), as the company embeds it, with the company's ETag (an address has no version of its own). (GET /organizations/{id}/companies/{companyId}/postal-addresses/{postalAddressId} · requires COMPANIES_LIST) Answers {etag, data}; pass etag as ifMatch to update or delete it. Errors to act on: core.module-required (402), auth.right.missing (403), core.not-found (404).",
     inputSchema: {
       "type": "object",
       "properties": {
@@ -1687,7 +1687,7 @@ export const TOOLS: ToolDefinition[] = [
   {
     name: "update_company_postal_address",
     title: "Change a postal address of a company",
-    description: "Change a postal address of a company. Changes a postal address of a customer — its headquarters, billing or delivery address — (a JSON merge patch). A new street, postal code or city locates it again for the routes, and the customer's documents in progress follow it; a label, a SIRET, hours or instructions alone keep its location. Moves the company's version. With If-Match (the company's ETag), refused (412) if the company changed since it was read. (PATCH /organizations/{id}/companies/{companyId}/postal-addresses/{postalAddressId} · requires COMPANIES_PATCH) Answers {etag, data}; pass etag as ifMatch to update or delete it. Errors to act on: core.module-required (402), core.subscription-required (402), auth.right.missing (403), core.not-found (404), core.precondition-failed (412), core.validation-failed (422), crm.company.invalid-siret (422).",
+    description: "Change a postal address of a company. Changes a postal address of a customer, its headquarters, billing or delivery address (a JSON merge patch). A new street, postal code or city locates it again for the routes, and the customer's documents in progress follow it; a label, a SIRET, hours or instructions alone keep its location. Moves the company's version. With If-Match (the company's ETag), refused (412) if the company changed since it was read. (PATCH /organizations/{id}/companies/{companyId}/postal-addresses/{postalAddressId} · requires COMPANIES_PATCH) Answers {etag, data}; pass etag as ifMatch to update or delete it. Errors to act on: core.module-required (402), core.subscription-required (402), auth.right.missing (403), core.not-found (404), core.precondition-failed (412), core.validation-failed (422), crm.company.invalid-siret (422).",
     inputSchema: {
       "type": "object",
       "properties": {
@@ -2798,7 +2798,7 @@ export const TOOLS: ToolDefinition[] = [
   {
     name: "search_companies",
     title: "Search the companies across organizations",
-    description: "Search the companies across organizations. Returns the customers of every organization the caller may read them in — a member with COMPANIES_LIST (a user key: among the organizations it reaches, its rights narrowed; an organization key: its own), whose plan carries the « Companies » module —, each inside the caller's tag scope there. The same filters, sort and pages as an organization's list, plus organizationId; each company says its organizationId. (GET /companies) Answers one page {data, nextCursor}; pass nextCursor as cursor for the next. Errors to act on: core.validation-failed (422).",
+    description: "Search the companies across organizations. Returns the customers of every organization the caller may read them in (a member with COMPANIES_LIST (a user key: among the organizations it reaches, its rights narrowed; an organization key: its own), whose plan carries the « Companies » module), each inside the caller's tag scope there. The same filters, sort and pages as an organization's list, plus organizationId; each company says its organizationId. (GET /companies) Answers one page {data, nextCursor}; pass nextCursor as cursor for the next. Errors to act on: core.validation-failed (422).",
     inputSchema: {
       "type": "object",
       "properties": {
@@ -3031,7 +3031,7 @@ export const TOOLS: ToolDefinition[] = [
   {
     name: "create_invoice",
     title: "Create a draft invoice",
-    description: "Create a draft invoice. Creates a DRAFT invoice: no number yet, nothing sent; POST …/validate gives it its legal number. Without INVOICES_CUSTOMIZE_PRICE, catalog products' lines take their catalog price and no discount. A line naming a stock-tracked product does not move a stock (only /v1's lines naming a stock do). Counts in the plan's number of invoices per month (402 once reached). Send an Idempotency-Key to retry safely. (POST /organizations/{id}/invoices · requires INVOICES_CREATE) Answers {etag, data}; pass etag as ifMatch to update or delete it. Errors to act on: core.module-required (402), core.subscription-required (402), core.plan-limit-reached (402), auth.right.missing (403), core.not-found (404), core.validation-failed (422), core.idempotency-key-reused (422), billing.invoice.foreign-product (422), billing.invoice.out-of-scope-reference (422).",
+    description: "Create a draft invoice. Creates a DRAFT invoice: no number yet, nothing sent; POST …/validate gives it its legal number. Without INVOICES_CUSTOMIZE_PRICE, catalog articles' lines take their catalog price and no discount. A line naming a stock-tracked article does not move a stock (only /v1's lines naming a stock do). Counts in the plan's number of invoices per month (402 once reached). Send an Idempotency-Key to retry safely. (POST /organizations/{id}/invoices · requires INVOICES_CREATE) Answers {etag, data}; pass etag as ifMatch to update or delete it. Errors to act on: core.module-required (402), core.subscription-required (402), core.plan-limit-reached (402), auth.right.missing (403), core.not-found (404), core.validation-failed (422), core.idempotency-key-reused (422), billing.invoice.foreign-article (422), billing.invoice.out-of-scope-reference (422).",
     inputSchema: {
       "type": "object",
       "properties": {
@@ -3057,15 +3057,15 @@ export const TOOLS: ToolDefinition[] = [
             "description": "A line of a new invoice",
             "type": "object",
             "properties": {
-              "productId": {
-                "description": "The catalog product it sells (product_<uuid>); absent for a free line",
+              "articleId": {
+                "description": "The catalog article it sells (article_<uuid>); absent for a free line",
                 "type": [
                   "string",
                   "null"
                 ]
               },
               "number": {
-                "description": "The product's reference as printed",
+                "description": "The article's reference as printed",
                 "type": [
                   "string",
                   "null"
@@ -3527,7 +3527,7 @@ export const TOOLS: ToolDefinition[] = [
   {
     name: "batch_validate_invoices",
     title: "Validate several invoices",
-    description: "Validate several invoices. Validates several DRAFTs at once, each as POST …/validate does: its legal number (in the order of the ids, without gaps), its dates, then its dispatch, booking and SEPA debit; one notification for the whole batch. At most 1000 ids. The answer is one result per id, in the order sent: SUCCEEDED (validated now, or validated already by the same caller), or FAILED with its error — core.not-found (unknown, deleted, outside the caller's tag scope), billing.invoice.not-a-draft, billing.invoice.stripe-imported, billing.invoice.partial-credit-note —, the others validated all the same. Send an Idempotency-Key to retry safely; without it, a retry answers SUCCEEDED for what this caller validated. (POST /organizations/{id}/invoices/batch-validate · requires INVOICES_PATCH) Answers {data}: the whole list. Errors to act on: core.module-required (402), core.subscription-required (402), auth.right.missing (403), core.not-found (404), core.validation-failed (422), core.idempotency-key-reused (422).",
+    description: "Validate several invoices. Validates several DRAFTs at once, each as POST …/validate does: its legal number (in the order of the ids, without gaps), its dates, then its dispatch, booking and SEPA debit; one notification for the whole batch. At most 1000 ids. The answer is one result per id, in the order sent: SUCCEEDED (validated now, or validated already by the same caller), or FAILED with its error (core.not-found for unknown, deleted, outside the caller's tag scope; billing.invoice.not-a-draft, billing.invoice.stripe-imported, billing.invoice.partial-credit-note), the others validated all the same. Send an Idempotency-Key to retry safely; without it, a retry answers SUCCEEDED for what this caller validated. (POST /organizations/{id}/invoices/batch-validate · requires INVOICES_PATCH) Answers {data}: the whole list. Errors to act on: core.module-required (402), core.subscription-required (402), auth.right.missing (403), core.not-found (404), core.validation-failed (422), core.idempotency-key-reused (422).",
     inputSchema: {
       "type": "object",
       "properties": {
@@ -3563,7 +3563,7 @@ export const TOOLS: ToolDefinition[] = [
   {
     name: "batch_share_invoices",
     title: "Mark several invoices as handed to their customers",
-    description: "Mark several invoices as handed to their customers. Declares several invoices handed to their customers, each as POST …/share does: a VALIDATED, UNPAID or LOST invoice becomes SHARED, SHARED already is answered as it is; nothing is sent, no notification. At most 1000 ids, each answered once. The answer is one result per id, in the order sent: SUCCEEDED, or FAILED with its error — core.not-found (unknown, deleted, outside the caller's tag scope), billing.invoice.transition-refused, billing.invoice.credit-note-linked, billing.invoice.einvoice-required (the e-invoicing network is its channel; force true: handed over outside it), billing.invoice.stripe-imported —, the others shared all the same. Send an Idempotency-Key to retry safely. (POST /organizations/{id}/invoices/batch-share · requires INVOICES_PATCH) Answers {data}: the whole list. Errors to act on: core.module-required (402), core.subscription-required (402), auth.right.missing (403), core.not-found (404), core.validation-failed (422), core.idempotency-key-reused (422).",
+    description: "Mark several invoices as handed to their customers. Declares several invoices handed to their customers, each as POST …/share does: a VALIDATED, UNPAID or LOST invoice becomes SHARED, SHARED already is answered as it is; nothing is sent, no notification. At most 1000 ids, each answered once. The answer is one result per id, in the order sent: SUCCEEDED, or FAILED with its error (core.not-found for unknown, deleted, outside the caller's tag scope; billing.invoice.transition-refused, billing.invoice.credit-note-linked, billing.invoice.einvoice-required (the e-invoicing network is its channel; force true: handed over outside it), billing.invoice.stripe-imported), the others shared all the same. Send an Idempotency-Key to retry safely. (POST /organizations/{id}/invoices/batch-share · requires INVOICES_PATCH) Answers {data}: the whole list. Errors to act on: core.module-required (402), core.subscription-required (402), auth.right.missing (403), core.not-found (404), core.validation-failed (422), core.idempotency-key-reused (422).",
     inputSchema: {
       "type": "object",
       "properties": {
@@ -3606,7 +3606,7 @@ export const TOOLS: ToolDefinition[] = [
   {
     name: "batch_create_invoice_payments",
     title: "Record payments on several invoices",
-    description: "Record payments on several invoices. Records one payment per allocation — a transfer that settles several invoices —, each as POST …/payments does (its status, its ledger entry and lettering, the e-invoicing network told), all with the same method, date and reference; one notification for the batch. At most 1000 allocations, each invoice once (422 otherwise: two payments on one invoice are two batches). The answer is one result per allocation, in the order sent: SUCCEEDED with the payment's id (createdId), or FAILED with its error — core.not-found, billing.invoice.not-payable, billing.invoice.already-paid, billing.invoice.credit-note-linked, billing.invoice.stripe-imported —, the others recorded all the same. Send an Idempotency-Key to retry safely: without it, a retry records the payments again. (POST /organizations/{id}/invoices/batch-payments · requires INVOICES_PATCH) Answers {data}: the whole list. Errors to act on: core.module-required (402), core.subscription-required (402), auth.right.missing (403), core.not-found (404), core.validation-failed (422), core.idempotency-key-reused (422).",
+    description: "Record payments on several invoices. Records one payment per allocation (a transfer that settles several invoices), each as POST …/payments does (its status, its ledger entry and lettering, the e-invoicing network told), all with the same method, date and reference; one notification for the batch. At most 1000 allocations, each invoice once (422 otherwise: two payments on one invoice are two batches). The answer is one result per allocation, in the order sent: SUCCEEDED with the payment's id (createdId), or FAILED with its error (core.not-found, billing.invoice.not-payable, billing.invoice.already-paid, billing.invoice.credit-note-linked, billing.invoice.stripe-imported), the others recorded all the same. Send an Idempotency-Key to retry safely: without it, a retry records the payments again. (POST /organizations/{id}/invoices/batch-payments · requires INVOICES_PATCH) Answers {data}: the whole list. Errors to act on: core.module-required (402), core.subscription-required (402), auth.right.missing (403), core.not-found (404), core.validation-failed (422), core.idempotency-key-reused (422).",
     inputSchema: {
       "type": "object",
       "properties": {
@@ -3700,7 +3700,7 @@ export const TOOLS: ToolDefinition[] = [
   {
     name: "batch_create_invoice_credit_notes",
     title: "Cancel several invoices with credit notes",
-    description: "Cancel several invoices with credit notes. Issues the credit note of several LOST (or EINVOICE_REFUSED) invoices, each as POST …/credit-notes does: a DRAFT credit note mirroring the invoice, linked both ways; the caller's own credit note answered again; one notification for the batch. At most 1000 ids, each answered once. The answer is one result per id, in the order sent: SUCCEEDED with the credit note's id (createdId), or FAILED with its error — core.not-found, billing.invoice.not-creditable, billing.invoice.already-credited, billing.invoice.deposit-deducted, billing.invoice.stripe-imported —, the others cancelled all the same. Send an Idempotency-Key to retry safely. (POST /organizations/{id}/invoices/batch-credit-notes · requires INVOICES_CREATE) Answers {data}: the whole list. Errors to act on: core.module-required (402), core.subscription-required (402), auth.right.missing (403), core.not-found (404), core.validation-failed (422), core.idempotency-key-reused (422).",
+    description: "Cancel several invoices with credit notes. Issues the credit note of several LOST (or EINVOICE_REFUSED) invoices, each as POST …/credit-notes does: a DRAFT credit note mirroring the invoice, linked both ways; the caller's own credit note answered again; one notification for the batch. At most 1000 ids, each answered once. The answer is one result per id, in the order sent: SUCCEEDED with the credit note's id (createdId), or FAILED with its error (core.not-found, billing.invoice.not-creditable, billing.invoice.already-credited, billing.invoice.deposit-deducted, billing.invoice.stripe-imported), the others cancelled all the same. Send an Idempotency-Key to retry safely. (POST /organizations/{id}/invoices/batch-credit-notes · requires INVOICES_CREATE) Answers {data}: the whole list. Errors to act on: core.module-required (402), core.subscription-required (402), auth.right.missing (403), core.not-found (404), core.validation-failed (422), core.idempotency-key-reused (422).",
     inputSchema: {
       "type": "object",
       "properties": {
@@ -3736,7 +3736,7 @@ export const TOOLS: ToolDefinition[] = [
   {
     name: "batch_duplicate_invoices",
     title: "Duplicate several invoices as drafts",
-    description: "Duplicate several invoices as drafts. Copies each invoice as a new DRAFT, as « Dupliquer » in the web app: the customer (its address and legal details as on file today), the description, the invoice's tags and its lines (product, label, number and account, quantity, price, VAT, origin, dates, note, barcode) at the source's prices; never its number, dates, status, payments, e-invoicing state, links, line discounts (the customer's applies), stock or delivery notes. Each copy counts in the plan's invoices of the month: 402 at the limit, before anything; under it, the batch copies what fits, in the order sent. One notification for the batch. At most 1000 ids, each answered once. The answer is one result per id, in the order sent: SUCCEEDED with the draft's id (createdId), or FAILED with its error — core.not-found, billing.invoice.not-duplicable (a credit note, a customer or product outside the caller's tag scope, a customer no longer on file), billing.invoice.stripe-imported, core.plan-limit-reached (the month's room ran out on the way) —, the others copied all the same. Send an Idempotency-Key to retry safely: without it, a retry copies again. (POST /organizations/{id}/invoices/batch-duplicate · requires INVOICES_CREATE) Answers {data}: the whole list. Errors to act on: core.module-required (402), core.subscription-required (402), core.plan-limit-reached (402), auth.right.missing (403), core.not-found (404), core.validation-failed (422), core.idempotency-key-reused (422).",
+    description: "Duplicate several invoices as drafts. Copies each invoice as a new DRAFT, as « Dupliquer » in the web app: the customer (its address and legal details as on file today), the description, the invoice's tags and its lines (article, label, number and account, quantity, price, VAT, origin, dates, note, barcode) at the source's prices; never its number, dates, status, payments, e-invoicing state, links, line discounts (the customer's applies), stock or delivery notes. Each copy counts in the plan's invoices of the month: 402 at the limit, before anything; under it, the batch copies what fits, in the order sent. One notification for the batch. At most 1000 ids, each answered once. The answer is one result per id, in the order sent: SUCCEEDED with the draft's id (createdId), or FAILED with its error (core.not-found, billing.invoice.not-duplicable for a credit note, a customer or article outside the caller's tag scope, a customer no longer on file), billing.invoice.stripe-imported, core.plan-limit-reached when the month's room ran out on the way), the others copied all the same. Send an Idempotency-Key to retry safely: without it, a retry copies again. (POST /organizations/{id}/invoices/batch-duplicate · requires INVOICES_CREATE) Answers {data}: the whole list. Errors to act on: core.module-required (402), core.subscription-required (402), core.plan-limit-reached (402), auth.right.missing (403), core.not-found (404), core.validation-failed (422), core.idempotency-key-reused (422).",
     inputSchema: {
       "type": "object",
       "properties": {
@@ -3846,7 +3846,7 @@ export const TOOLS: ToolDefinition[] = [
   {
     name: "edit_invoice",
     title: "Change a draft's lines, customer or description",
-    description: "Change a draft's lines, customer or description. Changes what a DRAFT bills, as « Modifier » in the web app: its lines (the whole list: add, change, remove and reorder them in one write), its customer, its description; an absent member is unchanged. Only while the draft has not left the organization — not mailed, shared by a link, read online, sent to the e-invoicing network, paid (GET …/editability says; 409 billing.invoice.not-editable otherwise). The write replays the creation: the price customization guard (a line kept as it was keeps its price), the tenant and tag scope guards, the totals recomputed, and a new customer's recipient, legal details and discount. A validated invoice is never changed (409): it is corrected by a credit note. A draft whose lines take from a stock (chosen with a stock lot in the web app) keeps its lines and customer there (409, reason STOCK_TRACKED); one made from delivery forms keeps its lines, linked to them, and its customer, whose forms they bill (409, reason DELIVERY_FORMS); its description still changes. A body that changes nothing writes nothing. Its tags: PATCH …/{invoiceId}. With If-Match, refused (412) if the invoice changed since it was read. Send an Idempotency-Key to retry safely. (POST /organizations/{id}/invoices/{invoiceId}/edit · requires INVOICES_PATCH) Answers {etag, data}; pass etag as ifMatch to update or delete it. Errors to act on: core.module-required (402), core.subscription-required (402), auth.right.missing (403), core.not-found (404), billing.invoice.not-a-draft (409), billing.invoice.stripe-imported (409), billing.invoice.not-editable (409), core.precondition-failed (412), core.validation-failed (422), core.idempotency-key-reused (422), billing.invoice.foreign-product (422), billing.invoice.out-of-scope-reference (422).",
+    description: "Change a draft's lines, customer or description. Changes what a DRAFT bills, as « Modifier » in the web app: its lines (the whole list: add, change, remove and reorder them in one write), its customer, its description; an absent member is unchanged. Only while the draft has not left the organization: not mailed, shared by a link, read online, sent to the e-invoicing network, paid (GET …/editability says; 409 billing.invoice.not-editable otherwise). The write replays the creation: the price customization guard (a line kept as it was keeps its price), the tenant and tag scope guards, the totals recomputed, and a new customer's recipient, legal details and discount. A validated invoice is never changed (409): it is corrected by a credit note. A draft whose lines take from a stock (chosen with a stock lot in the web app) keeps its lines and customer there (409, reason STOCK_TRACKED); one made from delivery forms keeps its lines, linked to them, and its customer, whose forms they bill (409, reason DELIVERY_FORMS); its description still changes. A body that changes nothing writes nothing. Its tags: PATCH …/{invoiceId}. With If-Match, refused (412) if the invoice changed since it was read. Send an Idempotency-Key to retry safely. (POST /organizations/{id}/invoices/{invoiceId}/edit · requires INVOICES_PATCH) Answers {etag, data}; pass etag as ifMatch to update or delete it. Errors to act on: core.module-required (402), core.subscription-required (402), auth.right.missing (403), core.not-found (404), billing.invoice.not-a-draft (409), billing.invoice.stripe-imported (409), billing.invoice.not-editable (409), core.precondition-failed (412), core.validation-failed (422), core.idempotency-key-reused (422), billing.invoice.foreign-article (422), billing.invoice.out-of-scope-reference (422).",
     inputSchema: {
       "type": "object",
       "properties": {
@@ -3873,7 +3873,7 @@ export const TOOLS: ToolDefinition[] = [
           ]
         },
         "lines": {
-          "description": "Its lines, all of them, at least one, in order (as at the creation). Without INVOICES_CUSTOMIZE_PRICE, a new catalog product's line takes its catalog price and no discount; a line kept as it was keeps its price",
+          "description": "Its lines, all of them, at least one, in order (as at the creation). Without INVOICES_CUSTOMIZE_PRICE, a new catalog article's line takes its catalog price and no discount; a line kept as it was keeps its price",
           "type": [
             "array",
             "null"
@@ -3882,15 +3882,15 @@ export const TOOLS: ToolDefinition[] = [
             "description": "A line of a new invoice",
             "type": "object",
             "properties": {
-              "productId": {
-                "description": "The catalog product it sells (product_<uuid>); absent for a free line",
+              "articleId": {
+                "description": "The catalog article it sells (article_<uuid>); absent for a free line",
                 "type": [
                   "string",
                   "null"
                 ]
               },
               "number": {
-                "description": "The product's reference as printed",
+                "description": "The article's reference as printed",
                 "type": [
                   "string",
                   "null"
@@ -4017,7 +4017,7 @@ export const TOOLS: ToolDefinition[] = [
   {
     name: "share_invoice",
     title: "Mark an invoice as handed to its customer",
-    description: "Mark an invoice as handed to its customer. Declares that the customer has the invoice — handed over in person, sent by your own e-mail or shop, by any channel —, as « Partager » in the web app: a VALIDATED, UNPAID or LOST invoice becomes SHARED, the first status that takes a payment (POST …/payments). Nothing is sent. An invoice SHARED already (the e-mail Myle sent was delivered) is answered as it is. While the e-invoicing network is the invoice's required channel (its customer receives e-invoices), refused (409 billing.invoice.einvoice-required) unless force=true: the invoice was really handed over outside the network. The organization is notified, the change audited. With If-Match, refused (412) if the invoice changed since it was read. Send an Idempotency-Key to retry safely. (POST /organizations/{id}/invoices/{invoiceId}/share · requires INVOICES_PATCH) Answers {etag, data}; pass etag as ifMatch to update or delete it. Errors to act on: core.module-required (402), core.subscription-required (402), auth.right.missing (403), core.not-found (404), billing.invoice.stripe-imported (409), billing.invoice.transition-refused (409), billing.invoice.credit-note-linked (409), billing.invoice.einvoice-required (409), core.precondition-failed (412), core.idempotency-key-reused (422).",
+    description: "Mark an invoice as handed to its customer. Declares that the customer has the invoice (handed over in person, sent by your own e-mail or shop, by any channel), as « Partager » in the web app: a VALIDATED, UNPAID or LOST invoice becomes SHARED, the first status that takes a payment (POST …/payments). Nothing is sent. An invoice SHARED already (the e-mail Myle sent was delivered) is answered as it is. While the e-invoicing network is the invoice's required channel (its customer receives e-invoices), refused (409 billing.invoice.einvoice-required) unless force=true: the invoice was really handed over outside the network. The organization is notified, the change audited. With If-Match, refused (412) if the invoice changed since it was read. Send an Idempotency-Key to retry safely. (POST /organizations/{id}/invoices/{invoiceId}/share · requires INVOICES_PATCH) Answers {etag, data}; pass etag as ifMatch to update or delete it. Errors to act on: core.module-required (402), core.subscription-required (402), auth.right.missing (403), core.not-found (404), billing.invoice.stripe-imported (409), billing.invoice.transition-refused (409), billing.invoice.credit-note-linked (409), billing.invoice.einvoice-required (409), core.precondition-failed (412), core.idempotency-key-reused (422).",
     inputSchema: {
       "type": "object",
       "properties": {
@@ -4095,7 +4095,7 @@ export const TOOLS: ToolDefinition[] = [
   {
     name: "unpay_invoice",
     title: "Take an invoice back to unpaid",
-    description: "Take an invoice back to unpaid. Takes an invoice back to UNPAID, as « Impayée » in the web app: from SHARED or LOST, or from PAID and partially paid, whose payments are then REMOVED with their ledger entries and bank matches — which needs INVOICES_REVERT_PAID (403 otherwise). A payment collected through Stripe is refunded in Stripe, never removed here (409); an invoice a credit note cancels does not move (409). UNPAID without payments is answered as it is. The organization is notified, the change audited with the number of payments removed. With If-Match, refused (412) if the invoice changed since it was read. Send an Idempotency-Key to retry safely. To remove one payment only: DELETE …/payments/{paymentId}. (POST /organizations/{id}/invoices/{invoiceId}/unpay · requires INVOICES_PATCH) Answers {etag, data}; pass etag as ifMatch to update or delete it. Errors to act on: core.module-required (402), core.subscription-required (402), auth.right.missing (403), core.not-found (404), billing.invoice.stripe-imported (409), billing.invoice.transition-refused (409), billing.invoice.credit-note-linked (409), billing.payment.stripe-collected (409), core.precondition-failed (412), core.idempotency-key-reused (422).",
+    description: "Take an invoice back to unpaid. Takes an invoice back to UNPAID, as « Impayée » in the web app: from SHARED or LOST, or from PAID and partially paid, whose payments are then REMOVED with their ledger entries and bank matches, which needs INVOICES_REVERT_PAID (403 otherwise). A payment collected through Stripe is refunded in Stripe, never removed here (409); an invoice a credit note cancels does not move (409). UNPAID without payments is answered as it is. The organization is notified, the change audited with the number of payments removed. With If-Match, refused (412) if the invoice changed since it was read. Send an Idempotency-Key to retry safely. To remove one payment only: DELETE …/payments/{paymentId}. (POST /organizations/{id}/invoices/{invoiceId}/unpay · requires INVOICES_PATCH) Answers {etag, data}; pass etag as ifMatch to update or delete it. Errors to act on: core.module-required (402), core.subscription-required (402), auth.right.missing (403), core.not-found (404), billing.invoice.stripe-imported (409), billing.invoice.transition-refused (409), billing.invoice.credit-note-linked (409), billing.payment.stripe-collected (409), core.precondition-failed (412), core.idempotency-key-reused (422).",
     inputSchema: {
       "type": "object",
       "properties": {
@@ -4240,7 +4240,7 @@ export const TOOLS: ToolDefinition[] = [
   {
     name: "list_invoice_status_history",
     title: "List an invoice's status history",
-    description: "List an invoice's status history. Returns every status an invoice went through, newest first, with when and by whom — a person, an organization key's robot, or null when Myle set it (the delivered e-mail, the e-invoicing network, the due date passing, a SEPA debit). All at once: nextCursor is never present. (GET /organizations/{id}/invoices/{invoiceId}/status-history · requires INVOICES_LIST) Answers {data}: the whole list. Errors to act on: core.module-required (402), auth.right.missing (403), core.not-found (404).",
+    description: "List an invoice's status history. Returns every status an invoice went through, newest first, with when and by whom: a person, an organization key's robot, or null when Myle set it (the delivered e-mail, the e-invoicing network, the due date passing, a SEPA debit). All at once: nextCursor is never present. (GET /organizations/{id}/invoices/{invoiceId}/status-history · requires INVOICES_LIST) Answers {data}: the whole list. Errors to act on: core.module-required (402), auth.right.missing (403), core.not-found (404).",
     inputSchema: {
       "type": "object",
       "properties": {
@@ -4451,7 +4451,7 @@ export const TOOLS: ToolDefinition[] = [
   {
     name: "search_invoices",
     title: "Search the invoices across organizations",
-    description: "Search the invoices across organizations. Returns the invoices of every organization the caller may read them in — a member with INVOICES_LIST (a user key: among the organizations it reaches, its rights narrowed; an organization key: its own), whose plan carries the « Invoices » module —, each inside the caller's tag scope there, drafts included, deleted ones never. The same filters, sort and pages as an organization's list, plus organizationId; each invoice says its organizationId. (GET /invoices) Answers one page {data, nextCursor}; pass nextCursor as cursor for the next. Errors to act on: core.validation-failed (422).",
+    description: "Search the invoices across organizations. Returns the invoices of every organization the caller may read them in (a member with INVOICES_LIST (a user key: among the organizations it reaches, its rights narrowed; an organization key: its own), whose plan carries the « Invoices » module), each inside the caller's tag scope there, drafts included, deleted ones never. The same filters, sort and pages as an organization's list, plus organizationId; each invoice says its organizationId. (GET /invoices) Answers one page {data, nextCursor}; pass nextCursor as cursor for the next. Errors to act on: core.validation-failed (422).",
     inputSchema: {
       "type": "object",
       "properties": {
@@ -4685,7 +4685,7 @@ export const TOOLS: ToolDefinition[] = [
   {
     name: "create_quotation",
     title: "Create a quotation",
-    description: "Create a quotation. Creates a quotation, as from the web app: born VALIDATED with its number (a quotation has no draft), valid until expiryDate. Without DELIVERYFORMS_CUSTOMIZE_PRICE, lines take their catalog price and no discount. The organization is notified, and the quotation is mailed at once to the customer's addresses marked « Devis » (the company's emailAddresses with QUOTATION among their purposes), as the web app does. Send an Idempotency-Key to retry safely. (POST /organizations/{id}/quotations · requires QUOTATION_CREATE) Answers {etag, data}; pass etag as ifMatch to update or delete it. Errors to act on: core.module-required (402), core.subscription-required (402), auth.right.missing (403), core.not-found (404), core.validation-failed (422), core.idempotency-key-reused (422), quotations.quotation.foreign-product (422), quotations.quotation.out-of-scope-reference (422).",
+    description: "Create a quotation. Creates a quotation, as from the web app: born VALIDATED with its number (a quotation has no draft), valid until expiryDate. Without DELIVERYFORMS_CUSTOMIZE_PRICE, lines take their catalog price and no discount. The organization is notified, and the quotation is mailed at once to the customer's addresses marked « Devis » (the company's emailAddresses with QUOTATION among their purposes), as the web app does. Send an Idempotency-Key to retry safely. (POST /organizations/{id}/quotations · requires QUOTATION_CREATE) Answers {etag, data}; pass etag as ifMatch to update or delete it. Errors to act on: core.module-required (402), core.subscription-required (402), auth.right.missing (403), core.not-found (404), core.validation-failed (422), core.idempotency-key-reused (422), quotations.quotation.foreign-article (422), quotations.quotation.out-of-scope-reference (422).",
     inputSchema: {
       "type": "object",
       "properties": {
@@ -4743,12 +4743,12 @@ export const TOOLS: ToolDefinition[] = [
             "description": "A line of a quotation. unitPrice: in EUR, excluding VAT, before the discount; discountAmount: a discount of a fixed amount in EUR, excluding VAT (it adds up with discountRate)",
             "type": "object",
             "properties": {
-              "productId": {
-                "description": "The catalog product it offers (product_<uuid>): a quotation's lines all name one",
+              "articleId": {
+                "description": "The catalog article it offers (article_<uuid>): a quotation's lines all name one",
                 "type": "string"
               },
               "number": {
-                "description": "The product's reference as printed",
+                "description": "The article's reference as printed",
                 "type": [
                   "string",
                   "null"
@@ -4835,7 +4835,7 @@ export const TOOLS: ToolDefinition[] = [
               }
             },
             "required": [
-              "productId",
+              "articleId",
               "name",
               "quantity",
               "unitPrice",
@@ -5026,7 +5026,7 @@ export const TOOLS: ToolDefinition[] = [
   {
     name: "delete_quotation",
     title: "Delete a quotation",
-    description: "Delete a quotation. Deletes a quotation, whatever its status, as the web app does — but one converted (ORDERED, INVOICED) whose order or invoice still exists (409: delete that one first; a converted quotation whose document is gone is taken back to APPROVED, then deleted). With If-Match, refused (412) if the quotation changed since it was read. (DELETE /organizations/{id}/quotations/{quotationId} · requires QUOTATION_DELETE) Errors to act on: core.module-required (402), core.subscription-required (402), auth.right.missing (403), core.not-found (404), quotations.quotation.converted (409), core.precondition-failed (412).",
+    description: "Delete a quotation. Deletes a quotation, whatever its status, as the web app does, except one converted (ORDERED, INVOICED) whose order or invoice still exists (409: delete that one first; a converted quotation whose document is gone is taken back to APPROVED, then deleted). With If-Match, refused (412) if the quotation changed since it was read. (DELETE /organizations/{id}/quotations/{quotationId} · requires QUOTATION_DELETE) Errors to act on: core.module-required (402), core.subscription-required (402), auth.right.missing (403), core.not-found (404), quotations.quotation.converted (409), core.precondition-failed (412).",
     inputSchema: {
       "type": "object",
       "properties": {
@@ -5258,7 +5258,7 @@ export const TOOLS: ToolDefinition[] = [
   {
     name: "edit_quotation",
     title: "Change a quotation's lines, customer or description",
-    description: "Change a quotation's lines, customer or description. Changes what a quotation offers, as « Modifier » in the web app: its lines (the whole list: add, change, remove and reorder them in one write), its customer, its description; an absent member is unchanged. Only while it is VALIDATED and has not left the organization — not mailed (the creation mails it when the customer has an address marked « Devis »), shared by a link, read online, marked shared, converted (GET …/editability says; 409 quotations.quotation.not-editable otherwise). The write replays the creation: the price customization guard (a line kept as it was keeps its price), the tenant and tag scope guards, and a new customer's recipient and legal details. Without lines, the stored lines are kept as they are (their barcodes too), except, for a new customer, the price of a line at the previous customer's tariff: it takes the new customer's, as a creation for it would (a line at another price keeps it). A body that changes nothing writes nothing. With If-Match, refused (412) if the quotation changed since it was read. Send an Idempotency-Key to retry safely. (POST /organizations/{id}/quotations/{quotationId}/edit · requires QUOTATION_PATCH) Answers {etag, data}; pass etag as ifMatch to update or delete it. Errors to act on: core.module-required (402), core.subscription-required (402), auth.right.missing (403), core.not-found (404), quotations.quotation.not-editable (409), core.precondition-failed (412), core.validation-failed (422), core.idempotency-key-reused (422), quotations.quotation.foreign-product (422), quotations.quotation.out-of-scope-reference (422).",
+    description: "Change a quotation's lines, customer or description. Changes what a quotation offers, as « Modifier » in the web app: its lines (the whole list: add, change, remove and reorder them in one write), its customer, its description; an absent member is unchanged. Only while it is VALIDATED and has not left the organization: not mailed (the creation mails it when the customer has an address marked « Devis »), shared by a link, read online, marked shared, converted (GET …/editability says; 409 quotations.quotation.not-editable otherwise). The write replays the creation: the price customization guard (a line kept as it was keeps its price), the tenant and tag scope guards, and a new customer's recipient and legal details. Without lines, the stored lines are kept as they are (their barcodes too), except, for a new customer, the price of a line at the previous customer's tariff: it takes the new customer's, as a creation for it would (a line at another price keeps it). A body that changes nothing writes nothing. With If-Match, refused (412) if the quotation changed since it was read. Send an Idempotency-Key to retry safely. (POST /organizations/{id}/quotations/{quotationId}/edit · requires QUOTATION_PATCH) Answers {etag, data}; pass etag as ifMatch to update or delete it. Errors to act on: core.module-required (402), core.subscription-required (402), auth.right.missing (403), core.not-found (404), quotations.quotation.not-editable (409), core.precondition-failed (412), core.validation-failed (422), core.idempotency-key-reused (422), quotations.quotation.foreign-article (422), quotations.quotation.out-of-scope-reference (422).",
     inputSchema: {
       "type": "object",
       "properties": {
@@ -5285,7 +5285,7 @@ export const TOOLS: ToolDefinition[] = [
           ]
         },
         "lines": {
-          "description": "Its lines, all of them, at least one, in order (as at the creation). Without DELIVERYFORMS_CUSTOMIZE_PRICE, a new line takes its product's catalog price and no discount; a line kept as it was keeps its price",
+          "description": "Its lines, all of them, at least one, in order (as at the creation). Without DELIVERYFORMS_CUSTOMIZE_PRICE, a new line takes its article's catalog price and no discount; a line kept as it was keeps its price",
           "type": [
             "array",
             "null"
@@ -5294,12 +5294,12 @@ export const TOOLS: ToolDefinition[] = [
             "description": "A line of a quotation. unitPrice: in EUR, excluding VAT, before the discount; discountAmount: a discount of a fixed amount in EUR, excluding VAT (it adds up with discountRate)",
             "type": "object",
             "properties": {
-              "productId": {
-                "description": "The catalog product it offers (product_<uuid>): a quotation's lines all name one",
+              "articleId": {
+                "description": "The catalog article it offers (article_<uuid>): a quotation's lines all name one",
                 "type": "string"
               },
               "number": {
-                "description": "The product's reference as printed",
+                "description": "The article's reference as printed",
                 "type": [
                   "string",
                   "null"
@@ -5386,7 +5386,7 @@ export const TOOLS: ToolDefinition[] = [
               }
             },
             "required": [
-              "productId",
+              "articleId",
               "name",
               "quantity",
               "unitPrice",
@@ -5448,7 +5448,7 @@ export const TOOLS: ToolDefinition[] = [
   {
     name: "share_quotation",
     title: "Mark a quotation as handed to its customer",
-    description: "Mark a quotation as handed to its customer. Declares that the customer has the quotation — handed over, sent by your own e-mail or shop, by any channel —, as « Partager » in the web app: a VALIDATED quotation becomes SHARED. Nothing is sent (POST …/send mails it). A quotation SHARED already is answered as it is. The change is audited. With If-Match, refused (412) if the quotation changed since it was read. Send an Idempotency-Key to retry safely. (POST /organizations/{id}/quotations/{quotationId}/share · requires QUOTATION_PATCH) Answers {etag, data}; pass etag as ifMatch to update or delete it. Errors to act on: core.module-required (402), core.subscription-required (402), auth.right.missing (403), core.not-found (404), quotations.quotation.transition-refused (409), core.precondition-failed (412), core.idempotency-key-reused (422).",
+    description: "Mark a quotation as handed to its customer. Declares that the customer has the quotation (handed over, sent by your own e-mail or shop, by any channel), as « Partager » in the web app: a VALIDATED quotation becomes SHARED. Nothing is sent (POST …/send mails it). A quotation SHARED already is answered as it is. The change is audited. With If-Match, refused (412) if the quotation changed since it was read. Send an Idempotency-Key to retry safely. (POST /organizations/{id}/quotations/{quotationId}/share · requires QUOTATION_PATCH) Answers {etag, data}; pass etag as ifMatch to update or delete it. Errors to act on: core.module-required (402), core.subscription-required (402), auth.right.missing (403), core.not-found (404), quotations.quotation.transition-refused (409), core.precondition-failed (412), core.idempotency-key-reused (422).",
     inputSchema: {
       "type": "object",
       "properties": {
@@ -5522,7 +5522,7 @@ export const TOOLS: ToolDefinition[] = [
   {
     name: "batch_share_quotations",
     title: "Mark several quotations as handed to their customers",
-    description: "Mark several quotations as handed to their customers. Declares several quotations handed to their customers, each as POST …/share does: a VALIDATED quotation becomes SHARED, SHARED already is answered as it is; nothing is sent. At most 1000 ids, each answered once. The answer is one result per id, in the order sent: SUCCEEDED, or FAILED with its error — core.not-found (unknown, deleted, outside the caller's tag scope), quotations.quotation.transition-refused —, the others shared all the same. Send an Idempotency-Key to retry safely. (POST /organizations/{id}/quotations/batch-share · requires QUOTATION_PATCH) Answers {data}: the whole list. Errors to act on: core.module-required (402), core.subscription-required (402), auth.right.missing (403), core.not-found (404), core.validation-failed (422), core.idempotency-key-reused (422).",
+    description: "Mark several quotations as handed to their customers. Declares several quotations handed to their customers, each as POST …/share does: a VALIDATED quotation becomes SHARED, SHARED already is answered as it is; nothing is sent. At most 1000 ids, each answered once. The answer is one result per id, in the order sent: SUCCEEDED, or FAILED with its error (core.not-found for unknown, deleted, outside the caller's tag scope; quotations.quotation.transition-refused), the others shared all the same. Send an Idempotency-Key to retry safely. (POST /organizations/{id}/quotations/batch-share · requires QUOTATION_PATCH) Answers {data}: the whole list. Errors to act on: core.module-required (402), core.subscription-required (402), auth.right.missing (403), core.not-found (404), core.validation-failed (422), core.idempotency-key-reused (422).",
     inputSchema: {
       "type": "object",
       "properties": {
@@ -5558,7 +5558,7 @@ export const TOOLS: ToolDefinition[] = [
   {
     name: "batch_approve_quotations",
     title: "Record that customers accepted several quotations",
-    description: "Record that customers accepted several quotations. Records the customers' yes on several quotations, each as POST …/approve does: a SHARED quotation becomes APPROVED, APPROVED already is answered as it is; one notification for the batch (« N devis acceptés »). At most 1000 ids, each answered once. The answer is one result per id, in the order sent: SUCCEEDED, or FAILED with its error — core.not-found, quotations.quotation.transition-refused —, the others approved all the same. Send an Idempotency-Key to retry safely. (POST /organizations/{id}/quotations/batch-approve · requires QUOTATION_PATCH) Answers {data}: the whole list. Errors to act on: core.module-required (402), core.subscription-required (402), auth.right.missing (403), core.not-found (404), core.validation-failed (422), core.idempotency-key-reused (422).",
+    description: "Record that customers accepted several quotations. Records the customers' yes on several quotations, each as POST …/approve does: a SHARED quotation becomes APPROVED, APPROVED already is answered as it is; one notification for the batch (« N devis acceptés »). At most 1000 ids, each answered once. The answer is one result per id, in the order sent: SUCCEEDED, or FAILED with its error (core.not-found, quotations.quotation.transition-refused), the others approved all the same. Send an Idempotency-Key to retry safely. (POST /organizations/{id}/quotations/batch-approve · requires QUOTATION_PATCH) Answers {data}: the whole list. Errors to act on: core.module-required (402), core.subscription-required (402), auth.right.missing (403), core.not-found (404), core.validation-failed (422), core.idempotency-key-reused (422).",
     inputSchema: {
       "type": "object",
       "properties": {
@@ -5594,7 +5594,7 @@ export const TOOLS: ToolDefinition[] = [
   {
     name: "batch_order_quotations",
     title: "Turn several accepted quotations into orders",
-    description: "Turn several accepted quotations into orders. Turns several quotations into orders, each as POST …/order does: an APPROVED quotation becomes ORDERED and makes its order. At most 1000 ids, each answered once. The answer is one result per id, in the order sent: SUCCEEDED with createdId, the order it made, or FAILED with its error — core.not-found (unknown, deleted, outside the caller's tag scope), quotations.quotation.transition-refused —, the others ordered all the same. Send an Idempotency-Key to retry safely. (POST /organizations/{id}/quotations/batch-order · requires QUOTATION_TRANSFORM_TO_ORDER) Answers {data}: the whole list. Errors to act on: core.module-required (402), core.subscription-required (402), auth.right.missing (403), core.not-found (404), core.validation-failed (422), core.idempotency-key-reused (422).",
+    description: "Turn several accepted quotations into orders. Turns several quotations into orders, each as POST …/order does: an APPROVED quotation becomes ORDERED and makes its order. At most 1000 ids, each answered once. The answer is one result per id, in the order sent: SUCCEEDED with createdId, the order it made, or FAILED with its error (core.not-found for unknown, deleted, outside the caller's tag scope; quotations.quotation.transition-refused), the others ordered all the same. Send an Idempotency-Key to retry safely. (POST /organizations/{id}/quotations/batch-order · requires QUOTATION_TRANSFORM_TO_ORDER) Answers {data}: the whole list. Errors to act on: core.module-required (402), core.subscription-required (402), auth.right.missing (403), core.not-found (404), core.validation-failed (422), core.idempotency-key-reused (422).",
     inputSchema: {
       "type": "object",
       "properties": {
@@ -5819,7 +5819,7 @@ export const TOOLS: ToolDefinition[] = [
   {
     name: "list_quotation_status_history",
     title: "List a quotation's status history",
-    description: "List a quotation's status history. Returns every status a quotation went through, newest first, with when and by whom — a person, an organization key's robot, or null when Myle set it (its creation, the customer's answer on the public page, the validity passing). All at once: nextCursor is never present. (GET /organizations/{id}/quotations/{quotationId}/status-history · requires QUOTATION_LIST) Answers {data}: the whole list. Errors to act on: core.module-required (402), auth.right.missing (403), core.not-found (404).",
+    description: "List a quotation's status history. Returns every status a quotation went through, newest first, with when and by whom: a person, an organization key's robot, or null when Myle set it (its creation, the customer's answer on the public page, the validity passing). All at once: nextCursor is never present. (GET /organizations/{id}/quotations/{quotationId}/status-history · requires QUOTATION_LIST) Answers {data}: the whole list. Errors to act on: core.module-required (402), auth.right.missing (403), core.not-found (404).",
     inputSchema: {
       "type": "object",
       "properties": {
@@ -5848,7 +5848,7 @@ export const TOOLS: ToolDefinition[] = [
   {
     name: "search_quotations",
     title: "Search the quotations across organizations",
-    description: "Search the quotations across organizations. Returns the quotations of every organization the caller may read them in — a member with QUOTATION_LIST or INVOICES_CREATE (a user key: among the organizations it reaches, its rights narrowed; an organization key: its own), whose plan carries the « Quotations » module —, each inside the caller's tag scope there, deleted ones never. The same filters, sort and pages as an organization's list, plus organizationId; each quotation says its organizationId. (GET /quotations) Answers one page {data, nextCursor}; pass nextCursor as cursor for the next. Errors to act on: core.validation-failed (422).",
+    description: "Search the quotations across organizations. Returns the quotations of every organization the caller may read them in (a member with QUOTATION_LIST or INVOICES_CREATE (a user key: among the organizations it reaches, its rights narrowed; an organization key: its own), whose plan carries the « Quotations » module), each inside the caller's tag scope there, deleted ones never. The same filters, sort and pages as an organization's list, plus organizationId; each quotation says its organizationId. (GET /quotations) Answers one page {data, nextCursor}; pass nextCursor as cursor for the next. Errors to act on: core.validation-failed (422).",
     inputSchema: {
       "type": "object",
       "properties": {
@@ -6115,7 +6115,7 @@ export const TOOLS: ToolDefinition[] = [
   {
     name: "create_order",
     title: "Create an order",
-    description: "Create an order. Takes an order, as from the web app: born VALIDATED with its number (an order has no draft). Without DELIVERYFORMS_CUSTOMIZE_PRICE, lines take their catalog price and no discount. The organization is notified, and the order is mailed at once to the customer's addresses marked « Commande » (the company's emailAddresses with ORDER among their purposes), as the web app does. Send an Idempotency-Key to retry safely. (POST /organizations/{id}/orders · requires one of ORDER_CREATE, QUOTATION_CREATE) Answers {etag, data}; pass etag as ifMatch to update or delete it. Errors to act on: core.module-required (402), core.subscription-required (402), auth.right.missing (403), core.not-found (404), core.validation-failed (422), core.idempotency-key-reused (422), orders.order.foreign-product (422), orders.order.out-of-scope-reference (422).",
+    description: "Create an order. Takes an order, as from the web app: born VALIDATED with its number (an order has no draft). Without DELIVERYFORMS_CUSTOMIZE_PRICE, lines take their catalog price and no discount. The organization is notified, and the order is mailed at once to the customer's addresses marked « Commande » (the company's emailAddresses with ORDER among their purposes), as the web app does. Send an Idempotency-Key to retry safely. (POST /organizations/{id}/orders · requires one of ORDER_CREATE, QUOTATION_CREATE) Answers {etag, data}; pass etag as ifMatch to update or delete it. Errors to act on: core.module-required (402), core.subscription-required (402), auth.right.missing (403), core.not-found (404), core.validation-failed (422), core.idempotency-key-reused (422), orders.order.foreign-article (422), orders.order.out-of-scope-reference (422).",
     inputSchema: {
       "type": "object",
       "properties": {
@@ -6187,12 +6187,12 @@ export const TOOLS: ToolDefinition[] = [
             "description": "A line of an order. unitPrice: in EUR, excluding VAT, before the discount; discountAmount: a discount of a fixed amount in EUR, excluding VAT (it adds up with discountRate). A line names no stock lot: the lots are chosen when the goods leave (POST …/deliver, POST …/invoice)",
             "type": "object",
             "properties": {
-              "productId": {
-                "description": "The catalog product it orders (product_<uuid>)",
+              "articleId": {
+                "description": "The catalog article it orders (article_<uuid>)",
                 "type": "string"
               },
               "number": {
-                "description": "The product's reference as printed",
+                "description": "The article's reference as printed",
                 "type": [
                   "string",
                   "null"
@@ -6279,7 +6279,7 @@ export const TOOLS: ToolDefinition[] = [
               }
             },
             "required": [
-              "productId",
+              "articleId",
               "name",
               "quantity",
               "unitPrice",
@@ -6739,7 +6739,7 @@ export const TOOLS: ToolDefinition[] = [
   {
     name: "edit_order",
     title: "Change an order's lines, customer, delivery address or description",
-    description: "Change an order's lines, customer, delivery address or description. Changes what an order holds, as « Modifier » in the web app: its lines (the whole list: add, change, remove and reorder them in one write), its customer, its delivery address, its description; an absent member is unchanged. Only while it is VALIDATED and has not left the organization — not mailed (the creation mails it when the customer has an address marked « Commande »), shared by a link, marked shared, converted, nor a Boutique order (GET …/editability says; 409 orders.order.not-editable otherwise). An order made from a quotation keeps its customer (reason FROM_QUOTATION). The write replays the creation: the price customization guard (a line kept as it was keeps its price), the tenant and tag scope guards, a new customer's recipient and legal details, a delivery address of the customer's. Without lines, the stored lines are kept as they are. For a new customer, with lines or without, a line kept as it was at the previous customer's tariff takes the new customer's (a line at another price keeps it). A body that changes nothing writes nothing. With If-Match, refused (412) if the order changed since it was read. Send an Idempotency-Key to retry safely. (POST /organizations/{id}/orders/{orderId}/edit · requires one of ORDER_PATCH, QUOTATION_PATCH) Answers {etag, data}; pass etag as ifMatch to update or delete it. Errors to act on: core.module-required (402), core.subscription-required (402), auth.right.missing (403), core.not-found (404), orders.order.not-editable (409), core.precondition-failed (412), core.validation-failed (422), core.idempotency-key-reused (422), orders.order.foreign-product (422), orders.order.out-of-scope-reference (422).",
+    description: "Change an order's lines, customer, delivery address or description. Changes what an order holds, as « Modifier » in the web app: its lines (the whole list: add, change, remove and reorder them in one write), its customer, its delivery address, its description; an absent member is unchanged. Only while it is VALIDATED and has not left the organization: not mailed (the creation mails it when the customer has an address marked « Commande »), shared by a link, marked shared, converted, nor a Boutique order (GET …/editability says; 409 orders.order.not-editable otherwise). An order made from a quotation keeps its customer (reason FROM_QUOTATION). The write replays the creation: the price customization guard (a line kept as it was keeps its price), the tenant and tag scope guards, a new customer's recipient and legal details, a delivery address of the customer's. Without lines, the stored lines are kept as they are. For a new customer, with lines or without, a line kept as it was at the previous customer's tariff takes the new customer's (a line at another price keeps it). A body that changes nothing writes nothing. With If-Match, refused (412) if the order changed since it was read. Send an Idempotency-Key to retry safely. (POST /organizations/{id}/orders/{orderId}/edit · requires one of ORDER_PATCH, QUOTATION_PATCH) Answers {etag, data}; pass etag as ifMatch to update or delete it. Errors to act on: core.module-required (402), core.subscription-required (402), auth.right.missing (403), core.not-found (404), orders.order.not-editable (409), core.precondition-failed (412), core.validation-failed (422), core.idempotency-key-reused (422), orders.order.foreign-article (422), orders.order.out-of-scope-reference (422).",
     inputSchema: {
       "type": "object",
       "properties": {
@@ -6773,7 +6773,7 @@ export const TOOLS: ToolDefinition[] = [
           ]
         },
         "lines": {
-          "description": "Its lines, all of them, at least one, in order (as at the creation). Without DELIVERYFORMS_CUSTOMIZE_PRICE, a new line takes its product's catalog price and no discount; a line kept as it was keeps its price",
+          "description": "Its lines, all of them, at least one, in order (as at the creation). Without DELIVERYFORMS_CUSTOMIZE_PRICE, a new line takes its article's catalog price and no discount; a line kept as it was keeps its price",
           "type": [
             "array",
             "null"
@@ -6782,12 +6782,12 @@ export const TOOLS: ToolDefinition[] = [
             "description": "A line of an order. unitPrice: in EUR, excluding VAT, before the discount; discountAmount: a discount of a fixed amount in EUR, excluding VAT (it adds up with discountRate). A line names no stock lot: the lots are chosen when the goods leave (POST …/deliver, POST …/invoice)",
             "type": "object",
             "properties": {
-              "productId": {
-                "description": "The catalog product it orders (product_<uuid>)",
+              "articleId": {
+                "description": "The catalog article it orders (article_<uuid>)",
                 "type": "string"
               },
               "number": {
-                "description": "The product's reference as printed",
+                "description": "The article's reference as printed",
                 "type": [
                   "string",
                   "null"
@@ -6874,7 +6874,7 @@ export const TOOLS: ToolDefinition[] = [
               }
             },
             "required": [
-              "productId",
+              "articleId",
               "name",
               "quantity",
               "unitPrice",
@@ -6936,7 +6936,7 @@ export const TOOLS: ToolDefinition[] = [
   {
     name: "share_order",
     title: "Mark an order as handed to its customer",
-    description: "Mark an order as handed to its customer. Declares that the customer has the order form — handed over, sent by your own e-mail or shop, by any channel —, as « Partager » in the web app: a VALIDATED order becomes SHARED. Nothing is sent (POST …/send mails it). An order SHARED already is answered as it is. The change is audited. With If-Match, refused (412) if the order changed since it was read. Send an Idempotency-Key to retry safely. (POST /organizations/{id}/orders/{orderId}/share · requires one of ORDER_PATCH, QUOTATION_PATCH) Answers {etag, data}; pass etag as ifMatch to update or delete it. Errors to act on: core.module-required (402), core.subscription-required (402), auth.right.missing (403), core.not-found (404), orders.order.transition-refused (409), core.precondition-failed (412), core.idempotency-key-reused (422).",
+    description: "Mark an order as handed to its customer. Declares that the customer has the order form (handed over, sent by your own e-mail or shop, by any channel), as « Partager » in the web app: a VALIDATED order becomes SHARED. Nothing is sent (POST …/send mails it). An order SHARED already is answered as it is. The change is audited. With If-Match, refused (412) if the order changed since it was read. Send an Idempotency-Key to retry safely. (POST /organizations/{id}/orders/{orderId}/share · requires one of ORDER_PATCH, QUOTATION_PATCH) Answers {etag, data}; pass etag as ifMatch to update or delete it. Errors to act on: core.module-required (402), core.subscription-required (402), auth.right.missing (403), core.not-found (404), orders.order.transition-refused (409), core.precondition-failed (412), core.idempotency-key-reused (422).",
     inputSchema: {
       "type": "object",
       "properties": {
@@ -7084,7 +7084,7 @@ export const TOOLS: ToolDefinition[] = [
   {
     name: "batch_share_orders",
     title: "Mark several orders as handed to their customers",
-    description: "Mark several orders as handed to their customers. Declares several orders handed to their customers, each as POST …/share does: a VALIDATED order becomes SHARED, SHARED already is answered as it is; nothing is sent. At most 1000 ids, each answered once. The answer is one result per id, in the order sent: SUCCEEDED, or FAILED with its error — core.not-found (unknown, deleted, outside the caller's tag scope), orders.order.transition-refused —, the others shared all the same. Send an Idempotency-Key to retry safely. (POST /organizations/{id}/orders/batch-share · requires one of ORDER_PATCH, QUOTATION_PATCH) Answers {data}: the whole list. Errors to act on: core.module-required (402), core.subscription-required (402), auth.right.missing (403), core.not-found (404), core.validation-failed (422), core.idempotency-key-reused (422).",
+    description: "Mark several orders as handed to their customers. Declares several orders handed to their customers, each as POST …/share does: a VALIDATED order becomes SHARED, SHARED already is answered as it is; nothing is sent. At most 1000 ids, each answered once. The answer is one result per id, in the order sent: SUCCEEDED, or FAILED with its error (core.not-found for unknown, deleted, outside the caller's tag scope; orders.order.transition-refused), the others shared all the same. Send an Idempotency-Key to retry safely. (POST /organizations/{id}/orders/batch-share · requires one of ORDER_PATCH, QUOTATION_PATCH) Answers {data}: the whole list. Errors to act on: core.module-required (402), core.subscription-required (402), auth.right.missing (403), core.not-found (404), core.validation-failed (422), core.idempotency-key-reused (422).",
     inputSchema: {
       "type": "object",
       "properties": {
@@ -7120,7 +7120,7 @@ export const TOOLS: ToolDefinition[] = [
   {
     name: "batch_approve_orders",
     title: "Record that customers confirmed several orders",
-    description: "Record that customers confirmed several orders. Records the customers' yes on several orders, each as POST …/approve does: a VALIDATED or SHARED order becomes APPROVED, APPROVED already is answered as it is. At most 1000 ids, each answered once. The answer is one result per id, in the order sent: SUCCEEDED, or FAILED with its error — core.not-found, orders.order.transition-refused —, the others approved all the same. Send an Idempotency-Key to retry safely. (POST /organizations/{id}/orders/batch-approve · requires one of ORDER_PATCH, QUOTATION_PATCH) Answers {data}: the whole list. Errors to act on: core.module-required (402), core.subscription-required (402), auth.right.missing (403), core.not-found (404), core.validation-failed (422), core.idempotency-key-reused (422).",
+    description: "Record that customers confirmed several orders. Records the customers' yes on several orders, each as POST …/approve does: a VALIDATED or SHARED order becomes APPROVED, APPROVED already is answered as it is. At most 1000 ids, each answered once. The answer is one result per id, in the order sent: SUCCEEDED, or FAILED with its error (core.not-found, orders.order.transition-refused), the others approved all the same. Send an Idempotency-Key to retry safely. (POST /organizations/{id}/orders/batch-approve · requires one of ORDER_PATCH, QUOTATION_PATCH) Answers {data}: the whole list. Errors to act on: core.module-required (402), core.subscription-required (402), auth.right.missing (403), core.not-found (404), core.validation-failed (422), core.idempotency-key-reused (422).",
     inputSchema: {
       "type": "object",
       "properties": {
@@ -7156,7 +7156,7 @@ export const TOOLS: ToolDefinition[] = [
   {
     name: "get_order_stock_availability",
     title: "List the stocks an order's goods can leave from",
-    description: "List the stocks an order's goods can leave from. For each line of an APPROVED or WAITING_FOR_DELIVERY order, the stocks of its product and, per stock, the lots that can still give goods (after reconciliation: a lot whose goods left without a number is no longer offered) and what it holds without a lot: what to choose the lots of POST …/deliver and POST …/invoice from. Another status: 409. All at once: nextCursor is never present. (GET /organizations/{id}/orders/{orderId}/stock-availability · requires DELIVERYFORMS_CREATE) Answers {data}: the whole list. Errors to act on: core.module-required (402), auth.right.missing (403), core.not-found (404), orders.order.transition-refused (409).",
+    description: "List the stocks an order's goods can leave from. For each line of an APPROVED or WAITING_FOR_DELIVERY order, the stocks of its article and, per stock, the lots that can still give goods (after reconciliation: a lot whose goods left without a number is no longer offered) and what it holds without a lot: what to choose the lots of POST …/deliver and POST …/invoice from. Another status: 409. All at once: nextCursor is never present. (GET /organizations/{id}/orders/{orderId}/stock-availability · requires DELIVERYFORMS_CREATE) Answers {data}: the whole list. Errors to act on: core.module-required (402), auth.right.missing (403), core.not-found (404), orders.order.transition-refused (409).",
     inputSchema: {
       "type": "object",
       "properties": {
@@ -7185,7 +7185,7 @@ export const TOOLS: ToolDefinition[] = [
   {
     name: "deliver_order",
     title: "Deliver an order: make its delivery note",
-    description: "Deliver an order: make its delivery note. Turns a WAITING_FOR_DELIVERY order into a delivery note, as « Livrer » in the web app: the order becomes DELIVERED, its delivery date the note's day; the note takes its lines (at the order's prices; with lots, the customer's discount taken off them, as the web app does), its tags and its delivery address, linked both ways (the order lists it in deliveryNoteIds). lots: the stock lots the goods leave from, each naming its order line (lineIndex), its stock and lot number, and its quantity; several per line make one line each on the document, a line without lots is taken as ordered, and the stock movements are written. A lot's stock is one of its line's product (another: 422 on its stockId). Without lots, no stock moves. The lots of a line add up to at most what it ordered (422). An order with deposit invoices makes a note « billed with the order ». A Boutique order ends its stock reservation and, if the shop wants it, charges the card at the real amount. The organization is notified. Asking again once delivered: 409. With If-Match, refused (412) if the order changed since it was read. Send an Idempotency-Key to retry safely. (POST /organizations/{id}/orders/{orderId}/deliver · requires ORDER_TRANSFORM_TO_DELIVERYFORM) Answers {etag, data}; pass etag as ifMatch to update or delete it. Errors to act on: core.module-required (402), core.subscription-required (402), auth.right.missing (403), core.not-found (404), orders.order.transition-refused (409), core.precondition-failed (412), core.validation-failed (422), core.idempotency-key-reused (422).",
+    description: "Deliver an order: make its delivery note. Turns a WAITING_FOR_DELIVERY order into a delivery note, as « Livrer » in the web app: the order becomes DELIVERED, its delivery date the note's day; the note takes its lines (at the order's prices; with lots, the customer's discount taken off them, as the web app does), its tags and its delivery address, linked both ways (the order lists it in deliveryNoteIds). lots: the stock lots the goods leave from, each naming its order line (lineIndex), its stock and lot number, and its quantity; several per line make one line each on the document, a line without lots is taken as ordered, and the stock movements are written. A lot's stock is one of its line's article (another: 422 on its stockId). A lot blocked, by hand or by a recall, no longer leaves (422, blocked on its lotNumber). Without lots, no stock moves. The lots of a line add up to at most what it ordered (422). An order with deposit invoices makes a note « billed with the order ». A Boutique order ends its stock reservation and, if the shop wants it, charges the card at the real amount. The organization is notified. Asking again once delivered: 409. With If-Match, refused (412) if the order changed since it was read. Send an Idempotency-Key to retry safely. (POST /organizations/{id}/orders/{orderId}/deliver · requires ORDER_TRANSFORM_TO_DELIVERYFORM) Answers {etag, data}; pass etag as ifMatch to update or delete it. Errors to act on: core.module-required (402), core.subscription-required (402), auth.right.missing (403), core.not-found (404), orders.order.transition-refused (409), core.precondition-failed (412), core.validation-failed (422), core.idempotency-key-reused (422).",
     inputSchema: {
       "type": "object",
       "properties": {
@@ -7212,7 +7212,7 @@ export const TOOLS: ToolDefinition[] = [
                 "type": "integer"
               },
               "stockId": {
-                "description": "The stock they leave (stock_<uuid>, one of the stocks GET …/stock-availability offers the line: a stock of another product is a 422)",
+                "description": "The stock they leave (stock_<uuid>, one of the stocks GET …/stock-availability offers the line: a stock of another article is a 422)",
                 "type": [
                   "string",
                   "null"
@@ -7289,7 +7289,7 @@ export const TOOLS: ToolDefinition[] = [
   {
     name: "invoice_order",
     title: "Bill an order",
-    description: "Bill an order. Turns a WAITING_FOR_DELIVERY order into an invoice, as « Facturer » in the web app: a VALIDATED invoice at once, with its legal number (the organization's sequence, without gaps) and today's date, its lines and tags taken from the order (and the customer's discount), linked both ways (the order lists it in invoiceIds); the order becomes INVOICED. lots: the stock lots the goods leave from, each naming its order line (lineIndex), its stock and lot number, and its quantity; several per line make one line each on the document, a line without lots is taken as ordered, and the stock movements are written. A lot's stock is one of its line's product (another: 422 on its stockId). Without lots, no stock moves. On an invoice, a line is billed whole: its lots, one or several, add up to exactly what it ordered (422 on their quantity). Then, as from the web app, the invoice is sent the way the customer's settings say and booked. The same caller asking again gets the same invoice (409 when that invoice was deleted since); billed by someone else, 409. An order with deposit invoices is settled by its final invoice (409); a Boutique order paid by card is billed at its capture (409). Counts in the plan's invoices per month (402 once reached). Send an Idempotency-Key to retry safely. (POST /organizations/{id}/orders/{orderId}/invoice · requires ORDER_TRANSFORM_TO_INVOICE) Answers {etag, data}; pass etag as ifMatch to update or delete it. Errors to act on: core.module-required (402), core.subscription-required (402), core.plan-limit-reached (402), auth.right.missing (403), core.not-found (404), orders.order.transition-refused (409), orders.order.already-invoiced (409), orders.order.has-deposits (409), orders.order.shop-billed (409), core.validation-failed (422), core.idempotency-key-reused (422).",
+    description: "Bill an order. Turns a WAITING_FOR_DELIVERY order into an invoice, as « Facturer » in the web app: a VALIDATED invoice at once, with its legal number (the organization's sequence, without gaps) and today's date, its lines and tags taken from the order (and the customer's discount), linked both ways (the order lists it in invoiceIds); the order becomes INVOICED. lots: the stock lots the goods leave from, each naming its order line (lineIndex), its stock and lot number, and its quantity; several per line make one line each on the document, a line without lots is taken as ordered, and the stock movements are written. A lot's stock is one of its line's article (another: 422 on its stockId). A lot blocked, by hand or by a recall, no longer leaves (422, blocked on its lotNumber). Without lots, no stock moves. On an invoice, a line is billed whole: its lots, one or several, add up to exactly what it ordered (422 on their quantity). Then, as from the web app, the invoice is sent the way the customer's settings say and booked. The same caller asking again gets the same invoice (409 when that invoice was deleted since); billed by someone else, 409. An order with deposit invoices is settled by its final invoice (409); a Boutique order paid by card is billed at its capture (409). Counts in the plan's invoices per month (402 once reached). Send an Idempotency-Key to retry safely. (POST /organizations/{id}/orders/{orderId}/invoice · requires ORDER_TRANSFORM_TO_INVOICE) Answers {etag, data}; pass etag as ifMatch to update or delete it. Errors to act on: core.module-required (402), core.subscription-required (402), core.plan-limit-reached (402), auth.right.missing (403), core.not-found (404), orders.order.transition-refused (409), orders.order.already-invoiced (409), orders.order.has-deposits (409), orders.order.shop-billed (409), core.validation-failed (422), core.idempotency-key-reused (422).",
     inputSchema: {
       "type": "object",
       "properties": {
@@ -7316,7 +7316,7 @@ export const TOOLS: ToolDefinition[] = [
                 "type": "integer"
               },
               "stockId": {
-                "description": "The stock they leave (stock_<uuid>, one of the stocks GET …/stock-availability offers the line: a stock of another product is a 422)",
+                "description": "The stock they leave (stock_<uuid>, one of the stocks GET …/stock-availability offers the line: a stock of another article is a 422)",
                 "type": [
                   "string",
                   "null"
@@ -7430,7 +7430,7 @@ export const TOOLS: ToolDefinition[] = [
   {
     name: "list_order_status_history",
     title: "List an order's status history",
-    description: "List an order's status history. Returns every status an order went through, newest first, with when and by whom — a person, an organization key's robot, or null when Myle set it (its creation). All at once: nextCursor is never present. (GET /organizations/{id}/orders/{orderId}/status-history · requires one of ORDER_LIST, QUOTATION_LIST) Answers {data}: the whole list. Errors to act on: core.module-required (402), auth.right.missing (403), core.not-found (404).",
+    description: "List an order's status history. Returns every status an order went through, newest first, with when and by whom: a person, an organization key's robot, or null when Myle set it (its creation). All at once: nextCursor is never present. (GET /organizations/{id}/orders/{orderId}/status-history · requires one of ORDER_LIST, QUOTATION_LIST) Answers {data}: the whole list. Errors to act on: core.module-required (402), auth.right.missing (403), core.not-found (404).",
     inputSchema: {
       "type": "object",
       "properties": {
@@ -7459,7 +7459,7 @@ export const TOOLS: ToolDefinition[] = [
   {
     name: "search_orders",
     title: "Search the orders across organizations",
-    description: "Search the orders across organizations. Returns the orders of every organization the caller may read them in — a member with ORDER_LIST, QUOTATION_LIST or INVOICES_CREATE (a user key: among the organizations it reaches, its rights narrowed; an organization key: its own), whose plan carries the « Orders » module —, each inside the caller's tag scope there and, where it lacks ORDER_LIST_ALL, among the orders it created, prepares or delivers; deleted ones never. The same filters, sort and pages as an organization's list, plus organizationId; each order says its organizationId. (GET /orders) Answers one page {data, nextCursor}; pass nextCursor as cursor for the next. Errors to act on: core.validation-failed (422).",
+    description: "Search the orders across organizations. Returns the orders of every organization the caller may read them in (a member with ORDER_LIST, QUOTATION_LIST or INVOICES_CREATE (a user key: among the organizations it reaches, its rights narrowed; an organization key: its own), whose plan carries the « Orders » module), each inside the caller's tag scope there and, where it lacks ORDER_LIST_ALL, among the orders it created, prepares or delivers; deleted ones never. The same filters, sort and pages as an organization's list, plus organizationId; each order says its organizationId. (GET /orders) Answers one page {data, nextCursor}; pass nextCursor as cursor for the next. Errors to act on: core.validation-failed (422).",
     inputSchema: {
       "type": "object",
       "properties": {
@@ -7598,9 +7598,381 @@ export const TOOLS: ToolDefinition[] = [
     call: (myle, a, signal) => page(myle.orders.search(params(a, ["organizationId", "status", "companyId", "issueDateFrom", "issueDateTo", "deliveryDateFrom", "deliveryDateTo", "preparerId", "delivererId", "q", "updatedAfter", "tag", "tagMode", "excludeTag", "sort", "limit", "cursor", "includeTotal"]), { signal })),
   },
   {
+    name: "list_delivery_notes",
+    title: "List the delivery notes",
+    description: "List the delivery notes. Returns the organization's delivery notes the caller can see (its tag scope applies), deleted ones never, filtered and sorted, one page at a time. For a synchronization: updatedAfter with the largest updatedAt already seen, sort updatedAt. (GET /organizations/{id}/delivery-notes · requires DELIVERYFORMS_LIST) Answers one page {data, nextCursor}; pass nextCursor as cursor for the next. Errors to act on: core.module-required (402), auth.right.missing (403), core.not-found (404), core.validation-failed (422).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "organizationId": {
+          "type": "string",
+          "description": "The organization's id (organization_<uuid>)"
+        },
+        "status": {
+          "description": "Delivery notes of one of these statuses (repeat it for several): WAITING_FOR_INVOICING, INVOICED, BILLED_WITH_ORDER",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "WAITING_FOR_INVOICING",
+              "INVOICED",
+              "BILLED_WITH_ORDER"
+            ]
+          }
+        },
+        "companyId": {
+          "description": "Delivery notes of one of these customers (company_<uuid>)",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "deliveryDateFrom": {
+          "description": "Delivery notes dated on or after this day (YYYY-MM-DD)",
+          "type": "string",
+          "format": "date"
+        },
+        "deliveryDateTo": {
+          "description": "Delivery notes dated on or before this day (YYYY-MM-DD)",
+          "type": "string",
+          "format": "date"
+        },
+        "createdAtFrom": {
+          "description": "Delivery notes created on or after this day (YYYY-MM-DD, UTC)",
+          "type": "string",
+          "format": "date"
+        },
+        "createdAtTo": {
+          "description": "Delivery notes created on or before this day (YYYY-MM-DD, UTC)",
+          "type": "string",
+          "format": "date"
+        },
+        "q": {
+          "description": "Text searched in the number and in the customer's name (accents and case ignored)",
+          "type": "string"
+        },
+        "updatedAfter": {
+          "description": "Delivery notes changed strictly after this instant (RFC 3339): the delta of a synchronization",
+          "type": "string",
+          "format": "date-time"
+        },
+        "tag": {
+          "description": "Delivery notes carrying one of these tags (repeat it for several); with tagMode=ALL, every one of them",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "tagMode": {
+          "description": "How the tag filter matches: ANY (the default), a note carrying one of the tags; ALL, a note carrying every one of them",
+          "type": "string",
+          "enum": [
+            "ANY",
+            "ALL"
+          ]
+        },
+        "excludeTag": {
+          "description": "Leaves out the delivery notes carrying every one of these tags (repeat it for several): one tag leaves out the notes carrying it; with several, a note carrying only some of them stays",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "sort": {
+          "description": "-number (the default, the newest first), number, createdAt, updatedAt or deliveryDate; with a leading - for descending. Ties are broken by the delivery note's id",
+          "type": "string",
+          "enum": [
+            "-number",
+            "number",
+            "-createdAt",
+            "createdAt",
+            "updatedAt",
+            "-updatedAt",
+            "-deliveryDate",
+            "deliveryDate"
+          ]
+        },
+        "limit": {
+          "description": "The page size, 50 by default, 200 at most",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200
+        },
+        "cursor": {
+          "description": "The nextCursor of the previous page",
+          "type": "string"
+        },
+        "includeTotal": {
+          "description": "true: the answer gives totalCount, the number of delivery notes of the whole list with these filters (one more count on the server); absent or false: it does not",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "organizationId"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    operationId: "listDeliveryNotes",
+    method: "GET",
+    path: "/organizations/{id}/delivery-notes",
+    write: false,
+    call: (myle, a, signal) => page(myle.organization(id(a, 'organizationId')).deliveryNotes.list(params(a, ["status", "companyId", "deliveryDateFrom", "deliveryDateTo", "createdAtFrom", "createdAtTo", "q", "updatedAfter", "tag", "tagMode", "excludeTag", "sort", "limit", "cursor", "includeTotal"]), { signal })),
+  },
+  {
+    name: "create_delivery_note",
+    title: "Create a delivery note",
+    description: "Create a delivery note. Records goods handed to a customer, as from the web app: a delivery note born WAITING_FOR_INVOICING with its number (a delivery note has no draft). A line naming a stock (one of the organization's stocks of its article, 422 otherwise) and a lot writes the stock movement the goods leave by; a lot blocked, by hand or by a recall, no longer leaves (409 delivery-notes.delivery-note.lot-blocked). Without DELIVERYFORMS_CUSTOMIZE_PRICE, lines take their catalog price. The organization is notified, its webhooks called, the note published to the customer's linked organization if any, and mailed at once to the customer's addresses marked « Bon de livraison » (the company's emailAddresses with DELIVERY_NOTE among their purposes), as the web app does. Billed later: alone (POST …/invoice), with others (POST …/batch-invoice), or by the nightly invoicing as the customer's invoicing period says. Send an Idempotency-Key to retry safely. (POST /organizations/{id}/delivery-notes · requires DELIVERYFORMS_CREATE) Answers {etag, data}; pass etag as ifMatch to update or delete it. Errors to act on: core.module-required (402), core.subscription-required (402), auth.right.missing (403), core.not-found (404), delivery-notes.delivery-note.lot-blocked (409), core.validation-failed (422), core.idempotency-key-reused (422), delivery-notes.delivery-note.foreign-article (422), delivery-notes.delivery-note.out-of-scope-reference (422).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "organizationId": {
+          "type": "string",
+          "description": "The organization's id (organization_<uuid>)"
+        },
+        "companyId": {
+          "description": "The customer (company_<uuid>)",
+          "type": "string"
+        },
+        "deliveryDate": {
+          "description": "Its date (YYYY-MM-DD); today (Paris) when absent",
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date"
+        },
+        "addressId": {
+          "description": "The customer's postal address the goods are delivered to (postalAddress_<uuid>, one of the company's); its headquarters when absent",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "description": {
+          "description": "A description printed on it",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "deliveryMode": {
+          "description": "How the goods are delivered: the label of one of the organization's delivery modes",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "lines": {
+          "description": "Its lines, at least one, in order",
+          "type": "array",
+          "items": {
+            "description": "A line of a delivery note. unitPrice: in EUR, excluding VAT. One line is one lot: deliver from several lots with one line each",
+            "type": "object",
+            "properties": {
+              "articleId": {
+                "description": "The catalog article it delivers (article_<uuid>); absent for a line without an article",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "number": {
+                "description": "The article's reference as printed",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "name": {
+                "description": "The line's label",
+                "type": "string"
+              },
+              "quantity": {
+                "description": "The quantity delivered, a decimal string: \"12.5\"",
+                "type": "string"
+              },
+              "unitPrice": {
+                "description": "In EUR, excluding VAT.",
+                "type": "object",
+                "properties": {
+                  "amount": {
+                    "description": "A decimal string, never a number: \"1250.00\"",
+                    "type": "string"
+                  },
+                  "currency": {
+                    "description": "The ISO 4217 currency code: EUR",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "amount",
+                  "currency"
+                ]
+              },
+              "vatRate": {
+                "description": "The VAT rate in percent, a decimal string from 0 to 100: \"20\"",
+                "type": "string"
+              },
+              "accountingNumber": {
+                "description": "The accounting account its invoice line is booked to; absent for the default",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "stockId": {
+                "description": "The stock the goods leave (stock_<uuid>, one of the organization's stocks of the line's article): its stock movement is written; absent, no stock moves",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "lotNumber": {
+                "description": "The lot's number (traceability code) the goods leave from, in the stock named (a number the stock does not know yet is created)",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "lotBestBeforeDate": {
+                "description": "The lot's best-before date (YYYY-MM-DD)",
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date"
+              },
+              "origin": {
+                "description": "Where the goods come from",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "useByDays": {
+                "description": "The days until the « date limite de consommation » (DLC) to print",
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "consumeBeforeDays": {
+                "description": "The days until the « date de consommation recommandée » (DCR) to print",
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "bestBeforeDays": {
+                "description": "The days until the « date de durabilité minimale » (DDM) to print",
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "name",
+              "quantity",
+              "unitPrice",
+              "vatRate"
+            ]
+          }
+        },
+        "tags": {
+          "description": "Its own tags",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "idempotencyKey": {
+          "type": "string",
+          "description": "An Idempotency-Key, to make a retry of this exact call safe (one is generated otherwise)"
+        }
+      },
+      "required": [
+        "organizationId",
+        "companyId",
+        "lines"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+    operationId: "createDeliveryNote",
+    method: "POST",
+    path: "/organizations/{id}/delivery-notes",
+    write: true,
+    call: (myle, a, signal) => single(myle.organization(id(a, 'organizationId')).deliveryNotes.create(params(a, ["companyId", "deliveryDate", "addressId", "description", "deliveryMode", "lines", "tags"]), { signal, idempotencyKey: optional(a, 'idempotencyKey') })),
+  },
+  {
+    name: "list_delivery_note_tags",
+    title: "List the delivery notes' tags",
+    description: "List the delivery notes' tags. Returns the tags the organization's delivery notes carry, sorted: the values a tag filter of the list can take. For a tag-scoped caller, only the tags of the notes in its scope. All of them at once: nextCursor is never present. (GET /organizations/{id}/delivery-notes/tags · requires DELIVERYFORMS_LIST) Answers {data}: the whole list. Errors to act on: core.module-required (402), auth.right.missing (403), core.not-found (404).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "organizationId": {
+          "type": "string",
+          "description": "The organization's id (organization_<uuid>)"
+        }
+      },
+      "required": [
+        "organizationId"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    operationId: "listDeliveryNoteTags",
+    method: "GET",
+    path: "/organizations/{id}/delivery-notes/tags",
+    write: false,
+    call: (myle, a, signal) => page(myle.organization(id(a, 'organizationId')).deliveryNotes.listTags({ signal })),
+  },
+  {
+    name: "batch_invoice_delivery_notes",
+    title: "Bill several delivery notes: one invoice per customer",
+    description: "Bill several delivery notes: one invoice per customer. Bills several delivery notes at once, as « Facturer » on the web app's list: one invoice per customer, holding its notes' lines, each made as POST …/invoice makes one (VALIDATED, numbered, sent and booked), the notes INVOICED. At most 1000 ids, each answered once. The answer is one result per id, in the order sent: SUCCEEDED with createdId, the invoice that billed it (shared by the notes of one customer), or FAILED with its error (core.not-found for unknown, deleted, outside the caller's tag scope; delivery-notes.delivery-note.already-invoiced, .billed-with-order, .deposit-draft-pending; core.plan-limit-reached once the plan's invoices of the month ran out on the way, the notes left waiting), the others billed all the same. Counts in the plan's invoices per month (402 once reached before any). Send an Idempotency-Key to retry safely. (POST /organizations/{id}/delivery-notes/batch-invoice · requires DELIVERYFORMS_TRANSFORM_TO_INVOICE) Answers {data}: the whole list. Errors to act on: core.module-required (402), core.subscription-required (402), core.plan-limit-reached (402), auth.right.missing (403), core.not-found (404), core.validation-failed (422), core.idempotency-key-reused (422).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "organizationId": {
+          "type": "string",
+          "description": "The organization's id (organization_<uuid>)"
+        },
+        "ids": {
+          "description": "Their ids (deliveryNote_<uuid>), at least one; each note is answered once, at its first place in the order sent",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "idempotencyKey": {
+          "type": "string",
+          "description": "An Idempotency-Key, to make a retry of this exact call safe (one is generated otherwise)"
+        }
+      },
+      "required": [
+        "organizationId",
+        "ids"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+    operationId: "batchInvoiceDeliveryNotes",
+    method: "POST",
+    path: "/organizations/{id}/delivery-notes/batch-invoice",
+    write: true,
+    call: (myle, a, signal) => page(myle.organization(id(a, 'organizationId')).deliveryNotes.batchInvoice(params(a, ["ids"]), { signal, idempotencyKey: optional(a, 'idempotencyKey') })),
+  },
+  {
     name: "get_delivery_note",
     title: "Get a delivery note",
-    description: "Get a delivery note. Returns a delivery note the caller can see — one an order's delivery made (POST …/orders/{orderId}/deliver), or any other —; one outside its tag scope, deleted or unknown is a 404. The rest of the delivery notes comes with their own lot. (GET /organizations/{id}/delivery-notes/{deliveryNoteId} · requires DELIVERYFORMS_LIST) Answers {etag, data}; pass etag as ifMatch to update or delete it. Errors to act on: core.module-required (402), auth.right.missing (403), core.not-found (404).",
+    description: "Get a delivery note. Returns a delivery note the caller can see; one outside its tag scope, deleted or unknown is a 404. As JSON by default; with Accept: application/pdf, its PDF (the delivery note Myle prints and sends). (GET /organizations/{id}/delivery-notes/{deliveryNoteId} · requires DELIVERYFORMS_LIST) Answers {etag, data}; pass etag as ifMatch to update or delete it. Errors to act on: core.module-required (402), auth.right.missing (403), core.not-found (404).",
     inputSchema: {
       "type": "object",
       "properties": {
@@ -7625,6 +7997,700 @@ export const TOOLS: ToolDefinition[] = [
     path: "/organizations/{id}/delivery-notes/{deliveryNoteId}",
     write: false,
     call: (myle, a, signal) => single(myle.organization(id(a, 'organizationId')).deliveryNotes.get(id(a, 'deliveryNoteId'), { signal })),
+  },
+  {
+    name: "delete_delivery_note",
+    title: "Delete a delivery note",
+    description: "Delete a delivery note. Deletes a delivery note, as the web app does: not an INVOICED one (409: credit its invoice). Its stock movements are cancelled (the goods are back in stock), the order it was made from goes back to WAITING_FOR_DELIVERY and both are unlinked, a copy published at the customer's linked organization is reversed. With If-Match, refused (412) if the note changed since it was read. (DELETE /organizations/{id}/delivery-notes/{deliveryNoteId} · requires DELIVERYFORMS_DELETE) Errors to act on: core.module-required (402), core.subscription-required (402), auth.right.missing (403), core.not-found (404), delivery-notes.delivery-note.not-deletable (409), core.precondition-failed (412).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "organizationId": {
+          "type": "string",
+          "description": "The organization's id (organization_<uuid>)"
+        },
+        "deliveryNoteId": {
+          "type": "string",
+          "description": "The deliveryNote's id (deliveryNote_<uuid>)"
+        },
+        "ifMatch": {
+          "type": "string",
+          "description": "The etag of the version you read (from a get): the call fails with 412 if it changed since"
+        }
+      },
+      "required": [
+        "organizationId",
+        "deliveryNoteId"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
+    operationId: "deleteDeliveryNote",
+    method: "DELETE",
+    path: "/organizations/{id}/delivery-notes/{deliveryNoteId}",
+    write: true,
+    call: (myle, a, signal) => done(myle.organization(id(a, 'organizationId')).deliveryNotes.delete(id(a, 'deliveryNoteId'), { signal, ifMatch: optional(a, 'ifMatch') })),
+  },
+  {
+    name: "update_delivery_note",
+    title: "Change a delivery note",
+    description: "Change a delivery note. Changes the members sent (a JSON merge patch): its date (its order's delivery date follows, and a published copy at the customer's linked organization is updated) and its tags, whatever its status, as the web app does. Its lines, customer and description: POST …/edit. A patch that changes nothing writes nothing. With If-Match, refused (412) if the note changed since it was read. (PATCH /organizations/{id}/delivery-notes/{deliveryNoteId} · requires DELIVERYFORMS_PATCH) Answers {etag, data}; pass etag as ifMatch to update or delete it. Errors to act on: core.module-required (402), core.subscription-required (402), auth.right.missing (403), core.not-found (404), core.precondition-failed (412), core.validation-failed (422).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "organizationId": {
+          "type": "string",
+          "description": "The organization's id (organization_<uuid>)"
+        },
+        "deliveryNoteId": {
+          "type": "string",
+          "description": "The deliveryNote's id (deliveryNote_<uuid>)"
+        },
+        "deliveryDate": {
+          "description": "Its date (YYYY-MM-DD); its order's delivery date follows",
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date"
+        },
+        "tags": {
+          "description": "Its own tags, all of them; null for none",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "ifMatch": {
+          "type": "string",
+          "description": "The etag of the version you read (from a get): the call fails with 412 if it changed since"
+        }
+      },
+      "required": [
+        "organizationId",
+        "deliveryNoteId"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    operationId: "updateDeliveryNote",
+    method: "PATCH",
+    path: "/organizations/{id}/delivery-notes/{deliveryNoteId}",
+    write: true,
+    call: (myle, a, signal) => single(myle.organization(id(a, 'organizationId')).deliveryNotes.update(id(a, 'deliveryNoteId'), params(a, ["deliveryDate", "tags"]), { signal, ifMatch: optional(a, 'ifMatch') })),
+  },
+  {
+    name: "get_delivery_note_neighbors",
+    title: "Get a delivery note's neighbors in the list",
+    description: "Get a delivery note's neighbors in the list. Returns the delivery notes right before and right after this one in the list read with the same filters and sort (the list's query parameters, without limit, cursor and includeTotal): next is the first note of the page that follows a page ending on this one, previous the one before it in that order. Each is null at an end of the list, and both are null when the filters leave the note out of it. The note must be one the caller can see (404 otherwise); its tag scope applies to the neighbors too. (GET /organizations/{id}/delivery-notes/{deliveryNoteId}/neighbors · requires DELIVERYFORMS_LIST) Answers {etag, data}. Errors to act on: core.module-required (402), auth.right.missing (403), core.not-found (404), core.validation-failed (422).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "organizationId": {
+          "type": "string",
+          "description": "The organization's id (organization_<uuid>)"
+        },
+        "deliveryNoteId": {
+          "type": "string",
+          "description": "The deliveryNote's id (deliveryNote_<uuid>)"
+        },
+        "status": {
+          "description": "Delivery notes of one of these statuses (repeat it for several): WAITING_FOR_INVOICING, INVOICED, BILLED_WITH_ORDER",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "WAITING_FOR_INVOICING",
+              "INVOICED",
+              "BILLED_WITH_ORDER"
+            ]
+          }
+        },
+        "companyId": {
+          "description": "Delivery notes of one of these customers (company_<uuid>)",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "deliveryDateFrom": {
+          "description": "Delivery notes dated on or after this day (YYYY-MM-DD)",
+          "type": "string",
+          "format": "date"
+        },
+        "deliveryDateTo": {
+          "description": "Delivery notes dated on or before this day (YYYY-MM-DD)",
+          "type": "string",
+          "format": "date"
+        },
+        "createdAtFrom": {
+          "description": "Delivery notes created on or after this day (YYYY-MM-DD, UTC)",
+          "type": "string",
+          "format": "date"
+        },
+        "createdAtTo": {
+          "description": "Delivery notes created on or before this day (YYYY-MM-DD, UTC)",
+          "type": "string",
+          "format": "date"
+        },
+        "q": {
+          "description": "Text searched in the number and in the customer's name (accents and case ignored)",
+          "type": "string"
+        },
+        "updatedAfter": {
+          "description": "Delivery notes changed strictly after this instant (RFC 3339): the delta of a synchronization",
+          "type": "string",
+          "format": "date-time"
+        },
+        "tag": {
+          "description": "Delivery notes carrying one of these tags (repeat it for several); with tagMode=ALL, every one of them",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "tagMode": {
+          "description": "How the tag filter matches: ANY (the default), a note carrying one of the tags; ALL, a note carrying every one of them",
+          "type": "string",
+          "enum": [
+            "ANY",
+            "ALL"
+          ]
+        },
+        "excludeTag": {
+          "description": "Leaves out the delivery notes carrying every one of these tags (repeat it for several): one tag leaves out the notes carrying it; with several, a note carrying only some of them stays",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "sort": {
+          "description": "-number (the default, the newest first), number, createdAt, updatedAt or deliveryDate; with a leading - for descending. Ties are broken by the delivery note's id",
+          "type": "string",
+          "enum": [
+            "-number",
+            "number",
+            "-createdAt",
+            "createdAt",
+            "updatedAt",
+            "-updatedAt",
+            "-deliveryDate",
+            "deliveryDate"
+          ]
+        }
+      },
+      "required": [
+        "organizationId",
+        "deliveryNoteId"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    operationId: "getDeliveryNoteNeighbors",
+    method: "GET",
+    path: "/organizations/{id}/delivery-notes/{deliveryNoteId}/neighbors",
+    write: false,
+    call: (myle, a, signal) => single(myle.organization(id(a, 'organizationId')).deliveryNotes.getNeighbors(id(a, 'deliveryNoteId'), params(a, ["status", "companyId", "deliveryDateFrom", "deliveryDateTo", "createdAtFrom", "createdAtTo", "q", "updatedAfter", "tag", "tagMode", "excludeTag", "sort"]), { signal })),
+  },
+  {
+    name: "edit_delivery_note",
+    title: "Change a delivery note's lines, customer, date or description",
+    description: "Change a delivery note's lines, customer, date or description. Changes what a delivery note holds, as « Modifier » in the web app: its lines (the whole list: add, change, remove and reorder them in one write), its customer and address, its date, its description; an absent member is unchanged. Only while it waits for its invoice and has not left the organization: not mailed (the creation mails it when the customer has an address marked « Bon de livraison »), shared, signed, published to the customer's linked organization, not made from an order and having moved no stock (GET …/editability says; 409 delivery-notes.delivery-note.not-editable otherwise). The write replays the creation: the price customization guard (a line kept as it was keeps its price), the tenant and tag scope guards, the stocks and lots of the lines (their movements written), a new customer's name, address and legal details. Without lines, the stored lines are kept as they are; for a new customer, a line kept as it was at the previous customer's tariff takes the new customer's. A body that changes nothing writes nothing. With If-Match, refused (412) if the delivery note changed since it was read. Send an Idempotency-Key to retry safely. (POST /organizations/{id}/delivery-notes/{deliveryNoteId}/edit · requires DELIVERYFORMS_PATCH) Answers {etag, data}; pass etag as ifMatch to update or delete it. Errors to act on: core.module-required (402), core.subscription-required (402), auth.right.missing (403), core.not-found (404), delivery-notes.delivery-note.not-editable (409), delivery-notes.delivery-note.lot-blocked (409), core.precondition-failed (412), core.validation-failed (422), core.idempotency-key-reused (422), delivery-notes.delivery-note.foreign-article (422), delivery-notes.delivery-note.out-of-scope-reference (422).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "organizationId": {
+          "type": "string",
+          "description": "The organization's id (organization_<uuid>)"
+        },
+        "deliveryNoteId": {
+          "type": "string",
+          "description": "The deliveryNote's id (deliveryNote_<uuid>)"
+        },
+        "companyId": {
+          "description": "The customer (company_<uuid>): the note takes the name, address and legal details a creation would give it for this customer (its headquarters unless addressId is sent)",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "addressId": {
+          "description": "The customer's postal address the goods are delivered to (postalAddress_<uuid>)",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "deliveryDate": {
+          "description": "Its date (YYYY-MM-DD)",
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date"
+        },
+        "description": {
+          "description": "A description printed on it; null for none",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "lines": {
+          "description": "Its lines, all of them, at least one, in order (as at the creation). Without DELIVERYFORMS_CUSTOMIZE_PRICE, a new line takes its article's catalog price; a line kept as it was keeps its price",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "description": "A line of a delivery note. unitPrice: in EUR, excluding VAT. One line is one lot: deliver from several lots with one line each",
+            "type": "object",
+            "properties": {
+              "articleId": {
+                "description": "The catalog article it delivers (article_<uuid>); absent for a line without an article",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "number": {
+                "description": "The article's reference as printed",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "name": {
+                "description": "The line's label",
+                "type": "string"
+              },
+              "quantity": {
+                "description": "The quantity delivered, a decimal string: \"12.5\"",
+                "type": "string"
+              },
+              "unitPrice": {
+                "description": "In EUR, excluding VAT.",
+                "type": "object",
+                "properties": {
+                  "amount": {
+                    "description": "A decimal string, never a number: \"1250.00\"",
+                    "type": "string"
+                  },
+                  "currency": {
+                    "description": "The ISO 4217 currency code: EUR",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "amount",
+                  "currency"
+                ]
+              },
+              "vatRate": {
+                "description": "The VAT rate in percent, a decimal string from 0 to 100: \"20\"",
+                "type": "string"
+              },
+              "accountingNumber": {
+                "description": "The accounting account its invoice line is booked to; absent for the default",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "stockId": {
+                "description": "The stock the goods leave (stock_<uuid>, one of the organization's stocks of the line's article): its stock movement is written; absent, no stock moves",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "lotNumber": {
+                "description": "The lot's number (traceability code) the goods leave from, in the stock named (a number the stock does not know yet is created)",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "lotBestBeforeDate": {
+                "description": "The lot's best-before date (YYYY-MM-DD)",
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date"
+              },
+              "origin": {
+                "description": "Where the goods come from",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "useByDays": {
+                "description": "The days until the « date limite de consommation » (DLC) to print",
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "consumeBeforeDays": {
+                "description": "The days until the « date de consommation recommandée » (DCR) to print",
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "bestBeforeDays": {
+                "description": "The days until the « date de durabilité minimale » (DDM) to print",
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "name",
+              "quantity",
+              "unitPrice",
+              "vatRate"
+            ]
+          }
+        },
+        "ifMatch": {
+          "type": "string",
+          "description": "The etag of the version you read (from a get): the call fails with 412 if it changed since"
+        },
+        "idempotencyKey": {
+          "type": "string",
+          "description": "An Idempotency-Key, to make a retry of this exact call safe (one is generated otherwise)"
+        }
+      },
+      "required": [
+        "organizationId",
+        "deliveryNoteId"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+    operationId: "editDeliveryNote",
+    method: "POST",
+    path: "/organizations/{id}/delivery-notes/{deliveryNoteId}/edit",
+    write: true,
+    call: (myle, a, signal) => single(myle.organization(id(a, 'organizationId')).deliveryNotes.edit(id(a, 'deliveryNoteId'), params(a, ["companyId", "addressId", "deliveryDate", "description", "lines"]), { signal, idempotencyKey: optional(a, 'idempotencyKey'), ifMatch: optional(a, 'ifMatch') })),
+  },
+  {
+    name: "get_delivery_note_editability",
+    title: "Tell whether a delivery note can still be changed",
+    description: "Tell whether a delivery note can still be changed. Answers whether POST …/edit can still change the lines, the customer and the description of this delivery note: editable while it waits for its invoice and has not left the organization; otherwise the reason. The rule POST …/edit replays under the note's lock. (GET /organizations/{id}/delivery-notes/{deliveryNoteId}/editability · requires DELIVERYFORMS_PATCH) Answers {etag, data}. Errors to act on: core.module-required (402), auth.right.missing (403), core.not-found (404).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "organizationId": {
+          "type": "string",
+          "description": "The organization's id (organization_<uuid>)"
+        },
+        "deliveryNoteId": {
+          "type": "string",
+          "description": "The deliveryNote's id (deliveryNote_<uuid>)"
+        }
+      },
+      "required": [
+        "organizationId",
+        "deliveryNoteId"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    operationId: "getDeliveryNoteEditability",
+    method: "GET",
+    path: "/organizations/{id}/delivery-notes/{deliveryNoteId}/editability",
+    write: false,
+    call: (myle, a, signal) => single(myle.organization(id(a, 'organizationId')).deliveryNotes.getEditability(id(a, 'deliveryNoteId'), { signal })),
+  },
+  {
+    name: "invoice_delivery_note",
+    title: "Bill a delivery note",
+    description: "Bill a delivery note. Turns a WAITING_FOR_INVOICING delivery note into an invoice, as « Facturer » in the web app: a VALIDATED invoice at once, with its legal number (the organization's sequence, without gaps) and today's date, its lines (and the customer's discount), the note's stock movements and tags, linked both ways (the note lists it in invoiceIds); the note becomes INVOICED. Then, as from the web app, the invoice is sent the way the customer's settings say and booked. The same caller asking again gets the same invoice (409 when that invoice was deleted since); billed by someone else or by the nightly invoicing, 409. A note billed with its order (deposits, then a final invoice) is never billed alone (409), nor one whose order has a draft deposit (409). Counts in the plan's invoices per month (402 once reached). Send an Idempotency-Key to retry safely. (POST /organizations/{id}/delivery-notes/{deliveryNoteId}/invoice · requires DELIVERYFORMS_TRANSFORM_TO_INVOICE) Answers {etag, data}; pass etag as ifMatch to update or delete it. Errors to act on: core.module-required (402), core.subscription-required (402), core.plan-limit-reached (402), auth.right.missing (403), core.not-found (404), delivery-notes.delivery-note.already-invoiced (409), delivery-notes.delivery-note.billed-with-order (409), delivery-notes.delivery-note.deposit-draft-pending (409), core.idempotency-key-reused (422).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "organizationId": {
+          "type": "string",
+          "description": "The organization's id (organization_<uuid>)"
+        },
+        "deliveryNoteId": {
+          "type": "string",
+          "description": "The deliveryNote's id (deliveryNote_<uuid>)"
+        },
+        "idempotencyKey": {
+          "type": "string",
+          "description": "An Idempotency-Key, to make a retry of this exact call safe (one is generated otherwise)"
+        }
+      },
+      "required": [
+        "organizationId",
+        "deliveryNoteId"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+    operationId: "invoiceDeliveryNote",
+    method: "POST",
+    path: "/organizations/{id}/delivery-notes/{deliveryNoteId}/invoice",
+    write: true,
+    call: (myle, a, signal) => single(myle.organization(id(a, 'organizationId')).deliveryNotes.invoice(id(a, 'deliveryNoteId'), { signal, idempotencyKey: optional(a, 'idempotencyKey') })),
+  },
+  {
+    name: "send_delivery_note",
+    title: "Send a delivery note by e-mail",
+    description: "Send a delivery note by e-mail. Sends a delivery note to some of its customer's e-mail addresses, by their ids, as from the web app: the PDF attached, with the organization's letter, logged and counted in its monthly e-mail quota. Synchronous: the answer is the result per recipient, in the order sent (SUCCEEDED, or FAILED with its error: delivery-notes.delivery-note.recipient-unsubscribed for an address that unsubscribed, core.plan-limit-reached when the quota ran out on the way, core.internal-error when the mail could not go). Refused as a whole, sending nothing: an id that is not one of the customer's addresses (422), a quota short of the recipients (402 core.plan-limit-reached, limit emailsPerMonth). Send an Idempotency-Key to retry safely: without it, a retry sends again. (POST /organizations/{id}/delivery-notes/{deliveryNoteId}/send · requires DELIVERYFORMS_SEND_EMAIL) Answers {data}: the whole list. Errors to act on: core.module-required (402), core.subscription-required (402), core.plan-limit-reached (402), auth.right.missing (403), core.not-found (404), core.validation-failed (422), core.idempotency-key-reused (422).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "organizationId": {
+          "type": "string",
+          "description": "The organization's id (organization_<uuid>)"
+        },
+        "deliveryNoteId": {
+          "type": "string",
+          "description": "The deliveryNote's id (deliveryNote_<uuid>)"
+        },
+        "to": {
+          "description": "The recipients, at least one: ids of the customer's e-mail addresses",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "idempotencyKey": {
+          "type": "string",
+          "description": "An Idempotency-Key, to make a retry of this exact call safe (one is generated otherwise)"
+        }
+      },
+      "required": [
+        "organizationId",
+        "deliveryNoteId",
+        "to"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+    operationId: "sendDeliveryNote",
+    method: "POST",
+    path: "/organizations/{id}/delivery-notes/{deliveryNoteId}/send",
+    write: true,
+    call: (myle, a, signal) => page(myle.organization(id(a, 'organizationId')).deliveryNotes.send(id(a, 'deliveryNoteId'), params(a, ["to"]), { signal, idempotencyKey: optional(a, 'idempotencyKey') })),
+  },
+  {
+    name: "list_delivery_note_status_history",
+    title: "List a delivery note's status history",
+    description: "List a delivery note's status history. Returns every status a delivery note went through, newest first, with when and by whom: a person, an organization key's robot, or null when Myle set it (its creation, the nightly invoicing). All at once: nextCursor is never present. (GET /organizations/{id}/delivery-notes/{deliveryNoteId}/status-history · requires DELIVERYFORMS_LIST) Answers {data}: the whole list. Errors to act on: core.module-required (402), auth.right.missing (403), core.not-found (404).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "organizationId": {
+          "type": "string",
+          "description": "The organization's id (organization_<uuid>)"
+        },
+        "deliveryNoteId": {
+          "type": "string",
+          "description": "The deliveryNote's id (deliveryNote_<uuid>)"
+        }
+      },
+      "required": [
+        "organizationId",
+        "deliveryNoteId"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    operationId: "listDeliveryNoteStatusHistory",
+    method: "GET",
+    path: "/organizations/{id}/delivery-notes/{deliveryNoteId}/status-history",
+    write: false,
+    call: (myle, a, signal) => page(myle.organization(id(a, 'organizationId')).deliveryNotes.statusHistory.list(id(a, 'deliveryNoteId'), { signal })),
+  },
+  {
+    name: "search_delivery_notes",
+    title: "Search the delivery notes across organizations",
+    description: "Search the delivery notes across organizations. Returns the delivery notes of every organization the caller may read them in (a member with DELIVERYFORMS_LIST (a user key: among the organizations it reaches, its rights narrowed; an organization key: its own), whose plan carries the « Delivery notes » module), each inside the caller's tag scope there; deleted ones never. The same filters, sort and pages as an organization's list, plus organizationId; each note says its organizationId. (GET /delivery-notes) Answers one page {data, nextCursor}; pass nextCursor as cursor for the next. Errors to act on: core.validation-failed (422).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "organizationId": {
+          "description": "Only the organizations among these (organization_<uuid>, repeat it for several); one the caller cannot read adds nothing",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "status": {
+          "description": "Delivery notes of one of these statuses (repeat it for several): WAITING_FOR_INVOICING, INVOICED, BILLED_WITH_ORDER",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "WAITING_FOR_INVOICING",
+              "INVOICED",
+              "BILLED_WITH_ORDER"
+            ]
+          }
+        },
+        "companyId": {
+          "description": "Delivery notes of one of these customers (company_<uuid>)",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "deliveryDateFrom": {
+          "description": "Delivery notes dated on or after this day (YYYY-MM-DD)",
+          "type": "string",
+          "format": "date"
+        },
+        "deliveryDateTo": {
+          "description": "Delivery notes dated on or before this day (YYYY-MM-DD)",
+          "type": "string",
+          "format": "date"
+        },
+        "createdAtFrom": {
+          "description": "Delivery notes created on or after this day (YYYY-MM-DD, UTC)",
+          "type": "string",
+          "format": "date"
+        },
+        "createdAtTo": {
+          "description": "Delivery notes created on or before this day (YYYY-MM-DD, UTC)",
+          "type": "string",
+          "format": "date"
+        },
+        "q": {
+          "description": "Text searched in the number and in the customer's name (accents and case ignored)",
+          "type": "string"
+        },
+        "updatedAfter": {
+          "description": "Delivery notes changed strictly after this instant (RFC 3339): the delta of a synchronization",
+          "type": "string",
+          "format": "date-time"
+        },
+        "tag": {
+          "description": "Delivery notes carrying one of these tags (repeat it for several); with tagMode=ALL, every one of them",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "tagMode": {
+          "description": "How the tag filter matches: ANY (the default), a note carrying one of the tags; ALL, a note carrying every one of them",
+          "type": "string",
+          "enum": [
+            "ANY",
+            "ALL"
+          ]
+        },
+        "excludeTag": {
+          "description": "Leaves out the delivery notes carrying every one of these tags (repeat it for several): one tag leaves out the notes carrying it; with several, a note carrying only some of them stays",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "sort": {
+          "description": "-number (the default, the newest first), number, createdAt, updatedAt or deliveryDate; with a leading - for descending. Ties are broken by the delivery note's id",
+          "type": "string",
+          "enum": [
+            "-number",
+            "number",
+            "-createdAt",
+            "createdAt",
+            "updatedAt",
+            "-updatedAt",
+            "-deliveryDate",
+            "deliveryDate"
+          ]
+        },
+        "limit": {
+          "description": "The page size, 50 by default, 200 at most",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200
+        },
+        "cursor": {
+          "description": "The nextCursor of the previous page",
+          "type": "string"
+        },
+        "includeTotal": {
+          "description": "true: the answer gives totalCount, the number of delivery notes of the whole list with these filters (one more count on the server); absent or false: it does not",
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    operationId: "searchDeliveryNotes",
+    method: "GET",
+    path: "/delivery-notes",
+    write: false,
+    call: (myle, a, signal) => page(myle.deliveryNotes.search(params(a, ["organizationId", "status", "companyId", "deliveryDateFrom", "deliveryDateTo", "createdAtFrom", "createdAtTo", "q", "updatedAfter", "tag", "tagMode", "excludeTag", "sort", "limit", "cursor", "includeTotal"]), { signal })),
+  },
+  {
+    name: "list_delivery_modes",
+    title: "List the delivery modes",
+    description: "List the delivery modes. Returns the delivery modes the organization offers, by position: the labels a delivery note's deliveryMode takes. The retired ones too with includeInactive=true. All at once: nextCursor is never present. (GET /organizations/{id}/delivery-modes · requires DELIVERYFORMS_LIST) Answers {data}: the whole list. Errors to act on: core.module-required (402), auth.right.missing (403), core.not-found (404).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "organizationId": {
+          "type": "string",
+          "description": "The organization's id (organization_<uuid>)"
+        },
+        "includeInactive": {
+          "description": "true: the retired modes too",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "organizationId"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    operationId: "listDeliveryModes",
+    method: "GET",
+    path: "/organizations/{id}/delivery-modes",
+    write: false,
+    call: (myle, a, signal) => page(myle.organization(id(a, 'organizationId')).deliveryModes.list(params(a, ["includeInactive"]), { signal })),
+  },
+  {
+    name: "get_delivery_mode",
+    title: "Get a delivery mode",
+    description: "Get a delivery mode. Returns one of the organization's delivery modes, retired or not; unknown is a 404. (GET /organizations/{id}/delivery-modes/{deliveryModeId} · requires DELIVERYFORMS_LIST) Answers {etag, data}. Errors to act on: core.module-required (402), auth.right.missing (403), core.not-found (404).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "organizationId": {
+          "type": "string",
+          "description": "The organization's id (organization_<uuid>)"
+        },
+        "deliveryModeId": {
+          "type": "string",
+          "description": "The deliveryMode's id (deliveryMode_<uuid>)"
+        }
+      },
+      "required": [
+        "organizationId",
+        "deliveryModeId"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    operationId: "getDeliveryMode",
+    method: "GET",
+    path: "/organizations/{id}/delivery-modes/{deliveryModeId}",
+    write: false,
+    call: (myle, a, signal) => single(myle.organization(id(a, 'organizationId')).deliveryModes.get(id(a, 'deliveryModeId'), { signal })),
   },
   {
     name: "get_einvoicing",
@@ -8510,7 +9576,7 @@ export const TOOLS: ToolDefinition[] = [
   {
     name: "get_invoice_payment_status",
     title: "Get an invoice's payment status",
-    description: "Get an invoice's payment status. Returns the payment status of an invoice the caller can see: its status (SEPA_PENDING while a debit is on its way), what was paid, what remains due, its payments and its last SEPA debit — what the public payment page shows its customer, without a token. (GET /organizations/{id}/invoices/{invoiceId}/payment-status · requires INVOICES_LIST) Answers {etag, data}. Errors to act on: core.module-required (402), auth.right.missing (403), core.not-found (404).",
+    description: "Get an invoice's payment status. Returns the payment status of an invoice the caller can see: its status (SEPA_PENDING while a debit is on its way), what was paid, what remains due, its payments and its last SEPA debit: what the public payment page shows its customer, without a token. (GET /organizations/{id}/invoices/{invoiceId}/payment-status · requires INVOICES_LIST) Answers {etag, data}. Errors to act on: core.module-required (402), auth.right.missing (403), core.not-found (404).",
     inputSchema: {
       "type": "object",
       "properties": {

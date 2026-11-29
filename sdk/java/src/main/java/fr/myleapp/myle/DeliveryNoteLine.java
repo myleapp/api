@@ -4,13 +4,14 @@
 package fr.myleapp.myle;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import java.time.LocalDate;
 
 /**
  * A delivery note line. unitPrice: excluding VAT, as the note prints it (the customer's discount applied).
  *
  * @param index The line's position in the delivery note, from 0.
- * @param productId The catalog product it delivers (product_&lt;uuid&gt;), or null. Can be {@code null}.
- * @param number The product's reference as printed, or null. Can be {@code null}.
+ * @param articleId The catalog article it delivers (article_&lt;uuid&gt;), or null. Can be {@code null}.
+ * @param number The article's reference as printed, or null. Can be {@code null}.
  * @param name The line's label.
  * @param quantity The quantity delivered, a decimal string.
  * @param unitPrice An amount of money: a decimal string and its ISO 4217 currency.
@@ -23,11 +24,14 @@ import com.fasterxml.jackson.databind.JsonNode;
  * @param consumeBeforeDays The days until the « date de consommation recommandée » (DCR) printed, or null. Can be
  *     {@code null}.
  * @param bestBeforeDays The days until the « date de durabilité minimale » (DDM) printed, or null. Can be {@code null}.
+ * @param lotBestBeforeDate The lot's best-before date (YYYY-MM-DD), or null. Can be {@code null}.
+ * @param accountingNumber The accounting account its invoice line is booked to (706000…), or null for the default. Can
+ *     be {@code null}.
  * @param meta the JSON as received, the etag and the response: see {@link MyleObject}
  */
 public record DeliveryNoteLine(
         int index,
-        String productId,
+        String articleId,
         String number,
         String name,
         String quantity,
@@ -40,14 +44,16 @@ public record DeliveryNoteLine(
         Integer useByDays,
         Integer consumeBeforeDays,
         Integer bestBeforeDays,
+        LocalDate lotBestBeforeDate,
+        String accountingNumber,
         ResponseMeta meta) implements MyleObject {
 
     /**
      * A DeliveryNoteLine built by hand (tests, requests): no JSON, no etag, no response.
      *
      * @param index The line's position in the delivery note, from 0.
-     * @param productId The catalog product it delivers (product_&lt;uuid&gt;), or null.
-     * @param number The product's reference as printed, or null.
+     * @param articleId The catalog article it delivers (article_&lt;uuid&gt;), or null.
+     * @param number The article's reference as printed, or null.
      * @param name The line's label.
      * @param quantity The quantity delivered, a decimal string.
      * @param unitPrice An amount of money: a decimal string and its ISO 4217 currency.
@@ -59,14 +65,16 @@ public record DeliveryNoteLine(
      * @param useByDays The days until the « date limite de consommation » (DLC) printed, or null.
      * @param consumeBeforeDays The days until the « date de consommation recommandée » (DCR) printed, or null.
      * @param bestBeforeDays The days until the « date de durabilité minimale » (DDM) printed, or null.
+     * @param lotBestBeforeDate The lot's best-before date (YYYY-MM-DD), or null.
+     * @param accountingNumber The accounting account its invoice line is booked to (706000…), or null for the default.
      */
     public DeliveryNoteLine(
-            int index, String productId, String number, String name, String quantity, Money unitPrice, String vatRate,
+            int index, String articleId, String number, String name, String quantity, Money unitPrice, String vatRate,
             String discountRate, String stockId, String lotNumber, String origin, Integer useByDays,
-            Integer consumeBeforeDays, Integer bestBeforeDays) {
+            Integer consumeBeforeDays, Integer bestBeforeDays, LocalDate lotBestBeforeDate, String accountingNumber) {
         this(
-                index, productId, number, name, quantity, unitPrice, vatRate, discountRate, stockId, lotNumber, origin,
-                useByDays, consumeBeforeDays, bestBeforeDays, ResponseMeta.NONE);
+                index, articleId, number, name, quantity, unitPrice, vatRate, discountRate, stockId, lotNumber, origin,
+                useByDays, consumeBeforeDays, bestBeforeDays, lotBestBeforeDate, accountingNumber, ResponseMeta.NONE);
     }
 
     static DeliveryNoteLine fromJson(JsonNode json) {
@@ -76,7 +84,7 @@ public record DeliveryNoteLine(
     static DeliveryNoteLine fromJson(JsonNode json, ResponseMeta meta) {
         return new DeliveryNoteLine(
                 Json.int32OrZero(json, "index"),
-                Json.string(json, "productId"),
+                Json.string(json, "articleId"),
                 Json.string(json, "number"),
                 Json.string(json, "name"),
                 Json.string(json, "quantity"),
@@ -89,6 +97,8 @@ public record DeliveryNoteLine(
                 Json.int32(json, "useByDays"),
                 Json.int32(json, "consumeBeforeDays"),
                 Json.int32(json, "bestBeforeDays"),
+                Json.date(json, "lotBestBeforeDate"),
+                Json.string(json, "accountingNumber"),
                 meta);
     }
 }

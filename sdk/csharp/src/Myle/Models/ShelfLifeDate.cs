@@ -11,12 +11,12 @@ using System.Text.Json.Serialization;
 namespace Myle;
 
 /// <summary>
-/// One of the dates a product's goods carry: whether the documents' lines give it, and its default delay.
+/// One of the dates an article's goods carry: whether the documents' lines give it, and its default delay.
 /// </summary>
 public sealed record ShelfLifeDate : MyleObject
 {
     /// <summary>
-    /// Whether the lines of a document (quotation, order, delivery note, invoice) for this product carry this date.
+    /// Whether the lines of a document (quotation, order, delivery note, invoice) for this article carry this date.
     /// </summary>
     [JsonPropertyName("isEnabled")]
     public bool IsEnabled { get; init; }

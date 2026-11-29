@@ -16,10 +16,10 @@ namespace Myle;
 /// </summary>
 public sealed class QuotationLineInput : IJsonWritable
 {
-    /// <summary>The catalog product it offers (product_&lt;uuid&gt;): a quotation's lines all name one.</summary>
-    public required string ProductId { get; init; }
+    /// <summary>The catalog article it offers (article_&lt;uuid&gt;): a quotation's lines all name one.</summary>
+    public required string ArticleId { get; init; }
 
-    /// <summary>The product's reference as printed.</summary>
+    /// <summary>The article's reference as printed.</summary>
     public string? Number { get; init; }
 
     /// <summary>The line's label.</summary>
@@ -52,8 +52,8 @@ public sealed class QuotationLineInput : IJsonWritable
     void IJsonWritable.WriteJson(Utf8JsonWriter w)
     {
         w.WriteStartObject();
-        w.WritePropertyName("productId");
-        Wire.Write(w, ProductId);
+        w.WritePropertyName("articleId");
+        Wire.Write(w, ArticleId);
         if (Number is not null)
         {
             w.WritePropertyName("number");

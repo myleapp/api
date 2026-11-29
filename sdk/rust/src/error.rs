@@ -9,7 +9,7 @@
 //! let myle = myle::Myle::from_env();
 //! let created = myle
 //!     .organization("organization_…")
-//!     .products()
+//!     .articles()
 //!     .create()
 //!     .number("A0012")
 //!     .name("Foin")
@@ -17,7 +17,7 @@
 //!     .send()
 //!     .await;
 //! match created {
-//!     Ok(product) => println!("created {}", product.id),
+//!     Ok(article) => println!("created {}", article.id),
 //!     Err(myle::Error::CoreConflict(e)) => println!("taken: {}", e.context.name),
 //!     Err(e) => println!("{:?} {:?}: {e}", e.status(), e.code()),
 //! }
@@ -30,13 +30,13 @@ use std::time::Duration;
 use serde::de::DeserializeOwned;
 
 use crate::api_error::{ApiError, ErrorMeta, TransportError};
-use crate::models::{AuthApiKeyLimitReachedContext, AuthRightMissingContext, AuthStepUpRequiredContext, BillingInvoiceAlreadyCreditedContext, BillingInvoiceAlreadyReinvoicedContext, BillingInvoiceCorrectionFixedContext, BillingInvoiceForeignProductContext, BillingInvoiceNotADraftContext, BillingInvoiceNotCorrectableContext, BillingInvoiceNotCreditableContext, BillingInvoiceNotDuplicableContext, BillingInvoiceNotEditableContext, BillingInvoiceNotPayableContext, BillingInvoiceNotReinvoiceableContext, BillingInvoiceOutOfScopeReferenceContext, BillingInvoiceRecipientUnsubscribedContext, BillingInvoiceTransitionRefusedContext, BillingPaymentNotRemovableContext, CoreApiVersionUnsupportedContext, CoreBadGatewayContext, CoreConflictContext, CoreModuleRequiredContext, CoreNotAcceptableContext, CoreNotFoundContext, CorePayloadTooLargeContext, CorePlanLimitReachedContext, CoreRateLimitedContext, CoreValidationFailedContext, CrmCompanyAccountingNumberTakenContext, CrmCompanyInvalidIdentifierContext, CrmCompanyInvalidSiretContext, CrmPostalAddressReferencedContext, EinvoicingEinvoiceNotEligibleContext, EinvoicingEinvoiceNotRetryableContext, EinvoicingIncomingEinvoiceNotAcceptedContext, EinvoicingRoutingAddressNotPublishedContext, OrderOrderAlreadyInvoicedContext, OrderOrderForeignProductContext, OrderOrderNotDeletableContext, OrderOrderNotEditableContext, OrderOrderOutOfScopeReferenceContext, OrderOrderRecipientUnsubscribedContext, OrderOrderTransitionRefusedContext, PaymentCollectionPausedContext, PaymentDebitAboveMaximumContext, PaymentDebitBelowMinimumContext, PaymentDebitNotDebitableContext, PaymentDebitQuotaReachedContext, ProductBarcodeDuplicateContext, ProductBarcodeOutsideCompanyPrefixContext, QuotationQuotationAlreadyInvoicedContext, QuotationQuotationConvertedContext, QuotationQuotationForeignProductContext, QuotationQuotationNotEditableContext, QuotationQuotationNotExtendableContext, QuotationQuotationOutOfScopeReferenceContext, QuotationQuotationRecipientUnsubscribedContext, QuotationQuotationTransitionRefusedContext};
+use crate::models::{ArticleBarcodeDuplicateContext, ArticleBarcodeOutsideCompanyPrefixContext, AuthApiKeyLimitReachedContext, AuthRightMissingContext, AuthStepUpRequiredContext, BillingInvoiceAlreadyCreditedContext, BillingInvoiceAlreadyReinvoicedContext, BillingInvoiceCorrectionFixedContext, BillingInvoiceForeignArticleContext, BillingInvoiceNotADraftContext, BillingInvoiceNotCorrectableContext, BillingInvoiceNotCreditableContext, BillingInvoiceNotDuplicableContext, BillingInvoiceNotEditableContext, BillingInvoiceNotPayableContext, BillingInvoiceNotReinvoiceableContext, BillingInvoiceOutOfScopeReferenceContext, BillingInvoiceRecipientUnsubscribedContext, BillingInvoiceTransitionRefusedContext, BillingPaymentNotRemovableContext, CoreApiVersionUnsupportedContext, CoreBadGatewayContext, CoreConflictContext, CoreModuleRequiredContext, CoreNotAcceptableContext, CoreNotFoundContext, CorePayloadTooLargeContext, CorePlanLimitReachedContext, CoreRateLimitedContext, CoreValidationFailedContext, CrmCompanyAccountingNumberTakenContext, CrmCompanyInvalidIdentifierContext, CrmCompanyInvalidSiretContext, CrmPostalAddressReferencedContext, DeliveryNoteDeliveryNoteAlreadyInvoicedContext, DeliveryNoteDeliveryNoteBilledWithOrderContext, DeliveryNoteDeliveryNoteForeignArticleContext, DeliveryNoteDeliveryNoteLotBlockedContext, DeliveryNoteDeliveryNoteNotDeletableContext, DeliveryNoteDeliveryNoteNotEditableContext, DeliveryNoteDeliveryNoteOutOfScopeReferenceContext, DeliveryNoteDeliveryNoteRecipientUnsubscribedContext, EinvoicingEinvoiceNotEligibleContext, EinvoicingEinvoiceNotRetryableContext, EinvoicingIncomingEinvoiceNotAcceptedContext, EinvoicingRoutingAddressNotPublishedContext, OrderOrderAlreadyInvoicedContext, OrderOrderForeignArticleContext, OrderOrderNotDeletableContext, OrderOrderNotEditableContext, OrderOrderOutOfScopeReferenceContext, OrderOrderRecipientUnsubscribedContext, OrderOrderTransitionRefusedContext, PaymentCollectionPausedContext, PaymentDebitAboveMaximumContext, PaymentDebitBelowMinimumContext, PaymentDebitNotDebitableContext, PaymentDebitQuotaReachedContext, QuotationQuotationAlreadyInvoicedContext, QuotationQuotationConvertedContext, QuotationQuotationForeignArticleContext, QuotationQuotationNotEditableContext, QuotationQuotationNotExtendableContext, QuotationQuotationOutOfScopeReferenceContext, QuotationQuotationRecipientUnsubscribedContext, QuotationQuotationTransitionRefusedContext};
 
 /// A `Result` whose error is the SDK's [`Error`].
 pub type Result<T, E = Error> = std::result::Result<T, E>;
 
 /// An error of the SDK. An error answer of the API is the variant of its code (`CoreNotFound`,
-/// `ProductBarcodeDuplicate`…), holding an [`ApiError`] with `context` typed by the code (a JSON object for the
+/// `ArticleBarcodeDuplicate`…), holding an [`ApiError`] with `context` typed by the code (a JSON object for the
 /// codes whose context is empty); a code this SDK does not know is [`Error::Api`].
 /// [`status_class`](Error::status_class) tells the class of the HTTP status of any of them. `code` is stable,
 /// `message` is the human sentence (French or English: never parse it), `request_id` is what support asks for.
@@ -113,13 +113,13 @@ pub enum Error {
     /// `409 auth.api-key.limit-reached`: The limit of active API keys is reached (10 per user, 20 per
     /// organization); revoke one first.
     AuthApiKeyLimitReached(Box<ApiError<AuthApiKeyLimitReachedContext>>),
-    /// `409 products.barcode.duplicate`: The product already carries this barcode (another product of the
+    /// `409 articles.barcode.duplicate`: The article already carries this barcode (another article of the
     /// organization may carry it too).
-    ProductBarcodeDuplicate(Box<ApiError<ProductBarcodeDuplicateContext>>),
-    /// `422 products.barcode.outside-company-prefix`: The organization declared its GS1 company prefix, and this
-    /// EAN-13 does not start with it: register the supplier's barcode on the supplier's product, or use an
+    ArticleBarcodeDuplicate(Box<ApiError<ArticleBarcodeDuplicateContext>>),
+    /// `422 articles.barcode.outside-company-prefix`: The organization declared its GS1 company prefix, and this
+    /// EAN-13 does not start with it: register the supplier's barcode on the supplier's article, or use an
     /// internal code (restricted distribution, 200 to 299).
-    ProductBarcodeOutsideCompanyPrefix(Box<ApiError<ProductBarcodeOutsideCompanyPrefixContext>>),
+    ArticleBarcodeOutsideCompanyPrefix(Box<ApiError<ArticleBarcodeOutsideCompanyPrefixContext>>),
     /// `422 crm.company.identifier-required`: A French business (type BUSINESS_FR) needs a SIREN, a SIRET or a
     /// VAT number; send one, or choose the CONSUMER or FOREIGN type.
     CrmCompanyIdentifierRequired(Box<ApiError>),
@@ -139,10 +139,10 @@ pub enum Error {
     /// `409 billing.invoice.stripe-imported`: The invoice was imported from Stripe (Myle's own subscriptions): it
     /// is managed in Stripe, never written in Myle.
     BillingInvoiceStripeImported(Box<ApiError>),
-    /// `422 billing.invoice.foreign-product`: A line names a product of another organization: nothing was
+    /// `422 billing.invoice.foreign-article`: A line names an article of another organization: nothing was
     /// created.
-    BillingInvoiceForeignProduct(Box<ApiError<BillingInvoiceForeignProductContext>>),
-    /// `422 billing.invoice.out-of-scope-reference`: The invoice references a customer or products outside the
+    BillingInvoiceForeignArticle(Box<ApiError<BillingInvoiceForeignArticleContext>>),
+    /// `422 billing.invoice.out-of-scope-reference`: The invoice references a customer or articles outside the
     /// caller's tag scope: nothing was created.
     BillingInvoiceOutOfScopeReference(Box<ApiError<BillingInvoiceOutOfScopeReferenceContext>>),
     /// `409 billing.invoice.partial-credit-note`: This credit note cancels a delivery-note invoice that deducts a
@@ -217,7 +217,7 @@ pub enum Error {
     /// caller can see (GET …/correctable-invoices lists them). Nothing was written.
     BillingInvoiceNotCorrectable(Box<ApiError<BillingInvoiceNotCorrectableContext>>),
     /// `billing.invoice.not-duplicable`: This invoice is not copied as a new draft: a credit note is never
-    /// duplicated, and a copy needs its customer and its products within the caller's tag scope, its customer
+    /// duplicated, and a copy needs its customer and its articles within the caller's tag scope, its customer
     /// still on file. Nothing was created for it.
     /// The document names no operation answering it: its status is the one received.
     BillingInvoiceNotDuplicable(Box<ApiError<BillingInvoiceNotDuplicableContext>>),
@@ -245,10 +245,10 @@ pub enum Error {
     /// link, read online, marked shared) or is no longer VALIDATED: its lines, customer and description are kept
     /// as the customer saw them; issue a new quotation. Nothing was written.
     QuotationQuotationNotEditable(Box<ApiError<QuotationQuotationNotEditableContext>>),
-    /// `422 quotations.quotation.foreign-product`: A line names a product of another organization: nothing was
+    /// `422 quotations.quotation.foreign-article`: A line names an article of another organization: nothing was
     /// written.
-    QuotationQuotationForeignProduct(Box<ApiError<QuotationQuotationForeignProductContext>>),
-    /// `422 quotations.quotation.out-of-scope-reference`: The quotation references a customer or products outside
+    QuotationQuotationForeignArticle(Box<ApiError<QuotationQuotationForeignArticleContext>>),
+    /// `422 quotations.quotation.out-of-scope-reference`: The quotation references a customer or articles outside
     /// the caller's tag scope: nothing was written.
     QuotationQuotationOutOfScopeReference(Box<ApiError<QuotationQuotationOutOfScopeReferenceContext>>),
     /// `quotations.quotation.recipient-unsubscribed`: This address unsubscribed from the organization's e-mails:
@@ -267,9 +267,9 @@ pub enum Error {
     /// description are kept as the customer saw them. Or its customer cannot change: it was made from a quotation
     /// that customer accepted. Nothing was written.
     OrderOrderNotEditable(Box<ApiError<OrderOrderNotEditableContext>>),
-    /// `422 orders.order.foreign-product`: A line names a product of another organization: nothing was written.
-    OrderOrderForeignProduct(Box<ApiError<OrderOrderForeignProductContext>>),
-    /// `422 orders.order.out-of-scope-reference`: The order references a customer or products outside the
+    /// `422 orders.order.foreign-article`: A line names an article of another organization: nothing was written.
+    OrderOrderForeignArticle(Box<ApiError<OrderOrderForeignArticleContext>>),
+    /// `422 orders.order.out-of-scope-reference`: The order references a customer or articles outside the
     /// caller's tag scope: nothing was written.
     OrderOrderOutOfScopeReference(Box<ApiError<OrderOrderOutOfScopeReferenceContext>>),
     /// `409 orders.order.already-invoiced`: Another member or key billed this order already (the caller's own
@@ -288,6 +288,40 @@ pub enum Error {
     /// order was not sent to it.
     /// The document names no operation answering it: its status is the one received.
     OrderOrderRecipientUnsubscribed(Box<ApiError<OrderOrderRecipientUnsubscribedContext>>),
+    /// `409 delivery-notes.delivery-note.not-deletable`: A billed delivery note is never deleted: its invoice
+    /// carries a legal number (credit the invoice instead). Nothing was deleted.
+    DeliveryNoteDeliveryNoteNotDeletable(Box<ApiError<DeliveryNoteDeliveryNoteNotDeletableContext>>),
+    /// `409 delivery-notes.delivery-note.not-editable`: The delivery note has left the organization (mailed,
+    /// shared by a link, read online, signed, published to the customer's linked organization), was made from an
+    /// order, moved stock or is no longer waiting for its invoice: its lines, customer and description are kept
+    /// as they are (delete it and make another one). Nothing was written.
+    DeliveryNoteDeliveryNoteNotEditable(Box<ApiError<DeliveryNoteDeliveryNoteNotEditableContext>>),
+    /// `422 delivery-notes.delivery-note.foreign-article`: A line names an article of another organization:
+    /// nothing was written.
+    DeliveryNoteDeliveryNoteForeignArticle(Box<ApiError<DeliveryNoteDeliveryNoteForeignArticleContext>>),
+    /// `422 delivery-notes.delivery-note.out-of-scope-reference`: The delivery note references a customer or
+    /// articles outside the caller's tag scope: nothing was written.
+    DeliveryNoteDeliveryNoteOutOfScopeReference(Box<ApiError<DeliveryNoteDeliveryNoteOutOfScopeReferenceContext>>),
+    /// `409 delivery-notes.delivery-note.already-invoiced`: The delivery note is billed already: by another
+    /// member or key, by the nightly invoicing, or by the caller's own billing whose invoice was deleted since
+    /// (the caller's own billing is otherwise answered again). Nothing was created.
+    DeliveryNoteDeliveryNoteAlreadyInvoiced(Box<ApiError<DeliveryNoteDeliveryNoteAlreadyInvoicedContext>>),
+    /// `409 delivery-notes.delivery-note.billed-with-order`: The delivery note's order is billed in several times
+    /// (deposit invoices, then a final invoice that settles it): the note is billed with its order, never alone,
+    /// which would bill its lines twice. Nothing was created.
+    DeliveryNoteDeliveryNoteBilledWithOrder(Box<ApiError<DeliveryNoteDeliveryNoteBilledWithOrderContext>>),
+    /// `409 delivery-notes.delivery-note.deposit-draft-pending`: The delivery note's order is billed in
+    /// proportion to its deposits, and one of them is still a draft: validate or delete it first, otherwise this
+    /// invoice would not deduct it. Nothing was created.
+    DeliveryNoteDeliveryNoteDepositDraftPending(Box<ApiError>),
+    /// `delivery-notes.delivery-note.recipient-unsubscribed`: This address unsubscribed from the organization's
+    /// e-mails: the delivery note was not sent to it.
+    /// The document names no operation answering it: its status is the one received.
+    DeliveryNoteDeliveryNoteRecipientUnsubscribed(Box<ApiError<DeliveryNoteDeliveryNoteRecipientUnsubscribedContext>>),
+    /// `409 delivery-notes.delivery-note.lot-blocked`: A line takes stock out of a lot that is blocked (by hand,
+    /// or by a recall): a blocked lot no longer leaves the stock, on no delivery note. Unblock the lot, or choose
+    /// another one. Nothing was written.
+    DeliveryNoteDeliveryNoteLotBlocked(Box<ApiError<DeliveryNoteDeliveryNoteLotBlockedContext>>),
     /// `402 einvoicing.organization.paid-plan-required`: E-invoicing comes with a paid plan: an organization on a
     /// trial or without a paid subscription cannot connect to the e-invoicing platform, nor submit invoices
     /// unless it connected before. Nothing was done.
@@ -429,8 +463,8 @@ impl Error {
             "auth.session.required" => Error::AuthSessionRequired(Box::new(raw(meta))),
             "auth.step-up.required" => typed(meta, Error::AuthStepUpRequired),
             "auth.api-key.limit-reached" => typed(meta, Error::AuthApiKeyLimitReached),
-            "products.barcode.duplicate" => typed(meta, Error::ProductBarcodeDuplicate),
-            "products.barcode.outside-company-prefix" => typed(meta, Error::ProductBarcodeOutsideCompanyPrefix),
+            "articles.barcode.duplicate" => typed(meta, Error::ArticleBarcodeDuplicate),
+            "articles.barcode.outside-company-prefix" => typed(meta, Error::ArticleBarcodeOutsideCompanyPrefix),
             "crm.company.identifier-required" => Error::CrmCompanyIdentifierRequired(Box::new(raw(meta))),
             "crm.company.invalid-identifier" => typed(meta, Error::CrmCompanyInvalidIdentifier),
             "crm.company.invalid-siret" => typed(meta, Error::CrmCompanyInvalidSiret),
@@ -438,7 +472,7 @@ impl Error {
             "crm.postal-address.referenced" => typed(meta, Error::CrmPostalAddressReferenced),
             "billing.invoice.not-a-draft" => typed(meta, Error::BillingInvoiceNotADraft),
             "billing.invoice.stripe-imported" => Error::BillingInvoiceStripeImported(Box::new(raw(meta))),
-            "billing.invoice.foreign-product" => typed(meta, Error::BillingInvoiceForeignProduct),
+            "billing.invoice.foreign-article" => typed(meta, Error::BillingInvoiceForeignArticle),
             "billing.invoice.out-of-scope-reference" => typed(meta, Error::BillingInvoiceOutOfScopeReference),
             "billing.invoice.partial-credit-note" => Error::BillingInvoicePartialCreditNote(Box::new(raw(meta))),
             "billing.invoice.facturx-unavailable" => Error::BillingInvoiceFacturxUnavailable(Box::new(raw(meta))),
@@ -467,18 +501,27 @@ impl Error {
             "quotations.quotation.already-invoiced" => typed(meta, Error::QuotationQuotationAlreadyInvoiced),
             "quotations.quotation.has-deposits" => Error::QuotationQuotationHasDeposits(Box::new(raw(meta))),
             "quotations.quotation.not-editable" => typed(meta, Error::QuotationQuotationNotEditable),
-            "quotations.quotation.foreign-product" => typed(meta, Error::QuotationQuotationForeignProduct),
+            "quotations.quotation.foreign-article" => typed(meta, Error::QuotationQuotationForeignArticle),
             "quotations.quotation.out-of-scope-reference" => typed(meta, Error::QuotationQuotationOutOfScopeReference),
             "quotations.quotation.recipient-unsubscribed" => typed(meta, Error::QuotationQuotationRecipientUnsubscribed),
             "orders.order.transition-refused" => typed(meta, Error::OrderOrderTransitionRefused),
             "orders.order.not-deletable" => typed(meta, Error::OrderOrderNotDeletable),
             "orders.order.not-editable" => typed(meta, Error::OrderOrderNotEditable),
-            "orders.order.foreign-product" => typed(meta, Error::OrderOrderForeignProduct),
+            "orders.order.foreign-article" => typed(meta, Error::OrderOrderForeignArticle),
             "orders.order.out-of-scope-reference" => typed(meta, Error::OrderOrderOutOfScopeReference),
             "orders.order.already-invoiced" => typed(meta, Error::OrderOrderAlreadyInvoiced),
             "orders.order.has-deposits" => Error::OrderOrderHasDeposits(Box::new(raw(meta))),
             "orders.order.shop-billed" => Error::OrderOrderShopBilled(Box::new(raw(meta))),
             "orders.order.recipient-unsubscribed" => typed(meta, Error::OrderOrderRecipientUnsubscribed),
+            "delivery-notes.delivery-note.not-deletable" => typed(meta, Error::DeliveryNoteDeliveryNoteNotDeletable),
+            "delivery-notes.delivery-note.not-editable" => typed(meta, Error::DeliveryNoteDeliveryNoteNotEditable),
+            "delivery-notes.delivery-note.foreign-article" => typed(meta, Error::DeliveryNoteDeliveryNoteForeignArticle),
+            "delivery-notes.delivery-note.out-of-scope-reference" => typed(meta, Error::DeliveryNoteDeliveryNoteOutOfScopeReference),
+            "delivery-notes.delivery-note.already-invoiced" => typed(meta, Error::DeliveryNoteDeliveryNoteAlreadyInvoiced),
+            "delivery-notes.delivery-note.billed-with-order" => typed(meta, Error::DeliveryNoteDeliveryNoteBilledWithOrder),
+            "delivery-notes.delivery-note.deposit-draft-pending" => Error::DeliveryNoteDeliveryNoteDepositDraftPending(Box::new(raw(meta))),
+            "delivery-notes.delivery-note.recipient-unsubscribed" => typed(meta, Error::DeliveryNoteDeliveryNoteRecipientUnsubscribed),
+            "delivery-notes.delivery-note.lot-blocked" => typed(meta, Error::DeliveryNoteDeliveryNoteLotBlocked),
             "einvoicing.organization.paid-plan-required" => Error::EinvoicingOrganizationPaidPlanRequired(Box::new(raw(meta))),
             "einvoicing.organization.not-subject" => Error::EinvoicingOrganizationNotSubject(Box::new(raw(meta))),
             "einvoicing.connection.not-connected" => Error::EinvoicingConnectionNotConnected(Box::new(raw(meta))),
@@ -541,8 +584,8 @@ impl Error {
             Error::AuthSessionRequired(e) => Some(&e.meta),
             Error::AuthStepUpRequired(e) => Some(&e.meta),
             Error::AuthApiKeyLimitReached(e) => Some(&e.meta),
-            Error::ProductBarcodeDuplicate(e) => Some(&e.meta),
-            Error::ProductBarcodeOutsideCompanyPrefix(e) => Some(&e.meta),
+            Error::ArticleBarcodeDuplicate(e) => Some(&e.meta),
+            Error::ArticleBarcodeOutsideCompanyPrefix(e) => Some(&e.meta),
             Error::CrmCompanyIdentifierRequired(e) => Some(&e.meta),
             Error::CrmCompanyInvalidIdentifier(e) => Some(&e.meta),
             Error::CrmCompanyInvalidSiret(e) => Some(&e.meta),
@@ -550,7 +593,7 @@ impl Error {
             Error::CrmPostalAddressReferenced(e) => Some(&e.meta),
             Error::BillingInvoiceNotADraft(e) => Some(&e.meta),
             Error::BillingInvoiceStripeImported(e) => Some(&e.meta),
-            Error::BillingInvoiceForeignProduct(e) => Some(&e.meta),
+            Error::BillingInvoiceForeignArticle(e) => Some(&e.meta),
             Error::BillingInvoiceOutOfScopeReference(e) => Some(&e.meta),
             Error::BillingInvoicePartialCreditNote(e) => Some(&e.meta),
             Error::BillingInvoiceFacturxUnavailable(e) => Some(&e.meta),
@@ -579,18 +622,27 @@ impl Error {
             Error::QuotationQuotationAlreadyInvoiced(e) => Some(&e.meta),
             Error::QuotationQuotationHasDeposits(e) => Some(&e.meta),
             Error::QuotationQuotationNotEditable(e) => Some(&e.meta),
-            Error::QuotationQuotationForeignProduct(e) => Some(&e.meta),
+            Error::QuotationQuotationForeignArticle(e) => Some(&e.meta),
             Error::QuotationQuotationOutOfScopeReference(e) => Some(&e.meta),
             Error::QuotationQuotationRecipientUnsubscribed(e) => Some(&e.meta),
             Error::OrderOrderTransitionRefused(e) => Some(&e.meta),
             Error::OrderOrderNotDeletable(e) => Some(&e.meta),
             Error::OrderOrderNotEditable(e) => Some(&e.meta),
-            Error::OrderOrderForeignProduct(e) => Some(&e.meta),
+            Error::OrderOrderForeignArticle(e) => Some(&e.meta),
             Error::OrderOrderOutOfScopeReference(e) => Some(&e.meta),
             Error::OrderOrderAlreadyInvoiced(e) => Some(&e.meta),
             Error::OrderOrderHasDeposits(e) => Some(&e.meta),
             Error::OrderOrderShopBilled(e) => Some(&e.meta),
             Error::OrderOrderRecipientUnsubscribed(e) => Some(&e.meta),
+            Error::DeliveryNoteDeliveryNoteNotDeletable(e) => Some(&e.meta),
+            Error::DeliveryNoteDeliveryNoteNotEditable(e) => Some(&e.meta),
+            Error::DeliveryNoteDeliveryNoteForeignArticle(e) => Some(&e.meta),
+            Error::DeliveryNoteDeliveryNoteOutOfScopeReference(e) => Some(&e.meta),
+            Error::DeliveryNoteDeliveryNoteAlreadyInvoiced(e) => Some(&e.meta),
+            Error::DeliveryNoteDeliveryNoteBilledWithOrder(e) => Some(&e.meta),
+            Error::DeliveryNoteDeliveryNoteDepositDraftPending(e) => Some(&e.meta),
+            Error::DeliveryNoteDeliveryNoteRecipientUnsubscribed(e) => Some(&e.meta),
+            Error::DeliveryNoteDeliveryNoteLotBlocked(e) => Some(&e.meta),
             Error::EinvoicingOrganizationPaidPlanRequired(e) => Some(&e.meta),
             Error::EinvoicingOrganizationNotSubject(e) => Some(&e.meta),
             Error::EinvoicingConnectionNotConnected(e) => Some(&e.meta),

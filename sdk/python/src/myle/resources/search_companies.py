@@ -62,11 +62,10 @@ class SearchCompanies:
     ) -> Paginator[Company]:
         """Search the companies across organizations.
 
-        Returns the customers of every organization the caller may read them in — a member with COMPANIES_LIST
-        (a user key: among the organizations it reaches, its rights narrowed; an organization key: its own),
-        whose plan carries the « Companies » module —, each inside the caller's tag scope there. The same
-        filters, sort and pages as an organization's list, plus organizationId; each company says its
-        organizationId.
+        Returns the customers of every organization the caller may read them in (a member with COMPANIES_LIST (a
+        user key: among the organizations it reaches, its rights narrowed; an organization key: its own), whose
+        plan carries the « Companies » module), each inside the caller's tag scope there. The same filters, sort
+        and pages as an organization's list, plus organizationId; each company says its organizationId.
 
         ``GET /companies``
 
@@ -155,11 +154,10 @@ class AsyncSearchCompanies:
     ) -> AsyncPaginator[Company]:
         """Search the companies across organizations.
 
-        Returns the customers of every organization the caller may read them in — a member with COMPANIES_LIST
-        (a user key: among the organizations it reaches, its rights narrowed; an organization key: its own),
-        whose plan carries the « Companies » module —, each inside the caller's tag scope there. The same
-        filters, sort and pages as an organization's list, plus organizationId; each company says its
-        organizationId.
+        Returns the customers of every organization the caller may read them in (a member with COMPANIES_LIST (a
+        user key: among the organizations it reaches, its rights narrowed; an organization key: its own), whose
+        plan carries the « Companies » module), each inside the caller's tag scope there. The same filters, sort
+        and pages as an organization's list, plus organizationId; each company says its organizationId.
 
         ``GET /companies``
 

@@ -35,7 +35,7 @@ internal sealed class RequestSpec
 {
     public required string OperationId { get; init; }
     public required HttpMethod Method { get; init; }
-    /// <summary>The path template, for notices: <c>/organizations/{id}/products/{productId}</c>.</summary>
+    /// <summary>The path template, for notices: <c>/organizations/{id}/articles/{articleId}</c>.</summary>
     public required string PathTemplate { get; init; }
     /// <summary>The path, ids encoded.</summary>
     public required string Path { get; init; }

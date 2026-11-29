@@ -6,9 +6,9 @@ package fr.myleapp.myle;
 import com.fasterxml.jackson.databind.JsonNode;
 
 /**
- * One of the dates a product's goods carry: whether the documents' lines give it, and its default delay.
+ * One of the dates an article's goods carry: whether the documents' lines give it, and its default delay.
  *
- * @param isEnabled Whether the lines of a document (quotation, order, delivery note, invoice) for this product carry
+ * @param isEnabled Whether the lines of a document (quotation, order, delivery note, invoice) for this article carry
  *     this date.
  * @param days Its default delay in days: the date a line proposes is the document's date plus this many days; null for
  *     none. Can be {@code null}.
@@ -22,7 +22,7 @@ public record ShelfLifeDate(
     /**
      * A ShelfLifeDate built by hand (tests, requests): no JSON, no etag, no response.
      *
-     * @param isEnabled Whether the lines of a document (quotation, order, delivery note, invoice) for this product
+     * @param isEnabled Whether the lines of a document (quotation, order, delivery note, invoice) for this article
      *     carry this date.
      * @param days Its default delay in days: the date a line proposes is the document's date plus this many days; null
      *     for none.

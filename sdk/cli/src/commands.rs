@@ -20,11 +20,11 @@ pub enum ResourceCommand {
         #[command(subcommand)]
         verb: RightsVerb,
     },
-    /// The organization's catalog: the products and services it sells, with their prices and barcodes
-    #[command(name = "search-products", subcommand_required = true, arg_required_else_help = true)]
-    SearchProducts {
+    /// The organization's catalog: the articles it sells, goods and services, with their prices and barcodes
+    #[command(name = "search-articles", subcommand_required = true, arg_required_else_help = true)]
+    SearchArticles {
         #[command(subcommand)]
-        verb: SearchProductsVerb,
+        verb: SearchArticlesVerb,
     },
     /// The organization's customers: businesses, consumers and foreign clients, with their addresses and e-mail addresses
     #[command(name = "search-companies", subcommand_required = true, arg_required_else_help = true)]
@@ -50,6 +50,12 @@ pub enum ResourceCommand {
         #[command(subcommand)]
         verb: SearchOrdersVerb,
     },
+    /// The organization's delivery notes: the goods handed to a customer, with the lots they left from
+    #[command(name = "search-delivery-notes", subcommand_required = true, arg_required_else_help = true)]
+    SearchDeliveryNotes {
+        #[command(subcommand)]
+        verb: SearchDeliveryNotesVerb,
+    },
     /// Get the signed-in user (GET /me)
     #[command(name = "me")]
     Me(MeRetrieve),
@@ -71,17 +77,17 @@ pub enum ResourceCommand {
         #[command(subcommand)]
         verb: ApiKeysVerb,
     },
-    /// The organization's catalog: the products and services it sells, with their prices and barcodes
-    #[command(name = "products", subcommand_required = true, arg_required_else_help = true)]
-    Products {
+    /// The organization's catalog: the articles it sells, goods and services, with their prices and barcodes
+    #[command(name = "articles", subcommand_required = true, arg_required_else_help = true)]
+    Articles {
         #[command(subcommand)]
-        verb: ProductsVerb,
+        verb: ArticlesVerb,
     },
-    /// The barcodes of a product
-    #[command(name = "product-barcodes", subcommand_required = true, arg_required_else_help = true)]
-    ProductBarcodes {
+    /// The barcodes of a article
+    #[command(name = "article-barcodes", subcommand_required = true, arg_required_else_help = true)]
+    ArticleBarcodes {
         #[command(subcommand)]
-        verb: ProductBarcodesVerb,
+        verb: ArticleBarcodesVerb,
     },
     /// The organization's customers: businesses, consumers and foreign clients, with their addresses and e-mail addresses
     #[command(name = "companies", subcommand_required = true, arg_required_else_help = true)]
@@ -167,6 +173,18 @@ pub enum ResourceCommand {
         #[command(subcommand)]
         verb: DeliveryNotesVerb,
     },
+    /// The status history of a delivery note
+    #[command(name = "delivery-note-status-history", subcommand_required = true, arg_required_else_help = true)]
+    DeliveryNoteStatusHistory {
+        #[command(subcommand)]
+        verb: DeliveryNoteStatusHistoryVerb,
+    },
+    /// The delivery modes
+    #[command(name = "delivery-modes", subcommand_required = true, arg_required_else_help = true)]
+    DeliveryModes {
+        #[command(subcommand)]
+        verb: DeliveryModesVerb,
+    },
     /// The einvoicing
     #[command(name = "einvoicing-resource", subcommand_required = true, arg_required_else_help = true)]
     EinvoicingResource {
@@ -205,16 +223,16 @@ pub enum RightsVerb {
     List(RightsList),
 }
 
-/// The operations of `myle search-products`.
+/// The operations of `myle search-articles`.
 #[derive(Debug, Subcommand)]
-pub enum SearchProductsVerb {
-    /// Search the products across organizations
+pub enum SearchArticlesVerb {
+    /// Search the articles across organizations
     ///
-    /// Returns the products of every organization the caller may read them in — a member with ARTICLES_LIST (a user key: among the organizations it reaches, its rights narrowed; an organization key: its own), whose plan carries the « Products » module —, each inside the caller's tag scope there. The same filters, sort and pages as an organization's list, plus organizationId; each product says its organizationId.
+    /// Returns the articles of every organization the caller may read them in (a member with ARTICLES_LIST (a user key: among the organizations it reaches, its rights narrowed; an organization key: its own), whose plan carries the « Articles » module), each inside the caller's tag scope there. The same filters, sort and pages as an organization's list, plus organizationId; each article says its organizationId.
     ///
-    /// GET /products
+    /// GET /articles
     #[command(name = "search")]
-    Search(SearchProductsSearch),
+    Search(SearchArticlesSearch),
 }
 
 /// The operations of `myle search-companies`.
@@ -222,7 +240,7 @@ pub enum SearchProductsVerb {
 pub enum SearchCompaniesVerb {
     /// Search the companies across organizations
     ///
-    /// Returns the customers of every organization the caller may read them in — a member with COMPANIES_LIST (a user key: among the organizations it reaches, its rights narrowed; an organization key: its own), whose plan carries the « Companies » module —, each inside the caller's tag scope there. The same filters, sort and pages as an organization's list, plus organizationId; each company says its organizationId.
+    /// Returns the customers of every organization the caller may read them in (a member with COMPANIES_LIST (a user key: among the organizations it reaches, its rights narrowed; an organization key: its own), whose plan carries the « Companies » module), each inside the caller's tag scope there. The same filters, sort and pages as an organization's list, plus organizationId; each company says its organizationId.
     ///
     /// GET /companies
     #[command(name = "search")]
@@ -234,7 +252,7 @@ pub enum SearchCompaniesVerb {
 pub enum SearchInvoicesVerb {
     /// Search the invoices across organizations
     ///
-    /// Returns the invoices of every organization the caller may read them in — a member with INVOICES_LIST (a user key: among the organizations it reaches, its rights narrowed; an organization key: its own), whose plan carries the « Invoices » module —, each inside the caller's tag scope there, drafts included, deleted ones never. The same filters, sort and pages as an organization's list, plus organizationId; each invoice says its organizationId.
+    /// Returns the invoices of every organization the caller may read them in (a member with INVOICES_LIST (a user key: among the organizations it reaches, its rights narrowed; an organization key: its own), whose plan carries the « Invoices » module), each inside the caller's tag scope there, drafts included, deleted ones never. The same filters, sort and pages as an organization's list, plus organizationId; each invoice says its organizationId.
     ///
     /// GET /invoices
     #[command(name = "search")]
@@ -246,7 +264,7 @@ pub enum SearchInvoicesVerb {
 pub enum SearchQuotationsVerb {
     /// Search the quotations across organizations
     ///
-    /// Returns the quotations of every organization the caller may read them in — a member with QUOTATION_LIST or INVOICES_CREATE (a user key: among the organizations it reaches, its rights narrowed; an organization key: its own), whose plan carries the « Quotations » module —, each inside the caller's tag scope there, deleted ones never. The same filters, sort and pages as an organization's list, plus organizationId; each quotation says its organizationId.
+    /// Returns the quotations of every organization the caller may read them in (a member with QUOTATION_LIST or INVOICES_CREATE (a user key: among the organizations it reaches, its rights narrowed; an organization key: its own), whose plan carries the « Quotations » module), each inside the caller's tag scope there, deleted ones never. The same filters, sort and pages as an organization's list, plus organizationId; each quotation says its organizationId.
     ///
     /// GET /quotations
     #[command(name = "search")]
@@ -258,11 +276,23 @@ pub enum SearchQuotationsVerb {
 pub enum SearchOrdersVerb {
     /// Search the orders across organizations
     ///
-    /// Returns the orders of every organization the caller may read them in — a member with ORDER_LIST, QUOTATION_LIST or INVOICES_CREATE (a user key: among the organizations it reaches, its rights narrowed; an organization key: its own), whose plan carries the « Orders » module —, each inside the caller's tag scope there and, where it lacks ORDER_LIST_ALL, among the orders it created, prepares or delivers; deleted ones never. The same filters, sort and pages as an organization's list, plus organizationId; each order says its organizationId.
+    /// Returns the orders of every organization the caller may read them in (a member with ORDER_LIST, QUOTATION_LIST or INVOICES_CREATE (a user key: among the organizations it reaches, its rights narrowed; an organization key: its own), whose plan carries the « Orders » module), each inside the caller's tag scope there and, where it lacks ORDER_LIST_ALL, among the orders it created, prepares or delivers; deleted ones never. The same filters, sort and pages as an organization's list, plus organizationId; each order says its organizationId.
     ///
     /// GET /orders
     #[command(name = "search")]
     Search(SearchOrdersSearch),
+}
+
+/// The operations of `myle search-delivery-notes`.
+#[derive(Debug, Subcommand)]
+pub enum SearchDeliveryNotesVerb {
+    /// Search the delivery notes across organizations
+    ///
+    /// Returns the delivery notes of every organization the caller may read them in (a member with DELIVERYFORMS_LIST (a user key: among the organizations it reaches, its rights narrowed; an organization key: its own), whose plan carries the « Delivery notes » module), each inside the caller's tag scope there; deleted ones never. The same filters, sort and pages as an organization's list, plus organizationId; each note says its organizationId.
+    ///
+    /// GET /delivery-notes
+    #[command(name = "search")]
+    Search(SearchDeliveryNotesSearch),
 }
 
 /// The operations of `myle my-api-keys`.
@@ -371,91 +401,91 @@ pub enum ApiKeysVerb {
     Rotate(ApiKeysRotate),
 }
 
-/// The operations of `myle products`.
+/// The operations of `myle articles`.
 #[derive(Debug, Subcommand)]
-pub enum ProductsVerb {
-    /// List the products
+pub enum ArticlesVerb {
+    /// List the articles
     ///
-    /// Returns the organization's products the caller can see (its tag scope applies), filtered and sorted, one page at a time. For a synchronization: updatedAfter with the largest updatedAt already seen.
+    /// Returns the organization's articles the caller can see (its tag scope applies), filtered and sorted, one page at a time. For a synchronization: updatedAfter with the largest updatedAt already seen.
     ///
-    /// GET /organizations/{id}/products · requires ARTICLES_LIST
+    /// GET /organizations/{id}/articles · requires ARTICLES_LIST
     #[command(name = "list")]
-    List(ProductsList),
-    /// Create a product
+    List(ArticlesList),
+    /// Create an article
     ///
-    /// Creates a product in the catalog. Its number must not be used by another product (409). With initialStock, creates its stock too, in the same transaction: that requires the Stocks module (402) and STOCKS_CREATE, and STOCKLINES_CREATE for a quantity above 0 (403); the stock's reference derives from the product's. Send an Idempotency-Key to retry safely.
+    /// Creates an article in the catalog. Its number must not be used by another article (409). With initialStock, creates its stock too, in the same transaction: that requires the Stocks module (402) and STOCKS_CREATE, and STOCKLINES_CREATE for a quantity above 0 (403); the stock's reference derives from the article's. Send an Idempotency-Key to retry safely.
     ///
-    /// POST /organizations/{id}/products · requires ARTICLES_CREATE
+    /// POST /organizations/{id}/articles · requires ARTICLES_CREATE
     #[command(name = "create")]
-    Create(ProductsCreate),
-    /// List the products' tags
+    Create(ArticlesCreate),
+    /// List the articles' tags
     ///
-    /// Returns the tags the organization's products carry, sorted: the values a tag filter of the product list can take. For a tag-scoped caller, only the tags of the products in its scope. All of them at once: nextCursor is never present. Open to whoever composes a document as well (quotations, orders, delivery notes, invoices), not only to who lists the catalog.
+    /// Returns the tags the organization's articles carry, sorted: the values a tag filter of the article list can take. For a tag-scoped caller, only the tags of the articles in its scope. All of them at once: nextCursor is never present. Open to whoever composes a document as well (quotations, orders, delivery notes, invoices), not only to who lists the catalog.
     ///
-    /// GET /organizations/{id}/products/tags · requires one of ARTICLES_LIST, ORDER_CREATE, QUOTATION_CREATE, DELIVERYFORMS_CREATE, INVOICES_CREATE
+    /// GET /organizations/{id}/articles/tags · requires one of ARTICLES_LIST, ORDER_CREATE, QUOTATION_CREATE, DELIVERYFORMS_CREATE, INVOICES_CREATE
     #[command(name = "list-tags")]
-    ListTags(ProductsListTags),
-    /// Get a product
+    ListTags(ArticlesListTags),
+    /// Get an article
     ///
-    /// Returns a product the caller can see; one outside its tag scope, deleted or unknown is a 404.
+    /// Returns an article the caller can see; one outside its tag scope, deleted or unknown is a 404.
     ///
-    /// GET /organizations/{id}/products/{productId} · requires ARTICLES_LIST
+    /// GET /organizations/{id}/articles/{articleId} · requires ARTICLES_LIST
     #[command(name = "retrieve")]
-    Retrieve(ProductsRetrieve),
-    /// Delete a product
+    Retrieve(ArticlesRetrieve),
+    /// Delete an article
     ///
-    /// Deletes a product: it leaves the catalog, the documents that name it keep it. With If-Match, refused (412) if the product changed since it was read.
+    /// Deletes an article: it leaves the catalog, the documents that name it keep it. With If-Match, refused (412) if the article changed since it was read.
     ///
-    /// DELETE /organizations/{id}/products/{productId} · requires ARTICLES_DELETE
+    /// DELETE /organizations/{id}/articles/{articleId} · requires ARTICLES_DELETE
     #[command(name = "delete")]
-    Delete(ProductsDelete),
-    /// Change a product
+    Delete(ArticlesDelete),
+    /// Change an article
     ///
-    /// Changes the members sent (a JSON merge patch); the others stay as they are. With If-Match, refused (412) if the product changed since it was read. Its number must not be used by another product (409).
+    /// Changes the members sent (a JSON merge patch); the others stay as they are. With If-Match, refused (412) if the article changed since it was read. Its number must not be used by another article (409).
     ///
-    /// PATCH /organizations/{id}/products/{productId} · requires ARTICLES_PATCH
+    /// PATCH /organizations/{id}/articles/{articleId} · requires ARTICLES_PATCH
     #[command(name = "update")]
-    Update(ProductsUpdate),
-    /// Get a product's neighbors in the list
+    Update(ArticlesUpdate),
+    /// Get an article's neighbors in the list
     ///
-    /// Returns the products right before and right after this one in the product list read with the same filters and sort (the list's query parameters, without limit, cursor and includeTotal): next is the first product of the page that follows a page ending on this one, previous the one before it in that order. Each is null at an end of the list, and both are null when the filters leave the product out of it. The product must be one the caller can see (404 otherwise); its tag scope applies to the neighbors too.
+    /// Returns the articles right before and right after this one in the article list read with the same filters and sort (the list's query parameters, without limit, cursor and includeTotal): next is the first article of the page that follows a page ending on this one, previous the one before it in that order. Each is null at an end of the list, and both are null when the filters leave the article out of it. The article must be one the caller can see (404 otherwise); its tag scope applies to the neighbors too.
     ///
-    /// GET /organizations/{id}/products/{productId}/neighbors · requires ARTICLES_LIST
+    /// GET /organizations/{id}/articles/{articleId}/neighbors · requires ARTICLES_LIST
     #[command(name = "get-neighbors")]
-    GetNeighbors(ProductsGetNeighbors),
+    GetNeighbors(ArticlesGetNeighbors),
 }
 
-/// The operations of `myle product-barcodes`.
+/// The operations of `myle article-barcodes`.
 #[derive(Debug, Subcommand)]
-pub enum ProductBarcodesVerb {
-    /// Add a barcode to a product
+pub enum ArticleBarcodesVerb {
+    /// Add a barcode to an article
     ///
-    /// Adds a barcode to a product the caller can see. The value must be valid for its format (an EAN's check digit), and, for an organization that declared its GS1 company prefix, an EAN-13 must start with it (422). A product carries a value once (409); two products may carry the same one. A new main barcode replaces the previous one. The product's version moves. Send an Idempotency-Key to retry safely.
+    /// Adds a barcode to an article the caller can see. The value must be valid for its format (an EAN's check digit), and, for an organization that declared its GS1 company prefix, an EAN-13 must start with it (422). An article carries a value once (409); two articles may carry the same one. A new main barcode replaces the previous one. The article's version moves. Send an Idempotency-Key to retry safely.
     ///
-    /// POST /organizations/{id}/products/{productId}/barcodes · requires ARTICLES_BARCODES_CREATE
+    /// POST /organizations/{id}/articles/{articleId}/barcodes · requires ARTICLES_BARCODES_CREATE
     #[command(name = "create")]
-    Create(ProductBarcodesCreate),
-    /// Get a barcode of a product
+    Create(ArticleBarcodesCreate),
+    /// Get a barcode of an article
     ///
-    /// Returns one barcode of a product the caller can see (the product embeds them all), with the product's ETag.
+    /// Returns one barcode of an article the caller can see (the article embeds them all), with the article's ETag.
     ///
-    /// GET /organizations/{id}/products/{productId}/barcodes/{barcodeId} · requires ARTICLES_BARCODES_LIST
+    /// GET /organizations/{id}/articles/{articleId}/barcodes/{barcodeId} · requires ARTICLES_BARCODES_LIST
     #[command(name = "retrieve")]
-    Retrieve(ProductBarcodesRetrieve),
-    /// Remove a barcode from a product
+    Retrieve(ArticleBarcodesRetrieve),
+    /// Remove a barcode from an article
     ///
-    /// Removes a barcode from a product the caller can see; the documents that printed it keep it. With If-Match (the product's ETag), refused (412) if the product changed since it was read.
+    /// Removes a barcode from an article the caller can see; the documents that printed it keep it. With If-Match (the article's ETag), refused (412) if the article changed since it was read.
     ///
-    /// DELETE /organizations/{id}/products/{productId}/barcodes/{barcodeId} · requires ARTICLES_BARCODES_DELETE
+    /// DELETE /organizations/{id}/articles/{articleId}/barcodes/{barcodeId} · requires ARTICLES_BARCODES_DELETE
     #[command(name = "delete")]
-    Delete(ProductBarcodesDelete),
-    /// Change a barcode of a product
+    Delete(ArticleBarcodesDelete),
+    /// Change a barcode of an article
     ///
-    /// Makes the barcode the product's main one ({"isPrimary": true}, a JSON merge patch); the previous main barcode stops being. Already the main one, nothing changes. With If-Match (the product's ETag), refused (412) if the product changed since it was read.
+    /// Makes the barcode the article's main one ({"isPrimary": true}, a JSON merge patch); the previous main barcode stops being. Already the main one, nothing changes. With If-Match (the article's ETag), refused (412) if the article changed since it was read.
     ///
-    /// PATCH /organizations/{id}/products/{productId}/barcodes/{barcodeId} · requires ARTICLES_BARCODES_CREATE
+    /// PATCH /organizations/{id}/articles/{articleId}/barcodes/{barcodeId} · requires ARTICLES_BARCODES_CREATE
     #[command(name = "update")]
-    Update(ProductBarcodesUpdate),
+    Update(ArticleBarcodesUpdate),
 }
 
 /// The operations of `myle companies`.
@@ -578,7 +608,7 @@ pub enum CompanyPostalAddressesVerb {
     Create(CompanyPostalAddressesCreate),
     /// Get a postal address of a company
     ///
-    /// Returns a postal address of a customer — its headquarters, billing or delivery address —, as the company embeds it, with the company's ETag (an address has no version of its own).
+    /// Returns a postal address of a customer (its headquarters, billing or delivery address), as the company embeds it, with the company's ETag (an address has no version of its own).
     ///
     /// GET /organizations/{id}/companies/{companyId}/postal-addresses/{postalAddressId} · requires COMPANIES_LIST
     #[command(name = "retrieve")]
@@ -592,7 +622,7 @@ pub enum CompanyPostalAddressesVerb {
     Delete(CompanyPostalAddressesDelete),
     /// Change a postal address of a company
     ///
-    /// Changes a postal address of a customer — its headquarters, billing or delivery address — (a JSON merge patch). A new street, postal code or city locates it again for the routes, and the customer's documents in progress follow it; a label, a SIRET, hours or instructions alone keep its location. Moves the company's version. With If-Match (the company's ETag), refused (412) if the company changed since it was read.
+    /// Changes a postal address of a customer, its headquarters, billing or delivery address (a JSON merge patch). A new street, postal code or city locates it again for the routes, and the customer's documents in progress follow it; a label, a SIRET, hours or instructions alone keep its location. Moves the company's version. With If-Match (the company's ETag), refused (412) if the company changed since it was read.
     ///
     /// PATCH /organizations/{id}/companies/{companyId}/postal-addresses/{postalAddressId} · requires COMPANIES_PATCH
     #[command(name = "update")]
@@ -630,7 +660,7 @@ pub enum InvoicesVerb {
     List(InvoicesList),
     /// Create a draft invoice
     ///
-    /// Creates a DRAFT invoice: no number yet, nothing sent; POST …/validate gives it its legal number. Without INVOICES_CUSTOMIZE_PRICE, catalog products' lines take their catalog price and no discount. A line naming a stock-tracked product does not move a stock (only /v1's lines naming a stock do). Counts in the plan's number of invoices per month (402 once reached). Send an Idempotency-Key to retry safely.
+    /// Creates a DRAFT invoice: no number yet, nothing sent; POST …/validate gives it its legal number. Without INVOICES_CUSTOMIZE_PRICE, catalog articles' lines take their catalog price and no discount. A line naming a stock-tracked article does not move a stock (only /v1's lines naming a stock do). Counts in the plan's number of invoices per month (402 once reached). Send an Idempotency-Key to retry safely.
     ///
     /// POST /organizations/{id}/invoices · requires INVOICES_CREATE
     #[command(name = "create")]
@@ -688,35 +718,35 @@ pub enum InvoicesVerb {
     Validate(InvoicesValidate),
     /// Validate several invoices
     ///
-    /// Validates several DRAFTs at once, each as POST …/validate does: its legal number (in the order of the ids, without gaps), its dates, then its dispatch, booking and SEPA debit; one notification for the whole batch. At most 1000 ids. The answer is one result per id, in the order sent: SUCCEEDED (validated now, or validated already by the same caller), or FAILED with its error — core.not-found (unknown, deleted, outside the caller's tag scope), billing.invoice.not-a-draft, billing.invoice.stripe-imported, billing.invoice.partial-credit-note —, the others validated all the same. Send an Idempotency-Key to retry safely; without it, a retry answers SUCCEEDED for what this caller validated.
+    /// Validates several DRAFTs at once, each as POST …/validate does: its legal number (in the order of the ids, without gaps), its dates, then its dispatch, booking and SEPA debit; one notification for the whole batch. At most 1000 ids. The answer is one result per id, in the order sent: SUCCEEDED (validated now, or validated already by the same caller), or FAILED with its error (core.not-found for unknown, deleted, outside the caller's tag scope; billing.invoice.not-a-draft, billing.invoice.stripe-imported, billing.invoice.partial-credit-note), the others validated all the same. Send an Idempotency-Key to retry safely; without it, a retry answers SUCCEEDED for what this caller validated.
     ///
     /// POST /organizations/{id}/invoices/batch-validate · requires INVOICES_PATCH
     #[command(name = "batch-validate")]
     BatchValidate(InvoicesBatchValidate),
     /// Mark several invoices as handed to their customers
     ///
-    /// Declares several invoices handed to their customers, each as POST …/share does: a VALIDATED, UNPAID or LOST invoice becomes SHARED, SHARED already is answered as it is; nothing is sent, no notification. At most 1000 ids, each answered once. The answer is one result per id, in the order sent: SUCCEEDED, or FAILED with its error — core.not-found (unknown, deleted, outside the caller's tag scope), billing.invoice.transition-refused, billing.invoice.credit-note-linked, billing.invoice.einvoice-required (the e-invoicing network is its channel; force true: handed over outside it), billing.invoice.stripe-imported —, the others shared all the same. Send an Idempotency-Key to retry safely.
+    /// Declares several invoices handed to their customers, each as POST …/share does: a VALIDATED, UNPAID or LOST invoice becomes SHARED, SHARED already is answered as it is; nothing is sent, no notification. At most 1000 ids, each answered once. The answer is one result per id, in the order sent: SUCCEEDED, or FAILED with its error (core.not-found for unknown, deleted, outside the caller's tag scope; billing.invoice.transition-refused, billing.invoice.credit-note-linked, billing.invoice.einvoice-required (the e-invoicing network is its channel; force true: handed over outside it), billing.invoice.stripe-imported), the others shared all the same. Send an Idempotency-Key to retry safely.
     ///
     /// POST /organizations/{id}/invoices/batch-share · requires INVOICES_PATCH
     #[command(name = "batch-share")]
     BatchShare(InvoicesBatchShare),
     /// Record payments on several invoices
     ///
-    /// Records one payment per allocation — a transfer that settles several invoices —, each as POST …/payments does (its status, its ledger entry and lettering, the e-invoicing network told), all with the same method, date and reference; one notification for the batch. At most 1000 allocations, each invoice once (422 otherwise: two payments on one invoice are two batches). The answer is one result per allocation, in the order sent: SUCCEEDED with the payment's id (createdId), or FAILED with its error — core.not-found, billing.invoice.not-payable, billing.invoice.already-paid, billing.invoice.credit-note-linked, billing.invoice.stripe-imported —, the others recorded all the same. Send an Idempotency-Key to retry safely: without it, a retry records the payments again.
+    /// Records one payment per allocation (a transfer that settles several invoices), each as POST …/payments does (its status, its ledger entry and lettering, the e-invoicing network told), all with the same method, date and reference; one notification for the batch. At most 1000 allocations, each invoice once (422 otherwise: two payments on one invoice are two batches). The answer is one result per allocation, in the order sent: SUCCEEDED with the payment's id (createdId), or FAILED with its error (core.not-found, billing.invoice.not-payable, billing.invoice.already-paid, billing.invoice.credit-note-linked, billing.invoice.stripe-imported), the others recorded all the same. Send an Idempotency-Key to retry safely: without it, a retry records the payments again.
     ///
     /// POST /organizations/{id}/invoices/batch-payments · requires INVOICES_PATCH
     #[command(name = "batch-create-payments")]
     BatchCreatePayments(InvoicesBatchCreatePayments),
     /// Cancel several invoices with credit notes
     ///
-    /// Issues the credit note of several LOST (or EINVOICE_REFUSED) invoices, each as POST …/credit-notes does: a DRAFT credit note mirroring the invoice, linked both ways; the caller's own credit note answered again; one notification for the batch. At most 1000 ids, each answered once. The answer is one result per id, in the order sent: SUCCEEDED with the credit note's id (createdId), or FAILED with its error — core.not-found, billing.invoice.not-creditable, billing.invoice.already-credited, billing.invoice.deposit-deducted, billing.invoice.stripe-imported —, the others cancelled all the same. Send an Idempotency-Key to retry safely.
+    /// Issues the credit note of several LOST (or EINVOICE_REFUSED) invoices, each as POST …/credit-notes does: a DRAFT credit note mirroring the invoice, linked both ways; the caller's own credit note answered again; one notification for the batch. At most 1000 ids, each answered once. The answer is one result per id, in the order sent: SUCCEEDED with the credit note's id (createdId), or FAILED with its error (core.not-found, billing.invoice.not-creditable, billing.invoice.already-credited, billing.invoice.deposit-deducted, billing.invoice.stripe-imported), the others cancelled all the same. Send an Idempotency-Key to retry safely.
     ///
     /// POST /organizations/{id}/invoices/batch-credit-notes · requires INVOICES_CREATE
     #[command(name = "batch-create-credit-notes")]
     BatchCreateCreditNotes(InvoicesBatchCreateCreditNotes),
     /// Duplicate several invoices as drafts
     ///
-    /// Copies each invoice as a new DRAFT, as « Dupliquer » in the web app: the customer (its address and legal details as on file today), the description, the invoice's tags and its lines (product, label, number and account, quantity, price, VAT, origin, dates, note, barcode) at the source's prices; never its number, dates, status, payments, e-invoicing state, links, line discounts (the customer's applies), stock or delivery notes. Each copy counts in the plan's invoices of the month: 402 at the limit, before anything; under it, the batch copies what fits, in the order sent. One notification for the batch. At most 1000 ids, each answered once. The answer is one result per id, in the order sent: SUCCEEDED with the draft's id (createdId), or FAILED with its error — core.not-found, billing.invoice.not-duplicable (a credit note, a customer or product outside the caller's tag scope, a customer no longer on file), billing.invoice.stripe-imported, core.plan-limit-reached (the month's room ran out on the way) —, the others copied all the same. Send an Idempotency-Key to retry safely: without it, a retry copies again.
+    /// Copies each invoice as a new DRAFT, as « Dupliquer » in the web app: the customer (its address and legal details as on file today), the description, the invoice's tags and its lines (article, label, number and account, quantity, price, VAT, origin, dates, note, barcode) at the source's prices; never its number, dates, status, payments, e-invoicing state, links, line discounts (the customer's applies), stock or delivery notes. Each copy counts in the plan's invoices of the month: 402 at the limit, before anything; under it, the batch copies what fits, in the order sent. One notification for the batch. At most 1000 ids, each answered once. The answer is one result per id, in the order sent: SUCCEEDED with the draft's id (createdId), or FAILED with its error (core.not-found, billing.invoice.not-duplicable for a credit note, a customer or article outside the caller's tag scope, a customer no longer on file), billing.invoice.stripe-imported, core.plan-limit-reached when the month's room ran out on the way), the others copied all the same. Send an Idempotency-Key to retry safely: without it, a retry copies again.
     ///
     /// POST /organizations/{id}/invoices/batch-duplicate · requires INVOICES_CREATE
     #[command(name = "batch-duplicate")]
@@ -730,7 +760,7 @@ pub enum InvoicesVerb {
     Send(InvoicesSend),
     /// Change a draft's lines, customer or description
     ///
-    /// Changes what a DRAFT bills, as « Modifier » in the web app: its lines (the whole list: add, change, remove and reorder them in one write), its customer, its description; an absent member is unchanged. Only while the draft has not left the organization — not mailed, shared by a link, read online, sent to the e-invoicing network, paid (GET …/editability says; 409 billing.invoice.not-editable otherwise). The write replays the creation: the price customization guard (a line kept as it was keeps its price), the tenant and tag scope guards, the totals recomputed, and a new customer's recipient, legal details and discount. A validated invoice is never changed (409): it is corrected by a credit note. A draft whose lines take from a stock (chosen with a stock lot in the web app) keeps its lines and customer there (409, reason STOCK_TRACKED); one made from delivery forms keeps its lines, linked to them, and its customer, whose forms they bill (409, reason DELIVERY_FORMS); its description still changes. A body that changes nothing writes nothing. Its tags: PATCH …/{invoiceId}. With If-Match, refused (412) if the invoice changed since it was read. Send an Idempotency-Key to retry safely.
+    /// Changes what a DRAFT bills, as « Modifier » in the web app: its lines (the whole list: add, change, remove and reorder them in one write), its customer, its description; an absent member is unchanged. Only while the draft has not left the organization: not mailed, shared by a link, read online, sent to the e-invoicing network, paid (GET …/editability says; 409 billing.invoice.not-editable otherwise). The write replays the creation: the price customization guard (a line kept as it was keeps its price), the tenant and tag scope guards, the totals recomputed, and a new customer's recipient, legal details and discount. A validated invoice is never changed (409): it is corrected by a credit note. A draft whose lines take from a stock (chosen with a stock lot in the web app) keeps its lines and customer there (409, reason STOCK_TRACKED); one made from delivery forms keeps its lines, linked to them, and its customer, whose forms they bill (409, reason DELIVERY_FORMS); its description still changes. A body that changes nothing writes nothing. Its tags: PATCH …/{invoiceId}. With If-Match, refused (412) if the invoice changed since it was read. Send an Idempotency-Key to retry safely.
     ///
     /// POST /organizations/{id}/invoices/{invoiceId}/edit · requires INVOICES_PATCH
     #[command(name = "edit")]
@@ -744,7 +774,7 @@ pub enum InvoicesVerb {
     GetEditability(InvoicesGetEditability),
     /// Mark an invoice as handed to its customer
     ///
-    /// Declares that the customer has the invoice — handed over in person, sent by your own e-mail or shop, by any channel —, as « Partager » in the web app: a VALIDATED, UNPAID or LOST invoice becomes SHARED, the first status that takes a payment (POST …/payments). Nothing is sent. An invoice SHARED already (the e-mail Myle sent was delivered) is answered as it is. While the e-invoicing network is the invoice's required channel (its customer receives e-invoices), refused (409 billing.invoice.einvoice-required) unless force=true: the invoice was really handed over outside the network. The organization is notified, the change audited. With If-Match, refused (412) if the invoice changed since it was read. Send an Idempotency-Key to retry safely.
+    /// Declares that the customer has the invoice (handed over in person, sent by your own e-mail or shop, by any channel), as « Partager » in the web app: a VALIDATED, UNPAID or LOST invoice becomes SHARED, the first status that takes a payment (POST …/payments). Nothing is sent. An invoice SHARED already (the e-mail Myle sent was delivered) is answered as it is. While the e-invoicing network is the invoice's required channel (its customer receives e-invoices), refused (409 billing.invoice.einvoice-required) unless force=true: the invoice was really handed over outside the network. The organization is notified, the change audited. With If-Match, refused (412) if the invoice changed since it was read. Send an Idempotency-Key to retry safely.
     ///
     /// POST /organizations/{id}/invoices/{invoiceId}/share · requires INVOICES_PATCH
     #[command(name = "share")]
@@ -758,7 +788,7 @@ pub enum InvoicesVerb {
     MarkLost(InvoicesMarkLost),
     /// Take an invoice back to unpaid
     ///
-    /// Takes an invoice back to UNPAID, as « Impayée » in the web app: from SHARED or LOST, or from PAID and partially paid, whose payments are then REMOVED with their ledger entries and bank matches — which needs INVOICES_REVERT_PAID (403 otherwise). A payment collected through Stripe is refunded in Stripe, never removed here (409); an invoice a credit note cancels does not move (409). UNPAID without payments is answered as it is. The organization is notified, the change audited with the number of payments removed. With If-Match, refused (412) if the invoice changed since it was read. Send an Idempotency-Key to retry safely. To remove one payment only: DELETE …/payments/{paymentId}.
+    /// Takes an invoice back to UNPAID, as « Impayée » in the web app: from SHARED or LOST, or from PAID and partially paid, whose payments are then REMOVED with their ledger entries and bank matches, which needs INVOICES_REVERT_PAID (403 otherwise). A payment collected through Stripe is refunded in Stripe, never removed here (409); an invoice a credit note cancels does not move (409). UNPAID without payments is answered as it is. The organization is notified, the change audited with the number of payments removed. With If-Match, refused (412) if the invoice changed since it was read. Send an Idempotency-Key to retry safely. To remove one payment only: DELETE …/payments/{paymentId}.
     ///
     /// POST /organizations/{id}/invoices/{invoiceId}/unpay · requires INVOICES_PATCH
     #[command(name = "unpay")]
@@ -807,7 +837,7 @@ pub enum InvoicesVerb {
     Refund(InvoicesRefund),
     /// Get an invoice's payment status
     ///
-    /// Returns the payment status of an invoice the caller can see: its status (SEPA_PENDING while a debit is on its way), what was paid, what remains due, its payments and its last SEPA debit — what the public payment page shows its customer, without a token.
+    /// Returns the payment status of an invoice the caller can see: its status (SEPA_PENDING while a debit is on its way), what was paid, what remains due, its payments and its last SEPA debit: what the public payment page shows its customer, without a token.
     ///
     /// GET /organizations/{id}/invoices/{invoiceId}/payment-status · requires INVOICES_LIST
     #[command(name = "get-payment-status")]
@@ -843,7 +873,7 @@ pub enum InvoiceCorrectableInvoicesVerb {
 pub enum InvoiceStatusHistoryVerb {
     /// List an invoice's status history
     ///
-    /// Returns every status an invoice went through, newest first, with when and by whom — a person, an organization key's robot, or null when Myle set it (the delivered e-mail, the e-invoicing network, the due date passing, a SEPA debit). All at once: nextCursor is never present.
+    /// Returns every status an invoice went through, newest first, with when and by whom: a person, an organization key's robot, or null when Myle set it (the delivered e-mail, the e-invoicing network, the due date passing, a SEPA debit). All at once: nextCursor is never present.
     ///
     /// GET /organizations/{id}/invoices/{invoiceId}/status-history · requires INVOICES_LIST
     #[command(name = "list")]
@@ -925,7 +955,7 @@ pub enum QuotationsVerb {
     Retrieve(QuotationsRetrieve),
     /// Delete a quotation
     ///
-    /// Deletes a quotation, whatever its status, as the web app does — but one converted (ORDERED, INVOICED) whose order or invoice still exists (409: delete that one first; a converted quotation whose document is gone is taken back to APPROVED, then deleted). With If-Match, refused (412) if the quotation changed since it was read.
+    /// Deletes a quotation, whatever its status, as the web app does, except one converted (ORDERED, INVOICED) whose order or invoice still exists (409: delete that one first; a converted quotation whose document is gone is taken back to APPROVED, then deleted). With If-Match, refused (412) if the quotation changed since it was read.
     ///
     /// DELETE /organizations/{id}/quotations/{quotationId} · requires QUOTATION_DELETE
     #[command(name = "delete")]
@@ -946,7 +976,7 @@ pub enum QuotationsVerb {
     GetNeighbors(QuotationsGetNeighbors),
     /// Change a quotation's lines, customer or description
     ///
-    /// Changes what a quotation offers, as « Modifier » in the web app: its lines (the whole list: add, change, remove and reorder them in one write), its customer, its description; an absent member is unchanged. Only while it is VALIDATED and has not left the organization — not mailed (the creation mails it when the customer has an address marked « Devis »), shared by a link, read online, marked shared, converted (GET …/editability says; 409 quotations.quotation.not-editable otherwise). The write replays the creation: the price customization guard (a line kept as it was keeps its price), the tenant and tag scope guards, and a new customer's recipient and legal details. Without lines, the stored lines are kept as they are (their barcodes too), except, for a new customer, the price of a line at the previous customer's tariff: it takes the new customer's, as a creation for it would (a line at another price keeps it). A body that changes nothing writes nothing. With If-Match, refused (412) if the quotation changed since it was read. Send an Idempotency-Key to retry safely.
+    /// Changes what a quotation offers, as « Modifier » in the web app: its lines (the whole list: add, change, remove and reorder them in one write), its customer, its description; an absent member is unchanged. Only while it is VALIDATED and has not left the organization: not mailed (the creation mails it when the customer has an address marked « Devis »), shared by a link, read online, marked shared, converted (GET …/editability says; 409 quotations.quotation.not-editable otherwise). The write replays the creation: the price customization guard (a line kept as it was keeps its price), the tenant and tag scope guards, and a new customer's recipient and legal details. Without lines, the stored lines are kept as they are (their barcodes too), except, for a new customer, the price of a line at the previous customer's tariff: it takes the new customer's, as a creation for it would (a line at another price keeps it). A body that changes nothing writes nothing. With If-Match, refused (412) if the quotation changed since it was read. Send an Idempotency-Key to retry safely.
     ///
     /// POST /organizations/{id}/quotations/{quotationId}/edit · requires QUOTATION_PATCH
     #[command(name = "edit")]
@@ -960,7 +990,7 @@ pub enum QuotationsVerb {
     GetEditability(QuotationsGetEditability),
     /// Mark a quotation as handed to its customer
     ///
-    /// Declares that the customer has the quotation — handed over, sent by your own e-mail or shop, by any channel —, as « Partager » in the web app: a VALIDATED quotation becomes SHARED. Nothing is sent (POST …/send mails it). A quotation SHARED already is answered as it is. The change is audited. With If-Match, refused (412) if the quotation changed since it was read. Send an Idempotency-Key to retry safely.
+    /// Declares that the customer has the quotation (handed over, sent by your own e-mail or shop, by any channel), as « Partager » in the web app: a VALIDATED quotation becomes SHARED. Nothing is sent (POST …/send mails it). A quotation SHARED already is answered as it is. The change is audited. With If-Match, refused (412) if the quotation changed since it was read. Send an Idempotency-Key to retry safely.
     ///
     /// POST /organizations/{id}/quotations/{quotationId}/share · requires QUOTATION_PATCH
     #[command(name = "share")]
@@ -974,21 +1004,21 @@ pub enum QuotationsVerb {
     Approve(QuotationsApprove),
     /// Mark several quotations as handed to their customers
     ///
-    /// Declares several quotations handed to their customers, each as POST …/share does: a VALIDATED quotation becomes SHARED, SHARED already is answered as it is; nothing is sent. At most 1000 ids, each answered once. The answer is one result per id, in the order sent: SUCCEEDED, or FAILED with its error — core.not-found (unknown, deleted, outside the caller's tag scope), quotations.quotation.transition-refused —, the others shared all the same. Send an Idempotency-Key to retry safely.
+    /// Declares several quotations handed to their customers, each as POST …/share does: a VALIDATED quotation becomes SHARED, SHARED already is answered as it is; nothing is sent. At most 1000 ids, each answered once. The answer is one result per id, in the order sent: SUCCEEDED, or FAILED with its error (core.not-found for unknown, deleted, outside the caller's tag scope; quotations.quotation.transition-refused), the others shared all the same. Send an Idempotency-Key to retry safely.
     ///
     /// POST /organizations/{id}/quotations/batch-share · requires QUOTATION_PATCH
     #[command(name = "batch-share")]
     BatchShare(QuotationsBatchShare),
     /// Record that customers accepted several quotations
     ///
-    /// Records the customers' yes on several quotations, each as POST …/approve does: a SHARED quotation becomes APPROVED, APPROVED already is answered as it is; one notification for the batch (« N devis acceptés »). At most 1000 ids, each answered once. The answer is one result per id, in the order sent: SUCCEEDED, or FAILED with its error — core.not-found, quotations.quotation.transition-refused —, the others approved all the same. Send an Idempotency-Key to retry safely.
+    /// Records the customers' yes on several quotations, each as POST …/approve does: a SHARED quotation becomes APPROVED, APPROVED already is answered as it is; one notification for the batch (« N devis acceptés »). At most 1000 ids, each answered once. The answer is one result per id, in the order sent: SUCCEEDED, or FAILED with its error (core.not-found, quotations.quotation.transition-refused), the others approved all the same. Send an Idempotency-Key to retry safely.
     ///
     /// POST /organizations/{id}/quotations/batch-approve · requires QUOTATION_PATCH
     #[command(name = "batch-approve")]
     BatchApprove(QuotationsBatchApprove),
     /// Turn several accepted quotations into orders
     ///
-    /// Turns several quotations into orders, each as POST …/order does: an APPROVED quotation becomes ORDERED and makes its order. At most 1000 ids, each answered once. The answer is one result per id, in the order sent: SUCCEEDED with createdId, the order it made, or FAILED with its error — core.not-found (unknown, deleted, outside the caller's tag scope), quotations.quotation.transition-refused —, the others ordered all the same. Send an Idempotency-Key to retry safely.
+    /// Turns several quotations into orders, each as POST …/order does: an APPROVED quotation becomes ORDERED and makes its order. At most 1000 ids, each answered once. The answer is one result per id, in the order sent: SUCCEEDED with createdId, the order it made, or FAILED with its error (core.not-found for unknown, deleted, outside the caller's tag scope; quotations.quotation.transition-refused), the others ordered all the same. Send an Idempotency-Key to retry safely.
     ///
     /// POST /organizations/{id}/quotations/batch-order · requires QUOTATION_TRANSFORM_TO_ORDER
     #[command(name = "batch-order")]
@@ -1035,7 +1065,7 @@ pub enum QuotationsVerb {
 pub enum QuotationStatusHistoryVerb {
     /// List a quotation's status history
     ///
-    /// Returns every status a quotation went through, newest first, with when and by whom — a person, an organization key's robot, or null when Myle set it (its creation, the customer's answer on the public page, the validity passing). All at once: nextCursor is never present.
+    /// Returns every status a quotation went through, newest first, with when and by whom: a person, an organization key's robot, or null when Myle set it (its creation, the customer's answer on the public page, the validity passing). All at once: nextCursor is never present.
     ///
     /// GET /organizations/{id}/quotations/{quotationId}/status-history · requires QUOTATION_LIST
     #[command(name = "list")]
@@ -1105,7 +1135,7 @@ pub enum OrdersVerb {
     GetNeighbors(OrdersGetNeighbors),
     /// Change an order's lines, customer, delivery address or description
     ///
-    /// Changes what an order holds, as « Modifier » in the web app: its lines (the whole list: add, change, remove and reorder them in one write), its customer, its delivery address, its description; an absent member is unchanged. Only while it is VALIDATED and has not left the organization — not mailed (the creation mails it when the customer has an address marked « Commande »), shared by a link, marked shared, converted, nor a Boutique order (GET …/editability says; 409 orders.order.not-editable otherwise). An order made from a quotation keeps its customer (reason FROM_QUOTATION). The write replays the creation: the price customization guard (a line kept as it was keeps its price), the tenant and tag scope guards, a new customer's recipient and legal details, a delivery address of the customer's. Without lines, the stored lines are kept as they are. For a new customer, with lines or without, a line kept as it was at the previous customer's tariff takes the new customer's (a line at another price keeps it). A body that changes nothing writes nothing. With If-Match, refused (412) if the order changed since it was read. Send an Idempotency-Key to retry safely.
+    /// Changes what an order holds, as « Modifier » in the web app: its lines (the whole list: add, change, remove and reorder them in one write), its customer, its delivery address, its description; an absent member is unchanged. Only while it is VALIDATED and has not left the organization: not mailed (the creation mails it when the customer has an address marked « Commande »), shared by a link, marked shared, converted, nor a Boutique order (GET …/editability says; 409 orders.order.not-editable otherwise). An order made from a quotation keeps its customer (reason FROM_QUOTATION). The write replays the creation: the price customization guard (a line kept as it was keeps its price), the tenant and tag scope guards, a new customer's recipient and legal details, a delivery address of the customer's. Without lines, the stored lines are kept as they are. For a new customer, with lines or without, a line kept as it was at the previous customer's tariff takes the new customer's (a line at another price keeps it). A body that changes nothing writes nothing. With If-Match, refused (412) if the order changed since it was read. Send an Idempotency-Key to retry safely.
     ///
     /// POST /organizations/{id}/orders/{orderId}/edit · requires one of ORDER_PATCH, QUOTATION_PATCH
     #[command(name = "edit")]
@@ -1119,7 +1149,7 @@ pub enum OrdersVerb {
     GetEditability(OrdersGetEditability),
     /// Mark an order as handed to its customer
     ///
-    /// Declares that the customer has the order form — handed over, sent by your own e-mail or shop, by any channel —, as « Partager » in the web app: a VALIDATED order becomes SHARED. Nothing is sent (POST …/send mails it). An order SHARED already is answered as it is. The change is audited. With If-Match, refused (412) if the order changed since it was read. Send an Idempotency-Key to retry safely.
+    /// Declares that the customer has the order form (handed over, sent by your own e-mail or shop, by any channel), as « Partager » in the web app: a VALIDATED order becomes SHARED. Nothing is sent (POST …/send mails it). An order SHARED already is answered as it is. The change is audited. With If-Match, refused (412) if the order changed since it was read. Send an Idempotency-Key to retry safely.
     ///
     /// POST /organizations/{id}/orders/{orderId}/share · requires one of ORDER_PATCH, QUOTATION_PATCH
     #[command(name = "share")]
@@ -1147,35 +1177,35 @@ pub enum OrdersVerb {
     Cancel(OrdersCancel),
     /// Mark several orders as handed to their customers
     ///
-    /// Declares several orders handed to their customers, each as POST …/share does: a VALIDATED order becomes SHARED, SHARED already is answered as it is; nothing is sent. At most 1000 ids, each answered once. The answer is one result per id, in the order sent: SUCCEEDED, or FAILED with its error — core.not-found (unknown, deleted, outside the caller's tag scope), orders.order.transition-refused —, the others shared all the same. Send an Idempotency-Key to retry safely.
+    /// Declares several orders handed to their customers, each as POST …/share does: a VALIDATED order becomes SHARED, SHARED already is answered as it is; nothing is sent. At most 1000 ids, each answered once. The answer is one result per id, in the order sent: SUCCEEDED, or FAILED with its error (core.not-found for unknown, deleted, outside the caller's tag scope; orders.order.transition-refused), the others shared all the same. Send an Idempotency-Key to retry safely.
     ///
     /// POST /organizations/{id}/orders/batch-share · requires one of ORDER_PATCH, QUOTATION_PATCH
     #[command(name = "batch-share")]
     BatchShare(OrdersBatchShare),
     /// Record that customers confirmed several orders
     ///
-    /// Records the customers' yes on several orders, each as POST …/approve does: a VALIDATED or SHARED order becomes APPROVED, APPROVED already is answered as it is. At most 1000 ids, each answered once. The answer is one result per id, in the order sent: SUCCEEDED, or FAILED with its error — core.not-found, orders.order.transition-refused —, the others approved all the same. Send an Idempotency-Key to retry safely.
+    /// Records the customers' yes on several orders, each as POST …/approve does: a VALIDATED or SHARED order becomes APPROVED, APPROVED already is answered as it is. At most 1000 ids, each answered once. The answer is one result per id, in the order sent: SUCCEEDED, or FAILED with its error (core.not-found, orders.order.transition-refused), the others approved all the same. Send an Idempotency-Key to retry safely.
     ///
     /// POST /organizations/{id}/orders/batch-approve · requires one of ORDER_PATCH, QUOTATION_PATCH
     #[command(name = "batch-approve")]
     BatchApprove(OrdersBatchApprove),
     /// List the stocks an order's goods can leave from
     ///
-    /// For each line of an APPROVED or WAITING_FOR_DELIVERY order, the stocks of its product and, per stock, the lots that can still give goods (after reconciliation: a lot whose goods left without a number is no longer offered) and what it holds without a lot: what to choose the lots of POST …/deliver and POST …/invoice from. Another status: 409. All at once: nextCursor is never present.
+    /// For each line of an APPROVED or WAITING_FOR_DELIVERY order, the stocks of its article and, per stock, the lots that can still give goods (after reconciliation: a lot whose goods left without a number is no longer offered) and what it holds without a lot: what to choose the lots of POST …/deliver and POST …/invoice from. Another status: 409. All at once: nextCursor is never present.
     ///
     /// GET /organizations/{id}/orders/{orderId}/stock-availability · requires DELIVERYFORMS_CREATE
     #[command(name = "get-stock-availability")]
     GetStockAvailability(OrdersGetStockAvailability),
     /// Deliver an order: make its delivery note
     ///
-    /// Turns a WAITING_FOR_DELIVERY order into a delivery note, as « Livrer » in the web app: the order becomes DELIVERED, its delivery date the note's day; the note takes its lines (at the order's prices; with lots, the customer's discount taken off them, as the web app does), its tags and its delivery address, linked both ways (the order lists it in deliveryNoteIds). lots: the stock lots the goods leave from, each naming its order line (lineIndex), its stock and lot number, and its quantity; several per line make one line each on the document, a line without lots is taken as ordered, and the stock movements are written. A lot's stock is one of its line's product (another: 422 on its stockId). Without lots, no stock moves. The lots of a line add up to at most what it ordered (422). An order with deposit invoices makes a note « billed with the order ». A Boutique order ends its stock reservation and, if the shop wants it, charges the card at the real amount. The organization is notified. Asking again once delivered: 409. With If-Match, refused (412) if the order changed since it was read. Send an Idempotency-Key to retry safely.
+    /// Turns a WAITING_FOR_DELIVERY order into a delivery note, as « Livrer » in the web app: the order becomes DELIVERED, its delivery date the note's day; the note takes its lines (at the order's prices; with lots, the customer's discount taken off them, as the web app does), its tags and its delivery address, linked both ways (the order lists it in deliveryNoteIds). lots: the stock lots the goods leave from, each naming its order line (lineIndex), its stock and lot number, and its quantity; several per line make one line each on the document, a line without lots is taken as ordered, and the stock movements are written. A lot's stock is one of its line's article (another: 422 on its stockId). A lot blocked, by hand or by a recall, no longer leaves (422, blocked on its lotNumber). Without lots, no stock moves. The lots of a line add up to at most what it ordered (422). An order with deposit invoices makes a note « billed with the order ». A Boutique order ends its stock reservation and, if the shop wants it, charges the card at the real amount. The organization is notified. Asking again once delivered: 409. With If-Match, refused (412) if the order changed since it was read. Send an Idempotency-Key to retry safely.
     ///
     /// POST /organizations/{id}/orders/{orderId}/deliver · requires ORDER_TRANSFORM_TO_DELIVERYFORM
     #[command(name = "deliver")]
     Deliver(OrdersDeliver),
     /// Bill an order
     ///
-    /// Turns a WAITING_FOR_DELIVERY order into an invoice, as « Facturer » in the web app: a VALIDATED invoice at once, with its legal number (the organization's sequence, without gaps) and today's date, its lines and tags taken from the order (and the customer's discount), linked both ways (the order lists it in invoiceIds); the order becomes INVOICED. lots: the stock lots the goods leave from, each naming its order line (lineIndex), its stock and lot number, and its quantity; several per line make one line each on the document, a line without lots is taken as ordered, and the stock movements are written. A lot's stock is one of its line's product (another: 422 on its stockId). Without lots, no stock moves. On an invoice, a line is billed whole: its lots, one or several, add up to exactly what it ordered (422 on their quantity). Then, as from the web app, the invoice is sent the way the customer's settings say and booked. The same caller asking again gets the same invoice (409 when that invoice was deleted since); billed by someone else, 409. An order with deposit invoices is settled by its final invoice (409); a Boutique order paid by card is billed at its capture (409). Counts in the plan's invoices per month (402 once reached). Send an Idempotency-Key to retry safely.
+    /// Turns a WAITING_FOR_DELIVERY order into an invoice, as « Facturer » in the web app: a VALIDATED invoice at once, with its legal number (the organization's sequence, without gaps) and today's date, its lines and tags taken from the order (and the customer's discount), linked both ways (the order lists it in invoiceIds); the order becomes INVOICED. lots: the stock lots the goods leave from, each naming its order line (lineIndex), its stock and lot number, and its quantity; several per line make one line each on the document, a line without lots is taken as ordered, and the stock movements are written. A lot's stock is one of its line's article (another: 422 on its stockId). A lot blocked, by hand or by a recall, no longer leaves (422, blocked on its lotNumber). Without lots, no stock moves. On an invoice, a line is billed whole: its lots, one or several, add up to exactly what it ordered (422 on their quantity). Then, as from the web app, the invoice is sent the way the customer's settings say and booked. The same caller asking again gets the same invoice (409 when that invoice was deleted since); billed by someone else, 409. An order with deposit invoices is settled by its final invoice (409); a Boutique order paid by card is billed at its capture (409). Counts in the plan's invoices per month (402 once reached). Send an Idempotency-Key to retry safely.
     ///
     /// POST /organizations/{id}/orders/{orderId}/invoice · requires ORDER_TRANSFORM_TO_INVOICE
     #[command(name = "invoice")]
@@ -1194,7 +1224,7 @@ pub enum OrdersVerb {
 pub enum OrderStatusHistoryVerb {
     /// List an order's status history
     ///
-    /// Returns every status an order went through, newest first, with when and by whom — a person, an organization key's robot, or null when Myle set it (its creation). All at once: nextCursor is never present.
+    /// Returns every status an order went through, newest first, with when and by whom: a person, an organization key's robot, or null when Myle set it (its creation). All at once: nextCursor is never present.
     ///
     /// GET /organizations/{id}/orders/{orderId}/status-history · requires one of ORDER_LIST, QUOTATION_LIST
     #[command(name = "list")]
@@ -1204,13 +1234,123 @@ pub enum OrderStatusHistoryVerb {
 /// The operations of `myle delivery-notes`.
 #[derive(Debug, Subcommand)]
 pub enum DeliveryNotesVerb {
+    /// List the delivery notes
+    ///
+    /// Returns the organization's delivery notes the caller can see (its tag scope applies), deleted ones never, filtered and sorted, one page at a time. For a synchronization: updatedAfter with the largest updatedAt already seen, sort updatedAt.
+    ///
+    /// GET /organizations/{id}/delivery-notes · requires DELIVERYFORMS_LIST
+    #[command(name = "list")]
+    List(DeliveryNotesList),
+    /// Create a delivery note
+    ///
+    /// Records goods handed to a customer, as from the web app: a delivery note born WAITING_FOR_INVOICING with its number (a delivery note has no draft). A line naming a stock (one of the organization's stocks of its article, 422 otherwise) and a lot writes the stock movement the goods leave by; a lot blocked, by hand or by a recall, no longer leaves (409 delivery-notes.delivery-note.lot-blocked). Without DELIVERYFORMS_CUSTOMIZE_PRICE, lines take their catalog price. The organization is notified, its webhooks called, the note published to the customer's linked organization if any, and mailed at once to the customer's addresses marked « Bon de livraison » (the company's emailAddresses with DELIVERY_NOTE among their purposes), as the web app does. Billed later: alone (POST …/invoice), with others (POST …/batch-invoice), or by the nightly invoicing as the customer's invoicing period says. Send an Idempotency-Key to retry safely.
+    ///
+    /// POST /organizations/{id}/delivery-notes · requires DELIVERYFORMS_CREATE
+    #[command(name = "create")]
+    Create(DeliveryNotesCreate),
+    /// List the delivery notes' tags
+    ///
+    /// Returns the tags the organization's delivery notes carry, sorted: the values a tag filter of the list can take. For a tag-scoped caller, only the tags of the notes in its scope. All of them at once: nextCursor is never present.
+    ///
+    /// GET /organizations/{id}/delivery-notes/tags · requires DELIVERYFORMS_LIST
+    #[command(name = "list-tags")]
+    ListTags(DeliveryNotesListTags),
+    /// Bill several delivery notes: one invoice per customer
+    ///
+    /// Bills several delivery notes at once, as « Facturer » on the web app's list: one invoice per customer, holding its notes' lines, each made as POST …/invoice makes one (VALIDATED, numbered, sent and booked), the notes INVOICED. At most 1000 ids, each answered once. The answer is one result per id, in the order sent: SUCCEEDED with createdId, the invoice that billed it (shared by the notes of one customer), or FAILED with its error (core.not-found for unknown, deleted, outside the caller's tag scope; delivery-notes.delivery-note.already-invoiced, .billed-with-order, .deposit-draft-pending; core.plan-limit-reached once the plan's invoices of the month ran out on the way, the notes left waiting), the others billed all the same. Counts in the plan's invoices per month (402 once reached before any). Send an Idempotency-Key to retry safely.
+    ///
+    /// POST /organizations/{id}/delivery-notes/batch-invoice · requires DELIVERYFORMS_TRANSFORM_TO_INVOICE
+    #[command(name = "batch-invoice")]
+    BatchInvoice(DeliveryNotesBatchInvoice),
     /// Get a delivery note
     ///
-    /// Returns a delivery note the caller can see — one an order's delivery made (POST …/orders/{orderId}/deliver), or any other —; one outside its tag scope, deleted or unknown is a 404. The rest of the delivery notes comes with their own lot.
+    /// Returns a delivery note the caller can see; one outside its tag scope, deleted or unknown is a 404. As JSON by default; with Accept: application/pdf, its PDF (the delivery note Myle prints and sends).
     ///
     /// GET /organizations/{id}/delivery-notes/{deliveryNoteId} · requires DELIVERYFORMS_LIST
+    ///
+    /// Answers a file too: --format pdf -o <file> (application/pdf); -o - for stdout
     #[command(name = "retrieve")]
     Retrieve(DeliveryNotesRetrieve),
+    /// Delete a delivery note
+    ///
+    /// Deletes a delivery note, as the web app does: not an INVOICED one (409: credit its invoice). Its stock movements are cancelled (the goods are back in stock), the order it was made from goes back to WAITING_FOR_DELIVERY and both are unlinked, a copy published at the customer's linked organization is reversed. With If-Match, refused (412) if the note changed since it was read.
+    ///
+    /// DELETE /organizations/{id}/delivery-notes/{deliveryNoteId} · requires DELIVERYFORMS_DELETE
+    #[command(name = "delete")]
+    Delete(DeliveryNotesDelete),
+    /// Change a delivery note
+    ///
+    /// Changes the members sent (a JSON merge patch): its date (its order's delivery date follows, and a published copy at the customer's linked organization is updated) and its tags, whatever its status, as the web app does. Its lines, customer and description: POST …/edit. A patch that changes nothing writes nothing. With If-Match, refused (412) if the note changed since it was read.
+    ///
+    /// PATCH /organizations/{id}/delivery-notes/{deliveryNoteId} · requires DELIVERYFORMS_PATCH
+    #[command(name = "update")]
+    Update(DeliveryNotesUpdate),
+    /// Get a delivery note's neighbors in the list
+    ///
+    /// Returns the delivery notes right before and right after this one in the list read with the same filters and sort (the list's query parameters, without limit, cursor and includeTotal): next is the first note of the page that follows a page ending on this one, previous the one before it in that order. Each is null at an end of the list, and both are null when the filters leave the note out of it. The note must be one the caller can see (404 otherwise); its tag scope applies to the neighbors too.
+    ///
+    /// GET /organizations/{id}/delivery-notes/{deliveryNoteId}/neighbors · requires DELIVERYFORMS_LIST
+    #[command(name = "get-neighbors")]
+    GetNeighbors(DeliveryNotesGetNeighbors),
+    /// Change a delivery note's lines, customer, date or description
+    ///
+    /// Changes what a delivery note holds, as « Modifier » in the web app: its lines (the whole list: add, change, remove and reorder them in one write), its customer and address, its date, its description; an absent member is unchanged. Only while it waits for its invoice and has not left the organization: not mailed (the creation mails it when the customer has an address marked « Bon de livraison »), shared, signed, published to the customer's linked organization, not made from an order and having moved no stock (GET …/editability says; 409 delivery-notes.delivery-note.not-editable otherwise). The write replays the creation: the price customization guard (a line kept as it was keeps its price), the tenant and tag scope guards, the stocks and lots of the lines (their movements written), a new customer's name, address and legal details. Without lines, the stored lines are kept as they are; for a new customer, a line kept as it was at the previous customer's tariff takes the new customer's. A body that changes nothing writes nothing. With If-Match, refused (412) if the delivery note changed since it was read. Send an Idempotency-Key to retry safely.
+    ///
+    /// POST /organizations/{id}/delivery-notes/{deliveryNoteId}/edit · requires DELIVERYFORMS_PATCH
+    #[command(name = "edit")]
+    Edit(DeliveryNotesEdit),
+    /// Tell whether a delivery note can still be changed
+    ///
+    /// Answers whether POST …/edit can still change the lines, the customer and the description of this delivery note: editable while it waits for its invoice and has not left the organization; otherwise the reason. The rule POST …/edit replays under the note's lock.
+    ///
+    /// GET /organizations/{id}/delivery-notes/{deliveryNoteId}/editability · requires DELIVERYFORMS_PATCH
+    #[command(name = "get-editability")]
+    GetEditability(DeliveryNotesGetEditability),
+    /// Bill a delivery note
+    ///
+    /// Turns a WAITING_FOR_INVOICING delivery note into an invoice, as « Facturer » in the web app: a VALIDATED invoice at once, with its legal number (the organization's sequence, without gaps) and today's date, its lines (and the customer's discount), the note's stock movements and tags, linked both ways (the note lists it in invoiceIds); the note becomes INVOICED. Then, as from the web app, the invoice is sent the way the customer's settings say and booked. The same caller asking again gets the same invoice (409 when that invoice was deleted since); billed by someone else or by the nightly invoicing, 409. A note billed with its order (deposits, then a final invoice) is never billed alone (409), nor one whose order has a draft deposit (409). Counts in the plan's invoices per month (402 once reached). Send an Idempotency-Key to retry safely.
+    ///
+    /// POST /organizations/{id}/delivery-notes/{deliveryNoteId}/invoice · requires DELIVERYFORMS_TRANSFORM_TO_INVOICE
+    #[command(name = "invoice")]
+    Invoice(DeliveryNotesInvoice),
+    /// Send a delivery note by e-mail
+    ///
+    /// Sends a delivery note to some of its customer's e-mail addresses, by their ids, as from the web app: the PDF attached, with the organization's letter, logged and counted in its monthly e-mail quota. Synchronous: the answer is the result per recipient, in the order sent (SUCCEEDED, or FAILED with its error: delivery-notes.delivery-note.recipient-unsubscribed for an address that unsubscribed, core.plan-limit-reached when the quota ran out on the way, core.internal-error when the mail could not go). Refused as a whole, sending nothing: an id that is not one of the customer's addresses (422), a quota short of the recipients (402 core.plan-limit-reached, limit emailsPerMonth). Send an Idempotency-Key to retry safely: without it, a retry sends again.
+    ///
+    /// POST /organizations/{id}/delivery-notes/{deliveryNoteId}/send · requires DELIVERYFORMS_SEND_EMAIL
+    #[command(name = "send")]
+    Send(DeliveryNotesSend),
+}
+
+/// The operations of `myle delivery-note-status-history`.
+#[derive(Debug, Subcommand)]
+pub enum DeliveryNoteStatusHistoryVerb {
+    /// List a delivery note's status history
+    ///
+    /// Returns every status a delivery note went through, newest first, with when and by whom: a person, an organization key's robot, or null when Myle set it (its creation, the nightly invoicing). All at once: nextCursor is never present.
+    ///
+    /// GET /organizations/{id}/delivery-notes/{deliveryNoteId}/status-history · requires DELIVERYFORMS_LIST
+    #[command(name = "list")]
+    List(DeliveryNoteStatusHistoryList),
+}
+
+/// The operations of `myle delivery-modes`.
+#[derive(Debug, Subcommand)]
+pub enum DeliveryModesVerb {
+    /// List the delivery modes
+    ///
+    /// Returns the delivery modes the organization offers, by position: the labels a delivery note's deliveryMode takes. The retired ones too with includeInactive=true. All at once: nextCursor is never present.
+    ///
+    /// GET /organizations/{id}/delivery-modes · requires DELIVERYFORMS_LIST
+    #[command(name = "list")]
+    List(DeliveryModesList),
+    /// Get a delivery mode
+    ///
+    /// Returns one of the organization's delivery modes, retired or not; unknown is a 404.
+    ///
+    /// GET /organizations/{id}/delivery-modes/{deliveryModeId} · requires DELIVERYFORMS_LIST
+    #[command(name = "retrieve")]
+    Retrieve(DeliveryModesRetrieve),
 }
 
 /// The operations of `myle einvoicing-resource`.
@@ -1395,50 +1535,50 @@ impl RightsList {
 }
 
 #[derive(Debug, Args)]
-pub struct SearchProductsSearch {
+pub struct SearchArticlesSearch {
     /// Only the organizations among these (organization_<uuid>, repeat it for several); one the caller cannot read adds nothing Repeat it for several
     #[arg(long = "organization-id", value_name = "ORGANIZATION_ID")]
     pub organization_id: Vec<String>,
     /// Text searched in the name and the number, accents and case ignored
     #[arg(long = "q", value_name = "Q")]
     pub q: Option<String>,
-    /// Products of one of these statuses (repeat it for several): ACTIVE Repeat it for several
+    /// Articles of one of these statuses (repeat it for several): ACTIVE Repeat it for several
     #[arg(long = "status", value_parser = ["ACTIVE"], value_name = "STATUS")]
     pub status: Vec<String>,
-    /// Products carrying one of these tags (repeat it for several); with tagMode=ALL, every one of them Repeat it for several
+    /// Articles carrying one of these tags (repeat it for several); with tagMode=ALL, every one of them Repeat it for several
     #[arg(long = "tag", value_name = "TAG")]
     pub tag: Vec<String>,
-    /// How the tag filter matches: ANY (the default), a product carrying one of the tags; ALL, a product carrying every one of them
+    /// How the tag filter matches: ANY (the default), an article carrying one of the tags; ALL, an article carrying every one of them
     #[arg(long = "tag-mode", value_parser = ["ANY", "ALL"], value_name = "TAG_MODE")]
     pub tag_mode: Option<String>,
-    /// Leaves out the products carrying every one of these tags (repeat it for several): one tag leaves out the products carrying it; with several, a product carrying only some of them stays Repeat it for several
+    /// Leaves out the articles carrying every one of these tags (repeat it for several): one tag leaves out the articles carrying it; with several, an article carrying only some of them stays Repeat it for several
     #[arg(long = "exclude-tag", value_name = "EXCLUDE_TAG")]
     pub exclude_tag: Vec<String>,
-    /// Products carrying this barcode, exactly
+    /// Articles carrying this barcode, exactly
     #[arg(long = "barcode", value_name = "BARCODE")]
     pub barcode: Option<String>,
-    /// Products changed strictly after this instant (RFC 3339): the delta of a synchronization
+    /// Articles changed strictly after this instant (RFC 3339): the delta of a synchronization
     #[arg(long = "updated-after", value_name = "UPDATED_AFTER")]
     pub updated_after: Option<String>,
-    /// Products whose name contains these words, in this order, accents and case ignored
+    /// Articles whose name contains these words, in this order, accents and case ignored
     #[arg(long = "name", value_name = "NAME")]
     pub name: Option<String>,
-    /// Products whose number contains this text, case ignored
+    /// Articles whose number contains this text, case ignored
     #[arg(long = "number", value_name = "NUMBER")]
     pub number: Option<String>,
-    /// Products whose accounting account contains this text, case ignored
+    /// Articles whose accounting account contains this text, case ignored
     #[arg(long = "accounting-number", value_name = "ACCOUNTING_NUMBER")]
     pub accounting_number: Option<String>,
-    /// Products created by this person (user_<uuid>) or this organization key's robot (robot_<uuid>)
+    /// Articles created by this person (user_<uuid>) or this organization key's robot (robot_<uuid>)
     #[arg(long = "created-by", value_name = "CREATED_BY")]
     pub created_by: Option<String>,
-    /// Products whose author's name (first name and last name) contains this text, case ignored
+    /// Articles whose author's name (first name and last name) contains this text, case ignored
     #[arg(long = "created-by-name", value_name = "CREATED_BY_NAME")]
     pub created_by_name: Option<String>,
-    /// true: products carrying at least one barcode; false: products carrying none
+    /// true: articles carrying at least one barcode; false: articles carrying none
     #[arg(long = "has-barcode", value_name = "true|false", action = ArgAction::Set)]
     pub has_barcode: Option<bool>,
-    /// name (the default), number, accountingNumber, createdAt or updatedAt; with a leading - for descending (-name). Ties are broken by the product's id
+    /// name (the default), number, accountingNumber, createdAt or updatedAt; with a leading - for descending (-name). Ties are broken by the article's id
     #[arg(long = "sort", value_parser = ["name", "-name", "number", "-number", "accountingNumber", "-accountingNumber", "createdAt", "-createdAt", "updatedAt", "-updatedAt"], value_name = "SORT")]
     pub sort: Option<String>,
     /// The page size, 50 by default, 200 at most
@@ -1447,14 +1587,14 @@ pub struct SearchProductsSearch {
     /// The nextCursor of the previous page
     #[arg(long = "cursor", value_name = "CURSOR")]
     pub cursor: Option<String>,
-    /// true: the answer gives totalCount, the number of products of the whole list with these filters (one more count on the server); absent or false: it does not
+    /// true: the answer gives totalCount, the number of articles of the whole list with these filters (one more count on the server); absent or false: it does not
     #[arg(long = "include-total", value_name = "true|false", action = ArgAction::Set)]
     pub include_total: Option<bool>,
     #[command(flatten)]
     pub call: CallArgs,
 }
 
-impl SearchProductsSearch {
+impl SearchArticlesSearch {
     fn invocation(self) -> Invocation {
         let mut inv = Invocation::new(&OPS[1], self.call);
         if !self.organization_id.is_empty() {
@@ -1952,6 +2092,115 @@ impl SearchOrdersSearch {
 }
 
 #[derive(Debug, Args)]
+pub struct SearchDeliveryNotesSearch {
+    /// Only the organizations among these (organization_<uuid>, repeat it for several); one the caller cannot read adds nothing Repeat it for several
+    #[arg(long = "organization-id", value_name = "ORGANIZATION_ID")]
+    pub organization_id: Vec<String>,
+    /// Delivery notes of one of these statuses (repeat it for several): WAITING_FOR_INVOICING, INVOICED, BILLED_WITH_ORDER Repeat it for several
+    #[arg(long = "status", value_parser = ["WAITING_FOR_INVOICING", "INVOICED", "BILLED_WITH_ORDER"], value_name = "STATUS")]
+    pub status: Vec<String>,
+    /// Delivery notes of one of these customers (company_<uuid>) Repeat it for several
+    #[arg(long = "company-id", value_name = "COMPANY_ID")]
+    pub company_id: Vec<String>,
+    /// Delivery notes dated on or after this day (YYYY-MM-DD)
+    #[arg(long = "delivery-date-from", value_name = "DELIVERY_DATE_FROM")]
+    pub delivery_date_from: Option<String>,
+    /// Delivery notes dated on or before this day (YYYY-MM-DD)
+    #[arg(long = "delivery-date-to", value_name = "DELIVERY_DATE_TO")]
+    pub delivery_date_to: Option<String>,
+    /// Delivery notes created on or after this day (YYYY-MM-DD, UTC)
+    #[arg(long = "created-at-from", value_name = "CREATED_AT_FROM")]
+    pub created_at_from: Option<String>,
+    /// Delivery notes created on or before this day (YYYY-MM-DD, UTC)
+    #[arg(long = "created-at-to", value_name = "CREATED_AT_TO")]
+    pub created_at_to: Option<String>,
+    /// Text searched in the number and in the customer's name (accents and case ignored)
+    #[arg(long = "q", value_name = "Q")]
+    pub q: Option<String>,
+    /// Delivery notes changed strictly after this instant (RFC 3339): the delta of a synchronization
+    #[arg(long = "updated-after", value_name = "UPDATED_AFTER")]
+    pub updated_after: Option<String>,
+    /// Delivery notes carrying one of these tags (repeat it for several); with tagMode=ALL, every one of them Repeat it for several
+    #[arg(long = "tag", value_name = "TAG")]
+    pub tag: Vec<String>,
+    /// How the tag filter matches: ANY (the default), a note carrying one of the tags; ALL, a note carrying every one of them
+    #[arg(long = "tag-mode", value_parser = ["ANY", "ALL"], value_name = "TAG_MODE")]
+    pub tag_mode: Option<String>,
+    /// Leaves out the delivery notes carrying every one of these tags (repeat it for several): one tag leaves out the notes carrying it; with several, a note carrying only some of them stays Repeat it for several
+    #[arg(long = "exclude-tag", value_name = "EXCLUDE_TAG")]
+    pub exclude_tag: Vec<String>,
+    /// -number (the default, the newest first), number, createdAt, updatedAt or deliveryDate; with a leading - for descending. Ties are broken by the delivery note's id
+    #[arg(long = "sort", value_parser = ["-number", "number", "-createdAt", "createdAt", "updatedAt", "-updatedAt", "-deliveryDate", "deliveryDate"], value_name = "SORT")]
+    pub sort: Option<String>,
+    /// The page size, 50 by default, 200 at most
+    #[arg(long = "limit", value_name = "LIMIT")]
+    pub limit: Option<i64>,
+    /// The nextCursor of the previous page
+    #[arg(long = "cursor", value_name = "CURSOR")]
+    pub cursor: Option<String>,
+    /// true: the answer gives totalCount, the number of delivery notes of the whole list with these filters (one more count on the server); absent or false: it does not
+    #[arg(long = "include-total", value_name = "true|false", action = ArgAction::Set)]
+    pub include_total: Option<bool>,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl SearchDeliveryNotesSearch {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[6], self.call);
+        if !self.organization_id.is_empty() {
+            inv.query("organizationId", serde_json::json!(self.organization_id));
+        }
+        if !self.status.is_empty() {
+            inv.query("status", serde_json::json!(self.status));
+        }
+        if !self.company_id.is_empty() {
+            inv.query("companyId", serde_json::json!(self.company_id));
+        }
+        if let Some(value) = self.delivery_date_from {
+            inv.query("deliveryDateFrom", serde_json::json!(value));
+        }
+        if let Some(value) = self.delivery_date_to {
+            inv.query("deliveryDateTo", serde_json::json!(value));
+        }
+        if let Some(value) = self.created_at_from {
+            inv.query("createdAtFrom", serde_json::json!(value));
+        }
+        if let Some(value) = self.created_at_to {
+            inv.query("createdAtTo", serde_json::json!(value));
+        }
+        if let Some(value) = self.q {
+            inv.query("q", serde_json::json!(value));
+        }
+        if let Some(value) = self.updated_after {
+            inv.query("updatedAfter", serde_json::json!(value));
+        }
+        if !self.tag.is_empty() {
+            inv.query("tag", serde_json::json!(self.tag));
+        }
+        if let Some(value) = self.tag_mode {
+            inv.query("tagMode", serde_json::json!(value));
+        }
+        if !self.exclude_tag.is_empty() {
+            inv.query("excludeTag", serde_json::json!(self.exclude_tag));
+        }
+        if let Some(value) = self.sort {
+            inv.query("sort", serde_json::json!(value));
+        }
+        if let Some(value) = self.limit {
+            inv.query("limit", serde_json::json!(value));
+        }
+        if let Some(value) = self.cursor {
+            inv.query("cursor", serde_json::json!(value));
+        }
+        if let Some(value) = self.include_total {
+            inv.query("includeTotal", serde_json::json!(value));
+        }
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
 pub struct MeRetrieve {
     #[command(flatten)]
     pub call: CallArgs,
@@ -1959,7 +2208,7 @@ pub struct MeRetrieve {
 
 impl MeRetrieve {
     fn invocation(self) -> Invocation {
-        Invocation::new(&OPS[6], self.call)
+        Invocation::new(&OPS[7], self.call)
     }
 }
 
@@ -1971,7 +2220,7 @@ pub struct MyApiKeysList {
 
 impl MyApiKeysList {
     fn invocation(self) -> Invocation {
-        Invocation::new(&OPS[7], self.call)
+        Invocation::new(&OPS[8], self.call)
     }
 }
 
@@ -1995,7 +2244,7 @@ pub struct MyApiKeysCreate {
 
 impl MyApiKeysCreate {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[8], self.call);
+        let mut inv = Invocation::new(&OPS[9], self.call);
         if let Some(value) = self.name {
             inv.body("name", serde_json::json!(value));
         }
@@ -2026,7 +2275,7 @@ pub struct MyApiKeysRetrieve {
 
 impl MyApiKeysRetrieve {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[9], self.call);
+        let mut inv = Invocation::new(&OPS[10], self.call);
         inv.ids.push(("apiKeyId", self.api_key_id));
         if let Some(value) = self.organization_id {
             inv.query("organizationId", serde_json::json!(value));
@@ -2046,7 +2295,7 @@ pub struct MyApiKeysRevoke {
 
 impl MyApiKeysRevoke {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[10], self.call);
+        let mut inv = Invocation::new(&OPS[11], self.call);
         inv.ids.push(("apiKeyId", self.api_key_id));
         inv
     }
@@ -2072,7 +2321,7 @@ pub struct MyApiKeysUpdate {
 
 impl MyApiKeysUpdate {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[11], self.call);
+        let mut inv = Invocation::new(&OPS[12], self.call);
         inv.ids.push(("apiKeyId", self.api_key_id));
         if let Some(value) = self.name {
             inv.body("name", serde_json::json!(value));
@@ -2098,7 +2347,7 @@ pub struct MyApiKeysRotate {
 
 impl MyApiKeysRotate {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[12], self.call);
+        let mut inv = Invocation::new(&OPS[13], self.call);
         inv.ids.push(("apiKeyId", self.api_key_id));
         inv
     }
@@ -2115,7 +2364,7 @@ pub struct OrganizationsRetrieve {
 
 impl OrganizationsRetrieve {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[13], self.call);
+        let mut inv = Invocation::new(&OPS[14], self.call);
         inv.organization = self.organization_id;
         inv
     }
@@ -2129,7 +2378,7 @@ pub struct ApiKeysList {
 
 impl ApiKeysList {
     fn invocation(self) -> Invocation {
-        Invocation::new(&OPS[14], self.call)
+        Invocation::new(&OPS[15], self.call)
     }
 }
 
@@ -2153,7 +2402,7 @@ pub struct ApiKeysCreate {
 
 impl ApiKeysCreate {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[15], self.call);
+        let mut inv = Invocation::new(&OPS[16], self.call);
         if let Some(value) = self.name {
             inv.body("name", serde_json::json!(value));
         }
@@ -2181,7 +2430,7 @@ pub struct ApiKeysRetrieve {
 
 impl ApiKeysRetrieve {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[16], self.call);
+        let mut inv = Invocation::new(&OPS[17], self.call);
         inv.ids.push(("apiKeyId", self.api_key_id));
         inv
     }
@@ -2198,7 +2447,7 @@ pub struct ApiKeysRevoke {
 
 impl ApiKeysRevoke {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[17], self.call);
+        let mut inv = Invocation::new(&OPS[18], self.call);
         inv.ids.push(("apiKeyId", self.api_key_id));
         inv
     }
@@ -2224,7 +2473,7 @@ pub struct ApiKeysUpdate {
 
 impl ApiKeysUpdate {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[18], self.call);
+        let mut inv = Invocation::new(&OPS[19], self.call);
         inv.ids.push(("apiKeyId", self.api_key_id));
         if let Some(value) = self.name {
             inv.body("name", serde_json::json!(value));
@@ -2250,54 +2499,54 @@ pub struct ApiKeysRotate {
 
 impl ApiKeysRotate {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[19], self.call);
+        let mut inv = Invocation::new(&OPS[20], self.call);
         inv.ids.push(("apiKeyId", self.api_key_id));
         inv
     }
 }
 
 #[derive(Debug, Args)]
-pub struct ProductsList {
+pub struct ArticlesList {
     /// Text searched in the name and the number, accents and case ignored
     #[arg(long = "q", value_name = "Q")]
     pub q: Option<String>,
-    /// Products of one of these statuses (repeat it for several): ACTIVE Repeat it for several
+    /// Articles of one of these statuses (repeat it for several): ACTIVE Repeat it for several
     #[arg(long = "status", value_parser = ["ACTIVE"], value_name = "STATUS")]
     pub status: Vec<String>,
-    /// Products carrying one of these tags (repeat it for several); with tagMode=ALL, every one of them Repeat it for several
+    /// Articles carrying one of these tags (repeat it for several); with tagMode=ALL, every one of them Repeat it for several
     #[arg(long = "tag", value_name = "TAG")]
     pub tag: Vec<String>,
-    /// How the tag filter matches: ANY (the default), a product carrying one of the tags; ALL, a product carrying every one of them
+    /// How the tag filter matches: ANY (the default), an article carrying one of the tags; ALL, an article carrying every one of them
     #[arg(long = "tag-mode", value_parser = ["ANY", "ALL"], value_name = "TAG_MODE")]
     pub tag_mode: Option<String>,
-    /// Leaves out the products carrying every one of these tags (repeat it for several): one tag leaves out the products carrying it; with several, a product carrying only some of them stays Repeat it for several
+    /// Leaves out the articles carrying every one of these tags (repeat it for several): one tag leaves out the articles carrying it; with several, an article carrying only some of them stays Repeat it for several
     #[arg(long = "exclude-tag", value_name = "EXCLUDE_TAG")]
     pub exclude_tag: Vec<String>,
-    /// Products carrying this barcode, exactly
+    /// Articles carrying this barcode, exactly
     #[arg(long = "barcode", value_name = "BARCODE")]
     pub barcode: Option<String>,
-    /// Products changed strictly after this instant (RFC 3339): the delta of a synchronization
+    /// Articles changed strictly after this instant (RFC 3339): the delta of a synchronization
     #[arg(long = "updated-after", value_name = "UPDATED_AFTER")]
     pub updated_after: Option<String>,
-    /// Products whose name contains these words, in this order, accents and case ignored
+    /// Articles whose name contains these words, in this order, accents and case ignored
     #[arg(long = "name", value_name = "NAME")]
     pub name: Option<String>,
-    /// Products whose number contains this text, case ignored
+    /// Articles whose number contains this text, case ignored
     #[arg(long = "number", value_name = "NUMBER")]
     pub number: Option<String>,
-    /// Products whose accounting account contains this text, case ignored
+    /// Articles whose accounting account contains this text, case ignored
     #[arg(long = "accounting-number", value_name = "ACCOUNTING_NUMBER")]
     pub accounting_number: Option<String>,
-    /// Products created by this person (user_<uuid>) or this organization key's robot (robot_<uuid>)
+    /// Articles created by this person (user_<uuid>) or this organization key's robot (robot_<uuid>)
     #[arg(long = "created-by", value_name = "CREATED_BY")]
     pub created_by: Option<String>,
-    /// Products whose author's name (first name and last name) contains this text, case ignored
+    /// Articles whose author's name (first name and last name) contains this text, case ignored
     #[arg(long = "created-by-name", value_name = "CREATED_BY_NAME")]
     pub created_by_name: Option<String>,
-    /// true: products carrying at least one barcode; false: products carrying none
+    /// true: articles carrying at least one barcode; false: articles carrying none
     #[arg(long = "has-barcode", value_name = "true|false", action = ArgAction::Set)]
     pub has_barcode: Option<bool>,
-    /// name (the default), number, accountingNumber, createdAt or updatedAt; with a leading - for descending (-name). Ties are broken by the product's id
+    /// name (the default), number, accountingNumber, createdAt or updatedAt; with a leading - for descending (-name). Ties are broken by the article's id
     #[arg(long = "sort", value_parser = ["name", "-name", "number", "-number", "accountingNumber", "-accountingNumber", "createdAt", "-createdAt", "updatedAt", "-updatedAt"], value_name = "SORT")]
     pub sort: Option<String>,
     /// The page size, 50 by default, 200 at most
@@ -2306,16 +2555,16 @@ pub struct ProductsList {
     /// The nextCursor of the previous page
     #[arg(long = "cursor", value_name = "CURSOR")]
     pub cursor: Option<String>,
-    /// true: the answer gives totalCount, the number of products of the whole list with these filters (one more count on the server); absent or false: it does not
+    /// true: the answer gives totalCount, the number of articles of the whole list with these filters (one more count on the server); absent or false: it does not
     #[arg(long = "include-total", value_name = "true|false", action = ArgAction::Set)]
     pub include_total: Option<bool>,
     #[command(flatten)]
     pub call: CallArgs,
 }
 
-impl ProductsList {
+impl ArticlesList {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[20], self.call);
+        let mut inv = Invocation::new(&OPS[21], self.call);
         if let Some(value) = self.q {
             inv.query("q", serde_json::json!(value));
         }
@@ -2372,8 +2621,8 @@ impl ProductsList {
 }
 
 #[derive(Debug, Args)]
-pub struct ProductsCreate {
-    /// Required. Its reference in the catalog, unique among the organization's products
+pub struct ArticlesCreate {
+    /// Required. Its reference in the catalog, unique among the organization's articles
     #[arg(long = "number", value_name = "NUMBER")]
     pub number: Option<String>,
     /// Required. Its name
@@ -2401,9 +2650,9 @@ pub struct ProductsCreate {
     pub call: CallArgs,
 }
 
-impl ProductsCreate {
+impl ArticlesCreate {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[21], self.call);
+        let mut inv = Invocation::new(&OPS[22], self.call);
         if let Some(value) = self.number {
             inv.body("number", serde_json::json!(value));
         }
@@ -2433,57 +2682,57 @@ impl ProductsCreate {
 }
 
 #[derive(Debug, Args)]
-pub struct ProductsListTags {
+pub struct ArticlesListTags {
     #[command(flatten)]
     pub call: CallArgs,
 }
 
-impl ProductsListTags {
+impl ArticlesListTags {
     fn invocation(self) -> Invocation {
-        Invocation::new(&OPS[22], self.call)
+        Invocation::new(&OPS[23], self.call)
     }
 }
 
 #[derive(Debug, Args)]
-pub struct ProductsRetrieve {
-    /// The product's id (product_<uuid>)
-    #[arg(value_name = "PRODUCT_ID")]
-    pub product_id: String,
+pub struct ArticlesRetrieve {
+    /// The article's id (article_<uuid>)
+    #[arg(value_name = "ARTICLE_ID")]
+    pub article_id: String,
     #[command(flatten)]
     pub call: CallArgs,
 }
 
-impl ProductsRetrieve {
-    fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[23], self.call);
-        inv.ids.push(("productId", self.product_id));
-        inv
-    }
-}
-
-#[derive(Debug, Args)]
-pub struct ProductsDelete {
-    /// The product's id (product_<uuid>)
-    #[arg(value_name = "PRODUCT_ID")]
-    pub product_id: String,
-    #[command(flatten)]
-    pub call: CallArgs,
-}
-
-impl ProductsDelete {
+impl ArticlesRetrieve {
     fn invocation(self) -> Invocation {
         let mut inv = Invocation::new(&OPS[24], self.call);
-        inv.ids.push(("productId", self.product_id));
+        inv.ids.push(("articleId", self.article_id));
         inv
     }
 }
 
 #[derive(Debug, Args)]
-pub struct ProductsUpdate {
-    /// The product's id (product_<uuid>)
-    #[arg(value_name = "PRODUCT_ID")]
-    pub product_id: String,
-    /// A new reference, unique among the organization's products
+pub struct ArticlesDelete {
+    /// The article's id (article_<uuid>)
+    #[arg(value_name = "ARTICLE_ID")]
+    pub article_id: String,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl ArticlesDelete {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[25], self.call);
+        inv.ids.push(("articleId", self.article_id));
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct ArticlesUpdate {
+    /// The article's id (article_<uuid>)
+    #[arg(value_name = "ARTICLE_ID")]
+    pub article_id: String,
+    /// A new reference, unique among the organization's articles
     #[arg(long = "number", value_name = "NUMBER")]
     pub number: Option<String>,
     /// A new name
@@ -2495,10 +2744,10 @@ pub struct ProductsUpdate {
     /// A new accounting account; null for the default one
     #[arg(long = "accounting-number", value_name = "ACCOUNTING_NUMBER")]
     pub accounting_number: Option<String>,
-    /// The product's tags, all of them; null for none Repeat it for several
+    /// The article's tags, all of them; null for none Repeat it for several
     #[arg(long = "tags", value_name = "TAGS")]
     pub tags: Vec<String>,
-    /// The product's origins, all of them, in their order; null for none Repeat it for several
+    /// The article's origins, all of them, in their order; null for none Repeat it for several
     #[arg(long = "origins", value_name = "ORIGINS")]
     pub origins: Vec<String>,
     /// A new weight of one unit, in grams, an integer from 0; null when not known
@@ -2511,10 +2760,10 @@ pub struct ProductsUpdate {
     pub call: CallArgs,
 }
 
-impl ProductsUpdate {
+impl ArticlesUpdate {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[25], self.call);
-        inv.ids.push(("productId", self.product_id));
+        let mut inv = Invocation::new(&OPS[26], self.call);
+        inv.ids.push(("articleId", self.article_id));
         if let Some(value) = self.number {
             inv.body("number", serde_json::json!(value));
         }
@@ -2544,60 +2793,60 @@ impl ProductsUpdate {
 }
 
 #[derive(Debug, Args)]
-pub struct ProductsGetNeighbors {
-    /// The product's id (product_<uuid>)
-    #[arg(value_name = "PRODUCT_ID")]
-    pub product_id: String,
+pub struct ArticlesGetNeighbors {
+    /// The article's id (article_<uuid>)
+    #[arg(value_name = "ARTICLE_ID")]
+    pub article_id: String,
     /// Text searched in the name and the number, accents and case ignored
     #[arg(long = "q", value_name = "Q")]
     pub q: Option<String>,
-    /// Products of one of these statuses (repeat it for several): ACTIVE Repeat it for several
+    /// Articles of one of these statuses (repeat it for several): ACTIVE Repeat it for several
     #[arg(long = "status", value_parser = ["ACTIVE"], value_name = "STATUS")]
     pub status: Vec<String>,
-    /// Products carrying one of these tags (repeat it for several); with tagMode=ALL, every one of them Repeat it for several
+    /// Articles carrying one of these tags (repeat it for several); with tagMode=ALL, every one of them Repeat it for several
     #[arg(long = "tag", value_name = "TAG")]
     pub tag: Vec<String>,
-    /// How the tag filter matches: ANY (the default), a product carrying one of the tags; ALL, a product carrying every one of them
+    /// How the tag filter matches: ANY (the default), an article carrying one of the tags; ALL, an article carrying every one of them
     #[arg(long = "tag-mode", value_parser = ["ANY", "ALL"], value_name = "TAG_MODE")]
     pub tag_mode: Option<String>,
-    /// Leaves out the products carrying every one of these tags (repeat it for several): one tag leaves out the products carrying it; with several, a product carrying only some of them stays Repeat it for several
+    /// Leaves out the articles carrying every one of these tags (repeat it for several): one tag leaves out the articles carrying it; with several, an article carrying only some of them stays Repeat it for several
     #[arg(long = "exclude-tag", value_name = "EXCLUDE_TAG")]
     pub exclude_tag: Vec<String>,
-    /// Products carrying this barcode, exactly
+    /// Articles carrying this barcode, exactly
     #[arg(long = "barcode", value_name = "BARCODE")]
     pub barcode: Option<String>,
-    /// Products changed strictly after this instant (RFC 3339): the delta of a synchronization
+    /// Articles changed strictly after this instant (RFC 3339): the delta of a synchronization
     #[arg(long = "updated-after", value_name = "UPDATED_AFTER")]
     pub updated_after: Option<String>,
-    /// Products whose name contains these words, in this order, accents and case ignored
+    /// Articles whose name contains these words, in this order, accents and case ignored
     #[arg(long = "name", value_name = "NAME")]
     pub name: Option<String>,
-    /// Products whose number contains this text, case ignored
+    /// Articles whose number contains this text, case ignored
     #[arg(long = "number", value_name = "NUMBER")]
     pub number: Option<String>,
-    /// Products whose accounting account contains this text, case ignored
+    /// Articles whose accounting account contains this text, case ignored
     #[arg(long = "accounting-number", value_name = "ACCOUNTING_NUMBER")]
     pub accounting_number: Option<String>,
-    /// Products created by this person (user_<uuid>) or this organization key's robot (robot_<uuid>)
+    /// Articles created by this person (user_<uuid>) or this organization key's robot (robot_<uuid>)
     #[arg(long = "created-by", value_name = "CREATED_BY")]
     pub created_by: Option<String>,
-    /// Products whose author's name (first name and last name) contains this text, case ignored
+    /// Articles whose author's name (first name and last name) contains this text, case ignored
     #[arg(long = "created-by-name", value_name = "CREATED_BY_NAME")]
     pub created_by_name: Option<String>,
-    /// true: products carrying at least one barcode; false: products carrying none
+    /// true: articles carrying at least one barcode; false: articles carrying none
     #[arg(long = "has-barcode", value_name = "true|false", action = ArgAction::Set)]
     pub has_barcode: Option<bool>,
-    /// name (the default), number, accountingNumber, createdAt or updatedAt; with a leading - for descending (-name). Ties are broken by the product's id
+    /// name (the default), number, accountingNumber, createdAt or updatedAt; with a leading - for descending (-name). Ties are broken by the article's id
     #[arg(long = "sort", value_parser = ["name", "-name", "number", "-number", "accountingNumber", "-accountingNumber", "createdAt", "-createdAt", "updatedAt", "-updatedAt"], value_name = "SORT")]
     pub sort: Option<String>,
     #[command(flatten)]
     pub call: CallArgs,
 }
 
-impl ProductsGetNeighbors {
+impl ArticlesGetNeighbors {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[26], self.call);
-        inv.ids.push(("productId", self.product_id));
+        let mut inv = Invocation::new(&OPS[27], self.call);
+        inv.ids.push(("articleId", self.article_id));
         if let Some(value) = self.q {
             inv.query("q", serde_json::json!(value));
         }
@@ -2645,24 +2894,24 @@ impl ProductsGetNeighbors {
 }
 
 #[derive(Debug, Args)]
-pub struct ProductBarcodesCreate {
-    /// The product's id (product_<uuid>)
-    #[arg(value_name = "PRODUCT_ID")]
-    pub product_id: String,
+pub struct ArticleBarcodesCreate {
+    /// The article's id (article_<uuid>)
+    #[arg(value_name = "ARTICLE_ID")]
+    pub article_id: String,
     /// Required. The barcode, as printed: an EAN-13 or an EAN-8 with its check digit, up to 80 characters for a Code 128, up to 2048 for a QR code
     #[arg(long = "value", value_name = "VALUE")]
     pub value: Option<String>,
-    /// Whether it becomes the product's main barcode (the previous one stops being); absent: false
+    /// Whether it becomes the article's main barcode (the previous one stops being); absent: false
     #[arg(long = "is-primary", value_name = "true|false", action = ArgAction::Set)]
     pub is_primary: Option<bool>,
     #[command(flatten)]
     pub call: CallArgs,
 }
 
-impl ProductBarcodesCreate {
+impl ArticleBarcodesCreate {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[27], self.call);
-        inv.ids.push(("productId", self.product_id));
+        let mut inv = Invocation::new(&OPS[28], self.call);
+        inv.ids.push(("articleId", self.article_id));
         if let Some(value) = self.value {
             inv.body("value", serde_json::json!(value));
         }
@@ -2674,10 +2923,10 @@ impl ProductBarcodesCreate {
 }
 
 #[derive(Debug, Args)]
-pub struct ProductBarcodesRetrieve {
-    /// The product's id (product_<uuid>)
-    #[arg(value_name = "PRODUCT_ID")]
-    pub product_id: String,
+pub struct ArticleBarcodesRetrieve {
+    /// The article's id (article_<uuid>)
+    #[arg(value_name = "ARTICLE_ID")]
+    pub article_id: String,
     /// The barcode's id (barcode_<uuid>)
     #[arg(value_name = "BARCODE_ID")]
     pub barcode_id: String,
@@ -2685,55 +2934,55 @@ pub struct ProductBarcodesRetrieve {
     pub call: CallArgs,
 }
 
-impl ProductBarcodesRetrieve {
-    fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[28], self.call);
-        inv.ids.push(("productId", self.product_id));
-        inv.ids.push(("barcodeId", self.barcode_id));
-        inv
-    }
-}
-
-#[derive(Debug, Args)]
-pub struct ProductBarcodesDelete {
-    /// The product's id (product_<uuid>)
-    #[arg(value_name = "PRODUCT_ID")]
-    pub product_id: String,
-    /// The barcode's id (barcode_<uuid>)
-    #[arg(value_name = "BARCODE_ID")]
-    pub barcode_id: String,
-    #[command(flatten)]
-    pub call: CallArgs,
-}
-
-impl ProductBarcodesDelete {
+impl ArticleBarcodesRetrieve {
     fn invocation(self) -> Invocation {
         let mut inv = Invocation::new(&OPS[29], self.call);
-        inv.ids.push(("productId", self.product_id));
+        inv.ids.push(("articleId", self.article_id));
         inv.ids.push(("barcodeId", self.barcode_id));
         inv
     }
 }
 
 #[derive(Debug, Args)]
-pub struct ProductBarcodesUpdate {
-    /// The product's id (product_<uuid>)
-    #[arg(value_name = "PRODUCT_ID")]
-    pub product_id: String,
+pub struct ArticleBarcodesDelete {
+    /// The article's id (article_<uuid>)
+    #[arg(value_name = "ARTICLE_ID")]
+    pub article_id: String,
     /// The barcode's id (barcode_<uuid>)
     #[arg(value_name = "BARCODE_ID")]
     pub barcode_id: String,
-    /// true: the barcode becomes the product's main one, the previous one stops being. Only true is accepted: a product's main barcode is replaced, never removed
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl ArticleBarcodesDelete {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[30], self.call);
+        inv.ids.push(("articleId", self.article_id));
+        inv.ids.push(("barcodeId", self.barcode_id));
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct ArticleBarcodesUpdate {
+    /// The article's id (article_<uuid>)
+    #[arg(value_name = "ARTICLE_ID")]
+    pub article_id: String,
+    /// The barcode's id (barcode_<uuid>)
+    #[arg(value_name = "BARCODE_ID")]
+    pub barcode_id: String,
+    /// true: the barcode becomes the article's main one, the previous one stops being. Only true is accepted: an article's main barcode is replaced, never removed
     #[arg(long = "is-primary", value_name = "true|false", action = ArgAction::Set)]
     pub is_primary: Option<bool>,
     #[command(flatten)]
     pub call: CallArgs,
 }
 
-impl ProductBarcodesUpdate {
+impl ArticleBarcodesUpdate {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[30], self.call);
-        inv.ids.push(("productId", self.product_id));
+        let mut inv = Invocation::new(&OPS[31], self.call);
+        inv.ids.push(("articleId", self.article_id));
         inv.ids.push(("barcodeId", self.barcode_id));
         if let Some(value) = self.is_primary {
             inv.body("isPrimary", serde_json::json!(value));
@@ -2750,7 +2999,7 @@ pub struct CompaniesListTags {
 
 impl CompaniesListTags {
     fn invocation(self) -> Invocation {
-        Invocation::new(&OPS[31], self.call)
+        Invocation::new(&OPS[32], self.call)
     }
 }
 
@@ -2807,7 +3056,7 @@ pub struct CompaniesGetNeighbors {
 
 impl CompaniesGetNeighbors {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[32], self.call);
+        let mut inv = Invocation::new(&OPS[33], self.call);
         inv.ids.push(("companyId", self.company_id));
         if let Some(value) = self.q {
             inv.query("q", serde_json::json!(value));
@@ -2914,7 +3163,7 @@ pub struct CompaniesList {
 
 impl CompaniesList {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[33], self.call);
+        let mut inv = Invocation::new(&OPS[34], self.call);
         if let Some(value) = self.q {
             inv.query("q", serde_json::json!(value));
         }
@@ -3014,7 +3263,7 @@ pub struct CompaniesCreate {
 
 impl CompaniesCreate {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[34], self.call);
+        let mut inv = Invocation::new(&OPS[35], self.call);
         if let Some(value) = self.number {
             inv.body("number", serde_json::json!(value));
         }
@@ -3066,7 +3315,7 @@ pub struct CompaniesRetrieve {
 
 impl CompaniesRetrieve {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[35], self.call);
+        let mut inv = Invocation::new(&OPS[36], self.call);
         inv.ids.push(("companyId", self.company_id));
         inv
     }
@@ -3083,7 +3332,7 @@ pub struct CompaniesDelete {
 
 impl CompaniesDelete {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[36], self.call);
+        let mut inv = Invocation::new(&OPS[37], self.call);
         inv.ids.push(("companyId", self.company_id));
         inv
     }
@@ -3142,7 +3391,7 @@ pub struct CompaniesUpdate {
 
 impl CompaniesUpdate {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[37], self.call);
+        let mut inv = Invocation::new(&OPS[38], self.call);
         inv.ids.push(("companyId", self.company_id));
         if let Some(value) = self.number {
             inv.body("number", serde_json::json!(value));
@@ -3201,7 +3450,7 @@ pub struct CompaniesGetEinvoicingRouting {
 
 impl CompaniesGetEinvoicingRouting {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[38], self.call);
+        let mut inv = Invocation::new(&OPS[39], self.call);
         inv.ids.push(("companyId", self.company_id));
         inv
     }
@@ -3221,7 +3470,7 @@ pub struct CompaniesReplaceEinvoicingRouting {
 
 impl CompaniesReplaceEinvoicingRouting {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[39], self.call);
+        let mut inv = Invocation::new(&OPS[40], self.call);
         inv.ids.push(("companyId", self.company_id));
         if let Some(value) = self.identifier {
             inv.body("identifier", serde_json::json!(value));
@@ -3241,7 +3490,7 @@ pub struct CompaniesGetSepaMandate {
 
 impl CompaniesGetSepaMandate {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[40], self.call);
+        let mut inv = Invocation::new(&OPS[41], self.call);
         inv.ids.push(("companyId", self.company_id));
         inv
     }
@@ -3267,7 +3516,7 @@ pub struct CompanyEmailAddressesCreate {
 
 impl CompanyEmailAddressesCreate {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[41], self.call);
+        let mut inv = Invocation::new(&OPS[42], self.call);
         inv.ids.push(("companyId", self.company_id));
         if let Some(value) = self.address {
             inv.body("address", serde_json::json!(value));
@@ -3296,7 +3545,7 @@ pub struct CompanyEmailAddressesDelete {
 
 impl CompanyEmailAddressesDelete {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[42], self.call);
+        let mut inv = Invocation::new(&OPS[43], self.call);
         inv.ids.push(("companyId", self.company_id));
         inv.ids.push(("companyEmailAddressId", self.company_email_address_id));
         inv
@@ -3323,7 +3572,7 @@ pub struct CompanyEmailAddressesUpdate {
 
 impl CompanyEmailAddressesUpdate {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[43], self.call);
+        let mut inv = Invocation::new(&OPS[44], self.call);
         inv.ids.push(("companyId", self.company_id));
         inv.ids.push(("companyEmailAddressId", self.company_email_address_id));
         if let Some(value) = self.label {
@@ -3350,7 +3599,7 @@ pub struct CompanyEmailAddressesResubscribe {
 
 impl CompanyEmailAddressesResubscribe {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[44], self.call);
+        let mut inv = Invocation::new(&OPS[45], self.call);
         inv.ids.push(("companyId", self.company_id));
         inv.ids.push(("companyEmailAddressId", self.company_email_address_id));
         inv
@@ -3389,7 +3638,7 @@ pub struct CompanyPostalAddressesCreate {
 
 impl CompanyPostalAddressesCreate {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[45], self.call);
+        let mut inv = Invocation::new(&OPS[46], self.call);
         inv.ids.push(("companyId", self.company_id));
         if let Some(value) = self.label {
             inv.body("label", serde_json::json!(value));
@@ -3430,7 +3679,7 @@ pub struct CompanyPostalAddressesRetrieve {
 
 impl CompanyPostalAddressesRetrieve {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[46], self.call);
+        let mut inv = Invocation::new(&OPS[47], self.call);
         inv.ids.push(("companyId", self.company_id));
         inv.ids.push(("postalAddressId", self.postal_address_id));
         inv
@@ -3451,7 +3700,7 @@ pub struct CompanyPostalAddressesDelete {
 
 impl CompanyPostalAddressesDelete {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[47], self.call);
+        let mut inv = Invocation::new(&OPS[48], self.call);
         inv.ids.push(("companyId", self.company_id));
         inv.ids.push(("postalAddressId", self.postal_address_id));
         inv
@@ -3493,7 +3742,7 @@ pub struct CompanyPostalAddressesUpdate {
 
 impl CompanyPostalAddressesUpdate {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[48], self.call);
+        let mut inv = Invocation::new(&OPS[49], self.call);
         inv.ids.push(("companyId", self.company_id));
         inv.ids.push(("postalAddressId", self.postal_address_id));
         if let Some(value) = self.label {
@@ -3541,7 +3790,7 @@ pub struct CompanySepaMandateCreateInvitation {
 
 impl CompanySepaMandateCreateInvitation {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[49], self.call);
+        let mut inv = Invocation::new(&OPS[50], self.call);
         inv.ids.push(("companyId", self.company_id));
         if let Some(value) = self.send_email {
             inv.body("sendEmail", serde_json::json!(value));
@@ -3567,7 +3816,7 @@ pub struct CompanySepaMandateRevoke {
 
 impl CompanySepaMandateRevoke {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[50], self.call);
+        let mut inv = Invocation::new(&OPS[51], self.call);
         inv.ids.push(("companyId", self.company_id));
         inv
     }
@@ -3614,7 +3863,7 @@ pub struct InvoicesList {
 
 impl InvoicesList {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[51], self.call);
+        let mut inv = Invocation::new(&OPS[52], self.call);
         if !self.status.is_empty() {
             inv.query("status", serde_json::json!(self.status));
         }
@@ -3669,7 +3918,7 @@ pub struct InvoicesCreate {
 
 impl InvoicesCreate {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[52], self.call);
+        let mut inv = Invocation::new(&OPS[53], self.call);
         if let Some(value) = self.company_id {
             inv.body("companyId", serde_json::json!(value));
         }
@@ -3691,7 +3940,7 @@ pub struct InvoicesListTags {
 
 impl InvoicesListTags {
     fn invocation(self) -> Invocation {
-        Invocation::new(&OPS[53], self.call)
+        Invocation::new(&OPS[54], self.call)
     }
 }
 
@@ -3727,7 +3976,7 @@ pub struct InvoicesGetEligibility {
 
 impl InvoicesGetEligibility {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[54], self.call);
+        let mut inv = Invocation::new(&OPS[55], self.call);
         if !self.status.is_empty() {
             inv.query("status", serde_json::json!(self.status));
         }
@@ -3767,7 +4016,7 @@ pub struct InvoicesRetrieve {
 
 impl InvoicesRetrieve {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[55], self.call);
+        let mut inv = Invocation::new(&OPS[56], self.call);
         inv.ids.push(("invoiceId", self.invoice_id));
         inv
     }
@@ -3784,7 +4033,7 @@ pub struct InvoicesDelete {
 
 impl InvoicesDelete {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[56], self.call);
+        let mut inv = Invocation::new(&OPS[57], self.call);
         inv.ids.push(("invoiceId", self.invoice_id));
         inv
     }
@@ -3804,7 +4053,7 @@ pub struct InvoicesUpdate {
 
 impl InvoicesUpdate {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[57], self.call);
+        let mut inv = Invocation::new(&OPS[58], self.call);
         inv.ids.push(("invoiceId", self.invoice_id));
         if !self.tags.is_empty() {
             inv.body("tags", serde_json::json!(self.tags));
@@ -3851,7 +4100,7 @@ pub struct InvoicesGetNeighbors {
 
 impl InvoicesGetNeighbors {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[58], self.call);
+        let mut inv = Invocation::new(&OPS[59], self.call);
         inv.ids.push(("invoiceId", self.invoice_id));
         if !self.status.is_empty() {
             inv.query("status", serde_json::json!(self.status));
@@ -3895,7 +4144,7 @@ pub struct InvoicesValidate {
 
 impl InvoicesValidate {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[59], self.call);
+        let mut inv = Invocation::new(&OPS[60], self.call);
         inv.ids.push(("invoiceId", self.invoice_id));
         inv
     }
@@ -3912,7 +4161,7 @@ pub struct InvoicesBatchValidate {
 
 impl InvoicesBatchValidate {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[60], self.call);
+        let mut inv = Invocation::new(&OPS[61], self.call);
         if !self.ids_.is_empty() {
             inv.body("ids", serde_json::json!(self.ids_));
         }
@@ -3934,7 +4183,7 @@ pub struct InvoicesBatchShare {
 
 impl InvoicesBatchShare {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[61], self.call);
+        let mut inv = Invocation::new(&OPS[62], self.call);
         if !self.ids_.is_empty() {
             inv.body("ids", serde_json::json!(self.ids_));
         }
@@ -3965,7 +4214,7 @@ pub struct InvoicesBatchCreatePayments {
 
 impl InvoicesBatchCreatePayments {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[62], self.call);
+        let mut inv = Invocation::new(&OPS[63], self.call);
         if let Some(value) = self.method {
             inv.body("method", serde_json::json!(value));
         }
@@ -3993,7 +4242,7 @@ pub struct InvoicesBatchCreateCreditNotes {
 
 impl InvoicesBatchCreateCreditNotes {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[63], self.call);
+        let mut inv = Invocation::new(&OPS[64], self.call);
         if !self.ids_.is_empty() {
             inv.body("ids", serde_json::json!(self.ids_));
         }
@@ -4012,7 +4261,7 @@ pub struct InvoicesBatchDuplicate {
 
 impl InvoicesBatchDuplicate {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[64], self.call);
+        let mut inv = Invocation::new(&OPS[65], self.call);
         if !self.ids_.is_empty() {
             inv.body("ids", serde_json::json!(self.ids_));
         }
@@ -4034,7 +4283,7 @@ pub struct InvoicesSend {
 
 impl InvoicesSend {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[65], self.call);
+        let mut inv = Invocation::new(&OPS[66], self.call);
         inv.ids.push(("invoiceId", self.invoice_id));
         if !self.to.is_empty() {
             inv.body("to", serde_json::json!(self.to));
@@ -4060,7 +4309,7 @@ pub struct InvoicesEdit {
 
 impl InvoicesEdit {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[66], self.call);
+        let mut inv = Invocation::new(&OPS[67], self.call);
         inv.ids.push(("invoiceId", self.invoice_id));
         if let Some(value) = self.company_id {
             inv.body("companyId", serde_json::json!(value));
@@ -4083,7 +4332,7 @@ pub struct InvoicesGetEditability {
 
 impl InvoicesGetEditability {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[67], self.call);
+        let mut inv = Invocation::new(&OPS[68], self.call);
         inv.ids.push(("invoiceId", self.invoice_id));
         inv
     }
@@ -4103,7 +4352,7 @@ pub struct InvoicesShare {
 
 impl InvoicesShare {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[68], self.call);
+        let mut inv = Invocation::new(&OPS[69], self.call);
         inv.ids.push(("invoiceId", self.invoice_id));
         if let Some(value) = self.force {
             inv.query("force", serde_json::json!(value));
@@ -4123,7 +4372,7 @@ pub struct InvoicesMarkLost {
 
 impl InvoicesMarkLost {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[69], self.call);
+        let mut inv = Invocation::new(&OPS[70], self.call);
         inv.ids.push(("invoiceId", self.invoice_id));
         inv
     }
@@ -4140,7 +4389,7 @@ pub struct InvoicesUnpay {
 
 impl InvoicesUnpay {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[70], self.call);
+        let mut inv = Invocation::new(&OPS[71], self.call);
         inv.ids.push(("invoiceId", self.invoice_id));
         inv
     }
@@ -4157,7 +4406,7 @@ pub struct InvoicesReinvoice {
 
 impl InvoicesReinvoice {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[71], self.call);
+        let mut inv = Invocation::new(&OPS[72], self.call);
         inv.ids.push(("invoiceId", self.invoice_id));
         inv
     }
@@ -4177,7 +4426,7 @@ pub struct InvoicesSetCorrectedInvoice {
 
 impl InvoicesSetCorrectedInvoice {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[72], self.call);
+        let mut inv = Invocation::new(&OPS[73], self.call);
         inv.ids.push(("invoiceId", self.invoice_id));
         if let Some(value) = self.corrects_invoice_id {
             inv.body("correctsInvoiceId", serde_json::json!(value));
@@ -4197,7 +4446,7 @@ pub struct InvoicesGetEinvoice {
 
 impl InvoicesGetEinvoice {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[73], self.call);
+        let mut inv = Invocation::new(&OPS[74], self.call);
         inv.ids.push(("invoiceId", self.invoice_id));
         inv
     }
@@ -4214,7 +4463,7 @@ pub struct InvoicesSubmitEinvoice {
 
 impl InvoicesSubmitEinvoice {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[74], self.call);
+        let mut inv = Invocation::new(&OPS[75], self.call);
         inv.ids.push(("invoiceId", self.invoice_id));
         inv
     }
@@ -4231,7 +4480,7 @@ pub struct InvoicesDebit {
 
 impl InvoicesDebit {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[75], self.call);
+        let mut inv = Invocation::new(&OPS[76], self.call);
         inv.ids.push(("invoiceId", self.invoice_id));
         inv
     }
@@ -4248,7 +4497,7 @@ pub struct InvoicesRefund {
 
 impl InvoicesRefund {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[76], self.call);
+        let mut inv = Invocation::new(&OPS[77], self.call);
         inv.ids.push(("invoiceId", self.invoice_id));
         inv
     }
@@ -4265,7 +4514,7 @@ pub struct InvoicesGetPaymentStatus {
 
 impl InvoicesGetPaymentStatus {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[77], self.call);
+        let mut inv = Invocation::new(&OPS[78], self.call);
         inv.ids.push(("invoiceId", self.invoice_id));
         inv
     }
@@ -4282,7 +4531,7 @@ pub struct InvoiceCreditNotesCreate {
 
 impl InvoiceCreditNotesCreate {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[78], self.call);
+        let mut inv = Invocation::new(&OPS[79], self.call);
         inv.ids.push(("invoiceId", self.invoice_id));
         inv
     }
@@ -4302,7 +4551,7 @@ pub struct InvoiceCorrectableInvoicesList {
 
 impl InvoiceCorrectableInvoicesList {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[79], self.call);
+        let mut inv = Invocation::new(&OPS[80], self.call);
         inv.ids.push(("invoiceId", self.invoice_id));
         if let Some(value) = self.q {
             inv.query("q", serde_json::json!(value));
@@ -4322,7 +4571,7 @@ pub struct InvoiceStatusHistoryList {
 
 impl InvoiceStatusHistoryList {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[80], self.call);
+        let mut inv = Invocation::new(&OPS[81], self.call);
         inv.ids.push(("invoiceId", self.invoice_id));
         inv
     }
@@ -4339,7 +4588,7 @@ pub struct InvoicePaymentsList {
 
 impl InvoicePaymentsList {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[81], self.call);
+        let mut inv = Invocation::new(&OPS[82], self.call);
         inv.ids.push(("invoiceId", self.invoice_id));
         inv
     }
@@ -4368,7 +4617,7 @@ pub struct InvoicePaymentsCreate {
 
 impl InvoicePaymentsCreate {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[82], self.call);
+        let mut inv = Invocation::new(&OPS[83], self.call);
         inv.ids.push(("invoiceId", self.invoice_id));
         if let Some(value) = self.method {
             inv.body("method", serde_json::json!(value));
@@ -4400,7 +4649,7 @@ pub struct InvoicePaymentsRetrieve {
 
 impl InvoicePaymentsRetrieve {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[83], self.call);
+        let mut inv = Invocation::new(&OPS[84], self.call);
         inv.ids.push(("invoiceId", self.invoice_id));
         inv.ids.push(("paymentId", self.payment_id));
         inv
@@ -4421,7 +4670,7 @@ pub struct InvoicePaymentsDelete {
 
 impl InvoicePaymentsDelete {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[84], self.call);
+        let mut inv = Invocation::new(&OPS[85], self.call);
         inv.ids.push(("invoiceId", self.invoice_id));
         inv.ids.push(("paymentId", self.payment_id));
         inv
@@ -4481,7 +4730,7 @@ pub struct QuotationsList {
 
 impl QuotationsList {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[85], self.call);
+        let mut inv = Invocation::new(&OPS[86], self.call);
         if !self.status.is_empty() {
             inv.query("status", serde_json::json!(self.status));
         }
@@ -4560,7 +4809,7 @@ pub struct QuotationsCreate {
 
 impl QuotationsCreate {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[86], self.call);
+        let mut inv = Invocation::new(&OPS[87], self.call);
         if let Some(value) = self.company_id {
             inv.body("companyId", serde_json::json!(value));
         }
@@ -4594,7 +4843,7 @@ pub struct QuotationsListTags {
 
 impl QuotationsListTags {
     fn invocation(self) -> Invocation {
-        Invocation::new(&OPS[87], self.call)
+        Invocation::new(&OPS[88], self.call)
     }
 }
 
@@ -4639,7 +4888,7 @@ pub struct QuotationsGetEligibility {
 
 impl QuotationsGetEligibility {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[88], self.call);
+        let mut inv = Invocation::new(&OPS[89], self.call);
         if !self.status.is_empty() {
             inv.query("status", serde_json::json!(self.status));
         }
@@ -4688,7 +4937,7 @@ pub struct QuotationsRetrieve {
 
 impl QuotationsRetrieve {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[89], self.call);
+        let mut inv = Invocation::new(&OPS[90], self.call);
         inv.ids.push(("quotationId", self.quotation_id));
         inv
     }
@@ -4705,7 +4954,7 @@ pub struct QuotationsDelete {
 
 impl QuotationsDelete {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[90], self.call);
+        let mut inv = Invocation::new(&OPS[91], self.call);
         inv.ids.push(("quotationId", self.quotation_id));
         inv
     }
@@ -4740,7 +4989,7 @@ pub struct QuotationsUpdate {
 
 impl QuotationsUpdate {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[91], self.call);
+        let mut inv = Invocation::new(&OPS[92], self.call);
         inv.ids.push(("quotationId", self.quotation_id));
         if let Some(value) = self.issue_date {
             inv.body("issueDate", serde_json::json!(value));
@@ -4811,7 +5060,7 @@ pub struct QuotationsGetNeighbors {
 
 impl QuotationsGetNeighbors {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[92], self.call);
+        let mut inv = Invocation::new(&OPS[93], self.call);
         inv.ids.push(("quotationId", self.quotation_id));
         if !self.status.is_empty() {
             inv.query("status", serde_json::json!(self.status));
@@ -4870,7 +5119,7 @@ pub struct QuotationsEdit {
 
 impl QuotationsEdit {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[93], self.call);
+        let mut inv = Invocation::new(&OPS[94], self.call);
         inv.ids.push(("quotationId", self.quotation_id));
         if let Some(value) = self.company_id {
             inv.body("companyId", serde_json::json!(value));
@@ -4893,7 +5142,7 @@ pub struct QuotationsGetEditability {
 
 impl QuotationsGetEditability {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[94], self.call);
+        let mut inv = Invocation::new(&OPS[95], self.call);
         inv.ids.push(("quotationId", self.quotation_id));
         inv
     }
@@ -4910,7 +5159,7 @@ pub struct QuotationsShare {
 
 impl QuotationsShare {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[95], self.call);
+        let mut inv = Invocation::new(&OPS[96], self.call);
         inv.ids.push(("quotationId", self.quotation_id));
         inv
     }
@@ -4927,7 +5176,7 @@ pub struct QuotationsApprove {
 
 impl QuotationsApprove {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[96], self.call);
+        let mut inv = Invocation::new(&OPS[97], self.call);
         inv.ids.push(("quotationId", self.quotation_id));
         inv
     }
@@ -4944,7 +5193,7 @@ pub struct QuotationsBatchShare {
 
 impl QuotationsBatchShare {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[97], self.call);
+        let mut inv = Invocation::new(&OPS[98], self.call);
         if !self.ids_.is_empty() {
             inv.body("ids", serde_json::json!(self.ids_));
         }
@@ -4963,7 +5212,7 @@ pub struct QuotationsBatchApprove {
 
 impl QuotationsBatchApprove {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[98], self.call);
+        let mut inv = Invocation::new(&OPS[99], self.call);
         if !self.ids_.is_empty() {
             inv.body("ids", serde_json::json!(self.ids_));
         }
@@ -4982,7 +5231,7 @@ pub struct QuotationsBatchOrder {
 
 impl QuotationsBatchOrder {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[99], self.call);
+        let mut inv = Invocation::new(&OPS[100], self.call);
         if !self.ids_.is_empty() {
             inv.body("ids", serde_json::json!(self.ids_));
         }
@@ -5001,7 +5250,7 @@ pub struct QuotationsCancel {
 
 impl QuotationsCancel {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[100], self.call);
+        let mut inv = Invocation::new(&OPS[101], self.call);
         inv.ids.push(("quotationId", self.quotation_id));
         inv
     }
@@ -5021,7 +5270,7 @@ pub struct QuotationsExtend {
 
 impl QuotationsExtend {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[101], self.call);
+        let mut inv = Invocation::new(&OPS[102], self.call);
         inv.ids.push(("quotationId", self.quotation_id));
         if let Some(value) = self.expiry_date {
             inv.body("expiryDate", serde_json::json!(value));
@@ -5041,7 +5290,7 @@ pub struct QuotationsOrder {
 
 impl QuotationsOrder {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[102], self.call);
+        let mut inv = Invocation::new(&OPS[103], self.call);
         inv.ids.push(("quotationId", self.quotation_id));
         inv
     }
@@ -5058,7 +5307,7 @@ pub struct QuotationsInvoice {
 
 impl QuotationsInvoice {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[103], self.call);
+        let mut inv = Invocation::new(&OPS[104], self.call);
         inv.ids.push(("quotationId", self.quotation_id));
         inv
     }
@@ -5078,7 +5327,7 @@ pub struct QuotationsSend {
 
 impl QuotationsSend {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[104], self.call);
+        let mut inv = Invocation::new(&OPS[105], self.call);
         inv.ids.push(("quotationId", self.quotation_id));
         if !self.to.is_empty() {
             inv.body("to", serde_json::json!(self.to));
@@ -5098,7 +5347,7 @@ pub struct QuotationStatusHistoryList {
 
 impl QuotationStatusHistoryList {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[105], self.call);
+        let mut inv = Invocation::new(&OPS[106], self.call);
         inv.ids.push(("quotationId", self.quotation_id));
         inv
     }
@@ -5163,7 +5412,7 @@ pub struct OrdersList {
 
 impl OrdersList {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[106], self.call);
+        let mut inv = Invocation::new(&OPS[107], self.call);
         if !self.status.is_empty() {
             inv.query("status", serde_json::json!(self.status));
         }
@@ -5239,7 +5488,7 @@ pub struct OrdersCreate {
 
 impl OrdersCreate {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[107], self.call);
+        let mut inv = Invocation::new(&OPS[108], self.call);
         if let Some(value) = self.company_id {
             inv.body("companyId", serde_json::json!(value));
         }
@@ -5264,7 +5513,7 @@ pub struct OrdersListTags {
 
 impl OrdersListTags {
     fn invocation(self) -> Invocation {
-        Invocation::new(&OPS[108], self.call)
+        Invocation::new(&OPS[109], self.call)
     }
 }
 
@@ -5315,7 +5564,7 @@ pub struct OrdersGetEligibility {
 
 impl OrdersGetEligibility {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[109], self.call);
+        let mut inv = Invocation::new(&OPS[110], self.call);
         if !self.status.is_empty() {
             inv.query("status", serde_json::json!(self.status));
         }
@@ -5370,7 +5619,7 @@ pub struct OrdersRetrieve {
 
 impl OrdersRetrieve {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[110], self.call);
+        let mut inv = Invocation::new(&OPS[111], self.call);
         inv.ids.push(("orderId", self.order_id));
         inv
     }
@@ -5387,7 +5636,7 @@ pub struct OrdersDelete {
 
 impl OrdersDelete {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[111], self.call);
+        let mut inv = Invocation::new(&OPS[112], self.call);
         inv.ids.push(("orderId", self.order_id));
         inv
     }
@@ -5413,7 +5662,7 @@ pub struct OrdersUpdate {
 
 impl OrdersUpdate {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[112], self.call);
+        let mut inv = Invocation::new(&OPS[113], self.call);
         inv.ids.push(("orderId", self.order_id));
         if let Some(value) = self.issue_date {
             inv.body("issueDate", serde_json::json!(value));
@@ -5481,7 +5730,7 @@ pub struct OrdersGetNeighbors {
 
 impl OrdersGetNeighbors {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[113], self.call);
+        let mut inv = Invocation::new(&OPS[114], self.call);
         inv.ids.push(("orderId", self.order_id));
         if !self.status.is_empty() {
             inv.query("status", serde_json::json!(self.status));
@@ -5549,7 +5798,7 @@ pub struct OrdersEdit {
 
 impl OrdersEdit {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[114], self.call);
+        let mut inv = Invocation::new(&OPS[115], self.call);
         inv.ids.push(("orderId", self.order_id));
         if let Some(value) = self.company_id {
             inv.body("companyId", serde_json::json!(value));
@@ -5575,7 +5824,7 @@ pub struct OrdersGetEditability {
 
 impl OrdersGetEditability {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[115], self.call);
+        let mut inv = Invocation::new(&OPS[116], self.call);
         inv.ids.push(("orderId", self.order_id));
         inv
     }
@@ -5592,7 +5841,7 @@ pub struct OrdersShare {
 
 impl OrdersShare {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[116], self.call);
+        let mut inv = Invocation::new(&OPS[117], self.call);
         inv.ids.push(("orderId", self.order_id));
         inv
     }
@@ -5609,7 +5858,7 @@ pub struct OrdersApprove {
 
 impl OrdersApprove {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[117], self.call);
+        let mut inv = Invocation::new(&OPS[118], self.call);
         inv.ids.push(("orderId", self.order_id));
         inv
     }
@@ -5626,7 +5875,7 @@ pub struct OrdersMarkWaitingForDelivery {
 
 impl OrdersMarkWaitingForDelivery {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[118], self.call);
+        let mut inv = Invocation::new(&OPS[119], self.call);
         inv.ids.push(("orderId", self.order_id));
         inv
     }
@@ -5643,7 +5892,7 @@ pub struct OrdersCancel {
 
 impl OrdersCancel {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[119], self.call);
+        let mut inv = Invocation::new(&OPS[120], self.call);
         inv.ids.push(("orderId", self.order_id));
         inv
     }
@@ -5660,7 +5909,7 @@ pub struct OrdersBatchShare {
 
 impl OrdersBatchShare {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[120], self.call);
+        let mut inv = Invocation::new(&OPS[121], self.call);
         if !self.ids_.is_empty() {
             inv.body("ids", serde_json::json!(self.ids_));
         }
@@ -5679,7 +5928,7 @@ pub struct OrdersBatchApprove {
 
 impl OrdersBatchApprove {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[121], self.call);
+        let mut inv = Invocation::new(&OPS[122], self.call);
         if !self.ids_.is_empty() {
             inv.body("ids", serde_json::json!(self.ids_));
         }
@@ -5698,7 +5947,7 @@ pub struct OrdersGetStockAvailability {
 
 impl OrdersGetStockAvailability {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[122], self.call);
+        let mut inv = Invocation::new(&OPS[123], self.call);
         inv.ids.push(("orderId", self.order_id));
         inv
     }
@@ -5715,7 +5964,7 @@ pub struct OrdersDeliver {
 
 impl OrdersDeliver {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[123], self.call);
+        let mut inv = Invocation::new(&OPS[124], self.call);
         inv.ids.push(("orderId", self.order_id));
         inv
     }
@@ -5732,7 +5981,7 @@ pub struct OrdersInvoice {
 
 impl OrdersInvoice {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[124], self.call);
+        let mut inv = Invocation::new(&OPS[125], self.call);
         inv.ids.push(("orderId", self.order_id));
         inv
     }
@@ -5752,7 +6001,7 @@ pub struct OrdersSend {
 
 impl OrdersSend {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[125], self.call);
+        let mut inv = Invocation::new(&OPS[126], self.call);
         inv.ids.push(("orderId", self.order_id));
         if !self.to.is_empty() {
             inv.body("to", serde_json::json!(self.to));
@@ -5772,8 +6021,191 @@ pub struct OrderStatusHistoryList {
 
 impl OrderStatusHistoryList {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[126], self.call);
+        let mut inv = Invocation::new(&OPS[127], self.call);
         inv.ids.push(("orderId", self.order_id));
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct DeliveryNotesList {
+    /// Delivery notes of one of these statuses (repeat it for several): WAITING_FOR_INVOICING, INVOICED, BILLED_WITH_ORDER Repeat it for several
+    #[arg(long = "status", value_parser = ["WAITING_FOR_INVOICING", "INVOICED", "BILLED_WITH_ORDER"], value_name = "STATUS")]
+    pub status: Vec<String>,
+    /// Delivery notes of one of these customers (company_<uuid>) Repeat it for several
+    #[arg(long = "company-id", value_name = "COMPANY_ID")]
+    pub company_id: Vec<String>,
+    /// Delivery notes dated on or after this day (YYYY-MM-DD)
+    #[arg(long = "delivery-date-from", value_name = "DELIVERY_DATE_FROM")]
+    pub delivery_date_from: Option<String>,
+    /// Delivery notes dated on or before this day (YYYY-MM-DD)
+    #[arg(long = "delivery-date-to", value_name = "DELIVERY_DATE_TO")]
+    pub delivery_date_to: Option<String>,
+    /// Delivery notes created on or after this day (YYYY-MM-DD, UTC)
+    #[arg(long = "created-at-from", value_name = "CREATED_AT_FROM")]
+    pub created_at_from: Option<String>,
+    /// Delivery notes created on or before this day (YYYY-MM-DD, UTC)
+    #[arg(long = "created-at-to", value_name = "CREATED_AT_TO")]
+    pub created_at_to: Option<String>,
+    /// Text searched in the number and in the customer's name (accents and case ignored)
+    #[arg(long = "q", value_name = "Q")]
+    pub q: Option<String>,
+    /// Delivery notes changed strictly after this instant (RFC 3339): the delta of a synchronization
+    #[arg(long = "updated-after", value_name = "UPDATED_AFTER")]
+    pub updated_after: Option<String>,
+    /// Delivery notes carrying one of these tags (repeat it for several); with tagMode=ALL, every one of them Repeat it for several
+    #[arg(long = "tag", value_name = "TAG")]
+    pub tag: Vec<String>,
+    /// How the tag filter matches: ANY (the default), a note carrying one of the tags; ALL, a note carrying every one of them
+    #[arg(long = "tag-mode", value_parser = ["ANY", "ALL"], value_name = "TAG_MODE")]
+    pub tag_mode: Option<String>,
+    /// Leaves out the delivery notes carrying every one of these tags (repeat it for several): one tag leaves out the notes carrying it; with several, a note carrying only some of them stays Repeat it for several
+    #[arg(long = "exclude-tag", value_name = "EXCLUDE_TAG")]
+    pub exclude_tag: Vec<String>,
+    /// -number (the default, the newest first), number, createdAt, updatedAt or deliveryDate; with a leading - for descending. Ties are broken by the delivery note's id
+    #[arg(long = "sort", value_parser = ["-number", "number", "-createdAt", "createdAt", "updatedAt", "-updatedAt", "-deliveryDate", "deliveryDate"], value_name = "SORT")]
+    pub sort: Option<String>,
+    /// The page size, 50 by default, 200 at most
+    #[arg(long = "limit", value_name = "LIMIT")]
+    pub limit: Option<i64>,
+    /// The nextCursor of the previous page
+    #[arg(long = "cursor", value_name = "CURSOR")]
+    pub cursor: Option<String>,
+    /// true: the answer gives totalCount, the number of delivery notes of the whole list with these filters (one more count on the server); absent or false: it does not
+    #[arg(long = "include-total", value_name = "true|false", action = ArgAction::Set)]
+    pub include_total: Option<bool>,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl DeliveryNotesList {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[128], self.call);
+        if !self.status.is_empty() {
+            inv.query("status", serde_json::json!(self.status));
+        }
+        if !self.company_id.is_empty() {
+            inv.query("companyId", serde_json::json!(self.company_id));
+        }
+        if let Some(value) = self.delivery_date_from {
+            inv.query("deliveryDateFrom", serde_json::json!(value));
+        }
+        if let Some(value) = self.delivery_date_to {
+            inv.query("deliveryDateTo", serde_json::json!(value));
+        }
+        if let Some(value) = self.created_at_from {
+            inv.query("createdAtFrom", serde_json::json!(value));
+        }
+        if let Some(value) = self.created_at_to {
+            inv.query("createdAtTo", serde_json::json!(value));
+        }
+        if let Some(value) = self.q {
+            inv.query("q", serde_json::json!(value));
+        }
+        if let Some(value) = self.updated_after {
+            inv.query("updatedAfter", serde_json::json!(value));
+        }
+        if !self.tag.is_empty() {
+            inv.query("tag", serde_json::json!(self.tag));
+        }
+        if let Some(value) = self.tag_mode {
+            inv.query("tagMode", serde_json::json!(value));
+        }
+        if !self.exclude_tag.is_empty() {
+            inv.query("excludeTag", serde_json::json!(self.exclude_tag));
+        }
+        if let Some(value) = self.sort {
+            inv.query("sort", serde_json::json!(value));
+        }
+        if let Some(value) = self.limit {
+            inv.query("limit", serde_json::json!(value));
+        }
+        if let Some(value) = self.cursor {
+            inv.query("cursor", serde_json::json!(value));
+        }
+        if let Some(value) = self.include_total {
+            inv.query("includeTotal", serde_json::json!(value));
+        }
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct DeliveryNotesCreate {
+    /// Required. The customer (company_<uuid>)
+    #[arg(long = "company-id", value_name = "COMPANY_ID")]
+    pub company_id: Option<String>,
+    /// Its date (YYYY-MM-DD); today (Paris) when absent
+    #[arg(long = "delivery-date", value_name = "DELIVERY_DATE")]
+    pub delivery_date: Option<String>,
+    /// The customer's postal address the goods are delivered to (postalAddress_<uuid>, one of the company's); its headquarters when absent
+    #[arg(long = "address-id", value_name = "ADDRESS_ID")]
+    pub address_id: Option<String>,
+    /// A description printed on it
+    #[arg(long = "description", value_name = "DESCRIPTION")]
+    pub description: Option<String>,
+    /// How the goods are delivered: the label of one of the organization's delivery modes
+    #[arg(long = "delivery-mode", value_name = "DELIVERY_MODE")]
+    pub delivery_mode: Option<String>,
+    /// Its own tags Repeat it for several
+    #[arg(long = "tags", value_name = "TAGS")]
+    pub tags: Vec<String>,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl DeliveryNotesCreate {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[129], self.call);
+        if let Some(value) = self.company_id {
+            inv.body("companyId", serde_json::json!(value));
+        }
+        if let Some(value) = self.delivery_date {
+            inv.body("deliveryDate", serde_json::json!(value));
+        }
+        if let Some(value) = self.address_id {
+            inv.body("addressId", serde_json::json!(value));
+        }
+        if let Some(value) = self.description {
+            inv.body("description", serde_json::json!(value));
+        }
+        if let Some(value) = self.delivery_mode {
+            inv.body("deliveryMode", serde_json::json!(value));
+        }
+        if !self.tags.is_empty() {
+            inv.body("tags", serde_json::json!(self.tags));
+        }
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct DeliveryNotesListTags {
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl DeliveryNotesListTags {
+    fn invocation(self) -> Invocation {
+        Invocation::new(&OPS[130], self.call)
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct DeliveryNotesBatchInvoice {
+    /// Required. Their ids (deliveryNote_<uuid>), at least one; each note is answered once, at its first place in the order sent Repeat it for several
+    #[arg(long = "ids", value_name = "IDS")]
+    pub ids_: Vec<String>,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl DeliveryNotesBatchInvoice {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[131], self.call);
+        if !self.ids_.is_empty() {
+            inv.body("ids", serde_json::json!(self.ids_));
+        }
         inv
     }
 }
@@ -5789,8 +6221,294 @@ pub struct DeliveryNotesRetrieve {
 
 impl DeliveryNotesRetrieve {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[127], self.call);
+        let mut inv = Invocation::new(&OPS[132], self.call);
         inv.ids.push(("deliveryNoteId", self.delivery_note_id));
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct DeliveryNotesDelete {
+    /// The deliveryNote's id (deliveryNote_<uuid>)
+    #[arg(value_name = "DELIVERY_NOTE_ID")]
+    pub delivery_note_id: String,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl DeliveryNotesDelete {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[133], self.call);
+        inv.ids.push(("deliveryNoteId", self.delivery_note_id));
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct DeliveryNotesUpdate {
+    /// The deliveryNote's id (deliveryNote_<uuid>)
+    #[arg(value_name = "DELIVERY_NOTE_ID")]
+    pub delivery_note_id: String,
+    /// Its date (YYYY-MM-DD); its order's delivery date follows
+    #[arg(long = "delivery-date", value_name = "DELIVERY_DATE")]
+    pub delivery_date: Option<String>,
+    /// Its own tags, all of them; null for none Repeat it for several
+    #[arg(long = "tags", value_name = "TAGS")]
+    pub tags: Vec<String>,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl DeliveryNotesUpdate {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[134], self.call);
+        inv.ids.push(("deliveryNoteId", self.delivery_note_id));
+        if let Some(value) = self.delivery_date {
+            inv.body("deliveryDate", serde_json::json!(value));
+        }
+        if !self.tags.is_empty() {
+            inv.body("tags", serde_json::json!(self.tags));
+        }
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct DeliveryNotesGetNeighbors {
+    /// The deliveryNote's id (deliveryNote_<uuid>)
+    #[arg(value_name = "DELIVERY_NOTE_ID")]
+    pub delivery_note_id: String,
+    /// Delivery notes of one of these statuses (repeat it for several): WAITING_FOR_INVOICING, INVOICED, BILLED_WITH_ORDER Repeat it for several
+    #[arg(long = "status", value_parser = ["WAITING_FOR_INVOICING", "INVOICED", "BILLED_WITH_ORDER"], value_name = "STATUS")]
+    pub status: Vec<String>,
+    /// Delivery notes of one of these customers (company_<uuid>) Repeat it for several
+    #[arg(long = "company-id", value_name = "COMPANY_ID")]
+    pub company_id: Vec<String>,
+    /// Delivery notes dated on or after this day (YYYY-MM-DD)
+    #[arg(long = "delivery-date-from", value_name = "DELIVERY_DATE_FROM")]
+    pub delivery_date_from: Option<String>,
+    /// Delivery notes dated on or before this day (YYYY-MM-DD)
+    #[arg(long = "delivery-date-to", value_name = "DELIVERY_DATE_TO")]
+    pub delivery_date_to: Option<String>,
+    /// Delivery notes created on or after this day (YYYY-MM-DD, UTC)
+    #[arg(long = "created-at-from", value_name = "CREATED_AT_FROM")]
+    pub created_at_from: Option<String>,
+    /// Delivery notes created on or before this day (YYYY-MM-DD, UTC)
+    #[arg(long = "created-at-to", value_name = "CREATED_AT_TO")]
+    pub created_at_to: Option<String>,
+    /// Text searched in the number and in the customer's name (accents and case ignored)
+    #[arg(long = "q", value_name = "Q")]
+    pub q: Option<String>,
+    /// Delivery notes changed strictly after this instant (RFC 3339): the delta of a synchronization
+    #[arg(long = "updated-after", value_name = "UPDATED_AFTER")]
+    pub updated_after: Option<String>,
+    /// Delivery notes carrying one of these tags (repeat it for several); with tagMode=ALL, every one of them Repeat it for several
+    #[arg(long = "tag", value_name = "TAG")]
+    pub tag: Vec<String>,
+    /// How the tag filter matches: ANY (the default), a note carrying one of the tags; ALL, a note carrying every one of them
+    #[arg(long = "tag-mode", value_parser = ["ANY", "ALL"], value_name = "TAG_MODE")]
+    pub tag_mode: Option<String>,
+    /// Leaves out the delivery notes carrying every one of these tags (repeat it for several): one tag leaves out the notes carrying it; with several, a note carrying only some of them stays Repeat it for several
+    #[arg(long = "exclude-tag", value_name = "EXCLUDE_TAG")]
+    pub exclude_tag: Vec<String>,
+    /// -number (the default, the newest first), number, createdAt, updatedAt or deliveryDate; with a leading - for descending. Ties are broken by the delivery note's id
+    #[arg(long = "sort", value_parser = ["-number", "number", "-createdAt", "createdAt", "updatedAt", "-updatedAt", "-deliveryDate", "deliveryDate"], value_name = "SORT")]
+    pub sort: Option<String>,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl DeliveryNotesGetNeighbors {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[135], self.call);
+        inv.ids.push(("deliveryNoteId", self.delivery_note_id));
+        if !self.status.is_empty() {
+            inv.query("status", serde_json::json!(self.status));
+        }
+        if !self.company_id.is_empty() {
+            inv.query("companyId", serde_json::json!(self.company_id));
+        }
+        if let Some(value) = self.delivery_date_from {
+            inv.query("deliveryDateFrom", serde_json::json!(value));
+        }
+        if let Some(value) = self.delivery_date_to {
+            inv.query("deliveryDateTo", serde_json::json!(value));
+        }
+        if let Some(value) = self.created_at_from {
+            inv.query("createdAtFrom", serde_json::json!(value));
+        }
+        if let Some(value) = self.created_at_to {
+            inv.query("createdAtTo", serde_json::json!(value));
+        }
+        if let Some(value) = self.q {
+            inv.query("q", serde_json::json!(value));
+        }
+        if let Some(value) = self.updated_after {
+            inv.query("updatedAfter", serde_json::json!(value));
+        }
+        if !self.tag.is_empty() {
+            inv.query("tag", serde_json::json!(self.tag));
+        }
+        if let Some(value) = self.tag_mode {
+            inv.query("tagMode", serde_json::json!(value));
+        }
+        if !self.exclude_tag.is_empty() {
+            inv.query("excludeTag", serde_json::json!(self.exclude_tag));
+        }
+        if let Some(value) = self.sort {
+            inv.query("sort", serde_json::json!(value));
+        }
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct DeliveryNotesEdit {
+    /// The deliveryNote's id (deliveryNote_<uuid>)
+    #[arg(value_name = "DELIVERY_NOTE_ID")]
+    pub delivery_note_id: String,
+    /// The customer (company_<uuid>): the note takes the name, address and legal details a creation would give it for this customer (its headquarters unless addressId is sent)
+    #[arg(long = "company-id", value_name = "COMPANY_ID")]
+    pub company_id: Option<String>,
+    /// The customer's postal address the goods are delivered to (postalAddress_<uuid>)
+    #[arg(long = "address-id", value_name = "ADDRESS_ID")]
+    pub address_id: Option<String>,
+    /// Its date (YYYY-MM-DD)
+    #[arg(long = "delivery-date", value_name = "DELIVERY_DATE")]
+    pub delivery_date: Option<String>,
+    /// A description printed on it; null for none
+    #[arg(long = "description", value_name = "DESCRIPTION")]
+    pub description: Option<String>,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl DeliveryNotesEdit {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[136], self.call);
+        inv.ids.push(("deliveryNoteId", self.delivery_note_id));
+        if let Some(value) = self.company_id {
+            inv.body("companyId", serde_json::json!(value));
+        }
+        if let Some(value) = self.address_id {
+            inv.body("addressId", serde_json::json!(value));
+        }
+        if let Some(value) = self.delivery_date {
+            inv.body("deliveryDate", serde_json::json!(value));
+        }
+        if let Some(value) = self.description {
+            inv.body("description", serde_json::json!(value));
+        }
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct DeliveryNotesGetEditability {
+    /// The deliveryNote's id (deliveryNote_<uuid>)
+    #[arg(value_name = "DELIVERY_NOTE_ID")]
+    pub delivery_note_id: String,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl DeliveryNotesGetEditability {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[137], self.call);
+        inv.ids.push(("deliveryNoteId", self.delivery_note_id));
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct DeliveryNotesInvoice {
+    /// The deliveryNote's id (deliveryNote_<uuid>)
+    #[arg(value_name = "DELIVERY_NOTE_ID")]
+    pub delivery_note_id: String,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl DeliveryNotesInvoice {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[138], self.call);
+        inv.ids.push(("deliveryNoteId", self.delivery_note_id));
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct DeliveryNotesSend {
+    /// The deliveryNote's id (deliveryNote_<uuid>)
+    #[arg(value_name = "DELIVERY_NOTE_ID")]
+    pub delivery_note_id: String,
+    /// Required. The recipients, at least one: ids of the customer's e-mail addresses Repeat it for several
+    #[arg(long = "to", value_name = "TO")]
+    pub to: Vec<String>,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl DeliveryNotesSend {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[139], self.call);
+        inv.ids.push(("deliveryNoteId", self.delivery_note_id));
+        if !self.to.is_empty() {
+            inv.body("to", serde_json::json!(self.to));
+        }
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct DeliveryNoteStatusHistoryList {
+    /// The deliveryNote's id (deliveryNote_<uuid>)
+    #[arg(value_name = "DELIVERY_NOTE_ID")]
+    pub delivery_note_id: String,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl DeliveryNoteStatusHistoryList {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[140], self.call);
+        inv.ids.push(("deliveryNoteId", self.delivery_note_id));
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct DeliveryModesList {
+    /// true: the retired modes too
+    #[arg(long = "include-inactive", value_name = "true|false", action = ArgAction::Set)]
+    pub include_inactive: Option<bool>,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl DeliveryModesList {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[141], self.call);
+        if let Some(value) = self.include_inactive {
+            inv.query("includeInactive", serde_json::json!(value));
+        }
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct DeliveryModesRetrieve {
+    /// The deliveryMode's id (deliveryMode_<uuid>)
+    #[arg(value_name = "DELIVERY_MODE_ID")]
+    pub delivery_mode_id: String,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl DeliveryModesRetrieve {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[142], self.call);
+        inv.ids.push(("deliveryModeId", self.delivery_mode_id));
         inv
     }
 }
@@ -5803,7 +6521,7 @@ pub struct EinvoicingResourceRetrieve {
 
 impl EinvoicingResourceRetrieve {
     fn invocation(self) -> Invocation {
-        Invocation::new(&OPS[128], self.call)
+        Invocation::new(&OPS[143], self.call)
     }
 }
 
@@ -5815,7 +6533,7 @@ pub struct EinvoicingResourceConnect {
 
 impl EinvoicingResourceConnect {
     fn invocation(self) -> Invocation {
-        Invocation::new(&OPS[129], self.call)
+        Invocation::new(&OPS[144], self.call)
     }
 }
 
@@ -5827,7 +6545,7 @@ pub struct EinvoicingResourceDisconnect {
 
 impl EinvoicingResourceDisconnect {
     fn invocation(self) -> Invocation {
-        Invocation::new(&OPS[130], self.call)
+        Invocation::new(&OPS[145], self.call)
     }
 }
 
@@ -5839,7 +6557,7 @@ pub struct EinvoicingResourceSync {
 
 impl EinvoicingResourceSync {
     fn invocation(self) -> Invocation {
-        Invocation::new(&OPS[131], self.call)
+        Invocation::new(&OPS[146], self.call)
     }
 }
 
@@ -5851,7 +6569,7 @@ pub struct EinvoicingResourceGetAddress {
 
 impl EinvoicingResourceGetAddress {
     fn invocation(self) -> Invocation {
-        Invocation::new(&OPS[132], self.call)
+        Invocation::new(&OPS[147], self.call)
     }
 }
 
@@ -5866,7 +6584,7 @@ pub struct EinvoicingResourceReplaceAddress {
 
 impl EinvoicingResourceReplaceAddress {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[133], self.call);
+        let mut inv = Invocation::new(&OPS[148], self.call);
         if let Some(value) = self.identifier {
             inv.body("identifier", serde_json::json!(value));
         }
@@ -5882,7 +6600,7 @@ pub struct EinvoicesListOutgoingFailures {
 
 impl EinvoicesListOutgoingFailures {
     fn invocation(self) -> Invocation {
-        Invocation::new(&OPS[134], self.call)
+        Invocation::new(&OPS[149], self.call)
     }
 }
 
@@ -5909,7 +6627,7 @@ pub struct IncomingEinvoicesList {
 
 impl IncomingEinvoicesList {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[135], self.call);
+        let mut inv = Invocation::new(&OPS[150], self.call);
         if !self.status.is_empty() {
             inv.query("status", serde_json::json!(self.status));
         }
@@ -5940,7 +6658,7 @@ pub struct IncomingEinvoicesRetrieve {
 
 impl IncomingEinvoicesRetrieve {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[136], self.call);
+        let mut inv = Invocation::new(&OPS[151], self.call);
         inv.ids.push(("incomingEinvoiceId", self.incoming_einvoice_id));
         inv
     }
@@ -5957,7 +6675,7 @@ pub struct IncomingEinvoicesAccept {
 
 impl IncomingEinvoicesAccept {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[137], self.call);
+        let mut inv = Invocation::new(&OPS[152], self.call);
         inv.ids.push(("incomingEinvoiceId", self.incoming_einvoice_id));
         inv
     }
@@ -5980,7 +6698,7 @@ pub struct IncomingEinvoicesRefuse {
 
 impl IncomingEinvoicesRefuse {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[138], self.call);
+        let mut inv = Invocation::new(&OPS[153], self.call);
         inv.ids.push(("incomingEinvoiceId", self.incoming_einvoice_id));
         if let Some(value) = self.reason_code {
             inv.body("reasonCode", serde_json::json!(value));
@@ -6006,7 +6724,7 @@ pub struct IncomingEinvoicesDispute {
 
 impl IncomingEinvoicesDispute {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[139], self.call);
+        let mut inv = Invocation::new(&OPS[154], self.call);
         inv.ids.push(("incomingEinvoiceId", self.incoming_einvoice_id));
         if let Some(value) = self.reason {
             inv.body("reason", serde_json::json!(value));
@@ -6029,7 +6747,7 @@ pub struct IncomingEinvoicesAcceptPartially {
 
 impl IncomingEinvoicesAcceptPartially {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[140], self.call);
+        let mut inv = Invocation::new(&OPS[155], self.call);
         inv.ids.push(("incomingEinvoiceId", self.incoming_einvoice_id));
         if let Some(value) = self.reason {
             inv.body("reason", serde_json::json!(value));
@@ -6055,7 +6773,7 @@ pub struct IncomingEinvoicesMarkPaid {
 
 impl IncomingEinvoicesMarkPaid {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[141], self.call);
+        let mut inv = Invocation::new(&OPS[156], self.call);
         inv.ids.push(("incomingEinvoiceId", self.incoming_einvoice_id));
         if let Some(value) = self.method {
             inv.body("method", serde_json::json!(value));
@@ -6075,7 +6793,7 @@ pub struct PaymentsAccountResourceRetrieve {
 
 impl PaymentsAccountResourceRetrieve {
     fn invocation(self) -> Invocation {
-        Invocation::new(&OPS[142], self.call)
+        Invocation::new(&OPS[157], self.call)
     }
 }
 
@@ -6093,7 +6811,7 @@ pub struct PaymentsAccountResourceStartOnboarding {
 
 impl PaymentsAccountResourceStartOnboarding {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[143], self.call);
+        let mut inv = Invocation::new(&OPS[158], self.call);
         if let Some(value) = self.return_url {
             inv.body("returnUrl", serde_json::json!(value));
         }
@@ -6112,7 +6830,7 @@ pub struct PaymentsAccountResourceCreateDashboardLink {
 
 impl PaymentsAccountResourceCreateDashboardLink {
     fn invocation(self) -> Invocation {
-        Invocation::new(&OPS[144], self.call)
+        Invocation::new(&OPS[159], self.call)
     }
 }
 
@@ -6124,7 +6842,7 @@ pub struct PaymentsAccountResourceGetOnlinePaymentSetting {
 
 impl PaymentsAccountResourceGetOnlinePaymentSetting {
     fn invocation(self) -> Invocation {
-        Invocation::new(&OPS[145], self.call)
+        Invocation::new(&OPS[160], self.call)
     }
 }
 
@@ -6139,7 +6857,7 @@ pub struct PaymentsAccountResourceReplaceOnlinePaymentSetting {
 
 impl PaymentsAccountResourceReplaceOnlinePaymentSetting {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[146], self.call);
+        let mut inv = Invocation::new(&OPS[161], self.call);
         if let Some(value) = self.is_enabled {
             inv.body("isEnabled", serde_json::json!(value));
         }
@@ -6161,7 +6879,7 @@ pub struct PaymentsAccountResourceListSepaFees {
 
 impl PaymentsAccountResourceListSepaFees {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[147], self.call);
+        let mut inv = Invocation::new(&OPS[162], self.call);
         if let Some(value) = self.limit {
             inv.query("limit", serde_json::json!(value));
         }
@@ -6180,7 +6898,7 @@ pub struct PaymentsAccountResourceGetSepaQuota {
 
 impl PaymentsAccountResourceGetSepaQuota {
     fn invocation(self) -> Invocation {
-        Invocation::new(&OPS[148], self.call)
+        Invocation::new(&OPS[163], self.call)
     }
 }
 
@@ -6191,8 +6909,8 @@ impl ResourceCommand {
             ResourceCommand::Rights { verb } => match verb {
                 RightsVerb::List(args) => args.invocation(),
             },
-            ResourceCommand::SearchProducts { verb } => match verb {
-                SearchProductsVerb::Search(args) => args.invocation(),
+            ResourceCommand::SearchArticles { verb } => match verb {
+                SearchArticlesVerb::Search(args) => args.invocation(),
             },
             ResourceCommand::SearchCompanies { verb } => match verb {
                 SearchCompaniesVerb::Search(args) => args.invocation(),
@@ -6205,6 +6923,9 @@ impl ResourceCommand {
             },
             ResourceCommand::SearchOrders { verb } => match verb {
                 SearchOrdersVerb::Search(args) => args.invocation(),
+            },
+            ResourceCommand::SearchDeliveryNotes { verb } => match verb {
+                SearchDeliveryNotesVerb::Search(args) => args.invocation(),
             },
             ResourceCommand::Me(args) => args.invocation(),
             ResourceCommand::MyApiKeys { verb } => match verb {
@@ -6226,20 +6947,20 @@ impl ResourceCommand {
                 ApiKeysVerb::Update(args) => args.invocation(),
                 ApiKeysVerb::Rotate(args) => args.invocation(),
             },
-            ResourceCommand::Products { verb } => match verb {
-                ProductsVerb::List(args) => args.invocation(),
-                ProductsVerb::Create(args) => args.invocation(),
-                ProductsVerb::ListTags(args) => args.invocation(),
-                ProductsVerb::Retrieve(args) => args.invocation(),
-                ProductsVerb::Delete(args) => args.invocation(),
-                ProductsVerb::Update(args) => args.invocation(),
-                ProductsVerb::GetNeighbors(args) => args.invocation(),
+            ResourceCommand::Articles { verb } => match verb {
+                ArticlesVerb::List(args) => args.invocation(),
+                ArticlesVerb::Create(args) => args.invocation(),
+                ArticlesVerb::ListTags(args) => args.invocation(),
+                ArticlesVerb::Retrieve(args) => args.invocation(),
+                ArticlesVerb::Delete(args) => args.invocation(),
+                ArticlesVerb::Update(args) => args.invocation(),
+                ArticlesVerb::GetNeighbors(args) => args.invocation(),
             },
-            ResourceCommand::ProductBarcodes { verb } => match verb {
-                ProductBarcodesVerb::Create(args) => args.invocation(),
-                ProductBarcodesVerb::Retrieve(args) => args.invocation(),
-                ProductBarcodesVerb::Delete(args) => args.invocation(),
-                ProductBarcodesVerb::Update(args) => args.invocation(),
+            ResourceCommand::ArticleBarcodes { verb } => match verb {
+                ArticleBarcodesVerb::Create(args) => args.invocation(),
+                ArticleBarcodesVerb::Retrieve(args) => args.invocation(),
+                ArticleBarcodesVerb::Delete(args) => args.invocation(),
+                ArticleBarcodesVerb::Update(args) => args.invocation(),
             },
             ResourceCommand::Companies { verb } => match verb {
                 CompaniesVerb::ListTags(args) => args.invocation(),
@@ -6364,7 +7085,25 @@ impl ResourceCommand {
                 OrderStatusHistoryVerb::List(args) => args.invocation(),
             },
             ResourceCommand::DeliveryNotes { verb } => match verb {
+                DeliveryNotesVerb::List(args) => args.invocation(),
+                DeliveryNotesVerb::Create(args) => args.invocation(),
+                DeliveryNotesVerb::ListTags(args) => args.invocation(),
+                DeliveryNotesVerb::BatchInvoice(args) => args.invocation(),
                 DeliveryNotesVerb::Retrieve(args) => args.invocation(),
+                DeliveryNotesVerb::Delete(args) => args.invocation(),
+                DeliveryNotesVerb::Update(args) => args.invocation(),
+                DeliveryNotesVerb::GetNeighbors(args) => args.invocation(),
+                DeliveryNotesVerb::Edit(args) => args.invocation(),
+                DeliveryNotesVerb::GetEditability(args) => args.invocation(),
+                DeliveryNotesVerb::Invoice(args) => args.invocation(),
+                DeliveryNotesVerb::Send(args) => args.invocation(),
+            },
+            ResourceCommand::DeliveryNoteStatusHistory { verb } => match verb {
+                DeliveryNoteStatusHistoryVerb::List(args) => args.invocation(),
+            },
+            ResourceCommand::DeliveryModes { verb } => match verb {
+                DeliveryModesVerb::List(args) => args.invocation(),
+                DeliveryModesVerb::Retrieve(args) => args.invocation(),
             },
             ResourceCommand::EinvoicingResource { verb } => match verb {
                 EinvoicingResourceVerb::Retrieve(args) => args.invocation(),
@@ -6422,13 +7161,13 @@ pub static OPS: &[Op] = &[
         files_only: false,
     },
     Op {
-        id: "searchProducts",
-        resource: "search-products",
+        id: "searchArticles",
+        resource: "search-articles",
         verb: "search",
         method: "GET",
-        path: "/products",
+        path: "/articles",
         organization: false,
-        summary: "Search the products across organizations",
+        summary: "Search the articles across organizations",
         list: Some(true),
         idempotent: false,
         if_match: false,
@@ -6518,6 +7257,26 @@ pub static OPS: &[Op] = &[
         session_only: false,
         body: None,
         query: &[Member { name: "organizationId", kind: Kind::Array(&Kind::String), required: false }, Member { name: "status", kind: Kind::Array(&Kind::Enum(&["APPROVED", "CANCELED", "INVOICED", "SHARED", "ORDERED", "DELIVERED", "VALIDATED", "WAITING_FOR_DELIVERY"])), required: false }, Member { name: "companyId", kind: Kind::Array(&Kind::String), required: false }, Member { name: "issueDateFrom", kind: Kind::String, required: false }, Member { name: "issueDateTo", kind: Kind::String, required: false }, Member { name: "deliveryDateFrom", kind: Kind::String, required: false }, Member { name: "deliveryDateTo", kind: Kind::String, required: false }, Member { name: "preparerId", kind: Kind::Array(&Kind::String), required: false }, Member { name: "delivererId", kind: Kind::Array(&Kind::String), required: false }, Member { name: "q", kind: Kind::String, required: false }, Member { name: "updatedAfter", kind: Kind::String, required: false }, Member { name: "tag", kind: Kind::Array(&Kind::String), required: false }, Member { name: "tagMode", kind: Kind::Enum(&["ANY", "ALL"]), required: false }, Member { name: "excludeTag", kind: Kind::Array(&Kind::String), required: false }, Member { name: "sort", kind: Kind::Enum(&["-number", "number", "-createdAt", "createdAt", "updatedAt", "-updatedAt", "-issueDate", "issueDate"]), required: false }, Member { name: "limit", kind: Kind::Integer, required: false }, Member { name: "cursor", kind: Kind::String, required: false }, Member { name: "includeTotal", kind: Kind::Boolean, required: false }],
+        files: &[],
+        files_only: false,
+    },
+    Op {
+        id: "searchDeliveryNotes",
+        resource: "search-delivery-notes",
+        verb: "search",
+        method: "GET",
+        path: "/delivery-notes",
+        organization: false,
+        summary: "Search the delivery notes across organizations",
+        list: Some(true),
+        idempotent: false,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: None,
+        query: &[Member { name: "organizationId", kind: Kind::Array(&Kind::String), required: false }, Member { name: "status", kind: Kind::Array(&Kind::Enum(&["WAITING_FOR_INVOICING", "INVOICED", "BILLED_WITH_ORDER"])), required: false }, Member { name: "companyId", kind: Kind::Array(&Kind::String), required: false }, Member { name: "deliveryDateFrom", kind: Kind::String, required: false }, Member { name: "deliveryDateTo", kind: Kind::String, required: false }, Member { name: "createdAtFrom", kind: Kind::String, required: false }, Member { name: "createdAtTo", kind: Kind::String, required: false }, Member { name: "q", kind: Kind::String, required: false }, Member { name: "updatedAfter", kind: Kind::String, required: false }, Member { name: "tag", kind: Kind::Array(&Kind::String), required: false }, Member { name: "tagMode", kind: Kind::Enum(&["ANY", "ALL"]), required: false }, Member { name: "excludeTag", kind: Kind::Array(&Kind::String), required: false }, Member { name: "sort", kind: Kind::Enum(&["-number", "number", "-createdAt", "createdAt", "updatedAt", "-updatedAt", "-deliveryDate", "deliveryDate"]), required: false }, Member { name: "limit", kind: Kind::Integer, required: false }, Member { name: "cursor", kind: Kind::String, required: false }, Member { name: "includeTotal", kind: Kind::Boolean, required: false }],
         files: &[],
         files_only: false,
     },
@@ -6802,13 +7561,13 @@ pub static OPS: &[Op] = &[
         files_only: false,
     },
     Op {
-        id: "listProducts",
-        resource: "products",
+        id: "listArticles",
+        resource: "articles",
         verb: "list",
         method: "GET",
-        path: "/organizations/{id}/products",
+        path: "/organizations/{id}/articles",
         organization: true,
-        summary: "List the products",
+        summary: "List the articles",
         list: Some(true),
         idempotent: false,
         if_match: false,
@@ -6822,13 +7581,13 @@ pub static OPS: &[Op] = &[
         files_only: false,
     },
     Op {
-        id: "createProduct",
-        resource: "products",
+        id: "createArticle",
+        resource: "articles",
         verb: "create",
         method: "POST",
-        path: "/organizations/{id}/products",
+        path: "/organizations/{id}/articles",
         organization: true,
-        summary: "Create a product",
+        summary: "Create an article",
         list: None,
         idempotent: true,
         if_match: false,
@@ -6836,19 +7595,19 @@ pub static OPS: &[Op] = &[
         destructive: false,
         merge_patch: false,
         session_only: false,
-        body: Some(M_CREATE_PRODUCT),
+        body: Some(M_CREATE_ARTICLE),
         query: &[],
         files: &[],
         files_only: false,
     },
     Op {
-        id: "listProductTags",
-        resource: "products",
+        id: "listArticleTags",
+        resource: "articles",
         verb: "list-tags",
         method: "GET",
-        path: "/organizations/{id}/products/tags",
+        path: "/organizations/{id}/articles/tags",
         organization: true,
-        summary: "List the products' tags",
+        summary: "List the articles' tags",
         list: Some(false),
         idempotent: false,
         if_match: false,
@@ -6862,13 +7621,13 @@ pub static OPS: &[Op] = &[
         files_only: false,
     },
     Op {
-        id: "getProduct",
-        resource: "products",
+        id: "getArticle",
+        resource: "articles",
         verb: "retrieve",
         method: "GET",
-        path: "/organizations/{id}/products/{productId}",
+        path: "/organizations/{id}/articles/{articleId}",
         organization: true,
-        summary: "Get a product",
+        summary: "Get an article",
         list: None,
         idempotent: false,
         if_match: false,
@@ -6882,13 +7641,13 @@ pub static OPS: &[Op] = &[
         files_only: false,
     },
     Op {
-        id: "deleteProduct",
-        resource: "products",
+        id: "deleteArticle",
+        resource: "articles",
         verb: "delete",
         method: "DELETE",
-        path: "/organizations/{id}/products/{productId}",
+        path: "/organizations/{id}/articles/{articleId}",
         organization: true,
-        summary: "Delete a product",
+        summary: "Delete an article",
         list: None,
         idempotent: false,
         if_match: true,
@@ -6902,13 +7661,13 @@ pub static OPS: &[Op] = &[
         files_only: false,
     },
     Op {
-        id: "updateProduct",
-        resource: "products",
+        id: "updateArticle",
+        resource: "articles",
         verb: "update",
         method: "PATCH",
-        path: "/organizations/{id}/products/{productId}",
+        path: "/organizations/{id}/articles/{articleId}",
         organization: true,
-        summary: "Change a product",
+        summary: "Change an article",
         list: None,
         idempotent: false,
         if_match: true,
@@ -6916,19 +7675,19 @@ pub static OPS: &[Op] = &[
         destructive: false,
         merge_patch: true,
         session_only: false,
-        body: Some(M_UPDATE_PRODUCT),
+        body: Some(M_UPDATE_ARTICLE),
         query: &[],
         files: &[],
         files_only: false,
     },
     Op {
-        id: "getProductNeighbors",
-        resource: "products",
+        id: "getArticleNeighbors",
+        resource: "articles",
         verb: "get-neighbors",
         method: "GET",
-        path: "/organizations/{id}/products/{productId}/neighbors",
+        path: "/organizations/{id}/articles/{articleId}/neighbors",
         organization: true,
-        summary: "Get a product's neighbors in the list",
+        summary: "Get an article's neighbors in the list",
         list: None,
         idempotent: false,
         if_match: false,
@@ -6942,13 +7701,13 @@ pub static OPS: &[Op] = &[
         files_only: false,
     },
     Op {
-        id: "createProductBarcode",
-        resource: "product-barcodes",
+        id: "createArticleBarcode",
+        resource: "article-barcodes",
         verb: "create",
         method: "POST",
-        path: "/organizations/{id}/products/{productId}/barcodes",
+        path: "/organizations/{id}/articles/{articleId}/barcodes",
         organization: true,
-        summary: "Add a barcode to a product",
+        summary: "Add a barcode to an article",
         list: None,
         idempotent: true,
         if_match: false,
@@ -6962,13 +7721,13 @@ pub static OPS: &[Op] = &[
         files_only: false,
     },
     Op {
-        id: "getProductBarcode",
-        resource: "product-barcodes",
+        id: "getArticleBarcode",
+        resource: "article-barcodes",
         verb: "retrieve",
         method: "GET",
-        path: "/organizations/{id}/products/{productId}/barcodes/{barcodeId}",
+        path: "/organizations/{id}/articles/{articleId}/barcodes/{barcodeId}",
         organization: true,
-        summary: "Get a barcode of a product",
+        summary: "Get a barcode of an article",
         list: None,
         idempotent: false,
         if_match: false,
@@ -6982,13 +7741,13 @@ pub static OPS: &[Op] = &[
         files_only: false,
     },
     Op {
-        id: "deleteProductBarcode",
-        resource: "product-barcodes",
+        id: "deleteArticleBarcode",
+        resource: "article-barcodes",
         verb: "delete",
         method: "DELETE",
-        path: "/organizations/{id}/products/{productId}/barcodes/{barcodeId}",
+        path: "/organizations/{id}/articles/{articleId}/barcodes/{barcodeId}",
         organization: true,
-        summary: "Remove a barcode from a product",
+        summary: "Remove a barcode from an article",
         list: None,
         idempotent: false,
         if_match: true,
@@ -7002,13 +7761,13 @@ pub static OPS: &[Op] = &[
         files_only: false,
     },
     Op {
-        id: "updateProductBarcode",
-        resource: "product-barcodes",
+        id: "updateArticleBarcode",
+        resource: "article-barcodes",
         verb: "update",
         method: "PATCH",
-        path: "/organizations/{id}/products/{productId}/barcodes/{barcodeId}",
+        path: "/organizations/{id}/articles/{articleId}/barcodes/{barcodeId}",
         organization: true,
-        summary: "Change a barcode of a product",
+        summary: "Change a barcode of an article",
         list: None,
         idempotent: false,
         if_match: true,
@@ -8942,6 +9701,86 @@ pub static OPS: &[Op] = &[
         files_only: false,
     },
     Op {
+        id: "listDeliveryNotes",
+        resource: "delivery-notes",
+        verb: "list",
+        method: "GET",
+        path: "/organizations/{id}/delivery-notes",
+        organization: true,
+        summary: "List the delivery notes",
+        list: Some(true),
+        idempotent: false,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: None,
+        query: &[Member { name: "status", kind: Kind::Array(&Kind::Enum(&["WAITING_FOR_INVOICING", "INVOICED", "BILLED_WITH_ORDER"])), required: false }, Member { name: "companyId", kind: Kind::Array(&Kind::String), required: false }, Member { name: "deliveryDateFrom", kind: Kind::String, required: false }, Member { name: "deliveryDateTo", kind: Kind::String, required: false }, Member { name: "createdAtFrom", kind: Kind::String, required: false }, Member { name: "createdAtTo", kind: Kind::String, required: false }, Member { name: "q", kind: Kind::String, required: false }, Member { name: "updatedAfter", kind: Kind::String, required: false }, Member { name: "tag", kind: Kind::Array(&Kind::String), required: false }, Member { name: "tagMode", kind: Kind::Enum(&["ANY", "ALL"]), required: false }, Member { name: "excludeTag", kind: Kind::Array(&Kind::String), required: false }, Member { name: "sort", kind: Kind::Enum(&["-number", "number", "-createdAt", "createdAt", "updatedAt", "-updatedAt", "-deliveryDate", "deliveryDate"]), required: false }, Member { name: "limit", kind: Kind::Integer, required: false }, Member { name: "cursor", kind: Kind::String, required: false }, Member { name: "includeTotal", kind: Kind::Boolean, required: false }],
+        files: &[],
+        files_only: false,
+    },
+    Op {
+        id: "createDeliveryNote",
+        resource: "delivery-notes",
+        verb: "create",
+        method: "POST",
+        path: "/organizations/{id}/delivery-notes",
+        organization: true,
+        summary: "Create a delivery note",
+        list: None,
+        idempotent: true,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: Some(M_CREATE_DELIVERY_NOTE),
+        query: &[],
+        files: &[],
+        files_only: false,
+    },
+    Op {
+        id: "listDeliveryNoteTags",
+        resource: "delivery-notes",
+        verb: "list-tags",
+        method: "GET",
+        path: "/organizations/{id}/delivery-notes/tags",
+        organization: true,
+        summary: "List the delivery notes' tags",
+        list: Some(false),
+        idempotent: false,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: None,
+        query: &[],
+        files: &[],
+        files_only: false,
+    },
+    Op {
+        id: "batchInvoiceDeliveryNotes",
+        resource: "delivery-notes",
+        verb: "batch-invoice",
+        method: "POST",
+        path: "/organizations/{id}/delivery-notes/batch-invoice",
+        organization: true,
+        summary: "Bill several delivery notes: one invoice per customer",
+        list: Some(false),
+        idempotent: true,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: Some(M_DELIVERY_NOTE_BATCH_IDS),
+        query: &[],
+        files: &[],
+        files_only: false,
+    },
+    Op {
         id: "getDeliveryNote",
         resource: "delivery-notes",
         verb: "retrieve",
@@ -8949,6 +9788,206 @@ pub static OPS: &[Op] = &[
         path: "/organizations/{id}/delivery-notes/{deliveryNoteId}",
         organization: true,
         summary: "Get a delivery note",
+        list: None,
+        idempotent: false,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: None,
+        query: &[],
+        files: &[FileOp { accept: "application/pdf", extension: "pdf", selector: None }],
+        files_only: false,
+    },
+    Op {
+        id: "deleteDeliveryNote",
+        resource: "delivery-notes",
+        verb: "delete",
+        method: "DELETE",
+        path: "/organizations/{id}/delivery-notes/{deliveryNoteId}",
+        organization: true,
+        summary: "Delete a delivery note",
+        list: None,
+        idempotent: false,
+        if_match: true,
+        authenticated: true,
+        destructive: true,
+        merge_patch: false,
+        session_only: false,
+        body: None,
+        query: &[],
+        files: &[],
+        files_only: false,
+    },
+    Op {
+        id: "updateDeliveryNote",
+        resource: "delivery-notes",
+        verb: "update",
+        method: "PATCH",
+        path: "/organizations/{id}/delivery-notes/{deliveryNoteId}",
+        organization: true,
+        summary: "Change a delivery note",
+        list: None,
+        idempotent: false,
+        if_match: true,
+        authenticated: true,
+        destructive: false,
+        merge_patch: true,
+        session_only: false,
+        body: Some(M_UPDATE_DELIVERY_NOTE),
+        query: &[],
+        files: &[],
+        files_only: false,
+    },
+    Op {
+        id: "getDeliveryNoteNeighbors",
+        resource: "delivery-notes",
+        verb: "get-neighbors",
+        method: "GET",
+        path: "/organizations/{id}/delivery-notes/{deliveryNoteId}/neighbors",
+        organization: true,
+        summary: "Get a delivery note's neighbors in the list",
+        list: None,
+        idempotent: false,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: None,
+        query: &[Member { name: "status", kind: Kind::Array(&Kind::Enum(&["WAITING_FOR_INVOICING", "INVOICED", "BILLED_WITH_ORDER"])), required: false }, Member { name: "companyId", kind: Kind::Array(&Kind::String), required: false }, Member { name: "deliveryDateFrom", kind: Kind::String, required: false }, Member { name: "deliveryDateTo", kind: Kind::String, required: false }, Member { name: "createdAtFrom", kind: Kind::String, required: false }, Member { name: "createdAtTo", kind: Kind::String, required: false }, Member { name: "q", kind: Kind::String, required: false }, Member { name: "updatedAfter", kind: Kind::String, required: false }, Member { name: "tag", kind: Kind::Array(&Kind::String), required: false }, Member { name: "tagMode", kind: Kind::Enum(&["ANY", "ALL"]), required: false }, Member { name: "excludeTag", kind: Kind::Array(&Kind::String), required: false }, Member { name: "sort", kind: Kind::Enum(&["-number", "number", "-createdAt", "createdAt", "updatedAt", "-updatedAt", "-deliveryDate", "deliveryDate"]), required: false }],
+        files: &[],
+        files_only: false,
+    },
+    Op {
+        id: "editDeliveryNote",
+        resource: "delivery-notes",
+        verb: "edit",
+        method: "POST",
+        path: "/organizations/{id}/delivery-notes/{deliveryNoteId}/edit",
+        organization: true,
+        summary: "Change a delivery note's lines, customer, date or description",
+        list: None,
+        idempotent: true,
+        if_match: true,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: Some(M_EDIT_DELIVERY_NOTE),
+        query: &[],
+        files: &[],
+        files_only: false,
+    },
+    Op {
+        id: "getDeliveryNoteEditability",
+        resource: "delivery-notes",
+        verb: "get-editability",
+        method: "GET",
+        path: "/organizations/{id}/delivery-notes/{deliveryNoteId}/editability",
+        organization: true,
+        summary: "Tell whether a delivery note can still be changed",
+        list: None,
+        idempotent: false,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: None,
+        query: &[],
+        files: &[],
+        files_only: false,
+    },
+    Op {
+        id: "invoiceDeliveryNote",
+        resource: "delivery-notes",
+        verb: "invoice",
+        method: "POST",
+        path: "/organizations/{id}/delivery-notes/{deliveryNoteId}/invoice",
+        organization: true,
+        summary: "Bill a delivery note",
+        list: None,
+        idempotent: true,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: None,
+        query: &[],
+        files: &[],
+        files_only: false,
+    },
+    Op {
+        id: "sendDeliveryNote",
+        resource: "delivery-notes",
+        verb: "send",
+        method: "POST",
+        path: "/organizations/{id}/delivery-notes/{deliveryNoteId}/send",
+        organization: true,
+        summary: "Send a delivery note by e-mail",
+        list: Some(false),
+        idempotent: true,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: Some(M_SEND_DELIVERY_NOTE),
+        query: &[],
+        files: &[],
+        files_only: false,
+    },
+    Op {
+        id: "listDeliveryNoteStatusHistory",
+        resource: "delivery-note-status-history",
+        verb: "list",
+        method: "GET",
+        path: "/organizations/{id}/delivery-notes/{deliveryNoteId}/status-history",
+        organization: true,
+        summary: "List a delivery note's status history",
+        list: Some(false),
+        idempotent: false,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: None,
+        query: &[],
+        files: &[],
+        files_only: false,
+    },
+    Op {
+        id: "listDeliveryModes",
+        resource: "delivery-modes",
+        verb: "list",
+        method: "GET",
+        path: "/organizations/{id}/delivery-modes",
+        organization: true,
+        summary: "List the delivery modes",
+        list: Some(false),
+        idempotent: false,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: None,
+        query: &[Member { name: "includeInactive", kind: Kind::Boolean, required: false }],
+        files: &[],
+        files_only: false,
+    },
+    Op {
+        id: "getDeliveryMode",
+        resource: "delivery-modes",
+        verb: "retrieve",
+        method: "GET",
+        path: "/organizations/{id}/delivery-modes/{deliveryModeId}",
+        organization: true,
+        summary: "Get a delivery mode",
         list: None,
         idempotent: false,
         if_match: false,
@@ -9441,7 +10480,7 @@ const M_SHELF_LIFE_INPUT: &[Member] = &[
     Member { name: "bestBefore", kind: Kind::Object(M_SHELF_LIFE_DATE_INPUT), required: false },
 ];
 
-const M_CREATE_PRODUCT: &[Member] = &[
+const M_CREATE_ARTICLE: &[Member] = &[
     Member { name: "number", kind: Kind::String, required: true },
     Member { name: "name", kind: Kind::String, required: true },
     Member { name: "unitPrice", kind: Kind::Object(M_MONEY), required: false },
@@ -9455,7 +10494,7 @@ const M_CREATE_PRODUCT: &[Member] = &[
     Member { name: "volumeMilliliters", kind: Kind::Integer, required: false },
 ];
 
-const M_UPDATE_PRODUCT: &[Member] = &[
+const M_UPDATE_ARTICLE: &[Member] = &[
     Member { name: "number", kind: Kind::String, required: false },
     Member { name: "name", kind: Kind::String, required: false },
     Member { name: "unitPrice", kind: Kind::Object(M_MONEY), required: false },
@@ -9581,7 +10620,7 @@ const M_CREATE_SEPA_MANDATE_INVITATION: &[Member] = &[
 ];
 
 const M_INVOICE_LINE_INPUT: &[Member] = &[
-    Member { name: "productId", kind: Kind::String, required: false },
+    Member { name: "articleId", kind: Kind::String, required: false },
     Member { name: "number", kind: Kind::String, required: false },
     Member { name: "name", kind: Kind::String, required: true },
     Member { name: "description", kind: Kind::String, required: false },
@@ -9649,7 +10688,7 @@ const M_CREATE_PAYMENT: &[Member] = &[
 ];
 
 const M_QUOTATION_LINE_INPUT: &[Member] = &[
-    Member { name: "productId", kind: Kind::String, required: true },
+    Member { name: "articleId", kind: Kind::String, required: true },
     Member { name: "number", kind: Kind::String, required: false },
     Member { name: "name", kind: Kind::String, required: true },
     Member { name: "description", kind: Kind::String, required: false },
@@ -9708,7 +10747,7 @@ const M_ORDER_DELIVERY_INPUT: &[Member] = &[
 ];
 
 const M_ORDER_LINE_INPUT: &[Member] = &[
-    Member { name: "productId", kind: Kind::String, required: true },
+    Member { name: "articleId", kind: Kind::String, required: true },
     Member { name: "number", kind: Kind::String, required: false },
     Member { name: "name", kind: Kind::String, required: true },
     Member { name: "description", kind: Kind::String, required: false },
@@ -9770,6 +10809,54 @@ const M_CONVERT_ORDER: &[Member] = &[
 ];
 
 const M_SEND_ORDER: &[Member] = &[
+    Member { name: "to", kind: Kind::Array(&Kind::String), required: true },
+];
+
+const M_DELIVERY_NOTE_LINE_INPUT: &[Member] = &[
+    Member { name: "articleId", kind: Kind::String, required: false },
+    Member { name: "number", kind: Kind::String, required: false },
+    Member { name: "name", kind: Kind::String, required: true },
+    Member { name: "quantity", kind: Kind::String, required: true },
+    Member { name: "unitPrice", kind: Kind::Object(M_MONEY), required: true },
+    Member { name: "vatRate", kind: Kind::String, required: true },
+    Member { name: "accountingNumber", kind: Kind::String, required: false },
+    Member { name: "stockId", kind: Kind::String, required: false },
+    Member { name: "lotNumber", kind: Kind::String, required: false },
+    Member { name: "lotBestBeforeDate", kind: Kind::String, required: false },
+    Member { name: "origin", kind: Kind::String, required: false },
+    Member { name: "useByDays", kind: Kind::Integer, required: false },
+    Member { name: "consumeBeforeDays", kind: Kind::Integer, required: false },
+    Member { name: "bestBeforeDays", kind: Kind::Integer, required: false },
+];
+
+const M_CREATE_DELIVERY_NOTE: &[Member] = &[
+    Member { name: "companyId", kind: Kind::String, required: true },
+    Member { name: "deliveryDate", kind: Kind::String, required: false },
+    Member { name: "addressId", kind: Kind::String, required: false },
+    Member { name: "description", kind: Kind::String, required: false },
+    Member { name: "deliveryMode", kind: Kind::String, required: false },
+    Member { name: "lines", kind: Kind::Array(&Kind::Object(M_DELIVERY_NOTE_LINE_INPUT)), required: true },
+    Member { name: "tags", kind: Kind::Array(&Kind::String), required: false },
+];
+
+const M_DELIVERY_NOTE_BATCH_IDS: &[Member] = &[
+    Member { name: "ids", kind: Kind::Array(&Kind::String), required: true },
+];
+
+const M_UPDATE_DELIVERY_NOTE: &[Member] = &[
+    Member { name: "deliveryDate", kind: Kind::String, required: false },
+    Member { name: "tags", kind: Kind::Array(&Kind::String), required: false },
+];
+
+const M_EDIT_DELIVERY_NOTE: &[Member] = &[
+    Member { name: "companyId", kind: Kind::String, required: false },
+    Member { name: "addressId", kind: Kind::String, required: false },
+    Member { name: "deliveryDate", kind: Kind::String, required: false },
+    Member { name: "description", kind: Kind::String, required: false },
+    Member { name: "lines", kind: Kind::Array(&Kind::Object(M_DELIVERY_NOTE_LINE_INPUT)), required: false },
+];
+
+const M_SEND_DELIVERY_NOTE: &[Member] = &[
     Member { name: "to", kind: Kind::Array(&Kind::String), required: true },
 ];
 

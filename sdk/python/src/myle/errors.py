@@ -5,7 +5,7 @@ branch on ``code``; ``context`` is typed by the code.
 
 ```python
 try:
-    org.products.create(number="A0012", name="Foin", vat_rate="5.5")
+    org.articles.create(number="A0012", name="Foin", vat_rate="5.5")
 except CoreConflictError as e:
     print("taken:", e.context.name)
 ```
@@ -38,13 +38,15 @@ from ._exceptions import (
     UnsupportedMediaTypeError,
 )
 from .models import (
+    ArticleBarcodeDuplicateContext,
+    ArticleBarcodeOutsideCompanyPrefixContext,
     AuthApiKeyLimitReachedContext,
     AuthRightMissingContext,
     AuthStepUpRequiredContext,
     BillingInvoiceAlreadyCreditedContext,
     BillingInvoiceAlreadyReinvoicedContext,
     BillingInvoiceCorrectionFixedContext,
-    BillingInvoiceForeignProductContext,
+    BillingInvoiceForeignArticleContext,
     BillingInvoiceNotADraftContext,
     BillingInvoiceNotCorrectableContext,
     BillingInvoiceNotCreditableContext,
@@ -70,12 +72,20 @@ from .models import (
     CrmCompanyInvalidIdentifierContext,
     CrmCompanyInvalidSiretContext,
     CrmPostalAddressReferencedContext,
+    DeliveryNoteDeliveryNoteAlreadyInvoicedContext,
+    DeliveryNoteDeliveryNoteBilledWithOrderContext,
+    DeliveryNoteDeliveryNoteForeignArticleContext,
+    DeliveryNoteDeliveryNoteLotBlockedContext,
+    DeliveryNoteDeliveryNoteNotDeletableContext,
+    DeliveryNoteDeliveryNoteNotEditableContext,
+    DeliveryNoteDeliveryNoteOutOfScopeReferenceContext,
+    DeliveryNoteDeliveryNoteRecipientUnsubscribedContext,
     EinvoicingEinvoiceNotEligibleContext,
     EinvoicingEinvoiceNotRetryableContext,
     EinvoicingIncomingEinvoiceNotAcceptedContext,
     EinvoicingRoutingAddressNotPublishedContext,
     OrderOrderAlreadyInvoicedContext,
-    OrderOrderForeignProductContext,
+    OrderOrderForeignArticleContext,
     OrderOrderNotDeletableContext,
     OrderOrderNotEditableContext,
     OrderOrderOutOfScopeReferenceContext,
@@ -86,11 +96,9 @@ from .models import (
     PaymentDebitBelowMinimumContext,
     PaymentDebitNotDebitableContext,
     PaymentDebitQuotaReachedContext,
-    ProductBarcodeDuplicateContext,
-    ProductBarcodeOutsideCompanyPrefixContext,
     QuotationQuotationAlreadyInvoicedContext,
     QuotationQuotationConvertedContext,
-    QuotationQuotationForeignProductContext,
+    QuotationQuotationForeignArticleContext,
     QuotationQuotationNotEditableContext,
     QuotationQuotationNotExtendableContext,
     QuotationQuotationOutOfScopeReferenceContext,
@@ -99,6 +107,8 @@ from .models import (
 )
 
 __all__ = [
+    "ArticleBarcodeDuplicateError",
+    "ArticleBarcodeOutsideCompanyPrefixError",
     "AuthApiKeyLimitReachedError",
     "AuthApiKeyOrganizationNotAllowedError",
     "AuthCredentialExpiredError",
@@ -121,7 +131,7 @@ __all__ = [
     "BillingInvoiceDepositDeductedError",
     "BillingInvoiceEinvoiceRequiredError",
     "BillingInvoiceFacturxUnavailableError",
-    "BillingInvoiceForeignProductError",
+    "BillingInvoiceForeignArticleError",
     "BillingInvoiceGeneratedCreditNoteError",
     "BillingInvoiceNotACreditNoteError",
     "BillingInvoiceNotADraftError",
@@ -163,6 +173,15 @@ __all__ = [
     "CrmCompanyInvalidIdentifierError",
     "CrmCompanyInvalidSiretError",
     "CrmPostalAddressReferencedError",
+    "DeliveryNoteDeliveryNoteAlreadyInvoicedError",
+    "DeliveryNoteDeliveryNoteBilledWithOrderError",
+    "DeliveryNoteDeliveryNoteDepositDraftPendingError",
+    "DeliveryNoteDeliveryNoteForeignArticleError",
+    "DeliveryNoteDeliveryNoteLotBlockedError",
+    "DeliveryNoteDeliveryNoteNotDeletableError",
+    "DeliveryNoteDeliveryNoteNotEditableError",
+    "DeliveryNoteDeliveryNoteOutOfScopeReferenceError",
+    "DeliveryNoteDeliveryNoteRecipientUnsubscribedError",
     "ERROR_CLASSES",
     "EinvoicingConnectionNotConnectedError",
     "EinvoicingEinvoiceCreditNoteReferenceMissingError",
@@ -183,7 +202,7 @@ __all__ = [
     "NotAcceptableError",
     "NotFoundError",
     "OrderOrderAlreadyInvoicedError",
-    "OrderOrderForeignProductError",
+    "OrderOrderForeignArticleError",
     "OrderOrderHasDepositsError",
     "OrderOrderNotDeletableError",
     "OrderOrderNotEditableError",
@@ -210,11 +229,9 @@ __all__ = [
     "PaymentRequiredError",
     "PermissionDeniedError",
     "PreconditionFailedError",
-    "ProductBarcodeDuplicateError",
-    "ProductBarcodeOutsideCompanyPrefixError",
     "QuotationQuotationAlreadyInvoicedError",
     "QuotationQuotationConvertedError",
-    "QuotationQuotationForeignProductError",
+    "QuotationQuotationForeignArticleError",
     "QuotationQuotationHasDepositsError",
     "QuotationQuotationNotEditableError",
     "QuotationQuotationNotExtendableError",
@@ -502,27 +519,27 @@ class AuthApiKeyLimitReachedError(ConflictError):
     context: AuthApiKeyLimitReachedContext
 
 
-class ProductBarcodeDuplicateError(ConflictError):
-    """``409 products.barcode.duplicate``: The product already carries this barcode (another product of the
+class ArticleBarcodeDuplicateError(ConflictError):
+    """``409 articles.barcode.duplicate``: The article already carries this barcode (another article of the
     organization may carry it too).
     """
 
-    CODE: ClassVar[str | None] = "products.barcode.duplicate"
+    CODE: ClassVar[str | None] = "articles.barcode.duplicate"
     STATUS: ClassVar[int | None] = 409
-    _context_type: ClassVar[Any] = ProductBarcodeDuplicateContext
-    context: ProductBarcodeDuplicateContext
+    _context_type: ClassVar[Any] = ArticleBarcodeDuplicateContext
+    context: ArticleBarcodeDuplicateContext
 
 
-class ProductBarcodeOutsideCompanyPrefixError(UnprocessableEntityError):
-    """``422 products.barcode.outside-company-prefix``: The organization declared its GS1 company prefix, and this
-    EAN-13 does not start with it: register the supplier's barcode on the supplier's product, or use an internal
+class ArticleBarcodeOutsideCompanyPrefixError(UnprocessableEntityError):
+    """``422 articles.barcode.outside-company-prefix``: The organization declared its GS1 company prefix, and this
+    EAN-13 does not start with it: register the supplier's barcode on the supplier's article, or use an internal
     code (restricted distribution, 200 to 299).
     """
 
-    CODE: ClassVar[str | None] = "products.barcode.outside-company-prefix"
+    CODE: ClassVar[str | None] = "articles.barcode.outside-company-prefix"
     STATUS: ClassVar[int | None] = 422
-    _context_type: ClassVar[Any] = ProductBarcodeOutsideCompanyPrefixContext
-    context: ProductBarcodeOutsideCompanyPrefixContext
+    _context_type: ClassVar[Any] = ArticleBarcodeOutsideCompanyPrefixContext
+    context: ArticleBarcodeOutsideCompanyPrefixContext
 
 
 class CrmCompanyIdentifierRequiredError(UnprocessableEntityError):
@@ -597,19 +614,19 @@ class BillingInvoiceStripeImportedError(ConflictError):
     context: dict[str, Any]
 
 
-class BillingInvoiceForeignProductError(UnprocessableEntityError):
-    """``422 billing.invoice.foreign-product``: A line names a product of another organization: nothing was
+class BillingInvoiceForeignArticleError(UnprocessableEntityError):
+    """``422 billing.invoice.foreign-article``: A line names an article of another organization: nothing was
     created.
     """
 
-    CODE: ClassVar[str | None] = "billing.invoice.foreign-product"
+    CODE: ClassVar[str | None] = "billing.invoice.foreign-article"
     STATUS: ClassVar[int | None] = 422
-    _context_type: ClassVar[Any] = BillingInvoiceForeignProductContext
-    context: BillingInvoiceForeignProductContext
+    _context_type: ClassVar[Any] = BillingInvoiceForeignArticleContext
+    context: BillingInvoiceForeignArticleContext
 
 
 class BillingInvoiceOutOfScopeReferenceError(UnprocessableEntityError):
-    """``422 billing.invoice.out-of-scope-reference``: The invoice references a customer or products outside the
+    """``422 billing.invoice.out-of-scope-reference``: The invoice references a customer or articles outside the
     caller's tag scope: nothing was created.
     """
 
@@ -843,7 +860,7 @@ class BillingInvoiceNotCorrectableError(ConflictError):
 
 class BillingInvoiceNotDuplicableError(MyleApiError):
     """``billing.invoice.not-duplicable``: This invoice is not copied as a new draft: a credit note is never
-    duplicated, and a copy needs its customer and its products within the caller's tag scope, its customer still
+    duplicated, and a copy needs its customer and its articles within the caller's tag scope, its customer still
     on file. Nothing was created for it.
     The document names no operation answering it, so its HTTP status is the one received.
     """
@@ -924,19 +941,19 @@ class QuotationQuotationNotEditableError(ConflictError):
     context: QuotationQuotationNotEditableContext
 
 
-class QuotationQuotationForeignProductError(UnprocessableEntityError):
-    """``422 quotations.quotation.foreign-product``: A line names a product of another organization: nothing was
+class QuotationQuotationForeignArticleError(UnprocessableEntityError):
+    """``422 quotations.quotation.foreign-article``: A line names an article of another organization: nothing was
     written.
     """
 
-    CODE: ClassVar[str | None] = "quotations.quotation.foreign-product"
+    CODE: ClassVar[str | None] = "quotations.quotation.foreign-article"
     STATUS: ClassVar[int | None] = 422
-    _context_type: ClassVar[Any] = QuotationQuotationForeignProductContext
-    context: QuotationQuotationForeignProductContext
+    _context_type: ClassVar[Any] = QuotationQuotationForeignArticleContext
+    context: QuotationQuotationForeignArticleContext
 
 
 class QuotationQuotationOutOfScopeReferenceError(UnprocessableEntityError):
-    """``422 quotations.quotation.out-of-scope-reference``: The quotation references a customer or products outside
+    """``422 quotations.quotation.out-of-scope-reference``: The quotation references a customer or articles outside
     the caller's tag scope: nothing was written.
     """
 
@@ -994,17 +1011,18 @@ class OrderOrderNotEditableError(ConflictError):
     context: OrderOrderNotEditableContext
 
 
-class OrderOrderForeignProductError(UnprocessableEntityError):
-    """``422 orders.order.foreign-product``: A line names a product of another organization: nothing was written."""
+class OrderOrderForeignArticleError(UnprocessableEntityError):
+    """``422 orders.order.foreign-article``: A line names an article of another organization: nothing was written.
+    """
 
-    CODE: ClassVar[str | None] = "orders.order.foreign-product"
+    CODE: ClassVar[str | None] = "orders.order.foreign-article"
     STATUS: ClassVar[int | None] = 422
-    _context_type: ClassVar[Any] = OrderOrderForeignProductContext
-    context: OrderOrderForeignProductContext
+    _context_type: ClassVar[Any] = OrderOrderForeignArticleContext
+    context: OrderOrderForeignArticleContext
 
 
 class OrderOrderOutOfScopeReferenceError(UnprocessableEntityError):
-    """``422 orders.order.out-of-scope-reference``: The order references a customer or products outside the
+    """``422 orders.order.out-of-scope-reference``: The order references a customer or articles outside the
     caller's tag scope: nothing was written.
     """
 
@@ -1057,6 +1075,111 @@ class OrderOrderRecipientUnsubscribedError(MyleApiError):
     STATUS: ClassVar[int | None] = None
     _context_type: ClassVar[Any] = OrderOrderRecipientUnsubscribedContext
     context: OrderOrderRecipientUnsubscribedContext
+
+
+class DeliveryNoteDeliveryNoteNotDeletableError(ConflictError):
+    """``409 delivery-notes.delivery-note.not-deletable``: A billed delivery note is never deleted: its invoice
+    carries a legal number (credit the invoice instead). Nothing was deleted.
+    """
+
+    CODE: ClassVar[str | None] = "delivery-notes.delivery-note.not-deletable"
+    STATUS: ClassVar[int | None] = 409
+    _context_type: ClassVar[Any] = DeliveryNoteDeliveryNoteNotDeletableContext
+    context: DeliveryNoteDeliveryNoteNotDeletableContext
+
+
+class DeliveryNoteDeliveryNoteNotEditableError(ConflictError):
+    """``409 delivery-notes.delivery-note.not-editable``: The delivery note has left the organization (mailed,
+    shared by a link, read online, signed, published to the customer's linked organization), was made from an
+    order, moved stock or is no longer waiting for its invoice: its lines, customer and description are kept as
+    they are (delete it and make another one). Nothing was written.
+    """
+
+    CODE: ClassVar[str | None] = "delivery-notes.delivery-note.not-editable"
+    STATUS: ClassVar[int | None] = 409
+    _context_type: ClassVar[Any] = DeliveryNoteDeliveryNoteNotEditableContext
+    context: DeliveryNoteDeliveryNoteNotEditableContext
+
+
+class DeliveryNoteDeliveryNoteForeignArticleError(UnprocessableEntityError):
+    """``422 delivery-notes.delivery-note.foreign-article``: A line names an article of another organization:
+    nothing was written.
+    """
+
+    CODE: ClassVar[str | None] = "delivery-notes.delivery-note.foreign-article"
+    STATUS: ClassVar[int | None] = 422
+    _context_type: ClassVar[Any] = DeliveryNoteDeliveryNoteForeignArticleContext
+    context: DeliveryNoteDeliveryNoteForeignArticleContext
+
+
+class DeliveryNoteDeliveryNoteOutOfScopeReferenceError(UnprocessableEntityError):
+    """``422 delivery-notes.delivery-note.out-of-scope-reference``: The delivery note references a customer or
+    articles outside the caller's tag scope: nothing was written.
+    """
+
+    CODE: ClassVar[str | None] = "delivery-notes.delivery-note.out-of-scope-reference"
+    STATUS: ClassVar[int | None] = 422
+    _context_type: ClassVar[Any] = DeliveryNoteDeliveryNoteOutOfScopeReferenceContext
+    context: DeliveryNoteDeliveryNoteOutOfScopeReferenceContext
+
+
+class DeliveryNoteDeliveryNoteAlreadyInvoicedError(ConflictError):
+    """``409 delivery-notes.delivery-note.already-invoiced``: The delivery note is billed already: by another
+    member or key, by the nightly invoicing, or by the caller's own billing whose invoice was deleted since (the
+    caller's own billing is otherwise answered again). Nothing was created.
+    """
+
+    CODE: ClassVar[str | None] = "delivery-notes.delivery-note.already-invoiced"
+    STATUS: ClassVar[int | None] = 409
+    _context_type: ClassVar[Any] = DeliveryNoteDeliveryNoteAlreadyInvoicedContext
+    context: DeliveryNoteDeliveryNoteAlreadyInvoicedContext
+
+
+class DeliveryNoteDeliveryNoteBilledWithOrderError(ConflictError):
+    """``409 delivery-notes.delivery-note.billed-with-order``: The delivery note's order is billed in several times
+    (deposit invoices, then a final invoice that settles it): the note is billed with its order, never alone,
+    which would bill its lines twice. Nothing was created.
+    """
+
+    CODE: ClassVar[str | None] = "delivery-notes.delivery-note.billed-with-order"
+    STATUS: ClassVar[int | None] = 409
+    _context_type: ClassVar[Any] = DeliveryNoteDeliveryNoteBilledWithOrderContext
+    context: DeliveryNoteDeliveryNoteBilledWithOrderContext
+
+
+class DeliveryNoteDeliveryNoteDepositDraftPendingError(ConflictError):
+    """``409 delivery-notes.delivery-note.deposit-draft-pending``: The delivery note's order is billed in
+    proportion to its deposits, and one of them is still a draft: validate or delete it first, otherwise this
+    invoice would not deduct it. Nothing was created.
+    """
+
+    CODE: ClassVar[str | None] = "delivery-notes.delivery-note.deposit-draft-pending"
+    STATUS: ClassVar[int | None] = 409
+    context: dict[str, Any]
+
+
+class DeliveryNoteDeliveryNoteRecipientUnsubscribedError(MyleApiError):
+    """``delivery-notes.delivery-note.recipient-unsubscribed``: This address unsubscribed from the organization's
+    e-mails: the delivery note was not sent to it.
+    The document names no operation answering it, so its HTTP status is the one received.
+    """
+
+    CODE: ClassVar[str | None] = "delivery-notes.delivery-note.recipient-unsubscribed"
+    STATUS: ClassVar[int | None] = None
+    _context_type: ClassVar[Any] = DeliveryNoteDeliveryNoteRecipientUnsubscribedContext
+    context: DeliveryNoteDeliveryNoteRecipientUnsubscribedContext
+
+
+class DeliveryNoteDeliveryNoteLotBlockedError(ConflictError):
+    """``409 delivery-notes.delivery-note.lot-blocked``: A line takes stock out of a lot that is blocked (by hand,
+    or by a recall): a blocked lot no longer leaves the stock, on no delivery note. Unblock the lot, or choose
+    another one. Nothing was written.
+    """
+
+    CODE: ClassVar[str | None] = "delivery-notes.delivery-note.lot-blocked"
+    STATUS: ClassVar[int | None] = 409
+    _context_type: ClassVar[Any] = DeliveryNoteDeliveryNoteLotBlockedContext
+    context: DeliveryNoteDeliveryNoteLotBlockedContext
 
 
 class EinvoicingOrganizationPaidPlanRequiredError(PaymentRequiredError):
@@ -1348,8 +1471,8 @@ ERROR_CLASSES: dict[str, type[MyleApiError]] = {
     "auth.session.required": AuthSessionRequiredError,
     "auth.step-up.required": AuthStepUpRequiredError,
     "auth.api-key.limit-reached": AuthApiKeyLimitReachedError,
-    "products.barcode.duplicate": ProductBarcodeDuplicateError,
-    "products.barcode.outside-company-prefix": ProductBarcodeOutsideCompanyPrefixError,
+    "articles.barcode.duplicate": ArticleBarcodeDuplicateError,
+    "articles.barcode.outside-company-prefix": ArticleBarcodeOutsideCompanyPrefixError,
     "crm.company.identifier-required": CrmCompanyIdentifierRequiredError,
     "crm.company.invalid-identifier": CrmCompanyInvalidIdentifierError,
     "crm.company.invalid-siret": CrmCompanyInvalidSiretError,
@@ -1357,7 +1480,7 @@ ERROR_CLASSES: dict[str, type[MyleApiError]] = {
     "crm.postal-address.referenced": CrmPostalAddressReferencedError,
     "billing.invoice.not-a-draft": BillingInvoiceNotADraftError,
     "billing.invoice.stripe-imported": BillingInvoiceStripeImportedError,
-    "billing.invoice.foreign-product": BillingInvoiceForeignProductError,
+    "billing.invoice.foreign-article": BillingInvoiceForeignArticleError,
     "billing.invoice.out-of-scope-reference": BillingInvoiceOutOfScopeReferenceError,
     "billing.invoice.partial-credit-note": BillingInvoicePartialCreditNoteError,
     "billing.invoice.facturx-unavailable": BillingInvoiceFacturxUnavailableError,
@@ -1386,18 +1509,27 @@ ERROR_CLASSES: dict[str, type[MyleApiError]] = {
     "quotations.quotation.already-invoiced": QuotationQuotationAlreadyInvoicedError,
     "quotations.quotation.has-deposits": QuotationQuotationHasDepositsError,
     "quotations.quotation.not-editable": QuotationQuotationNotEditableError,
-    "quotations.quotation.foreign-product": QuotationQuotationForeignProductError,
+    "quotations.quotation.foreign-article": QuotationQuotationForeignArticleError,
     "quotations.quotation.out-of-scope-reference": QuotationQuotationOutOfScopeReferenceError,
     "quotations.quotation.recipient-unsubscribed": QuotationQuotationRecipientUnsubscribedError,
     "orders.order.transition-refused": OrderOrderTransitionRefusedError,
     "orders.order.not-deletable": OrderOrderNotDeletableError,
     "orders.order.not-editable": OrderOrderNotEditableError,
-    "orders.order.foreign-product": OrderOrderForeignProductError,
+    "orders.order.foreign-article": OrderOrderForeignArticleError,
     "orders.order.out-of-scope-reference": OrderOrderOutOfScopeReferenceError,
     "orders.order.already-invoiced": OrderOrderAlreadyInvoicedError,
     "orders.order.has-deposits": OrderOrderHasDepositsError,
     "orders.order.shop-billed": OrderOrderShopBilledError,
     "orders.order.recipient-unsubscribed": OrderOrderRecipientUnsubscribedError,
+    "delivery-notes.delivery-note.not-deletable": DeliveryNoteDeliveryNoteNotDeletableError,
+    "delivery-notes.delivery-note.not-editable": DeliveryNoteDeliveryNoteNotEditableError,
+    "delivery-notes.delivery-note.foreign-article": DeliveryNoteDeliveryNoteForeignArticleError,
+    "delivery-notes.delivery-note.out-of-scope-reference": DeliveryNoteDeliveryNoteOutOfScopeReferenceError,
+    "delivery-notes.delivery-note.already-invoiced": DeliveryNoteDeliveryNoteAlreadyInvoicedError,
+    "delivery-notes.delivery-note.billed-with-order": DeliveryNoteDeliveryNoteBilledWithOrderError,
+    "delivery-notes.delivery-note.deposit-draft-pending": DeliveryNoteDeliveryNoteDepositDraftPendingError,
+    "delivery-notes.delivery-note.recipient-unsubscribed": DeliveryNoteDeliveryNoteRecipientUnsubscribedError,
+    "delivery-notes.delivery-note.lot-blocked": DeliveryNoteDeliveryNoteLotBlockedError,
     "einvoicing.organization.paid-plan-required": EinvoicingOrganizationPaidPlanRequiredError,
     "einvoicing.organization.not-subject": EinvoicingOrganizationNotSubjectError,
     "einvoicing.connection.not-connected": EinvoicingConnectionNotConnectedError,

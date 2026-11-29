@@ -64,12 +64,12 @@ public sealed class Page<T>
 /// </summary>
 /// <example>
 /// <code>
-/// await foreach (var product in org.Products.ListAsync(new ProductListParams { Status = [ProductStatus.Active] }))
-///     Console.WriteLine(product.Name);
+/// await foreach (var article in org.Articles.ListAsync(new ArticleListParams { Status = [ArticleStatus.Active] }))
+///     Console.WriteLine(article.Name);
 ///
-/// var page = await org.Products.ListAsync(new ProductListParams { Limit = 200 }).FirstPageAsync();
+/// var page = await org.Articles.ListAsync(new ArticleListParams { Limit = 200 }).FirstPageAsync();
 /// Console.WriteLine($"{page.Data.Count} {page.HasMore}");
-/// var firstHundred = await org.Products.ListAsync().ToListAsync(max: 100);
+/// var firstHundred = await org.Articles.ListAsync().ToListAsync(max: 100);
 /// </code>
 /// </example>
 public sealed class Paginator<T> : IAsyncEnumerable<T>

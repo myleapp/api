@@ -120,7 +120,7 @@ final class ApiKeys private[myle] (core: SyncCore, organizationId: String) {
     * }}}
     *
     * @param apiKeyId The apiKey's id (apiKey_<uuid>)
-    * @param ifMatch the resource you read, or its etag (`IfMatch(product)`): the call fails with 412 if it changed
+    * @param ifMatch the resource you read, or its etag (`IfMatch(article)`): the call fails with 412 if it changed
     *   since
     * @param options timeout, retries, headers, language of this call
     * @return nothing (The key is revoked)
@@ -157,7 +157,7 @@ final class ApiKeys private[myle] (core: SyncCore, organizationId: String) {
     *
     * @param apiKeyId The apiKey's id (apiKey_<uuid>)
     * @param params the body (`UpdateOrganizationApiKey`)
-    * @param ifMatch the resource you read, or its etag (`IfMatch(product)`): the call fails with 412 if it changed
+    * @param ifMatch the resource you read, or its etag (`IfMatch(article)`): the call fails with 412 if it changed
     *   since
     * @param options timeout, retries, headers, language of this call
     * @return the key, changed, with its `etag`
@@ -342,7 +342,7 @@ final class FutureApiKeys private[myle] (core: FutureCore, organizationId: Strin
     * }}}
     *
     * @param apiKeyId The apiKey's id (apiKey_<uuid>)
-    * @param ifMatch the resource you read, or its etag (`IfMatch(product)`): the call fails with 412 if it changed
+    * @param ifMatch the resource you read, or its etag (`IfMatch(article)`): the call fails with 412 if it changed
     *   since
     * @param options timeout, retries, headers, language of this call
     * @return nothing (The key is revoked)
@@ -381,7 +381,7 @@ final class FutureApiKeys private[myle] (core: FutureCore, organizationId: Strin
     *
     * @param apiKeyId The apiKey's id (apiKey_<uuid>)
     * @param params the body (`UpdateOrganizationApiKey`)
-    * @param ifMatch the resource you read, or its etag (`IfMatch(product)`): the call fails with 412 if it changed
+    * @param ifMatch the resource you read, or its etag (`IfMatch(article)`): the call fails with 412 if it changed
     *   since
     * @param options timeout, retries, headers, language of this call
     * @return the key, changed, with its `etag`

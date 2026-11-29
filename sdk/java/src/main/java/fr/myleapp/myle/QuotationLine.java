@@ -11,8 +11,8 @@ import com.fasterxml.jackson.databind.JsonNode;
  * total: the subtotal with its VAT.
  *
  * @param index The line's position in the quotation, from 0.
- * @param productId The catalog product it offers (product_&lt;uuid&gt;).
- * @param number The product's reference as printed, or null. Can be {@code null}.
+ * @param articleId The catalog article it offers (article_&lt;uuid&gt;).
+ * @param number The article's reference as printed, or null. Can be {@code null}.
  * @param name The line's label.
  * @param description A longer description printed under the label, or null. Can be {@code null}.
  * @param quantity The quantity, a decimal string: "12.5".
@@ -30,7 +30,7 @@ import com.fasterxml.jackson.databind.JsonNode;
  */
 public record QuotationLine(
         int index,
-        String productId,
+        String articleId,
         String number,
         String name,
         String description,
@@ -49,8 +49,8 @@ public record QuotationLine(
      * A QuotationLine built by hand (tests, requests): no JSON, no etag, no response.
      *
      * @param index The line's position in the quotation, from 0.
-     * @param productId The catalog product it offers (product_&lt;uuid&gt;).
-     * @param number The product's reference as printed, or null.
+     * @param articleId The catalog article it offers (article_&lt;uuid&gt;).
+     * @param number The article's reference as printed, or null.
      * @param name The line's label.
      * @param description A longer description printed under the label, or null.
      * @param quantity The quantity, a decimal string: "12.5".
@@ -64,11 +64,11 @@ public record QuotationLine(
      * @param accountingNumber The accounting account the line is booked to (706000…), or null for the default.
      */
     public QuotationLine(
-            int index, String productId, String number, String name, String description, String quantity,
+            int index, String articleId, String number, String name, String description, String quantity,
             Money unitPrice, String vatRate, String discountRate, Money discountAmount, String discountReason,
             Money subtotal, Money total, String accountingNumber) {
         this(
-                index, productId, number, name, description, quantity, unitPrice, vatRate, discountRate, discountAmount,
+                index, articleId, number, name, description, quantity, unitPrice, vatRate, discountRate, discountAmount,
                 discountReason, subtotal, total, accountingNumber, ResponseMeta.NONE);
     }
 
@@ -79,7 +79,7 @@ public record QuotationLine(
     static QuotationLine fromJson(JsonNode json, ResponseMeta meta) {
         return new QuotationLine(
                 Json.int32OrZero(json, "index"),
-                Json.string(json, "productId"),
+                Json.string(json, "articleId"),
                 Json.string(json, "number"),
                 Json.string(json, "name"),
                 Json.string(json, "description"),

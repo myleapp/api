@@ -9,7 +9,7 @@ import java.util.function.Function;
  * One page of a list.
  *
  * <pre>{@code
- * Page<Product> page = org.products().list(ProductListParams.builder().limit(200).build()).firstPage();
+ * Page<Article> page = org.articles().list(ArticleListParams.builder().limit(200).build()).firstPage();
  * while (true) {
  *     page.data().forEach(p -> System.out.println(p.name()));
  *     if (!page.hasMore()) break;

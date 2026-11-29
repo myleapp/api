@@ -6,7 +6,7 @@ import scala.concurrent.{ExecutionContext, Future}
 
 import sttp.client4.{Backend, SyncBackend}
 
-import fr.myleapp.myle.resources.{FutureMe, FutureOrganizationScope, FutureRights, FutureSearchCompanies, FutureSearchInvoices, FutureSearchOrders, FutureSearchProducts, FutureSearchQuotations, Me, OrganizationScope, Rights, SearchCompanies, SearchInvoices, SearchOrders, SearchProducts, SearchQuotations}
+import fr.myleapp.myle.resources.{FutureMe, FutureOrganizationScope, FutureRights, FutureSearchArticles, FutureSearchCompanies, FutureSearchDeliveryNotes, FutureSearchInvoices, FutureSearchOrders, FutureSearchQuotations, Me, OrganizationScope, Rights, SearchArticles, SearchCompanies, SearchDeliveryNotes, SearchInvoices, SearchOrders, SearchQuotations}
 
 /** The client of the Myle API (https://api.myleapp.fr), synchronous: each call blocks until its answer.
   *
@@ -16,7 +16,7 @@ import fr.myleapp.myle.resources.{FutureMe, FutureOrganizationScope, FutureRight
   *
   * {{{
   * val client = MyleClient() // MYLE_API_KEY; or MyleClient("…"), MyleClient(MyleConfig(…))
-  * for (product <- client.organization("organization_…").products.list()) println(product.name)
+  * for (article <- client.organization("organization_…").articles.list()) println(article.name)
   * client.close()
   * }}}
   */
@@ -28,8 +28,10 @@ final class MyleClient private[myle] (core: SyncCore) extends AutoCloseable {
   /** The rights of the Myle permission model, which members and API keys hold. `/rights`. */
   lazy val rights: Rights = new Rights(core)
 
-  /** The organization's catalog: the products and services it sells, with their prices and barcodes. `/products`. */
-  lazy val products: SearchProducts = new SearchProducts(core)
+  /** The organization's catalog: the articles it sells, goods and services, with their prices and barcodes.
+    * `/articles`.
+    */
+  lazy val articles: SearchArticles = new SearchArticles(core)
 
   /** The organization's customers: businesses, consumers and foreign clients, with their addresses and e-mail
     * addresses. `/companies`.
@@ -51,6 +53,11 @@ final class MyleClient private[myle] (core: SyncCore) extends AutoCloseable {
     */
   lazy val orders: SearchOrders = new SearchOrders(core)
 
+  /** The organization's delivery notes: the goods handed to a customer, with the lots they left from.
+    * `/delivery-notes`.
+    */
+  lazy val deliveryNotes: SearchDeliveryNotes = new SearchDeliveryNotes(core)
+
   /** The resources of one organization (`/organizations/{id}/…`). No request is made until you call a method on it.
     *
     * @param organizationId the organization's id (`organization_…`)
@@ -71,7 +78,7 @@ final class MyleClient private[myle] (core: SyncCore) extends AutoCloseable {
   * import scala.concurrent.ExecutionContext.Implicits.global
   *
   * val client = MyleClient.future() // MYLE_API_KEY
-  * client.organization("organization_…").products.list().toList(max = 100).foreach(println)
+  * client.organization("organization_…").articles.list().toList(max = 100).foreach(println)
   * }}}
   */
 final class MyleFutureClient private[myle] (core: FutureCore) extends AutoCloseable {
@@ -82,8 +89,10 @@ final class MyleFutureClient private[myle] (core: FutureCore) extends AutoClosea
   /** The rights of the Myle permission model, which members and API keys hold. `/rights`. */
   lazy val rights: FutureRights = new FutureRights(core)
 
-  /** The organization's catalog: the products and services it sells, with their prices and barcodes. `/products`. */
-  lazy val products: FutureSearchProducts = new FutureSearchProducts(core)
+  /** The organization's catalog: the articles it sells, goods and services, with their prices and barcodes.
+    * `/articles`.
+    */
+  lazy val articles: FutureSearchArticles = new FutureSearchArticles(core)
 
   /** The organization's customers: businesses, consumers and foreign clients, with their addresses and e-mail
     * addresses. `/companies`.
@@ -104,6 +113,11 @@ final class MyleFutureClient private[myle] (core: FutureCore) extends AutoClosea
     * leave from) and billed. `/orders`.
     */
   lazy val orders: FutureSearchOrders = new FutureSearchOrders(core)
+
+  /** The organization's delivery notes: the goods handed to a customer, with the lots they left from.
+    * `/delivery-notes`.
+    */
+  lazy val deliveryNotes: FutureSearchDeliveryNotes = new FutureSearchDeliveryNotes(core)
 
   /** The resources of one organization (`/organizations/{id}/…`). No request is made until you call a method on it.
     *

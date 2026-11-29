@@ -1,5 +1,5 @@
 # Copied by sdk/generator from sdk/generator/templates/python/myle/_exceptions.py: edit the template.
-"""The errors every call can raise. The classes of the error codes (``ProductBarcodeDuplicateError``…) are generated
+"""The errors every call can raise. The classes of the error codes (``ArticleBarcodeDuplicateError``…) are generated
 in ``myle.errors`` and extend the class of their HTTP status here::
 
     MyleError
@@ -9,7 +9,7 @@ in ``myle.errors`` and extend the class of their HTTP status here::
         ├── BadRequestError (400), AuthenticationError (401), PaymentRequiredError (402),
         │   PermissionDeniedError (403), NotFoundError (404), ConflictError (409),
         │   PreconditionFailedError (412), UnprocessableEntityError (422), RateLimitError (429)…
-        │   └── one class per error code: CoreNotFoundError, ProductBarcodeDuplicateError…
+        │   └── one class per error code: CoreNotFoundError, ArticleBarcodeDuplicateError…
         └── InternalServerError (500), BadGatewayError (502), ServiceUnavailableError (503)
 """
 
@@ -41,8 +41,8 @@ class MyleApiError(MyleError):
     Example:
         ```python
         try:
-            org.products.barcodes.create("product_…", value="3017620422003", format="EAN_13")
-        except ProductBarcodeDuplicateError as e:
+            org.articles.barcodes.create("article_…", value="3017620422003", format="EAN_13")
+        except ArticleBarcodeDuplicateError as e:
             print("already there:", e.context.value)
         except MyleApiError as e:
             print(e.status, e.code, e.message, e.request_id)
@@ -56,7 +56,7 @@ class MyleApiError(MyleError):
     status: int
     """The HTTP status: 404, 409…"""
     code: str
-    """The error code, ``<module>.<area>.<reason>``: ``products.barcode.duplicate``. Stable: branch on it."""
+    """The error code, ``<module>.<area>.<reason>``: ``articles.barcode.duplicate``. Stable: branch on it."""
     context: Any
     """The detail of the error, typed by the code (a dict for a code this SDK does not know)."""
     raw_context: dict[str, Any]

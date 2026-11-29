@@ -264,7 +264,7 @@ public final class SearchOrderSearchParams {
          * @param tagMode the value
          * @return this builder
          */
-        public Builder tagMode(ProductTagMode tagMode) {
+        public Builder tagMode(ArticleTagMode tagMode) {
             Json.query(query, "tagMode", tagMode);
             return this;
         }

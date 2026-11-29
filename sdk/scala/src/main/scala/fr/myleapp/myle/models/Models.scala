@@ -126,6 +126,177 @@ object ApiKey {
   }
 }
 
+/** An article of the organization's catalog, goods or a service. unitPrice: its unit price excluding VAT, up to 4
+  * decimals, or null when the catalog gives none; costPrice: its purchase price excluding VAT (set by a supplier
+  * catalog import), or null; createdBy: who created it, a person or an organization key's robot, or null when that is
+  * not known; shelfLife: the dates its goods carry (DLC, DCR, DDM).
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param id The article's id (article_<uuid>)
+  * @param object Always "article"
+  * @param organizationId The organization it belongs to (organization_<uuid>)
+  * @param number The article's reference in the catalog, unique among the organization's articles (A0012)
+  * @param name The article's name
+  * @param status ACTIVE. An open enum: tolerate a value you do not know. A deleted article is never returned (404)
+  * @param unitPrice Its unit price excluding VAT, up to 4 decimals, or null when the catalog gives none.
+  * @param costPrice Its purchase price excluding VAT (set by a supplier catalog import), or null.
+  * @param vatRate The VAT rate, a decimal string in percent: "20", "5.5"
+  * @param accountingNumber The accounting account sales of this article are booked to (706000…), or null for the
+  *   default
+  * @param barcodes The article's barcodes, its main one first
+  * @param tags The article's tags, sorted
+  * @param createdAt When the article was created (RFC 3339, UTC)
+  * @param updatedAt When the article last changed (RFC 3339, UTC), its barcodes included
+  * @param createdBy Who created it, a person or an organization key's robot, or null when that is not known.
+  * @param origins Where the article comes from, as its labels say (« France », « Bretagne »), in their order
+  * @param shelfLife The dates its goods carry (DLC, DCR, DDM).
+  * @param weightGrams The weight of one unit, in grams (an integer), or null when not known; a tour's load adds it
+  *   up
+  * @param volumeMilliliters The volume of one unit, in milliliters (an integer), or null when not known; a tour's
+  *   load adds it up
+  * @param marginCoefficient The coefficient its unit price was derived from its cost price with (unitPrice =
+  *   costPrice × coefficient), a decimal string ("1.35"), set by a supplier catalog import; null otherwise. Read-only
+  * @param importSupplier The supplier catalog it was imported from, a key of Myle's import profiles (pointp…); null
+  *   for an article created otherwise. Read-only
+  */
+final case class Article(
+    id: String,
+    `object`: String,
+    organizationId: String,
+    number: String,
+    name: String,
+    status: ArticleStatus,
+    unitPrice: Option[Money],
+    costPrice: Option[Money],
+    vatRate: String,
+    accountingNumber: Option[String],
+    barcodes: List[Barcode],
+    tags: List[String],
+    createdAt: String,
+    updatedAt: String,
+    createdBy: Option[Author],
+    origins: List[String],
+    shelfLife: ShelfLife,
+    weightGrams: Option[Int],
+    volumeMilliliters: Option[Int],
+    marginCoefficient: Option[String],
+    importSupplier: Option[String]
+) extends MyleObject
+
+object Article {
+  implicit lazy val decoder: Decoder[Article] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("id")
+      v1 <- c.get[String]("object")
+      v2 <- c.get[String]("organizationId")
+      v3 <- c.get[String]("number")
+      v4 <- c.get[String]("name")
+      v5 <- c.get[ArticleStatus]("status")
+      v6 <- c.get[Option[Money]]("unitPrice")
+      v7 <- c.get[Option[Money]]("costPrice")
+      v8 <- c.get[String]("vatRate")
+      v9 <- c.get[Option[String]]("accountingNumber")
+      v10 <- c.get[List[Barcode]]("barcodes")
+      v11 <- c.get[List[String]]("tags")
+      v12 <- c.get[String]("createdAt")
+      v13 <- c.get[String]("updatedAt")
+      v14 <- c.get[Option[Author]]("createdBy")
+      v15 <- c.get[List[String]]("origins")
+      v16 <- c.get[ShelfLife]("shelfLife")
+      v17 <- c.get[Option[Int]]("weightGrams")
+      v18 <- c.get[Option[Int]]("volumeMilliliters")
+      v19 <- c.get[Option[String]]("marginCoefficient")
+      v20 <- c.get[Option[String]]("importSupplier")
+    } yield MyleObject.keep(Article(v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14, v15, v16, v17, v18, v19, v20), c.value)
+  }
+}
+
+/** The detail of this error.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param value The barcode sent
+  */
+final case class ArticleBarcodeDuplicateContext(
+    value: String
+) extends MyleObject
+
+object ArticleBarcodeDuplicateContext {
+  implicit lazy val decoder: Decoder[ArticleBarcodeDuplicateContext] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("value")
+    } yield MyleObject.keep(ArticleBarcodeDuplicateContext(v0), c.value)
+  }
+}
+
+/** The detail of this error.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param companyPrefix The organization's GS1 company prefix
+  */
+final case class ArticleBarcodeOutsideCompanyPrefixContext(
+    companyPrefix: String
+) extends MyleObject
+
+object ArticleBarcodeOutsideCompanyPrefixContext {
+  implicit lazy val decoder: Decoder[ArticleBarcodeOutsideCompanyPrefixContext] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("companyPrefix")
+    } yield MyleObject.keep(ArticleBarcodeOutsideCompanyPrefixContext(v0), c.value)
+  }
+}
+
+/** An article's place in the article list: previous, the article right before it, and next, the article right after it;
+  * each null at an end of the list, both null when the filters leave the article out of it.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param previous An article, in short: enough to name it and to fetch it
+  * @param next An article, in short: enough to name it and to fetch it
+  */
+final case class ArticleNeighbors(
+    previous: Option[ArticleSummary],
+    next: Option[ArticleSummary]
+) extends MyleObject
+
+object ArticleNeighbors {
+  implicit lazy val decoder: Decoder[ArticleNeighbors] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[Option[ArticleSummary]]("previous")
+      v1 <- c.get[Option[ArticleSummary]]("next")
+    } yield MyleObject.keep(ArticleNeighbors(v0, v1), c.value)
+  }
+}
+
+/** An article, in short: enough to name it and to fetch it.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param id The article's id (article_<uuid>)
+  * @param object Always "article"
+  * @param number The article's reference in the catalog
+  * @param name The article's name
+  */
+final case class ArticleSummary(
+    id: String,
+    `object`: String,
+    number: String,
+    name: String
+) extends MyleObject
+
+object ArticleSummary {
+  implicit lazy val decoder: Decoder[ArticleSummary] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("id")
+      v1 <- c.get[String]("object")
+      v2 <- c.get[String]("number")
+      v3 <- c.get[String]("name")
+    } yield MyleObject.keep(ArticleSummary(v0, v1, v2, v3), c.value)
+  }
+}
+
 /** The detail of this error.
   *
   * `raw` gives the JSON as received (unknown members included).
@@ -208,14 +379,14 @@ object Author {
   }
 }
 
-/** A barcode of a product (EAN-13, GTIN…).
+/** A barcode of an article (EAN-13, GTIN…).
   *
   * `raw` gives the JSON as received (unknown members included).
   *
   * @param id The barcode's id (barcode_<uuid>)
   * @param value The barcode, as printed
   * @param format Its symbology: EAN_13, EAN_8, CODE_128 or QR_CODE. An open enum: tolerate a value you do not know
-  * @param isPrimary Whether it is the product's main barcode (at most one is)
+  * @param isPrimary Whether it is the article's main barcode (at most one is)
   */
 final case class Barcode(
     id: String,
@@ -357,17 +528,17 @@ object BillingInvoiceCorrectionFixedContext {
   *
   * `raw` gives the JSON as received (unknown members included).
   *
-  * @param productIds The products refused (product_<uuid>), as sent
+  * @param articleIds The articles refused (article_<uuid>)
   */
-final case class BillingInvoiceForeignProductContext(
-    productIds: List[String]
+final case class BillingInvoiceForeignArticleContext(
+    articleIds: List[String]
 ) extends MyleObject
 
-object BillingInvoiceForeignProductContext {
-  implicit lazy val decoder: Decoder[BillingInvoiceForeignProductContext] = Decoder.instance { c =>
+object BillingInvoiceForeignArticleContext {
+  implicit lazy val decoder: Decoder[BillingInvoiceForeignArticleContext] = Decoder.instance { c =>
     for {
-      v0 <- c.get[List[String]]("productIds")
-    } yield MyleObject.keep(BillingInvoiceForeignProductContext(v0), c.value)
+      v0 <- c.get[List[String]]("articleIds")
+    } yield MyleObject.keep(BillingInvoiceForeignArticleContext(v0), c.value)
   }
 }
 
@@ -429,8 +600,8 @@ object BillingInvoiceNotCreditableContext {
   *
   * `raw` gives the JSON as received (unknown members included).
   *
-  * @param reason Why: CREDIT_NOTE (a credit note, generated or hand-made), OUT_OF_SCOPE_REFERENCE (its customer or a
-  *   product outside the caller's tag scope), CUSTOMER_NOT_FOUND (its customer is no longer on file)
+  * @param reason Why: CREDIT_NOTE (a credit note, generated or hand-made), OUT_OF_SCOPE_REFERENCE (its customer or
+  *   an article outside the caller's tag scope), CUSTOMER_NOT_FOUND (its customer is no longer on file)
   */
 final case class BillingInvoiceNotDuplicableContext(
     reason: String
@@ -505,8 +676,8 @@ object BillingInvoiceNotReinvoiceableContext {
   *
   * `raw` gives the JSON as received (unknown members included).
   *
-  * @param kind What is out of scope: company or product
-  * @param ids The ids refused (company_<uuid>, product_<uuid>), as sent
+  * @param kind What is out of scope: company or article
+  * @param ids The ids refused (company_<uuid>, article_<uuid>)
   */
 final case class BillingInvoiceOutOfScopeReferenceContext(
     kind: String,
@@ -805,8 +976,8 @@ object CompanyNeighbors {
   }
 }
 
-/** The stock lots the goods leave from: for each order line, none (no stock moves for it), one, or several — one line
-  * of the document made per lot.
+/** The stock lots the goods leave from: for each order line, none (no stock moves for it), one, or several (one line of
+  * the document made per lot).
   *
   * @param lots The lots, absent or empty for none: the document takes the order's lines as they are, no stock moved
   */
@@ -1071,12 +1242,62 @@ object CorrectableInvoice {
   }
 }
 
-/** A new barcode of a product.
+/** A new article. unitPrice: its unit price excluding VAT, in EUR, up to 4 decimals; absent or null for none.
+  * initialStock: the stock to create with it (Stocks module); absent or null for none. shelfLife: the dates its goods
+  * carry; absent or null: none enabled, no delay.
+  *
+  * @param number Its reference in the catalog, unique among the organization's articles
+  * @param name Its name
+  * @param vatRate Its VAT rate in percent, a decimal string from 0 to 100: "20", "5.5"
+  * @param unitPrice Its unit price excluding VAT, in EUR, up to 4 decimals; absent or null for none.
+  * @param accountingNumber The accounting account its sales are booked to; absent or null for the default one
+  * @param tags Its tags; absent for none
+  * @param initialStock The stock to create with it (Stocks module); absent or null for none.
+  * @param origins Where it comes from, as its labels say (« France », « Bretagne »); absent or null for none
+  * @param shelfLife The dates its goods carry; absent or null: none enabled, no delay.
+  * @param weightGrams The weight of one unit, in grams, an integer from 0; absent or null when not known
+  * @param volumeMilliliters The volume of one unit, in milliliters, an integer from 0; absent or null when not known
+  */
+final case class CreateArticle(
+    number: String,
+    name: String,
+    vatRate: String,
+    unitPrice: Option[Money] = None,
+    accountingNumber: Option[String] = None,
+    tags: Option[List[String]] = None,
+    initialStock: Option[InitialStock] = None,
+    origins: Option[List[String]] = None,
+    shelfLife: Option[ShelfLifeInput] = None,
+    weightGrams: Option[Int] = None,
+    volumeMilliliters: Option[Int] = None
+)
+
+object CreateArticle {
+  implicit lazy val encoder: Encoder.AsObject[CreateArticle] = Encoder.AsObject.instance { v =>
+    JsonObject.fromIterable(
+      List(
+        Codecs.required("number", v.number),
+        Codecs.required("name", v.name),
+        Codecs.required("vatRate", v.vatRate),
+        Codecs.optional("unitPrice", v.unitPrice),
+        Codecs.optional("accountingNumber", v.accountingNumber),
+        Codecs.optional("tags", v.tags),
+        Codecs.optional("initialStock", v.initialStock),
+        Codecs.optional("origins", v.origins),
+        Codecs.optional("shelfLife", v.shelfLife),
+        Codecs.optional("weightGrams", v.weightGrams),
+        Codecs.optional("volumeMilliliters", v.volumeMilliliters),
+      ).flatten
+    )
+  }
+}
+
+/** A new barcode of an article.
   *
   * @param value The barcode, as printed: an EAN-13 or an EAN-8 with its check digit, up to 80 characters for a Code
   *   128, up to 2048 for a QR code
   * @param format Its symbology: EAN_13, EAN_8, CODE_128 or QR_CODE
-  * @param isPrimary Whether it becomes the product's main barcode (the previous one stops being); absent: false
+  * @param isPrimary Whether it becomes the article's main barcode (the previous one stops being); absent: false
   */
 final case class CreateBarcode(
     value: String,
@@ -1197,8 +1418,47 @@ object CreateCompany {
   }
 }
 
+/** A new delivery note. companyId: the customer, one of the organization's companies. Without
+  * DELIVERYFORMS_CUSTOMIZE_PRICE, a line takes its article's catalog price (the customer's own price if it has one),
+  * whatever is sent.
+  *
+  * @param companyId The customer (company_<uuid>)
+  * @param lines Its lines, at least one, in order
+  * @param deliveryDate Its date (YYYY-MM-DD); today (Paris) when absent
+  * @param addressId The customer's postal address the goods are delivered to (postalAddress_<uuid>, one of the
+  *   company's); its headquarters when absent
+  * @param description A description printed on it
+  * @param deliveryMode How the goods are delivered: the label of one of the organization's delivery modes
+  * @param tags Its own tags
+  */
+final case class CreateDeliveryNote(
+    companyId: String,
+    lines: List[DeliveryNoteLineInput],
+    deliveryDate: Option[String] = None,
+    addressId: Option[String] = None,
+    description: Option[String] = None,
+    deliveryMode: Option[String] = None,
+    tags: Option[List[String]] = None
+)
+
+object CreateDeliveryNote {
+  implicit lazy val encoder: Encoder.AsObject[CreateDeliveryNote] = Encoder.AsObject.instance { v =>
+    JsonObject.fromIterable(
+      List(
+        Codecs.required("companyId", v.companyId),
+        Codecs.required("lines", v.lines),
+        Codecs.optional("deliveryDate", v.deliveryDate),
+        Codecs.optional("addressId", v.addressId),
+        Codecs.optional("description", v.description),
+        Codecs.optional("deliveryMode", v.deliveryMode),
+        Codecs.optional("tags", v.tags),
+      ).flatten
+    )
+  }
+}
+
 /** A new draft invoice. companyId: the customer, one of the organization's companies. Each line's unitPrice is in EUR,
-  * excluding VAT; without INVOICES_CUSTOMIZE_PRICE, a catalog product's line takes its catalog price (the customer's
+  * excluding VAT; without INVOICES_CUSTOMIZE_PRICE, a catalog article's line takes its catalog price (the customer's
   * own price if it has one) and no discount, whatever is sent.
   *
   * @param companyId The customer (company_<uuid>)
@@ -1227,7 +1487,7 @@ object CreateInvoice {
 }
 
 /** A new order. companyId: the customer, one of the organization's companies. Without DELIVERYFORMS_CUSTOMIZE_PRICE, a
-  * line takes its product's catalog price (the customer's own price if it has one) and no discount, whatever is sent.
+  * line takes its article's catalog price (the customer's own price if it has one) and no discount, whatever is sent.
   *
   * @param companyId The customer (company_<uuid>)
   * @param lines Its lines, at least one, in order
@@ -1321,58 +1581,8 @@ object CreatePayment {
   }
 }
 
-/** A new product. unitPrice: its unit price excluding VAT, in EUR, up to 4 decimals; absent or null for none.
-  * initialStock: the stock to create with it (Stocks module); absent or null for none. shelfLife: the dates its goods
-  * carry; absent or null: none enabled, no delay.
-  *
-  * @param number Its reference in the catalog, unique among the organization's products
-  * @param name Its name
-  * @param vatRate Its VAT rate in percent, a decimal string from 0 to 100: "20", "5.5"
-  * @param unitPrice Its unit price excluding VAT, in EUR, up to 4 decimals; absent or null for none.
-  * @param accountingNumber The accounting account its sales are booked to; absent or null for the default one
-  * @param tags Its tags; absent for none
-  * @param initialStock The stock to create with it (Stocks module); absent or null for none.
-  * @param origins Where it comes from, as its labels say (« France », « Bretagne »); absent or null for none
-  * @param shelfLife The dates its goods carry; absent or null: none enabled, no delay.
-  * @param weightGrams The weight of one unit, in grams, an integer from 0; absent or null when not known
-  * @param volumeMilliliters The volume of one unit, in milliliters, an integer from 0; absent or null when not known
-  */
-final case class CreateProduct(
-    number: String,
-    name: String,
-    vatRate: String,
-    unitPrice: Option[Money] = None,
-    accountingNumber: Option[String] = None,
-    tags: Option[List[String]] = None,
-    initialStock: Option[InitialStock] = None,
-    origins: Option[List[String]] = None,
-    shelfLife: Option[ShelfLifeInput] = None,
-    weightGrams: Option[Int] = None,
-    volumeMilliliters: Option[Int] = None
-)
-
-object CreateProduct {
-  implicit lazy val encoder: Encoder.AsObject[CreateProduct] = Encoder.AsObject.instance { v =>
-    JsonObject.fromIterable(
-      List(
-        Codecs.required("number", v.number),
-        Codecs.required("name", v.name),
-        Codecs.required("vatRate", v.vatRate),
-        Codecs.optional("unitPrice", v.unitPrice),
-        Codecs.optional("accountingNumber", v.accountingNumber),
-        Codecs.optional("tags", v.tags),
-        Codecs.optional("initialStock", v.initialStock),
-        Codecs.optional("origins", v.origins),
-        Codecs.optional("shelfLife", v.shelfLife),
-        Codecs.optional("weightGrams", v.weightGrams),
-        Codecs.optional("volumeMilliliters", v.volumeMilliliters),
-      ).flatten
-    )
-  }
-}
-
 /** A new quotation. companyId: the customer, one of the organization's companies. Without
-  * DELIVERYFORMS_CUSTOMIZE_PRICE, a line takes its product's catalog price (the customer's own price if it has one) and
+  * DELIVERYFORMS_CUSTOMIZE_PRICE, a line takes its article's catalog price (the customer's own price if it has one) and
   * no discount, whatever is sent.
   *
   * @param companyId The customer (company_<uuid>)
@@ -1608,8 +1818,42 @@ object DeliveryAddressInput {
   }
 }
 
-/** A delivery note (« bon de livraison »): the goods handed to a customer, with the stock lots they left from. Read
-  * alone for now: the rest of the delivery notes (list, create, send, bill) comes with their own lot.
+/** A delivery mode the organization offers: the label a delivery note carries.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param id The delivery mode's id (deliveryMode_<uuid>)
+  * @param object Always "deliveryMode"
+  * @param name Its label, as a delivery note carries it (deliveryMode)
+  * @param position Its place in the organization's list, from 1
+  * @param active false once retired: kept for the notes that carry it, no longer offered
+  * @param createdAt When it was created (RFC 3339, UTC)
+  */
+final case class DeliveryMode(
+    id: String,
+    `object`: String,
+    name: String,
+    position: Int,
+    active: Boolean,
+    createdAt: String
+) extends MyleObject
+
+object DeliveryMode {
+  implicit lazy val decoder: Decoder[DeliveryMode] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("id")
+      v1 <- c.get[String]("object")
+      v2 <- c.get[String]("name")
+      v3 <- c.get[Int]("position")
+      v4 <- c.get[Boolean]("active")
+      v5 <- c.get[String]("createdAt")
+    } yield MyleObject.keep(DeliveryMode(v0, v1, v2, v3, v4, v5), c.value)
+  }
+}
+
+/** A delivery note (« bon de livraison »): the goods handed to a customer, with the stock lots they left from. Born
+  * WAITING_FOR_INVOICING with its number (there is no draft). subtotal: the lines' quantity × unitPrice, excluding VAT;
+  * vat: their VAT; total: both.
   *
   * `raw` gives the JSON as received (unknown members included).
   *
@@ -1630,6 +1874,10 @@ object DeliveryAddressInput {
   * @param tags Its own tags, sorted
   * @param createdAt When it was created (RFC 3339, UTC)
   * @param updatedAt When it, its lines or its status last changed (RFC 3339, UTC)
+  * @param deliveryMode How the goods were delivered: the label of one of the organization's delivery modes, or null
+  * @param subtotal The lines' quantity × unitPrice, excluding VAT.
+  * @param vat Their VAT.
+  * @param total Both.
   */
 final case class DeliveryNote(
     id: String,
@@ -1647,7 +1895,11 @@ final case class DeliveryNote(
     invoiceIds: List[String],
     tags: List[String],
     createdAt: String,
-    updatedAt: String
+    updatedAt: String,
+    deliveryMode: Option[String],
+    subtotal: Money,
+    vat: Money,
+    total: Money
 ) extends MyleObject
 
 object DeliveryNote {
@@ -1669,7 +1921,209 @@ object DeliveryNote {
       v13 <- c.get[List[String]]("tags")
       v14 <- c.get[String]("createdAt")
       v15 <- c.get[String]("updatedAt")
-    } yield MyleObject.keep(DeliveryNote(v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14, v15), c.value)
+      v16 <- c.get[Option[String]]("deliveryMode")
+      v17 <- c.get[Money]("subtotal")
+      v18 <- c.get[Money]("vat")
+      v19 <- c.get[Money]("total")
+    } yield MyleObject.keep(DeliveryNote(v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14, v15, v16, v17, v18, v19), c.value)
+  }
+}
+
+/** The delivery notes a batch acts on.
+  *
+  * @param ids Their ids (deliveryNote_<uuid>), at least one; each note is answered once, at its first place in the
+  *   order sent
+  */
+final case class DeliveryNoteBatchIds(
+    ids: List[String]
+)
+
+object DeliveryNoteBatchIds {
+  implicit lazy val encoder: Encoder.AsObject[DeliveryNoteBatchIds] = Encoder.AsObject.instance { v =>
+    JsonObject.fromIterable(
+      List(
+        Codecs.required("ids", v.ids),
+      ).flatten
+    )
+  }
+}
+
+/** The detail of this error.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param invoiceId The invoice that billed it (invoice_<uuid>), or null when none lives any more
+  */
+final case class DeliveryNoteDeliveryNoteAlreadyInvoicedContext(
+    invoiceId: String
+) extends MyleObject
+
+object DeliveryNoteDeliveryNoteAlreadyInvoicedContext {
+  implicit lazy val decoder: Decoder[DeliveryNoteDeliveryNoteAlreadyInvoicedContext] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("invoiceId")
+    } yield MyleObject.keep(DeliveryNoteDeliveryNoteAlreadyInvoicedContext(v0), c.value)
+  }
+}
+
+/** The detail of this error.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param orderId Its order (order_<uuid>), or null
+  */
+final case class DeliveryNoteDeliveryNoteBilledWithOrderContext(
+    orderId: String
+) extends MyleObject
+
+object DeliveryNoteDeliveryNoteBilledWithOrderContext {
+  implicit lazy val decoder: Decoder[DeliveryNoteDeliveryNoteBilledWithOrderContext] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("orderId")
+    } yield MyleObject.keep(DeliveryNoteDeliveryNoteBilledWithOrderContext(v0), c.value)
+  }
+}
+
+/** The detail of this error.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param articleIds The articles refused (article_<uuid>)
+  */
+final case class DeliveryNoteDeliveryNoteForeignArticleContext(
+    articleIds: List[String]
+) extends MyleObject
+
+object DeliveryNoteDeliveryNoteForeignArticleContext {
+  implicit lazy val decoder: Decoder[DeliveryNoteDeliveryNoteForeignArticleContext] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[List[String]]("articleIds")
+    } yield MyleObject.keep(DeliveryNoteDeliveryNoteForeignArticleContext(v0), c.value)
+  }
+}
+
+/** The detail of this error.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param lot The first lot refused, as the web app shows it
+  * @param lots Every lot refused
+  * @param stockIds Their stocks (stock_<uuid>), in the order of lots
+  */
+final case class DeliveryNoteDeliveryNoteLotBlockedContext(
+    lot: String,
+    lots: List[String],
+    stockIds: List[String]
+) extends MyleObject
+
+object DeliveryNoteDeliveryNoteLotBlockedContext {
+  implicit lazy val decoder: Decoder[DeliveryNoteDeliveryNoteLotBlockedContext] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("lot")
+      v1 <- c.get[List[String]]("lots")
+      v2 <- c.get[List[String]]("stockIds")
+    } yield MyleObject.keep(DeliveryNoteDeliveryNoteLotBlockedContext(v0, v1, v2), c.value)
+  }
+}
+
+/** The detail of this error.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param status The delivery note's status: INVOICED
+  */
+final case class DeliveryNoteDeliveryNoteNotDeletableContext(
+    status: String
+) extends MyleObject
+
+object DeliveryNoteDeliveryNoteNotDeletableContext {
+  implicit lazy val decoder: Decoder[DeliveryNoteDeliveryNoteNotDeletableContext] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("status")
+    } yield MyleObject.keep(DeliveryNoteDeliveryNoteNotDeletableContext(v0), c.value)
+  }
+}
+
+/** The detail of this error.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param reason Why: NOT_DRAFT (no longer WAITING_FOR_INVOICING), FROM_ORDER, STOCK_MOVED, MAILED, SHARE_LINK,
+  *   PUBLIC_ACCESS, SIGNED, TRANSMITTED
+  */
+final case class DeliveryNoteDeliveryNoteNotEditableContext(
+    reason: String
+) extends MyleObject
+
+object DeliveryNoteDeliveryNoteNotEditableContext {
+  implicit lazy val decoder: Decoder[DeliveryNoteDeliveryNoteNotEditableContext] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("reason")
+    } yield MyleObject.keep(DeliveryNoteDeliveryNoteNotEditableContext(v0), c.value)
+  }
+}
+
+/** The detail of this error.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param kind What is out of scope: company or article
+  * @param ids The ids refused (company_<uuid>, article_<uuid>)
+  */
+final case class DeliveryNoteDeliveryNoteOutOfScopeReferenceContext(
+    kind: String,
+    ids: List[String]
+) extends MyleObject
+
+object DeliveryNoteDeliveryNoteOutOfScopeReferenceContext {
+  implicit lazy val decoder: Decoder[DeliveryNoteDeliveryNoteOutOfScopeReferenceContext] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("kind")
+      v1 <- c.get[List[String]]("ids")
+    } yield MyleObject.keep(DeliveryNoteDeliveryNoteOutOfScopeReferenceContext(v0, v1), c.value)
+  }
+}
+
+/** The detail of this error.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param emailAddressId The address refused (companyEmailAddress_<uuid>)
+  */
+final case class DeliveryNoteDeliveryNoteRecipientUnsubscribedContext(
+    emailAddressId: String
+) extends MyleObject
+
+object DeliveryNoteDeliveryNoteRecipientUnsubscribedContext {
+  implicit lazy val decoder: Decoder[DeliveryNoteDeliveryNoteRecipientUnsubscribedContext] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("emailAddressId")
+    } yield MyleObject.keep(DeliveryNoteDeliveryNoteRecipientUnsubscribedContext(v0), c.value)
+  }
+}
+
+/** Whether a delivery note's lines, customer and description can still be changed: editable, or reason says why not.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param editable true while it waits for its invoice and has not left the organization (no mail, link, online
+  *   read, signature, publication to the customer's linked organization), was not made from an order and moved no
+  *   stock
+  * @param reason Why it cannot, or null: NOT_DRAFT (no longer WAITING_FOR_INVOICING), FROM_ORDER, STOCK_MOVED
+  *   (delete it and make another), MAILED, SHARE_LINK, PUBLIC_ACCESS (read online), SIGNED, TRANSMITTED (published to
+  *   the customer's linked organization). An open list
+  */
+final case class DeliveryNoteEditability(
+    editable: Boolean,
+    reason: Option[String]
+) extends MyleObject
+
+object DeliveryNoteEditability {
+  implicit lazy val decoder: Decoder[DeliveryNoteEditability] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[Boolean]("editable")
+      v1 <- c.get[Option[String]]("reason")
+    } yield MyleObject.keep(DeliveryNoteEditability(v0, v1), c.value)
   }
 }
 
@@ -1678,8 +2132,8 @@ object DeliveryNote {
   * `raw` gives the JSON as received (unknown members included).
   *
   * @param index The line's position in the delivery note, from 0
-  * @param productId The catalog product it delivers (product_<uuid>), or null
-  * @param number The product's reference as printed, or null
+  * @param articleId The catalog article it delivers (article_<uuid>), or null
+  * @param number The article's reference as printed, or null
   * @param name The line's label
   * @param quantity The quantity delivered, a decimal string
   * @param unitPrice An amount of money: a decimal string and its ISO 4217 currency
@@ -1691,10 +2145,12 @@ object DeliveryNote {
   * @param useByDays The days until the « date limite de consommation » (DLC) printed, or null
   * @param consumeBeforeDays The days until the « date de consommation recommandée » (DCR) printed, or null
   * @param bestBeforeDays The days until the « date de durabilité minimale » (DDM) printed, or null
+  * @param lotBestBeforeDate The lot's best-before date (YYYY-MM-DD), or null
+  * @param accountingNumber The accounting account its invoice line is booked to (706000…), or null for the default
   */
 final case class DeliveryNoteLine(
     index: Int,
-    productId: Option[String],
+    articleId: Option[String],
     number: Option[String],
     name: String,
     quantity: String,
@@ -1706,14 +2162,16 @@ final case class DeliveryNoteLine(
     origin: Option[String],
     useByDays: Option[Int],
     consumeBeforeDays: Option[Int],
-    bestBeforeDays: Option[Int]
+    bestBeforeDays: Option[Int],
+    lotBestBeforeDate: Option[String],
+    accountingNumber: Option[String]
 ) extends MyleObject
 
 object DeliveryNoteLine {
   implicit lazy val decoder: Decoder[DeliveryNoteLine] = Decoder.instance { c =>
     for {
       v0 <- c.get[Int]("index")
-      v1 <- c.get[Option[String]]("productId")
+      v1 <- c.get[Option[String]]("articleId")
       v2 <- c.get[Option[String]]("number")
       v3 <- c.get[String]("name")
       v4 <- c.get[String]("quantity")
@@ -1726,7 +2184,181 @@ object DeliveryNoteLine {
       v11 <- c.get[Option[Int]]("useByDays")
       v12 <- c.get[Option[Int]]("consumeBeforeDays")
       v13 <- c.get[Option[Int]]("bestBeforeDays")
-    } yield MyleObject.keep(DeliveryNoteLine(v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13), c.value)
+      v14 <- c.get[Option[String]]("lotBestBeforeDate")
+      v15 <- c.get[Option[String]]("accountingNumber")
+    } yield MyleObject.keep(DeliveryNoteLine(v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14, v15), c.value)
+  }
+}
+
+/** A line of a delivery note. unitPrice: in EUR, excluding VAT. One line is one lot: deliver from several lots with one
+  * line each.
+  *
+  * @param name The line's label
+  * @param quantity The quantity delivered, a decimal string: "12.5"
+  * @param unitPrice In EUR, excluding VAT.
+  * @param vatRate The VAT rate in percent, a decimal string from 0 to 100: "20"
+  * @param articleId The catalog article it delivers (article_<uuid>); absent for a line without an article
+  * @param number The article's reference as printed
+  * @param accountingNumber The accounting account its invoice line is booked to; absent for the default
+  * @param stockId The stock the goods leave (stock_<uuid>, one of the organization's stocks of the line's article):
+  *   its stock movement is written; absent, no stock moves
+  * @param lotNumber The lot's number (traceability code) the goods leave from, in the stock named (a number the
+  *   stock does not know yet is created)
+  * @param lotBestBeforeDate The lot's best-before date (YYYY-MM-DD)
+  * @param origin Where the goods come from
+  * @param useByDays The days until the « date limite de consommation » (DLC) to print
+  * @param consumeBeforeDays The days until the « date de consommation recommandée » (DCR) to print
+  * @param bestBeforeDays The days until the « date de durabilité minimale » (DDM) to print
+  */
+final case class DeliveryNoteLineInput(
+    name: String,
+    quantity: String,
+    unitPrice: Money,
+    vatRate: String,
+    articleId: Option[String] = None,
+    number: Option[String] = None,
+    accountingNumber: Option[String] = None,
+    stockId: Option[String] = None,
+    lotNumber: Option[String] = None,
+    lotBestBeforeDate: Option[String] = None,
+    origin: Option[String] = None,
+    useByDays: Option[Int] = None,
+    consumeBeforeDays: Option[Int] = None,
+    bestBeforeDays: Option[Int] = None
+)
+
+object DeliveryNoteLineInput {
+  implicit lazy val encoder: Encoder.AsObject[DeliveryNoteLineInput] = Encoder.AsObject.instance { v =>
+    JsonObject.fromIterable(
+      List(
+        Codecs.required("name", v.name),
+        Codecs.required("quantity", v.quantity),
+        Codecs.required("unitPrice", v.unitPrice),
+        Codecs.required("vatRate", v.vatRate),
+        Codecs.optional("articleId", v.articleId),
+        Codecs.optional("number", v.number),
+        Codecs.optional("accountingNumber", v.accountingNumber),
+        Codecs.optional("stockId", v.stockId),
+        Codecs.optional("lotNumber", v.lotNumber),
+        Codecs.optional("lotBestBeforeDate", v.lotBestBeforeDate),
+        Codecs.optional("origin", v.origin),
+        Codecs.optional("useByDays", v.useByDays),
+        Codecs.optional("consumeBeforeDays", v.consumeBeforeDays),
+        Codecs.optional("bestBeforeDays", v.bestBeforeDays),
+      ).flatten
+    )
+  }
+}
+
+/** A delivery note's place in the list: previous, the note right before it, and next, the one right after it; each null
+  * at an end of the list, both null when the filters leave the note out of it.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param previous A delivery note, in short: enough to name it and to fetch it
+  * @param next A delivery note, in short: enough to name it and to fetch it
+  */
+final case class DeliveryNoteNeighbors(
+    previous: Option[DeliveryNoteSummary],
+    next: Option[DeliveryNoteSummary]
+) extends MyleObject
+
+object DeliveryNoteNeighbors {
+  implicit lazy val decoder: Decoder[DeliveryNoteNeighbors] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[Option[DeliveryNoteSummary]]("previous")
+      v1 <- c.get[Option[DeliveryNoteSummary]]("next")
+    } yield MyleObject.keep(DeliveryNoteNeighbors(v0, v1), c.value)
+  }
+}
+
+/** One status a delivery note went through. author: the person or the organization key's robot that set it, or null
+  * when Myle did (its creation, the nightly invoicing).
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param status The status it took (see the delivery note's)
+  * @param changedAt When it took it (RFC 3339, UTC)
+  * @param author Who did something: a person (USER) or the robot account of an organization API key (ROBOT), which
+  *   acts in the key's name
+  */
+final case class DeliveryNoteStatusChange(
+    status: String,
+    changedAt: String,
+    author: Option[Author]
+) extends MyleObject
+
+object DeliveryNoteStatusChange {
+  implicit lazy val decoder: Decoder[DeliveryNoteStatusChange] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("status")
+      v1 <- c.get[String]("changedAt")
+      v2 <- c.get[Option[Author]]("author")
+    } yield MyleObject.keep(DeliveryNoteStatusChange(v0, v1, v2), c.value)
+  }
+}
+
+/** A delivery note, in short: enough to name it and to fetch it.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param id The delivery note's id (deliveryNote_<uuid>)
+  * @param object Always "deliveryNote"
+  * @param number Its number, or null
+  * @param status Its status (see the delivery note's)
+  * @param companyName The customer's name as the note froze it
+  */
+final case class DeliveryNoteSummary(
+    id: String,
+    `object`: String,
+    number: Option[String],
+    status: String,
+    companyName: String
+) extends MyleObject
+
+object DeliveryNoteSummary {
+  implicit lazy val decoder: Decoder[DeliveryNoteSummary] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("id")
+      v1 <- c.get[String]("object")
+      v2 <- c.get[Option[String]]("number")
+      v3 <- c.get[String]("status")
+      v4 <- c.get[String]("companyName")
+    } yield MyleObject.keep(DeliveryNoteSummary(v0, v1, v2, v3, v4), c.value)
+  }
+}
+
+/** A delivery note's new content: an absent member is unchanged. Lines are added, changed, removed and reordered by
+  * sending the whole list.
+  *
+  * @param companyId The customer (company_<uuid>): the note takes the name, address and legal details a creation
+  *   would give it for this customer (its headquarters unless addressId is sent)
+  * @param addressId The customer's postal address the goods are delivered to (postalAddress_<uuid>)
+  * @param deliveryDate Its date (YYYY-MM-DD)
+  * @param description A description printed on it; null for none
+  * @param lines Its lines, all of them, at least one, in order (as at the creation). Without
+  *   DELIVERYFORMS_CUSTOMIZE_PRICE, a new line takes its article's catalog price; a line kept as it was keeps its
+  *   price
+  */
+final case class EditDeliveryNote(
+    companyId: Option[String] = None,
+    addressId: Option[String] = None,
+    deliveryDate: Option[String] = None,
+    description: Option[String] = None,
+    lines: Option[List[DeliveryNoteLineInput]] = None
+)
+
+object EditDeliveryNote {
+  implicit lazy val encoder: Encoder.AsObject[EditDeliveryNote] = Encoder.AsObject.instance { v =>
+    JsonObject.fromIterable(
+      List(
+        Codecs.optional("companyId", v.companyId),
+        Codecs.optional("addressId", v.addressId),
+        Codecs.optional("deliveryDate", v.deliveryDate),
+        Codecs.optional("description", v.description),
+        Codecs.optional("lines", v.lines),
+      ).flatten
+    )
   }
 }
 
@@ -1738,7 +2370,7 @@ object DeliveryNoteLine {
   *   that carried the previous customer's (or none) takes the new one's, a line's own discount stays
   * @param description A description printed on the invoice; null for none
   * @param lines Its lines, all of them, at least one, in order (as at the creation). Without
-  *   INVOICES_CUSTOMIZE_PRICE, a new catalog product's line takes its catalog price and no discount; a line kept as it
+  *   INVOICES_CUSTOMIZE_PRICE, a new catalog article's line takes its catalog price and no discount; a line kept as it
   *   was keeps its price
   */
 final case class EditInvoice(
@@ -1768,7 +2400,7 @@ object EditInvoice {
   * @param deliveryAddressId The customer's postal address to deliver to (postalAddress_<uuid>); null for none
   * @param description A description printed on the order; null for none
   * @param lines Its lines, all of them, at least one, in order (as at the creation). Without
-  *   DELIVERYFORMS_CUSTOMIZE_PRICE, a new line takes its product's catalog price and no discount; a line kept as it
+  *   DELIVERYFORMS_CUSTOMIZE_PRICE, a new line takes its article's catalog price and no discount; a line kept as it
   *   was keeps its price
   */
 final case class EditOrder(
@@ -1798,7 +2430,7 @@ object EditOrder {
   *   would give it for this customer; its lines are kept as they are (a quotation carries no customer discount)
   * @param description A description printed on the quotation; null for none
   * @param lines Its lines, all of them, at least one, in order (as at the creation). Without
-  *   DELIVERYFORMS_CUSTOMIZE_PRICE, a new line takes its product's catalog price and no discount; a line kept as it
+  *   DELIVERYFORMS_CUSTOMIZE_PRICE, a new line takes its article's catalog price and no discount; a line kept as it
   *   was keeps its price
   */
 final case class EditQuotation(
@@ -2587,11 +3219,11 @@ object IncomingEinvoiceSender {
   }
 }
 
-/** The stock created with a product, in the same transaction: the product is not created without it. Requires the
+/** The stock created with an article, in the same transaction: the article is not created without it. Requires the
   * Stocks module and STOCKS_CREATE, and STOCKLINES_CREATE for a quantity above 0. lot: the lot of that quantity
   * (declared empty without a quantity); absent or null for none.
   *
-  * @param label The stock's name; absent or null: the product's name
+  * @param label The stock's name; absent or null: the article's name
   * @param quantity The quantity in stock at once, a decimal string from 0 to 10000000, written as one « Stock
   *   initial » movement; absent or "0": no movement
   * @param lot The lot of that quantity (declared empty without a quantity); absent or null for none.
@@ -2614,7 +3246,7 @@ object InitialStock {
   }
 }
 
-/** A lot of the stock created with a product.
+/** A lot of the stock created with an article.
   *
   * @param number The lot's number, as printed on the goods
   * @param bestBeforeDate Its best-before date (YYYY-MM-DD); absent or null for none
@@ -2843,8 +3475,8 @@ object InvoiceEligibility {
   * `raw` gives the JSON as received (unknown members included).
   *
   * @param index The line's position in the invoice, from 0
-  * @param productId The catalog product it sells (product_<uuid>), or null for a free line
-  * @param number The product's reference as printed, or null
+  * @param articleId The catalog article it sells (article_<uuid>), or null for a free line
+  * @param number The article's reference as printed, or null
   * @param name The line's label
   * @param description A longer description printed under the label, or null
   * @param quantity The quantity, a decimal string: "12.5"
@@ -2858,7 +3490,7 @@ object InvoiceEligibility {
   */
 final case class InvoiceLine(
     index: Int,
-    productId: Option[String],
+    articleId: Option[String],
     number: Option[String],
     name: String,
     description: Option[String],
@@ -2876,7 +3508,7 @@ object InvoiceLine {
   implicit lazy val decoder: Decoder[InvoiceLine] = Decoder.instance { c =>
     for {
       v0 <- c.get[Int]("index")
-      v1 <- c.get[Option[String]]("productId")
+      v1 <- c.get[Option[String]]("articleId")
       v2 <- c.get[Option[String]]("number")
       v3 <- c.get[String]("name")
       v4 <- c.get[Option[String]]("description")
@@ -2898,8 +3530,8 @@ object InvoiceLine {
   * @param quantity The quantity, a decimal string: "12.5"
   * @param unitPrice An amount of money: a decimal string and its ISO 4217 currency
   * @param vatRate The VAT rate in percent, a decimal string from 0 to 100: "20"
-  * @param productId The catalog product it sells (product_<uuid>); absent for a free line
-  * @param number The product's reference as printed
+  * @param articleId The catalog article it sells (article_<uuid>); absent for a free line
+  * @param number The article's reference as printed
   * @param description A longer description printed under the label
   * @param unit The unit of the quantity: HOUR, HA, KM, DAY, HALF_DAY, TONNE, UNIT, FLAT; absent for a piece
   * @param discountRate A discount in percent, a decimal string from 0 to 100
@@ -2910,7 +3542,7 @@ final case class InvoiceLineInput(
     quantity: String,
     unitPrice: Money,
     vatRate: String,
-    productId: Option[String] = None,
+    articleId: Option[String] = None,
     number: Option[String] = None,
     description: Option[String] = None,
     unit: Option[String] = None,
@@ -2926,7 +3558,7 @@ object InvoiceLineInput {
         Codecs.required("quantity", v.quantity),
         Codecs.required("unitPrice", v.unitPrice),
         Codecs.required("vatRate", v.vatRate),
-        Codecs.optional("productId", v.productId),
+        Codecs.optional("articleId", v.articleId),
         Codecs.optional("number", v.number),
         Codecs.optional("description", v.description),
         Codecs.optional("unit", v.unit),
@@ -3111,7 +3743,7 @@ object LegalForm {
   }
 }
 
-/** A stock of a line's product, and what it can give.
+/** A stock of a line's article, and what it can give.
   *
   * `raw` gives the JSON as received (unknown members included).
   *
@@ -3149,14 +3781,14 @@ object LineStock {
   * `raw` gives the JSON as received (unknown members included).
   *
   * @param lineIndex The line's index: a lot's lineIndex
-  * @param productId Its product (product_<uuid>), or null
+  * @param articleId Its article (article_<uuid>), or null
   * @param name Its label
   * @param quantity The quantity ordered, a decimal string
-  * @param stocks The stocks of its product
+  * @param stocks The stocks of its article
   */
 final case class LineStockAvailability(
     lineIndex: Int,
-    productId: Option[String],
+    articleId: Option[String],
     name: String,
     quantity: String,
     stocks: List[LineStock]
@@ -3166,7 +3798,7 @@ object LineStockAvailability {
   implicit lazy val decoder: Decoder[LineStockAvailability] = Decoder.instance { c =>
     for {
       v0 <- c.get[Int]("lineIndex")
-      v1 <- c.get[Option[String]]("productId")
+      v1 <- c.get[Option[String]]("articleId")
       v2 <- c.get[String]("name")
       v3 <- c.get[String]("quantity")
       v4 <- c.get[List[LineStock]]("stocks")
@@ -3593,8 +4225,8 @@ object OrderEligibility {
   * `raw` gives the JSON as received (unknown members included).
   *
   * @param index The line's position in the order, from 0
-  * @param productId The catalog product it orders (product_<uuid>), or null for a line without a product
-  * @param number The product's reference as printed, or null
+  * @param articleId The catalog article it orders (article_<uuid>), or null for a line without an article
+  * @param number The article's reference as printed, or null
   * @param name The line's label
   * @param description A longer description printed under the label, or null
   * @param quantity The quantity, a decimal string: "12.5"
@@ -3609,7 +4241,7 @@ object OrderEligibility {
   */
 final case class OrderLine(
     index: Int,
-    productId: Option[String],
+    articleId: Option[String],
     number: Option[String],
     name: String,
     description: Option[String],
@@ -3628,7 +4260,7 @@ object OrderLine {
   implicit lazy val decoder: Decoder[OrderLine] = Decoder.instance { c =>
     for {
       v0 <- c.get[Int]("index")
-      v1 <- c.get[Option[String]]("productId")
+      v1 <- c.get[Option[String]]("articleId")
       v2 <- c.get[Option[String]]("number")
       v3 <- c.get[String]("name")
       v4 <- c.get[Option[String]]("description")
@@ -3649,12 +4281,12 @@ object OrderLine {
   * amount in EUR, excluding VAT (it adds up with discountRate). A line names no stock lot: the lots are chosen when the
   * goods leave (POST …/deliver, POST …/invoice).
   *
-  * @param productId The catalog product it orders (product_<uuid>)
+  * @param articleId The catalog article it orders (article_<uuid>)
   * @param name The line's label
   * @param quantity The quantity, a decimal string: "12.5"
   * @param unitPrice In EUR, excluding VAT, before the discount.
   * @param vatRate The VAT rate in percent, a decimal string from 0 to 100: "20"
-  * @param number The product's reference as printed
+  * @param number The article's reference as printed
   * @param description A longer description printed under the label
   * @param discountRate A discount in percent, a decimal string from 0 to 100
   * @param discountAmount A discount of a fixed amount in EUR, excluding VAT (it adds up with discountRate).
@@ -3662,7 +4294,7 @@ object OrderLine {
   * @param accountingNumber The accounting account the line is booked to; absent for the default
   */
 final case class OrderLineInput(
-    productId: String,
+    articleId: String,
     name: String,
     quantity: String,
     unitPrice: Money,
@@ -3679,7 +4311,7 @@ object OrderLineInput {
   implicit lazy val encoder: Encoder.AsObject[OrderLineInput] = Encoder.AsObject.instance { v =>
     JsonObject.fromIterable(
       List(
-        Codecs.required("productId", v.productId),
+        Codecs.required("articleId", v.articleId),
         Codecs.required("name", v.name),
         Codecs.required("quantity", v.quantity),
         Codecs.required("unitPrice", v.unitPrice),
@@ -3701,7 +4333,7 @@ object OrderLineInput {
   * @param quantity The quantity leaving this lot, a decimal string above zero; the lots of a line add up to at most
   *   its quantity (on an invoice, exactly it, a single lot included)
   * @param stockId The stock they leave (stock_<uuid>, one of the stocks GET …/stock-availability offers the line: a
-  *   stock of another product is a 422)
+  *   stock of another article is a 422)
   * @param lotNumber The lot's number (its traceability code), as GET …/stock-availability gives it
   * @param origin Where the goods come from, printed with the line
   * @param useByDays The days until the « date limite de consommation » (DLC) printed with the line
@@ -3780,17 +4412,17 @@ object OrderOrderAlreadyInvoicedContext {
   *
   * `raw` gives the JSON as received (unknown members included).
   *
-  * @param productIds The products refused (product_<uuid>)
+  * @param articleIds The articles refused (article_<uuid>)
   */
-final case class OrderOrderForeignProductContext(
-    productIds: List[String]
+final case class OrderOrderForeignArticleContext(
+    articleIds: List[String]
 ) extends MyleObject
 
-object OrderOrderForeignProductContext {
-  implicit lazy val decoder: Decoder[OrderOrderForeignProductContext] = Decoder.instance { c =>
+object OrderOrderForeignArticleContext {
+  implicit lazy val decoder: Decoder[OrderOrderForeignArticleContext] = Decoder.instance { c =>
     for {
-      v0 <- c.get[List[String]]("productIds")
-    } yield MyleObject.keep(OrderOrderForeignProductContext(v0), c.value)
+      v0 <- c.get[List[String]]("articleIds")
+    } yield MyleObject.keep(OrderOrderForeignArticleContext(v0), c.value)
   }
 }
 
@@ -3835,8 +4467,8 @@ object OrderOrderNotEditableContext {
   *
   * `raw` gives the JSON as received (unknown members included).
   *
-  * @param kind What is out of scope: company or product
-  * @param ids The ids refused (company_<uuid>, product_<uuid>)
+  * @param kind What is out of scope: company or article
+  * @param ids The ids refused (company_<uuid>, article_<uuid>)
   */
 final case class OrderOrderOutOfScopeReferenceContext(
     kind: String,
@@ -4380,177 +5012,6 @@ object PostalAddressGeocode {
   }
 }
 
-/** A product or a service of the organization's catalog. unitPrice: its unit price excluding VAT, up to 4 decimals, or
-  * null when the catalog gives none; costPrice: its purchase price excluding VAT (set by a supplier catalog import), or
-  * null; createdBy: who created it, a person or an organization key's robot, or null when that is not known; shelfLife:
-  * the dates its goods carry (DLC, DCR, DDM).
-  *
-  * `raw` gives the JSON as received (unknown members included).
-  *
-  * @param id The product's id (product_<uuid>)
-  * @param object Always "product"
-  * @param organizationId The organization it belongs to (organization_<uuid>)
-  * @param number The product's reference in the catalog, unique among the organization's products (A0012)
-  * @param name The product's name
-  * @param status ACTIVE. An open enum: tolerate a value you do not know. A deleted product is never returned (404)
-  * @param unitPrice Its unit price excluding VAT, up to 4 decimals, or null when the catalog gives none.
-  * @param costPrice Its purchase price excluding VAT (set by a supplier catalog import), or null.
-  * @param vatRate The VAT rate, a decimal string in percent: "20", "5.5"
-  * @param accountingNumber The accounting account sales of this product are booked to (706000…), or null for the
-  *   default
-  * @param barcodes The product's barcodes, its main one first
-  * @param tags The product's tags, sorted
-  * @param createdAt When the product was created (RFC 3339, UTC)
-  * @param updatedAt When the product last changed (RFC 3339, UTC), its barcodes included
-  * @param createdBy Who created it, a person or an organization key's robot, or null when that is not known.
-  * @param origins Where the product comes from, as its labels say (« France », « Bretagne »), in their order
-  * @param shelfLife The dates its goods carry (DLC, DCR, DDM).
-  * @param weightGrams The weight of one unit, in grams (an integer), or null when not known; a tour's load adds it
-  *   up
-  * @param volumeMilliliters The volume of one unit, in milliliters (an integer), or null when not known; a tour's
-  *   load adds it up
-  * @param marginCoefficient The coefficient its unit price was derived from its cost price with (unitPrice =
-  *   costPrice × coefficient), a decimal string ("1.35"), set by a supplier catalog import; null otherwise. Read-only
-  * @param importSupplier The supplier catalog it was imported from, a key of Myle's import profiles (pointp…); null
-  *   for a product created otherwise. Read-only
-  */
-final case class Product(
-    id: String,
-    `object`: String,
-    organizationId: String,
-    number: String,
-    name: String,
-    status: ProductStatus,
-    unitPrice: Option[Money],
-    costPrice: Option[Money],
-    vatRate: String,
-    accountingNumber: Option[String],
-    barcodes: List[Barcode],
-    tags: List[String],
-    createdAt: String,
-    updatedAt: String,
-    createdBy: Option[Author],
-    origins: List[String],
-    shelfLife: ShelfLife,
-    weightGrams: Option[Int],
-    volumeMilliliters: Option[Int],
-    marginCoefficient: Option[String],
-    importSupplier: Option[String]
-) extends MyleObject
-
-object Product {
-  implicit lazy val decoder: Decoder[Product] = Decoder.instance { c =>
-    for {
-      v0 <- c.get[String]("id")
-      v1 <- c.get[String]("object")
-      v2 <- c.get[String]("organizationId")
-      v3 <- c.get[String]("number")
-      v4 <- c.get[String]("name")
-      v5 <- c.get[ProductStatus]("status")
-      v6 <- c.get[Option[Money]]("unitPrice")
-      v7 <- c.get[Option[Money]]("costPrice")
-      v8 <- c.get[String]("vatRate")
-      v9 <- c.get[Option[String]]("accountingNumber")
-      v10 <- c.get[List[Barcode]]("barcodes")
-      v11 <- c.get[List[String]]("tags")
-      v12 <- c.get[String]("createdAt")
-      v13 <- c.get[String]("updatedAt")
-      v14 <- c.get[Option[Author]]("createdBy")
-      v15 <- c.get[List[String]]("origins")
-      v16 <- c.get[ShelfLife]("shelfLife")
-      v17 <- c.get[Option[Int]]("weightGrams")
-      v18 <- c.get[Option[Int]]("volumeMilliliters")
-      v19 <- c.get[Option[String]]("marginCoefficient")
-      v20 <- c.get[Option[String]]("importSupplier")
-    } yield MyleObject.keep(Product(v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14, v15, v16, v17, v18, v19, v20), c.value)
-  }
-}
-
-/** The detail of this error.
-  *
-  * `raw` gives the JSON as received (unknown members included).
-  *
-  * @param value The barcode sent
-  */
-final case class ProductBarcodeDuplicateContext(
-    value: String
-) extends MyleObject
-
-object ProductBarcodeDuplicateContext {
-  implicit lazy val decoder: Decoder[ProductBarcodeDuplicateContext] = Decoder.instance { c =>
-    for {
-      v0 <- c.get[String]("value")
-    } yield MyleObject.keep(ProductBarcodeDuplicateContext(v0), c.value)
-  }
-}
-
-/** The detail of this error.
-  *
-  * `raw` gives the JSON as received (unknown members included).
-  *
-  * @param companyPrefix The organization's GS1 company prefix
-  */
-final case class ProductBarcodeOutsideCompanyPrefixContext(
-    companyPrefix: String
-) extends MyleObject
-
-object ProductBarcodeOutsideCompanyPrefixContext {
-  implicit lazy val decoder: Decoder[ProductBarcodeOutsideCompanyPrefixContext] = Decoder.instance { c =>
-    for {
-      v0 <- c.get[String]("companyPrefix")
-    } yield MyleObject.keep(ProductBarcodeOutsideCompanyPrefixContext(v0), c.value)
-  }
-}
-
-/** A product's place in the product list: previous, the product right before it, and next, the product right after it;
-  * each null at an end of the list, both null when the filters leave the product out of it.
-  *
-  * `raw` gives the JSON as received (unknown members included).
-  *
-  * @param previous A product, in short: enough to name it and to fetch it
-  * @param next A product, in short: enough to name it and to fetch it
-  */
-final case class ProductNeighbors(
-    previous: Option[ProductSummary],
-    next: Option[ProductSummary]
-) extends MyleObject
-
-object ProductNeighbors {
-  implicit lazy val decoder: Decoder[ProductNeighbors] = Decoder.instance { c =>
-    for {
-      v0 <- c.get[Option[ProductSummary]]("previous")
-      v1 <- c.get[Option[ProductSummary]]("next")
-    } yield MyleObject.keep(ProductNeighbors(v0, v1), c.value)
-  }
-}
-
-/** A product, in short: enough to name it and to fetch it.
-  *
-  * `raw` gives the JSON as received (unknown members included).
-  *
-  * @param id The product's id (product_<uuid>)
-  * @param object Always "product"
-  * @param number The product's reference in the catalog
-  * @param name The product's name
-  */
-final case class ProductSummary(
-    id: String,
-    `object`: String,
-    number: String,
-    name: String
-) extends MyleObject
-
-object ProductSummary {
-  implicit lazy val decoder: Decoder[ProductSummary] = Decoder.instance { c =>
-    for {
-      v0 <- c.get[String]("id")
-      v1 <- c.get[String]("object")
-      v2 <- c.get[String]("number")
-      v3 <- c.get[String]("name")
-    } yield MyleObject.keep(ProductSummary(v0, v1, v2, v3), c.value)
-  }
-}
-
 /** Public bodies among the customers of the drafts: validating mails them the original (Chorus Pro).
   *
   * `raw` gives the JSON as received (unknown members included).
@@ -4765,8 +5226,8 @@ object QuotationEligibility {
   * `raw` gives the JSON as received (unknown members included).
   *
   * @param index The line's position in the quotation, from 0
-  * @param productId The catalog product it offers (product_<uuid>)
-  * @param number The product's reference as printed, or null
+  * @param articleId The catalog article it offers (article_<uuid>)
+  * @param number The article's reference as printed, or null
   * @param name The line's label
   * @param description A longer description printed under the label, or null
   * @param quantity The quantity, a decimal string: "12.5"
@@ -4781,7 +5242,7 @@ object QuotationEligibility {
   */
 final case class QuotationLine(
     index: Int,
-    productId: String,
+    articleId: String,
     number: Option[String],
     name: String,
     description: Option[String],
@@ -4800,7 +5261,7 @@ object QuotationLine {
   implicit lazy val decoder: Decoder[QuotationLine] = Decoder.instance { c =>
     for {
       v0 <- c.get[Int]("index")
-      v1 <- c.get[String]("productId")
+      v1 <- c.get[String]("articleId")
       v2 <- c.get[Option[String]]("number")
       v3 <- c.get[String]("name")
       v4 <- c.get[Option[String]]("description")
@@ -4820,12 +5281,12 @@ object QuotationLine {
 /** A line of a quotation. unitPrice: in EUR, excluding VAT, before the discount; discountAmount: a discount of a fixed
   * amount in EUR, excluding VAT (it adds up with discountRate).
   *
-  * @param productId The catalog product it offers (product_<uuid>): a quotation's lines all name one
+  * @param articleId The catalog article it offers (article_<uuid>): a quotation's lines all name one
   * @param name The line's label
   * @param quantity The quantity, a decimal string: "12.5"
   * @param unitPrice An amount of money: a decimal string and its ISO 4217 currency
   * @param vatRate The VAT rate in percent, a decimal string from 0 to 100: "20"
-  * @param number The product's reference as printed
+  * @param number The article's reference as printed
   * @param description A longer description printed under the label
   * @param discountRate A discount in percent, a decimal string from 0 to 100
   * @param discountAmount An amount of money: a decimal string and its ISO 4217 currency
@@ -4833,7 +5294,7 @@ object QuotationLine {
   * @param accountingNumber The accounting account the line is booked to; absent for the default
   */
 final case class QuotationLineInput(
-    productId: String,
+    articleId: String,
     name: String,
     quantity: String,
     unitPrice: Money,
@@ -4850,7 +5311,7 @@ object QuotationLineInput {
   implicit lazy val encoder: Encoder.AsObject[QuotationLineInput] = Encoder.AsObject.instance { v =>
     JsonObject.fromIterable(
       List(
-        Codecs.required("productId", v.productId),
+        Codecs.required("articleId", v.articleId),
         Codecs.required("name", v.name),
         Codecs.required("quantity", v.quantity),
         Codecs.required("unitPrice", v.unitPrice),
@@ -4931,17 +5392,17 @@ object QuotationQuotationConvertedContext {
   *
   * `raw` gives the JSON as received (unknown members included).
   *
-  * @param productIds The products refused (product_<uuid>)
+  * @param articleIds The articles refused (article_<uuid>)
   */
-final case class QuotationQuotationForeignProductContext(
-    productIds: List[String]
+final case class QuotationQuotationForeignArticleContext(
+    articleIds: List[String]
 ) extends MyleObject
 
-object QuotationQuotationForeignProductContext {
-  implicit lazy val decoder: Decoder[QuotationQuotationForeignProductContext] = Decoder.instance { c =>
+object QuotationQuotationForeignArticleContext {
+  implicit lazy val decoder: Decoder[QuotationQuotationForeignArticleContext] = Decoder.instance { c =>
     for {
-      v0 <- c.get[List[String]]("productIds")
-    } yield MyleObject.keep(QuotationQuotationForeignProductContext(v0), c.value)
+      v0 <- c.get[List[String]]("articleIds")
+    } yield MyleObject.keep(QuotationQuotationForeignArticleContext(v0), c.value)
   }
 }
 
@@ -4985,8 +5446,8 @@ object QuotationQuotationNotExtendableContext {
   *
   * `raw` gives the JSON as received (unknown members included).
   *
-  * @param kind What is out of scope: company or product
-  * @param ids The ids refused (company_<uuid>, product_<uuid>)
+  * @param kind What is out of scope: company or article
+  * @param ids The ids refused (company_<uuid>, article_<uuid>)
   */
 final case class QuotationQuotationOutOfScopeReferenceContext(
     kind: String,
@@ -5224,6 +5685,25 @@ object RoutingCandidate {
       v6 <- c.get[Boolean]("isSuggested")
       v7 <- c.get[Boolean]("isSelected")
     } yield MyleObject.keep(RoutingCandidate(v0, v1, v2, v3, v4, v5, v6, v7), c.value)
+  }
+}
+
+/** Who to send the delivery note to: ids of its customer's e-mail addresses (companyEmailAddress_<uuid>, the company's
+  * emailAddresses), never a free address.
+  *
+  * @param to The recipients, at least one: ids of the customer's e-mail addresses
+  */
+final case class SendDeliveryNote(
+    to: List[String]
+)
+
+object SendDeliveryNote {
+  implicit lazy val encoder: Encoder.AsObject[SendDeliveryNote] = Encoder.AsObject.instance { v =>
+    JsonObject.fromIterable(
+      List(
+        Codecs.required("to", v.to),
+      ).flatten
+    )
   }
 }
 
@@ -5575,18 +6055,18 @@ object SetCorrectedInvoice {
   }
 }
 
-/** The dates a product's goods carry (French food labelling): useBy, the « date limite de consommation » (DLC);
+/** The dates an article's goods carry (French food labelling): useBy, the « date limite de consommation » (DLC);
   * consumeBefore, the « date de consommation recommandée » (DCR); bestBefore, the « date de durabilité minimale »
   * (DDM).
   *
   * `raw` gives the JSON as received (unknown members included).
   *
-  * @param useBy One of the dates a product's goods carry: whether the documents' lines give it, and its default
+  * @param useBy One of the dates an article's goods carry: whether the documents' lines give it, and its default
   *   delay
-  * @param consumeBefore One of the dates a product's goods carry: whether the documents' lines give it, and its
+  * @param consumeBefore One of the dates an article's goods carry: whether the documents' lines give it, and its
   *   default delay
-  * @param bestBefore One of the dates a product's goods carry: whether the documents' lines give it, and its default
-  *   delay
+  * @param bestBefore One of the dates an article's goods carry: whether the documents' lines give it, and its
+  *   default delay
   */
 final case class ShelfLife(
     useBy: ShelfLifeDate,
@@ -5604,11 +6084,11 @@ object ShelfLife {
   }
 }
 
-/** One of the dates a product's goods carry: whether the documents' lines give it, and its default delay.
+/** One of the dates an article's goods carry: whether the documents' lines give it, and its default delay.
   *
   * `raw` gives the JSON as received (unknown members included).
   *
-  * @param isEnabled Whether the lines of a document (quotation, order, delivery note, invoice) for this product
+  * @param isEnabled Whether the lines of a document (quotation, order, delivery note, invoice) for this article
   *   carry this date
   * @param days Its default delay in days: the date a line proposes is the document's date plus this many days; null
   *   for none
@@ -5627,10 +6107,10 @@ object ShelfLifeDate {
   }
 }
 
-/** One of a product's shelf-life dates. On a creation, an absent member takes its default (disabled, no delay); on a
+/** One of an article's shelf-life dates. On a creation, an absent member takes its default (disabled, no delay); on a
   * change (merge patch), an absent member is unchanged.
   *
-  * @param isEnabled Whether the lines of a document for this product carry this date
+  * @param isEnabled Whether the lines of a document for this article carry this date
   * @param days Its default delay in days, an integer from 0: the date a line proposes is the document's date plus
   *   this many days; null for none
   */
@@ -5650,14 +6130,14 @@ object ShelfLifeDateInput {
   }
 }
 
-/** The dates a product's goods carry: useBy (DLC), consumeBefore (DCR), bestBefore (DDM). An absent date is unchanged
+/** The dates an article's goods carry: useBy (DLC), consumeBefore (DCR), bestBefore (DDM). An absent date is unchanged
   * (a change) or disabled without a delay (a creation).
   *
-  * @param useBy One of a product's shelf-life dates. On a creation, an absent member takes its default (disabled, no
-  *   delay); on a change (merge patch), an absent member is unchanged
-  * @param consumeBefore One of a product's shelf-life dates. On a creation, an absent member takes its default
+  * @param useBy One of an article's shelf-life dates. On a creation, an absent member takes its default (disabled,
+  *   no delay); on a change (merge patch), an absent member is unchanged
+  * @param consumeBefore One of an article's shelf-life dates. On a creation, an absent member takes its default
   *   (disabled, no delay); on a change (merge patch), an absent member is unchanged
-  * @param bestBefore One of a product's shelf-life dates. On a creation, an absent member takes its default
+  * @param bestBefore One of an article's shelf-life dates. On a creation, an absent member takes its default
   *   (disabled, no delay); on a change (merge patch), an absent member is unchanged
   */
 final case class ShelfLifeInput(
@@ -5726,12 +6206,62 @@ object StockLot {
   }
 }
 
+/** A merge patch of an article (RFC 7396): an absent member is unchanged. unitPrice: a new unit price excluding VAT, in
+  * EUR; null for none. shelfLife: the dates its goods carry, merged member by member (an absent date, or an absent
+  * member of a date, is unchanged).
+  *
+  * A merge patch: a member left `Patch.Absent` is not sent (unchanged), `Patch.Null` clears it, `Patch(value)` sets it.
+  *
+  * @param number A new reference, unique among the organization's articles
+  * @param name A new name
+  * @param unitPrice A new unit price excluding VAT, in EUR; null for none.
+  * @param vatRate A new VAT rate in percent, a decimal string from 0 to 100
+  * @param accountingNumber A new accounting account; null for the default one
+  * @param tags The article's tags, all of them; null for none
+  * @param origins The article's origins, all of them, in their order; null for none
+  * @param shelfLife The dates its goods carry, merged member by member (an absent date, or an absent member of a
+  *   date, is unchanged).
+  * @param weightGrams A new weight of one unit, in grams, an integer from 0; null when not known
+  * @param volumeMilliliters A new volume of one unit, in milliliters, an integer from 0; null when not known
+  */
+final case class UpdateArticle(
+    number: Patch[String] = Patch.Absent,
+    name: Patch[String] = Patch.Absent,
+    unitPrice: Patch[Money] = Patch.Absent,
+    vatRate: Patch[String] = Patch.Absent,
+    accountingNumber: Patch[String] = Patch.Absent,
+    tags: Patch[List[String]] = Patch.Absent,
+    origins: Patch[List[String]] = Patch.Absent,
+    shelfLife: Patch[ShelfLifeInput] = Patch.Absent,
+    weightGrams: Patch[Int] = Patch.Absent,
+    volumeMilliliters: Patch[Int] = Patch.Absent
+)
+
+object UpdateArticle {
+  implicit lazy val encoder: Encoder.AsObject[UpdateArticle] = Encoder.AsObject.instance { v =>
+    JsonObject.fromIterable(
+      List(
+        Codecs.patch("number", v.number),
+        Codecs.patch("name", v.name),
+        Codecs.patch("unitPrice", v.unitPrice),
+        Codecs.patch("vatRate", v.vatRate),
+        Codecs.patch("accountingNumber", v.accountingNumber),
+        Codecs.patch("tags", v.tags),
+        Codecs.patch("origins", v.origins),
+        Codecs.patch("shelfLife", v.shelfLife),
+        Codecs.patch("weightGrams", v.weightGrams),
+        Codecs.patch("volumeMilliliters", v.volumeMilliliters),
+      ).flatten
+    )
+  }
+}
+
 /** A merge patch of a barcode (RFC 7396): an absent member is unchanged.
   *
   * A merge patch: a member left `Patch.Absent` is not sent (unchanged), `Patch.Null` clears it, `Patch(value)` sets it.
   *
-  * @param isPrimary true: the barcode becomes the product's main one, the previous one stops being. Only true is
-  *   accepted: a product's main barcode is replaced, never removed
+  * @param isPrimary true: the barcode becomes the article's main one, the previous one stops being. Only true is
+  *   accepted: an article's main barcode is replaced, never removed
   */
 final case class UpdateBarcode(
     isPrimary: Patch[Boolean] = Patch.Absent
@@ -5838,6 +6368,30 @@ object UpdateCompanyEmailAddress {
       List(
         Codecs.patch("label", v.label),
         Codecs.patch("purposes", v.purposes),
+      ).flatten
+    )
+  }
+}
+
+/** A merge patch of a delivery note (RFC 7396): an absent member is unchanged. Its lines, customer and description:
+  * POST …/edit.
+  *
+  * A merge patch: a member left `Patch.Absent` is not sent (unchanged), `Patch.Null` clears it, `Patch(value)` sets it.
+  *
+  * @param deliveryDate Its date (YYYY-MM-DD); its order's delivery date follows
+  * @param tags Its own tags, all of them; null for none
+  */
+final case class UpdateDeliveryNote(
+    deliveryDate: Patch[String] = Patch.Absent,
+    tags: Patch[List[String]] = Patch.Absent
+)
+
+object UpdateDeliveryNote {
+  implicit lazy val encoder: Encoder.AsObject[UpdateDeliveryNote] = Encoder.AsObject.instance { v =>
+    JsonObject.fromIterable(
+      List(
+        Codecs.patch("deliveryDate", v.deliveryDate),
+        Codecs.patch("tags", v.tags),
       ).flatten
     )
   }
@@ -5986,56 +6540,6 @@ object UpdatePostalAddress {
         Codecs.patch("siret", v.siret),
         Codecs.patch("deliveryInstructions", v.deliveryInstructions),
         Codecs.patch("openingHours", v.openingHours),
-      ).flatten
-    )
-  }
-}
-
-/** A merge patch of a product (RFC 7396): an absent member is unchanged. unitPrice: a new unit price excluding VAT, in
-  * EUR; null for none. shelfLife: the dates its goods carry, merged member by member (an absent date, or an absent
-  * member of a date, is unchanged).
-  *
-  * A merge patch: a member left `Patch.Absent` is not sent (unchanged), `Patch.Null` clears it, `Patch(value)` sets it.
-  *
-  * @param number A new reference, unique among the organization's products
-  * @param name A new name
-  * @param unitPrice A new unit price excluding VAT, in EUR; null for none.
-  * @param vatRate A new VAT rate in percent, a decimal string from 0 to 100
-  * @param accountingNumber A new accounting account; null for the default one
-  * @param tags The product's tags, all of them; null for none
-  * @param origins The product's origins, all of them, in their order; null for none
-  * @param shelfLife The dates its goods carry, merged member by member (an absent date, or an absent member of a
-  *   date, is unchanged).
-  * @param weightGrams A new weight of one unit, in grams, an integer from 0; null when not known
-  * @param volumeMilliliters A new volume of one unit, in milliliters, an integer from 0; null when not known
-  */
-final case class UpdateProduct(
-    number: Patch[String] = Patch.Absent,
-    name: Patch[String] = Patch.Absent,
-    unitPrice: Patch[Money] = Patch.Absent,
-    vatRate: Patch[String] = Patch.Absent,
-    accountingNumber: Patch[String] = Patch.Absent,
-    tags: Patch[List[String]] = Patch.Absent,
-    origins: Patch[List[String]] = Patch.Absent,
-    shelfLife: Patch[ShelfLifeInput] = Patch.Absent,
-    weightGrams: Patch[Int] = Patch.Absent,
-    volumeMilliliters: Patch[Int] = Patch.Absent
-)
-
-object UpdateProduct {
-  implicit lazy val encoder: Encoder.AsObject[UpdateProduct] = Encoder.AsObject.instance { v =>
-    JsonObject.fromIterable(
-      List(
-        Codecs.patch("number", v.number),
-        Codecs.patch("name", v.name),
-        Codecs.patch("unitPrice", v.unitPrice),
-        Codecs.patch("vatRate", v.vatRate),
-        Codecs.patch("accountingNumber", v.accountingNumber),
-        Codecs.patch("tags", v.tags),
-        Codecs.patch("origins", v.origins),
-        Codecs.patch("shelfLife", v.shelfLife),
-        Codecs.patch("weightGrams", v.weightGrams),
-        Codecs.patch("volumeMilliliters", v.volumeMilliliters),
       ).flatten
     )
   }

@@ -4,6 +4,28 @@ package fr.myleapp.myle.models
 
 import io.circe.{Decoder, Encoder}
 
+/** ACTIVE. An open enum: tolerate a value you do not know. A deleted article is never returned (404).
+  *
+  * Open: a value this SDK does not know yet may arrive and is kept (`isKnown` is false), so match with a default case.
+  */
+final case class ArticleStatus(value: String) {
+
+  /** Whether this SDK knows the value. */
+  def isKnown: Boolean = ArticleStatus.values.contains(this)
+
+  override def toString: String = value
+}
+
+object ArticleStatus {
+  val Active: ArticleStatus = ArticleStatus("ACTIVE")
+
+  /** The values this SDK knows. */
+  val values: List[ArticleStatus] = List(Active)
+
+  implicit val decoder: Decoder[ArticleStatus] = Decoder.decodeString.map(ArticleStatus(_))
+  implicit val encoder: Encoder[ArticleStatus] = Encoder.encodeString.contramap(_.value)
+}
+
 /** Its symbology: EAN_13, EAN_8, CODE_128 or QR_CODE. An open enum: tolerate a value you do not know.
   *
   * Open: a value this SDK does not know yet may arrive and is kept (`isKnown` is false), so match with a default case.
@@ -231,28 +253,6 @@ object PaymentMethod {
   implicit val encoder: Encoder[PaymentMethod] = Encoder.encodeString.contramap(_.value)
 }
 
-/** ACTIVE. An open enum: tolerate a value you do not know. A deleted product is never returned (404).
-  *
-  * Open: a value this SDK does not know yet may arrive and is kept (`isKnown` is false), so match with a default case.
-  */
-final case class ProductStatus(value: String) {
-
-  /** Whether this SDK knows the value. */
-  def isKnown: Boolean = ProductStatus.values.contains(this)
-
-  override def toString: String = value
-}
-
-object ProductStatus {
-  val Active: ProductStatus = ProductStatus("ACTIVE")
-
-  /** The values this SDK knows. */
-  val values: List[ProductStatus] = List(Active)
-
-  implicit val decoder: Decoder[ProductStatus] = Decoder.decodeString.map(ProductStatus(_))
-  implicit val encoder: Encoder[ProductStatus] = Encoder.encodeString.contramap(_.value)
-}
-
 /** VALIDATED (issued, not marked shared yet), SHARED (the customer has it), APPROVED (accepted), CANCELED (refused or
   * withdrawn), EXPIRED (its validity passed while it waited), ORDERED (an order was made from it), INVOICED (billed).
   * An open enum: tolerate a value you do not know. A deleted quotation is never returned (404).
@@ -306,60 +306,60 @@ object SepaMandateStatus {
   implicit val encoder: Encoder[SepaMandateStatus] = Encoder.encodeString.contramap(_.value)
 }
 
-/** How the tag filter matches: ANY (the default), a product carrying one of the tags; ALL, a product carrying every one
-  * of them.
+/** How the tag filter matches: ANY (the default), an article carrying one of the tags; ALL, an article carrying every
+  * one of them.
   *
   * Open: a value this SDK does not know yet may arrive and is kept (`isKnown` is false), so match with a default case.
   */
-final case class ProductTagMode(value: String) {
+final case class ArticleTagMode(value: String) {
 
   /** Whether this SDK knows the value. */
-  def isKnown: Boolean = ProductTagMode.values.contains(this)
+  def isKnown: Boolean = ArticleTagMode.values.contains(this)
 
   override def toString: String = value
 }
 
-object ProductTagMode {
-  val Any: ProductTagMode = ProductTagMode("ANY")
-  val All: ProductTagMode = ProductTagMode("ALL")
+object ArticleTagMode {
+  val Any: ArticleTagMode = ArticleTagMode("ANY")
+  val All: ArticleTagMode = ArticleTagMode("ALL")
 
   /** The values this SDK knows. */
-  val values: List[ProductTagMode] = List(Any, All)
+  val values: List[ArticleTagMode] = List(Any, All)
 
-  implicit val decoder: Decoder[ProductTagMode] = Decoder.decodeString.map(ProductTagMode(_))
-  implicit val encoder: Encoder[ProductTagMode] = Encoder.encodeString.contramap(_.value)
+  implicit val decoder: Decoder[ArticleTagMode] = Decoder.decodeString.map(ArticleTagMode(_))
+  implicit val encoder: Encoder[ArticleTagMode] = Encoder.encodeString.contramap(_.value)
 }
 
 /** name (the default), number, accountingNumber, createdAt or updatedAt; with a leading - for descending (-name). Ties
-  * are broken by the product's id.
+  * are broken by the article's id.
   *
   * Open: a value this SDK does not know yet may arrive and is kept (`isKnown` is false), so match with a default case.
   */
-final case class ProductSort(value: String) {
+final case class ArticleSort(value: String) {
 
   /** Whether this SDK knows the value. */
-  def isKnown: Boolean = ProductSort.values.contains(this)
+  def isKnown: Boolean = ArticleSort.values.contains(this)
 
   override def toString: String = value
 }
 
-object ProductSort {
-  val Name: ProductSort = ProductSort("name")
-  val NameDesc: ProductSort = ProductSort("-name")
-  val Number: ProductSort = ProductSort("number")
-  val NumberDesc: ProductSort = ProductSort("-number")
-  val AccountingNumber: ProductSort = ProductSort("accountingNumber")
-  val AccountingNumberDesc: ProductSort = ProductSort("-accountingNumber")
-  val CreatedAt: ProductSort = ProductSort("createdAt")
-  val CreatedAtDesc: ProductSort = ProductSort("-createdAt")
-  val UpdatedAt: ProductSort = ProductSort("updatedAt")
-  val UpdatedAtDesc: ProductSort = ProductSort("-updatedAt")
+object ArticleSort {
+  val Name: ArticleSort = ArticleSort("name")
+  val NameDesc: ArticleSort = ArticleSort("-name")
+  val Number: ArticleSort = ArticleSort("number")
+  val NumberDesc: ArticleSort = ArticleSort("-number")
+  val AccountingNumber: ArticleSort = ArticleSort("accountingNumber")
+  val AccountingNumberDesc: ArticleSort = ArticleSort("-accountingNumber")
+  val CreatedAt: ArticleSort = ArticleSort("createdAt")
+  val CreatedAtDesc: ArticleSort = ArticleSort("-createdAt")
+  val UpdatedAt: ArticleSort = ArticleSort("updatedAt")
+  val UpdatedAtDesc: ArticleSort = ArticleSort("-updatedAt")
 
   /** The values this SDK knows. */
-  val values: List[ProductSort] = List(Name, NameDesc, Number, NumberDesc, AccountingNumber, AccountingNumberDesc, CreatedAt, CreatedAtDesc, UpdatedAt, UpdatedAtDesc)
+  val values: List[ArticleSort] = List(Name, NameDesc, Number, NumberDesc, AccountingNumber, AccountingNumberDesc, CreatedAt, CreatedAtDesc, UpdatedAt, UpdatedAtDesc)
 
-  implicit val decoder: Decoder[ProductSort] = Decoder.decodeString.map(ProductSort(_))
-  implicit val encoder: Encoder[ProductSort] = Encoder.encodeString.contramap(_.value)
+  implicit val decoder: Decoder[ArticleSort] = Decoder.decodeString.map(ArticleSort(_))
+  implicit val encoder: Encoder[ArticleSort] = Encoder.encodeString.contramap(_.value)
 }
 
 /** name (the default), number, createdAt, headquartersCity (the city of its headquarters, the companies without one
@@ -550,6 +550,84 @@ object OrderSort {
 
   implicit val decoder: Decoder[OrderSort] = Decoder.decodeString.map(OrderSort(_))
   implicit val encoder: Encoder[OrderSort] = Encoder.encodeString.contramap(_.value)
+}
+
+/** Delivery notes of one of these statuses (repeat it for several): WAITING_FOR_INVOICING, INVOICED, BILLED_WITH_ORDER.
+  *
+  * Open: a value this SDK does not know yet may arrive and is kept (`isKnown` is false), so match with a default case.
+  */
+final case class DeliveryNoteStatus(value: String) {
+
+  /** Whether this SDK knows the value. */
+  def isKnown: Boolean = DeliveryNoteStatus.values.contains(this)
+
+  override def toString: String = value
+}
+
+object DeliveryNoteStatus {
+  val WaitingForInvoicing: DeliveryNoteStatus = DeliveryNoteStatus("WAITING_FOR_INVOICING")
+  val Invoiced: DeliveryNoteStatus = DeliveryNoteStatus("INVOICED")
+  val BilledWithOrder: DeliveryNoteStatus = DeliveryNoteStatus("BILLED_WITH_ORDER")
+
+  /** The values this SDK knows. */
+  val values: List[DeliveryNoteStatus] = List(WaitingForInvoicing, Invoiced, BilledWithOrder)
+
+  implicit val decoder: Decoder[DeliveryNoteStatus] = Decoder.decodeString.map(DeliveryNoteStatus(_))
+  implicit val encoder: Encoder[DeliveryNoteStatus] = Encoder.encodeString.contramap(_.value)
+}
+
+/** How the tag filter matches: ANY (the default), a note carrying one of the tags; ALL, a note carrying every one of
+  * them.
+  *
+  * Open: a value this SDK does not know yet may arrive and is kept (`isKnown` is false), so match with a default case.
+  */
+final case class DeliveryNoteTagMode(value: String) {
+
+  /** Whether this SDK knows the value. */
+  def isKnown: Boolean = DeliveryNoteTagMode.values.contains(this)
+
+  override def toString: String = value
+}
+
+object DeliveryNoteTagMode {
+  val Any: DeliveryNoteTagMode = DeliveryNoteTagMode("ANY")
+  val All: DeliveryNoteTagMode = DeliveryNoteTagMode("ALL")
+
+  /** The values this SDK knows. */
+  val values: List[DeliveryNoteTagMode] = List(Any, All)
+
+  implicit val decoder: Decoder[DeliveryNoteTagMode] = Decoder.decodeString.map(DeliveryNoteTagMode(_))
+  implicit val encoder: Encoder[DeliveryNoteTagMode] = Encoder.encodeString.contramap(_.value)
+}
+
+/** -number (the default, the newest first), number, createdAt, updatedAt or deliveryDate; with a leading - for
+  * descending. Ties are broken by the delivery note's id.
+  *
+  * Open: a value this SDK does not know yet may arrive and is kept (`isKnown` is false), so match with a default case.
+  */
+final case class DeliveryNoteSort(value: String) {
+
+  /** Whether this SDK knows the value. */
+  def isKnown: Boolean = DeliveryNoteSort.values.contains(this)
+
+  override def toString: String = value
+}
+
+object DeliveryNoteSort {
+  val NumberDesc: DeliveryNoteSort = DeliveryNoteSort("-number")
+  val Number: DeliveryNoteSort = DeliveryNoteSort("number")
+  val CreatedAtDesc: DeliveryNoteSort = DeliveryNoteSort("-createdAt")
+  val CreatedAt: DeliveryNoteSort = DeliveryNoteSort("createdAt")
+  val UpdatedAt: DeliveryNoteSort = DeliveryNoteSort("updatedAt")
+  val UpdatedAtDesc: DeliveryNoteSort = DeliveryNoteSort("-updatedAt")
+  val DeliveryDateDesc: DeliveryNoteSort = DeliveryNoteSort("-deliveryDate")
+  val DeliveryDate: DeliveryNoteSort = DeliveryNoteSort("deliveryDate")
+
+  /** The values this SDK knows. */
+  val values: List[DeliveryNoteSort] = List(NumberDesc, Number, CreatedAtDesc, CreatedAt, UpdatedAt, UpdatedAtDesc, DeliveryDateDesc, DeliveryDate)
+
+  implicit val decoder: Decoder[DeliveryNoteSort] = Decoder.decodeString.map(DeliveryNoteSort(_))
+  implicit val encoder: Encoder[DeliveryNoteSort] = Encoder.encodeString.contramap(_.value)
 }
 
 /** With Accept: application/pdf: pdf (the default) or facturx; ignored for JSON.

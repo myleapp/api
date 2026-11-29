@@ -14,10 +14,10 @@ final class SearchQuotations private[myle] (core: SyncCore) {
 
   /** Search the quotations across organizations.
     *
-    * Returns the quotations of every organization the caller may read them in — a member with QUOTATION_LIST or
+    * Returns the quotations of every organization the caller may read them in (a member with QUOTATION_LIST or
     * INVOICES_CREATE (a user key: among the organizations it reaches, its rights narrowed; an organization key: its
-    * own), whose plan carries the « Quotations » module —, each inside the caller's tag scope there, deleted ones
-    * never. The same filters, sort and pages as an organization's list, plus organizationId; each quotation says its
+    * own), whose plan carries the « Quotations » module), each inside the caller's tag scope there, deleted ones never.
+    * The same filters, sort and pages as an organization's list, plus organizationId; each quotation says its
     * organizationId.
     *
     * `GET /quotations`
@@ -45,10 +45,10 @@ final class FutureSearchQuotations private[myle] (core: FutureCore) {
 
   /** Search the quotations across organizations.
     *
-    * Returns the quotations of every organization the caller may read them in — a member with QUOTATION_LIST or
+    * Returns the quotations of every organization the caller may read them in (a member with QUOTATION_LIST or
     * INVOICES_CREATE (a user key: among the organizations it reaches, its rights narrowed; an organization key: its
-    * own), whose plan carries the « Quotations » module —, each inside the caller's tag scope there, deleted ones
-    * never. The same filters, sort and pages as an organization's list, plus organizationId; each quotation says its
+    * own), whose plan carries the « Quotations » module), each inside the caller's tag scope there, deleted ones never.
+    * The same filters, sort and pages as an organization's list, plus organizationId; each quotation says its
     * organizationId.
     *
     * `GET /quotations`

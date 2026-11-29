@@ -75,7 +75,7 @@ final class Quotations private[myle] (core: SyncCore, organizationId: String) {
     * `idempotencyKey`).
     *
     * {{{
-    * val quotation = client.organization("organization_…").quotations.create(CreateQuotation(companyId = "company_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", lines = List(QuotationLineInput(productId = "product_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", name = "name", quantity = "20", unitPrice = Money(amount = "12.50", currency = "EUR"), vatRate = "20"))))
+    * val quotation = client.organization("organization_…").quotations.create(CreateQuotation(companyId = "company_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", lines = List(QuotationLineInput(articleId = "article_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", name = "name", quantity = "20", unitPrice = Money(amount = "12.50", currency = "EUR"), vatRate = "20"))))
     * println((quotation.id, quotation.etag))
     * }}}
     *
@@ -94,10 +94,10 @@ final class Quotations private[myle] (core: SyncCore, organizationId: String) {
     * @throws CoreValidationFailedError 422 `core.validation-failed`: Fields of the request are invalid.
     * @throws CoreIdempotencyKeyReusedError 422 `core.idempotency-key-reused`: This Idempotency-Key was already used
     *   for a request with another body.
-    * @throws QuotationQuotationForeignProductError 422 `quotations.quotation.foreign-product`: A line names a
-    *   product of another organization: nothing was written.
+    * @throws QuotationQuotationForeignArticleError 422 `quotations.quotation.foreign-article`: A line names an
+    *   article of another organization: nothing was written.
     * @throws QuotationQuotationOutOfScopeReferenceError 422 `quotations.quotation.out-of-scope-reference`: The
-    *   quotation references a customer or products outside the caller's tag scope: nothing was written.
+    *   quotation references a customer or articles outside the caller's tag scope: nothing was written.
     */
   def create(
       params: CreateQuotation,
@@ -217,9 +217,9 @@ final class Quotations private[myle] (core: SyncCore, organizationId: String) {
 
   /** Delete a quotation.
     *
-    * Deletes a quotation, whatever its status, as the web app does — but one converted (ORDERED, INVOICED) whose order
-    * or invoice still exists (409: delete that one first; a converted quotation whose document is gone is taken back to
-    * APPROVED, then deleted). With If-Match, refused (412) if the quotation changed since it was read.
+    * Deletes a quotation, whatever its status, as the web app does, except one converted (ORDERED, INVOICED) whose
+    * order or invoice still exists (409: delete that one first; a converted quotation whose document is gone is taken
+    * back to APPROVED, then deleted). With If-Match, refused (412) if the quotation changed since it was read.
     *
     * `DELETE /organizations/{id}/quotations/{quotationId} · requires QUOTATION_DELETE`
     *
@@ -229,7 +229,7 @@ final class Quotations private[myle] (core: SyncCore, organizationId: String) {
     * }}}
     *
     * @param quotationId The quotation's id (quotation_<uuid>)
-    * @param ifMatch the resource you read, or its etag (`IfMatch(product)`): the call fails with 412 if it changed
+    * @param ifMatch the resource you read, or its etag (`IfMatch(article)`): the call fails with 412 if it changed
     *   since
     * @param options timeout, retries, headers, language of this call
     * @return nothing (The quotation is deleted)
@@ -271,7 +271,7 @@ final class Quotations private[myle] (core: SyncCore, organizationId: String) {
     *
     * @param quotationId The quotation's id (quotation_<uuid>)
     * @param params the body (`UpdateQuotation`)
-    * @param ifMatch the resource you read, or its etag (`IfMatch(product)`): the call fails with 412 if it changed
+    * @param ifMatch the resource you read, or its etag (`IfMatch(article)`): the call fails with 412 if it changed
     *   since
     * @param options timeout, retries, headers, language of this call
     * @return the quotation, changed, with its `etag`
@@ -333,7 +333,7 @@ final class Quotations private[myle] (core: SyncCore, organizationId: String) {
     *
     * Changes what a quotation offers, as « Modifier » in the web app: its lines (the whole list: add, change, remove
     * and reorder them in one write), its customer, its description; an absent member is unchanged. Only while it is
-    * VALIDATED and has not left the organization — not mailed (the creation mails it when the customer has an address
+    * VALIDATED and has not left the organization: not mailed (the creation mails it when the customer has an address
     * marked « Devis »), shared by a link, read online, marked shared, converted (GET …/editability says; 409
     * quotations.quotation.not-editable otherwise). The write replays the creation: the price customization guard (a
     * line kept as it was keeps its price), the tenant and tag scope guards, and a new customer's recipient and legal
@@ -355,7 +355,7 @@ final class Quotations private[myle] (core: SyncCore, organizationId: String) {
     * @param quotationId The quotation's id (quotation_<uuid>)
     * @param params the body (`EditQuotation`)
     * @param idempotencyKey the `Idempotency-Key` to send; one is generated when not given
-    * @param ifMatch the resource you read, or its etag (`IfMatch(product)`): the call fails with 412 if it changed
+    * @param ifMatch the resource you read, or its etag (`IfMatch(article)`): the call fails with 412 if it changed
     *   since
     * @param options timeout, retries, headers, language of this call
     * @return the quotation, changed, with its `etag`
@@ -375,10 +375,10 @@ final class Quotations private[myle] (core: SyncCore, organizationId: String) {
     * @throws CoreValidationFailedError 422 `core.validation-failed`: Fields of the request are invalid.
     * @throws CoreIdempotencyKeyReusedError 422 `core.idempotency-key-reused`: This Idempotency-Key was already used
     *   for a request with another body.
-    * @throws QuotationQuotationForeignProductError 422 `quotations.quotation.foreign-product`: A line names a
-    *   product of another organization: nothing was written.
+    * @throws QuotationQuotationForeignArticleError 422 `quotations.quotation.foreign-article`: A line names an
+    *   article of another organization: nothing was written.
     * @throws QuotationQuotationOutOfScopeReferenceError 422 `quotations.quotation.out-of-scope-reference`: The
-    *   quotation references a customer or products outside the caller's tag scope: nothing was written.
+    *   quotation references a customer or articles outside the caller's tag scope: nothing was written.
     */
   def edit(
       quotationId: String,
@@ -418,8 +418,8 @@ final class Quotations private[myle] (core: SyncCore, organizationId: String) {
 
   /** Mark a quotation as handed to its customer.
     *
-    * Declares that the customer has the quotation — handed over, sent by your own e-mail or shop, by any channel —, as
-    * « Partager » in the web app: a VALIDATED quotation becomes SHARED. Nothing is sent (POST …/send mails it). A
+    * Declares that the customer has the quotation (handed over, sent by your own e-mail or shop, by any channel), as «
+    * Partager » in the web app: a VALIDATED quotation becomes SHARED. Nothing is sent (POST …/send mails it). A
     * quotation SHARED already is answered as it is. The change is audited. With If-Match, refused (412) if the
     * quotation changed since it was read. Send an Idempotency-Key to retry safely.
     *
@@ -435,7 +435,7 @@ final class Quotations private[myle] (core: SyncCore, organizationId: String) {
     *
     * @param quotationId The quotation's id (quotation_<uuid>)
     * @param idempotencyKey the `Idempotency-Key` to send; one is generated when not given
-    * @param ifMatch the resource you read, or its etag (`IfMatch(product)`): the call fails with 412 if it changed
+    * @param ifMatch the resource you read, or its etag (`IfMatch(article)`): the call fails with 412 if it changed
     *   since
     * @param options timeout, retries, headers, language of this call
     * @return the quotation, shared, with its `etag`
@@ -482,7 +482,7 @@ final class Quotations private[myle] (core: SyncCore, organizationId: String) {
     *
     * @param quotationId The quotation's id (quotation_<uuid>)
     * @param idempotencyKey the `Idempotency-Key` to send; one is generated when not given
-    * @param ifMatch the resource you read, or its etag (`IfMatch(product)`): the call fails with 412 if it changed
+    * @param ifMatch the resource you read, or its etag (`IfMatch(article)`): the call fails with 412 if it changed
     *   since
     * @param options timeout, retries, headers, language of this call
     * @return the quotation, approved, with its `etag`
@@ -514,9 +514,9 @@ final class Quotations private[myle] (core: SyncCore, organizationId: String) {
     *
     * Declares several quotations handed to their customers, each as POST …/share does: a VALIDATED quotation becomes
     * SHARED, SHARED already is answered as it is; nothing is sent. At most 1000 ids, each answered once. The answer is
-    * one result per id, in the order sent: SUCCEEDED, or FAILED with its error — core.not-found (unknown, deleted,
-    * outside the caller's tag scope), quotations.quotation.transition-refused —, the others shared all the same. Send
-    * an Idempotency-Key to retry safely.
+    * one result per id, in the order sent: SUCCEEDED, or FAILED with its error (core.not-found for unknown, deleted,
+    * outside the caller's tag scope; quotations.quotation.transition-refused), the others shared all the same. Send an
+    * Idempotency-Key to retry safely.
     *
     * `POST /organizations/{id}/quotations/batch-share · requires QUOTATION_PATCH`
     *
@@ -555,7 +555,7 @@ final class Quotations private[myle] (core: SyncCore, organizationId: String) {
     * Records the customers' yes on several quotations, each as POST …/approve does: a SHARED quotation becomes
     * APPROVED, APPROVED already is answered as it is; one notification for the batch (« N devis acceptés »). At most
     * 1000 ids, each answered once. The answer is one result per id, in the order sent: SUCCEEDED, or FAILED with its
-    * error — core.not-found, quotations.quotation.transition-refused —, the others approved all the same. Send an
+    * error (core.not-found, quotations.quotation.transition-refused), the others approved all the same. Send an
     * Idempotency-Key to retry safely.
     *
     * `POST /organizations/{id}/quotations/batch-approve · requires QUOTATION_PATCH`
@@ -594,8 +594,8 @@ final class Quotations private[myle] (core: SyncCore, organizationId: String) {
     *
     * Turns several quotations into orders, each as POST …/order does: an APPROVED quotation becomes ORDERED and makes
     * its order. At most 1000 ids, each answered once. The answer is one result per id, in the order sent: SUCCEEDED
-    * with createdId, the order it made, or FAILED with its error — core.not-found (unknown, deleted, outside the
-    * caller's tag scope), quotations.quotation.transition-refused —, the others ordered all the same. Send an
+    * with createdId, the order it made, or FAILED with its error (core.not-found for unknown, deleted, outside the
+    * caller's tag scope; quotations.quotation.transition-refused), the others ordered all the same. Send an
     * Idempotency-Key to retry safely.
     *
     * `POST /organizations/{id}/quotations/batch-order · requires QUOTATION_TRANSFORM_TO_ORDER`
@@ -650,7 +650,7 @@ final class Quotations private[myle] (core: SyncCore, organizationId: String) {
     *
     * @param quotationId The quotation's id (quotation_<uuid>)
     * @param idempotencyKey the `Idempotency-Key` to send; one is generated when not given
-    * @param ifMatch the resource you read, or its etag (`IfMatch(product)`): the call fails with 412 if it changed
+    * @param ifMatch the resource you read, or its etag (`IfMatch(article)`): the call fails with 412 if it changed
     *   since
     * @param options timeout, retries, headers, language of this call
     * @return the quotation, cancelled, with its `etag`
@@ -699,7 +699,7 @@ final class Quotations private[myle] (core: SyncCore, organizationId: String) {
     * @param quotationId The quotation's id (quotation_<uuid>)
     * @param params the body (`ExtendQuotation`)
     * @param idempotencyKey the `Idempotency-Key` to send; one is generated when not given
-    * @param ifMatch the resource you read, or its etag (`IfMatch(product)`): the call fails with 412 if it changed
+    * @param ifMatch the resource you read, or its etag (`IfMatch(article)`): the call fails with 412 if it changed
     *   since
     * @param options timeout, retries, headers, language of this call
     * @return the quotation, extended, with its `etag`
@@ -925,7 +925,7 @@ final class FutureQuotations private[myle] (core: FutureCore, organizationId: St
     * `idempotencyKey`).
     *
     * {{{
-    * client.organization("organization_…").quotations.create(CreateQuotation(companyId = "company_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", lines = List(QuotationLineInput(productId = "product_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", name = "name", quantity = "20", unitPrice = Money(amount = "12.50", currency = "EUR"), vatRate = "20")))).foreach(quotation => println((quotation.id, quotation.etag)))
+    * client.organization("organization_…").quotations.create(CreateQuotation(companyId = "company_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", lines = List(QuotationLineInput(articleId = "article_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", name = "name", quantity = "20", unitPrice = Money(amount = "12.50", currency = "EUR"), vatRate = "20")))).foreach(quotation => println((quotation.id, quotation.etag)))
     * }}}
     *
     * @param params the body (`CreateQuotation`)
@@ -943,10 +943,10 @@ final class FutureQuotations private[myle] (core: FutureCore, organizationId: St
     * @throws CoreValidationFailedError 422 `core.validation-failed`: Fields of the request are invalid.
     * @throws CoreIdempotencyKeyReusedError 422 `core.idempotency-key-reused`: This Idempotency-Key was already used
     *   for a request with another body.
-    * @throws QuotationQuotationForeignProductError 422 `quotations.quotation.foreign-product`: A line names a
-    *   product of another organization: nothing was written.
+    * @throws QuotationQuotationForeignArticleError 422 `quotations.quotation.foreign-article`: A line names an
+    *   article of another organization: nothing was written.
     * @throws QuotationQuotationOutOfScopeReferenceError 422 `quotations.quotation.out-of-scope-reference`: The
-    *   quotation references a customer or products outside the caller's tag scope: nothing was written.
+    *   quotation references a customer or articles outside the caller's tag scope: nothing was written.
     * @note the errors fail the `Future`; nothing is thrown
     */
   def create(
@@ -1070,9 +1070,9 @@ final class FutureQuotations private[myle] (core: FutureCore, organizationId: St
 
   /** Delete a quotation.
     *
-    * Deletes a quotation, whatever its status, as the web app does — but one converted (ORDERED, INVOICED) whose order
-    * or invoice still exists (409: delete that one first; a converted quotation whose document is gone is taken back to
-    * APPROVED, then deleted). With If-Match, refused (412) if the quotation changed since it was read.
+    * Deletes a quotation, whatever its status, as the web app does, except one converted (ORDERED, INVOICED) whose
+    * order or invoice still exists (409: delete that one first; a converted quotation whose document is gone is taken
+    * back to APPROVED, then deleted). With If-Match, refused (412) if the quotation changed since it was read.
     *
     * `DELETE /organizations/{id}/quotations/{quotationId} · requires QUOTATION_DELETE`
     *
@@ -1084,7 +1084,7 @@ final class FutureQuotations private[myle] (core: FutureCore, organizationId: St
     * }}}
     *
     * @param quotationId The quotation's id (quotation_<uuid>)
-    * @param ifMatch the resource you read, or its etag (`IfMatch(product)`): the call fails with 412 if it changed
+    * @param ifMatch the resource you read, or its etag (`IfMatch(article)`): the call fails with 412 if it changed
     *   since
     * @param options timeout, retries, headers, language of this call
     * @return nothing (The quotation is deleted)
@@ -1128,7 +1128,7 @@ final class FutureQuotations private[myle] (core: FutureCore, organizationId: St
     *
     * @param quotationId The quotation's id (quotation_<uuid>)
     * @param params the body (`UpdateQuotation`)
-    * @param ifMatch the resource you read, or its etag (`IfMatch(product)`): the call fails with 412 if it changed
+    * @param ifMatch the resource you read, or its etag (`IfMatch(article)`): the call fails with 412 if it changed
     *   since
     * @param options timeout, retries, headers, language of this call
     * @return the quotation, changed, with its `etag`
@@ -1191,7 +1191,7 @@ final class FutureQuotations private[myle] (core: FutureCore, organizationId: St
     *
     * Changes what a quotation offers, as « Modifier » in the web app: its lines (the whole list: add, change, remove
     * and reorder them in one write), its customer, its description; an absent member is unchanged. Only while it is
-    * VALIDATED and has not left the organization — not mailed (the creation mails it when the customer has an address
+    * VALIDATED and has not left the organization: not mailed (the creation mails it when the customer has an address
     * marked « Devis »), shared by a link, read online, marked shared, converted (GET …/editability says; 409
     * quotations.quotation.not-editable otherwise). The write replays the creation: the price customization guard (a
     * line kept as it was keeps its price), the tenant and tag scope guards, and a new customer's recipient and legal
@@ -1212,7 +1212,7 @@ final class FutureQuotations private[myle] (core: FutureCore, organizationId: St
     * @param quotationId The quotation's id (quotation_<uuid>)
     * @param params the body (`EditQuotation`)
     * @param idempotencyKey the `Idempotency-Key` to send; one is generated when not given
-    * @param ifMatch the resource you read, or its etag (`IfMatch(product)`): the call fails with 412 if it changed
+    * @param ifMatch the resource you read, or its etag (`IfMatch(article)`): the call fails with 412 if it changed
     *   since
     * @param options timeout, retries, headers, language of this call
     * @return the quotation, changed, with its `etag`
@@ -1232,10 +1232,10 @@ final class FutureQuotations private[myle] (core: FutureCore, organizationId: St
     * @throws CoreValidationFailedError 422 `core.validation-failed`: Fields of the request are invalid.
     * @throws CoreIdempotencyKeyReusedError 422 `core.idempotency-key-reused`: This Idempotency-Key was already used
     *   for a request with another body.
-    * @throws QuotationQuotationForeignProductError 422 `quotations.quotation.foreign-product`: A line names a
-    *   product of another organization: nothing was written.
+    * @throws QuotationQuotationForeignArticleError 422 `quotations.quotation.foreign-article`: A line names an
+    *   article of another organization: nothing was written.
     * @throws QuotationQuotationOutOfScopeReferenceError 422 `quotations.quotation.out-of-scope-reference`: The
-    *   quotation references a customer or products outside the caller's tag scope: nothing was written.
+    *   quotation references a customer or articles outside the caller's tag scope: nothing was written.
     * @note the errors fail the `Future`; nothing is thrown
     */
   def edit(
@@ -1279,8 +1279,8 @@ final class FutureQuotations private[myle] (core: FutureCore, organizationId: St
 
   /** Mark a quotation as handed to its customer.
     *
-    * Declares that the customer has the quotation — handed over, sent by your own e-mail or shop, by any channel —, as
-    * « Partager » in the web app: a VALIDATED quotation becomes SHARED. Nothing is sent (POST …/send mails it). A
+    * Declares that the customer has the quotation (handed over, sent by your own e-mail or shop, by any channel), as «
+    * Partager » in the web app: a VALIDATED quotation becomes SHARED. Nothing is sent (POST …/send mails it). A
     * quotation SHARED already is answered as it is. The change is audited. With If-Match, refused (412) if the
     * quotation changed since it was read. Send an Idempotency-Key to retry safely.
     *
@@ -1295,7 +1295,7 @@ final class FutureQuotations private[myle] (core: FutureCore, organizationId: St
     *
     * @param quotationId The quotation's id (quotation_<uuid>)
     * @param idempotencyKey the `Idempotency-Key` to send; one is generated when not given
-    * @param ifMatch the resource you read, or its etag (`IfMatch(product)`): the call fails with 412 if it changed
+    * @param ifMatch the resource you read, or its etag (`IfMatch(article)`): the call fails with 412 if it changed
     *   since
     * @param options timeout, retries, headers, language of this call
     * @return the quotation, shared, with its `etag`
@@ -1342,7 +1342,7 @@ final class FutureQuotations private[myle] (core: FutureCore, organizationId: St
     *
     * @param quotationId The quotation's id (quotation_<uuid>)
     * @param idempotencyKey the `Idempotency-Key` to send; one is generated when not given
-    * @param ifMatch the resource you read, or its etag (`IfMatch(product)`): the call fails with 412 if it changed
+    * @param ifMatch the resource you read, or its etag (`IfMatch(article)`): the call fails with 412 if it changed
     *   since
     * @param options timeout, retries, headers, language of this call
     * @return the quotation, approved, with its `etag`
@@ -1375,9 +1375,9 @@ final class FutureQuotations private[myle] (core: FutureCore, organizationId: St
     *
     * Declares several quotations handed to their customers, each as POST …/share does: a VALIDATED quotation becomes
     * SHARED, SHARED already is answered as it is; nothing is sent. At most 1000 ids, each answered once. The answer is
-    * one result per id, in the order sent: SUCCEEDED, or FAILED with its error — core.not-found (unknown, deleted,
-    * outside the caller's tag scope), quotations.quotation.transition-refused —, the others shared all the same. Send
-    * an Idempotency-Key to retry safely.
+    * one result per id, in the order sent: SUCCEEDED, or FAILED with its error (core.not-found for unknown, deleted,
+    * outside the caller's tag scope; quotations.quotation.transition-refused), the others shared all the same. Send an
+    * Idempotency-Key to retry safely.
     *
     * `POST /organizations/{id}/quotations/batch-share · requires QUOTATION_PATCH`
     *
@@ -1417,7 +1417,7 @@ final class FutureQuotations private[myle] (core: FutureCore, organizationId: St
     * Records the customers' yes on several quotations, each as POST …/approve does: a SHARED quotation becomes
     * APPROVED, APPROVED already is answered as it is; one notification for the batch (« N devis acceptés »). At most
     * 1000 ids, each answered once. The answer is one result per id, in the order sent: SUCCEEDED, or FAILED with its
-    * error — core.not-found, quotations.quotation.transition-refused —, the others approved all the same. Send an
+    * error (core.not-found, quotations.quotation.transition-refused), the others approved all the same. Send an
     * Idempotency-Key to retry safely.
     *
     * `POST /organizations/{id}/quotations/batch-approve · requires QUOTATION_PATCH`
@@ -1457,8 +1457,8 @@ final class FutureQuotations private[myle] (core: FutureCore, organizationId: St
     *
     * Turns several quotations into orders, each as POST …/order does: an APPROVED quotation becomes ORDERED and makes
     * its order. At most 1000 ids, each answered once. The answer is one result per id, in the order sent: SUCCEEDED
-    * with createdId, the order it made, or FAILED with its error — core.not-found (unknown, deleted, outside the
-    * caller's tag scope), quotations.quotation.transition-refused —, the others ordered all the same. Send an
+    * with createdId, the order it made, or FAILED with its error (core.not-found for unknown, deleted, outside the
+    * caller's tag scope; quotations.quotation.transition-refused), the others ordered all the same. Send an
     * Idempotency-Key to retry safely.
     *
     * `POST /organizations/{id}/quotations/batch-order · requires QUOTATION_TRANSFORM_TO_ORDER`
@@ -1513,7 +1513,7 @@ final class FutureQuotations private[myle] (core: FutureCore, organizationId: St
     *
     * @param quotationId The quotation's id (quotation_<uuid>)
     * @param idempotencyKey the `Idempotency-Key` to send; one is generated when not given
-    * @param ifMatch the resource you read, or its etag (`IfMatch(product)`): the call fails with 412 if it changed
+    * @param ifMatch the resource you read, or its etag (`IfMatch(article)`): the call fails with 412 if it changed
     *   since
     * @param options timeout, retries, headers, language of this call
     * @return the quotation, cancelled, with its `etag`
@@ -1562,7 +1562,7 @@ final class FutureQuotations private[myle] (core: FutureCore, organizationId: St
     * @param quotationId The quotation's id (quotation_<uuid>)
     * @param params the body (`ExtendQuotation`)
     * @param idempotencyKey the `Idempotency-Key` to send; one is generated when not given
-    * @param ifMatch the resource you read, or its etag (`IfMatch(product)`): the call fails with 412 if it changed
+    * @param ifMatch the resource you read, or its etag (`IfMatch(article)`): the call fails with 412 if it changed
     *   since
     * @param options timeout, retries, headers, language of this call
     * @return the quotation, extended, with its `etag`

@@ -6,13 +6,13 @@ package fr.myleapp.myle;
 import com.fasterxml.jackson.databind.JsonNode;
 
 /**
- * The dates a product's goods carry (French food labelling): useBy, the « date limite de consommation » (DLC);
+ * The dates an article's goods carry (French food labelling): useBy, the « date limite de consommation » (DLC);
  * consumeBefore, the « date de consommation recommandée » (DCR); bestBefore, the « date de durabilité minimale » (DDM).
  *
- * @param useBy One of the dates a product's goods carry: whether the documents' lines give it, and its default delay.
- * @param consumeBefore One of the dates a product's goods carry: whether the documents' lines give it, and its default
+ * @param useBy One of the dates an article's goods carry: whether the documents' lines give it, and its default delay.
+ * @param consumeBefore One of the dates an article's goods carry: whether the documents' lines give it, and its default
  *     delay.
- * @param bestBefore One of the dates a product's goods carry: whether the documents' lines give it, and its default
+ * @param bestBefore One of the dates an article's goods carry: whether the documents' lines give it, and its default
  *     delay.
  * @param meta the JSON as received, the etag and the response: see {@link MyleObject}
  */
@@ -25,12 +25,12 @@ public record ShelfLife(
     /**
      * A ShelfLife built by hand (tests, requests): no JSON, no etag, no response.
      *
-     * @param useBy One of the dates a product's goods carry: whether the documents' lines give it, and its default
+     * @param useBy One of the dates an article's goods carry: whether the documents' lines give it, and its default
      *     delay.
-     * @param consumeBefore One of the dates a product's goods carry: whether the documents' lines give it, and its
+     * @param consumeBefore One of the dates an article's goods carry: whether the documents' lines give it, and its
      *     default delay.
-     * @param bestBefore One of the dates a product's goods carry: whether the documents' lines give it, and its default
-     *     delay.
+     * @param bestBefore One of the dates an article's goods carry: whether the documents' lines give it, and its
+     *     default delay.
      */
     public ShelfLife(ShelfLifeDate useBy, ShelfLifeDate consumeBefore, ShelfLifeDate bestBefore) {
         this(useBy, consumeBefore, bestBefore, ResponseMeta.NONE);

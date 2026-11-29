@@ -11,15 +11,15 @@ import scala.concurrent.duration._
 import io.circe.Json
 
 import fr.myleapp.myle.models.{
-  CreateProduct,
+  CreateArticle,
   GetInvoicePdfParams,
   InvoiceFormat,
   InitialStock,
   InitialStockLot,
-  ListProductsParams,
+  ListArticlesParams,
   Money,
-  ProductStatus,
-  UpdateProduct
+  ArticleStatus,
+  UpdateArticle
 }
 
 /** The client's behavior: pagination, retries, idempotency keys, Retry-After, If-Match, merge patches, deprecation
@@ -33,33 +33,33 @@ class BehaviorSuite extends munit.FunSuite {
   override def beforeEach(context: BeforeEach): Unit = mock.reset()
 
   private val Org = "organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f"
-  private val ProductId = "product_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f"
-  private val ProductPath = s"/organizations/$Org/products/$ProductId"
-  private val ListPath = s"/organizations/$Org/products"
+  private val ArticleId = "article_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f"
+  private val ArticlePath = s"/organizations/$Org/articles/$ArticleId"
+  private val ListPath = s"/organizations/$Org/articles"
 
-  private def product(n: Int): Json =
-    successBody("getProduct").mapObject(_.add("id", Json.fromString(s"product_$n")).add("name", Json.fromString(s"P$n")))
+  private def article(n: Int): Json =
+    successBody("getArticle").mapObject(_.add("id", Json.fromString(s"article_$n")).add("name", Json.fromString(s"P$n")))
 
   private def config(maxRetries: Int = 2) =
     MyleConfig(apiKey = Some("test-key"), baseUrl = Some(mock.url), maxRetries = maxRetries, onDeprecation = None)
   private def client(c: MyleConfig = config()) = MyleClient(c)
   private def await[A](f: Future[A]): A = Await.result(f, 30.seconds)
   private def org(c: MyleConfig = config()) = client(c).organization(Org)
-  private val createBody = CreateProduct(number = "A1", name = "Foin", vatRate = "5.5")
+  private val createBody = CreateArticle(number = "A1", name = "Foin", vatRate = "5.5")
 
   // -- pagination
 
   private val pages = Map(
-    "" -> Json.obj("data" -> Json.arr(product(1), product(2)), "nextCursor" -> Json.fromString("c2")),
-    "c2" -> Json.obj("data" -> Json.arr(product(3)), "nextCursor" -> Json.fromString("c3")),
-    "c3" -> Json.obj("data" -> Json.arr(product(4)))
+    "" -> Json.obj("data" -> Json.arr(article(1), article(2)), "nextCursor" -> Json.fromString("c2")),
+    "c2" -> Json.obj("data" -> Json.arr(article(3)), "nextCursor" -> Json.fromString("c3")),
+    "c3" -> Json.obj("data" -> Json.arr(article(4)))
   )
   private def paged(): Unit =
     mock.on((r, _) => if (r.path == ListPath) Some(Answer(200, body = pages.get(r.param("cursor").getOrElse("")))) else None)
 
   test("iteration follows nextCursor until the last page, sending the filters each time") {
     paged()
-    val names = org().products.list(ListProductsParams(status = List(ProductStatus.Active), tag = List("bio", "local"))).iterator.map(_.name).toList
+    val names = org().articles.list(ListArticlesParams(status = List(ArticleStatus.Active), tag = List("bio", "local"))).iterator.map(_.name).toList
     assertEquals(names, List("P1", "P2", "P3", "P4"))
     assertEquals(mock.requests.map(_.param("cursor")), List(None, Some("c2"), Some("c3")))
     for (r <- mock.requests) {
@@ -67,13 +67,13 @@ class BehaviorSuite extends munit.FunSuite {
       assertEquals(r.params("tag"), List("bio", "local"))
     }
     val seen = ListBuffer.empty[String]
-    for (p <- org().products.list()) seen += p.name
+    for (p <- org().articles.list()) seen += p.name
     assertEquals(seen.toList, names)
   }
 
   test("firstPage, nextPage, hasMore, toList(max)") {
     paged()
-    val listing = org().products.list(ListProductsParams(limit = Some(2)))
+    val listing = org().articles.list(ListArticlesParams(limit = Some(2)))
     val first = listing.firstPage()
     assertEquals(first.data.size, 2)
     assert(first.hasMore)
@@ -90,13 +90,13 @@ class BehaviorSuite extends munit.FunSuite {
 
   test("a given cursor starts the listing there") {
     paged()
-    assertEquals(org().products.list(ListProductsParams(cursor = Some("c2"))).toList().map(_.name), List("P3", "P4"))
+    assertEquals(org().articles.list(ListArticlesParams(cursor = Some("c2"))).toList().map(_.name), List("P3", "P4"))
     assertEquals(mock.requests.map(_.param("cursor")), List(Some("c2"), Some("c3")))
   }
 
   test("toList stops at max without fetching another page; nothing is fetched before asked") {
     paged()
-    val listing = org().products.list()
+    val listing = org().articles.list()
     assertEquals(mock.requests.size, 0)
     assertEquals(listing.toList(max = 2).size, 2)
     assertEquals(mock.requests.size, 1)
@@ -106,65 +106,65 @@ class BehaviorSuite extends munit.FunSuite {
 
   test("a list without a cursor parameter is one page, whatever nextCursor says") {
     mock.on((_, _) => Some(Answer(200, body = Some(Json.obj("data" -> Json.arr(Json.fromString("a"), Json.fromString("b")), "nextCursor" -> Json.fromString("ignored"))))))
-    assertEquals(org().products.listTags().toList(), List("a", "b"))
+    assertEquals(org().articles.listTags().toList(), List("a", "b"))
     assertEquals(mock.requests.size, 1)
   }
 
   test("Future client: page by page, foreach and toList(max)") {
     paged()
-    val products = MyleClient.future(config()).organization(Org).products
-    val first = await(products.list().firstPage())
+    val articles = MyleClient.future(config()).organization(Org).articles
+    val first = await(articles.list().firstPage())
     assert(first.hasMore)
     val second = await(first.nextPage()).get
     assertEquals(second.data.map(_.name), List("P3"))
     val seen = ListBuffer.empty[String]
-    await(products.list().foreach(p => seen.synchronized(seen += p.name)))
+    await(articles.list().foreach(p => seen.synchronized(seen += p.name)))
     assertEquals(seen.toList, List("P1", "P2", "P3", "P4"))
     mock.requests.size
     paged()
-    assertEquals(await(products.list().toList(max = 2)).map(_.name), List("P1", "P2"))
+    assertEquals(await(articles.list().toList(max = 2)).map(_.name), List("P1", "P2"))
     assertEquals(mock.requests.size, 1)
-    assertEquals(await(products.list().toList()).size, 4)
+    assertEquals(await(articles.list().toList()).size, 4)
   }
 
   // -- idempotency and retries
 
   test("one Idempotency-Key per call, the same on its retries; a new call, a new key") {
     mock.on((r, a) => if (r.method == "POST" && a == 1) Some(Answer(503, body = Some(envelope("core.unavailable")))) else None)
-    val created = org().products.create(createBody)
-    assertEquals(created.`object`, "product")
+    val created = org().articles.create(createBody)
+    assertEquals(created.`object`, "article")
     val keys = mock.requests.map(_.header("idempotency-key"))
     assertEquals(keys.size, 2)
     assert(keys.head.exists(_.matches("[0-9a-f-]{36}")), keys)
     assertEquals(keys.head, keys(1))
     assertEquals(mock.requests.head.json, Some(Json.obj("number" -> Json.fromString("A1"), "name" -> Json.fromString("Foin"), "vatRate" -> Json.fromString("5.5"))))
     mock.reset()
-    org().products.create(createBody)
+    org().articles.create(createBody)
     assertNotEquals(mock.requests.head.header("idempotency-key"), keys.head)
   }
 
   test("a dropped connection is retried with the same key; the caller can choose the key") {
     mock.on((r, a) => if (r.method == "POST" && a == 1) Some(Drop) else None)
-    org(config(maxRetries = 1)).products.create(createBody, idempotencyKey = Some("order-2026-0042"))
+    org(config(maxRetries = 1)).articles.create(createBody, idempotencyKey = Some("order-2026-0042"))
     assertEquals(mock.requests.map(_.header("idempotency-key")), List(Some("order-2026-0042"), Some("order-2026-0042")))
   }
 
   test("a replay is told by lastResponse.idempotentReplayed") {
-    mock.on((r, _) => if (r.method == "POST") Some(Answer(201, Map("Myle-Idempotent-Replayed" -> "true", "ETag" -> "\"7\""), Some(product(9)))) else None)
-    val created = org().products.create(createBody)
+    mock.on((r, _) => if (r.method == "POST") Some(Answer(201, Map("Myle-Idempotent-Replayed" -> "true", "ETag" -> "\"7\""), Some(article(9)))) else None)
+    val created = org().articles.create(createBody)
     assertEquals(created.lastResponse.map(_.idempotentReplayed), Some(true))
     assertEquals(created.etag, Some("\"7\""))
   }
 
   test("a write without an idempotency key is not retried on a 5xx") {
     mock.on((_, _) => Some(Answer(500, body = Some(envelope("core.internal-error")))))
-    intercept[InternalServerError](org().products.update(ProductId, UpdateProduct(name = Patch("x"))))
+    intercept[InternalServerError](org().articles.update(ArticleId, UpdateArticle(name = Patch("x"))))
     assertEquals(mock.requests.size, 1)
   }
 
   test("a GET is retried on a 5xx, then the error is thrown with its typed context") {
     mock.on((_, _) => Some(Answer(502, body = Some(envelope("core.bad-gateway", Json.obj("service" -> Json.fromString("einvoicing")))))))
-    val e = intercept[CoreBadGatewayError](org(config(maxRetries = 1)).products.get(ProductId))
+    val e = intercept[CoreBadGatewayError](org(config(maxRetries = 1)).articles.get(ArticleId))
     assertEquals(e.code, "core.bad-gateway")
     assertEquals(e.context.service, "einvoicing")
     assertEquals(mock.requests.size, 2)
@@ -172,13 +172,13 @@ class BehaviorSuite extends munit.FunSuite {
 
   test("422 core.idempotency-key-reused is not retried") {
     mock.on((_, _) => Some(Answer(422, body = Some(envelope("core.idempotency-key-reused")))))
-    intercept[CoreIdempotencyKeyReusedError](org().products.create(createBody))
+    intercept[CoreIdempotencyKeyReusedError](org().articles.create(createBody))
     assertEquals(mock.requests.size, 1)
   }
 
   test("409 core.idempotency-key-in-use is retried after Retry-After, with the same key") {
     mock.on((_, a) => if (a == 1) Some(Answer(409, Map("Retry-After" -> "0"), Some(envelope("core.idempotency-key-in-use")))) else None)
-    org().products.create(createBody)
+    org().articles.create(createBody)
     assertEquals(mock.requests.size, 2)
     assertEquals(mock.requests.head.header("idempotency-key"), mock.requests(1).header("idempotency-key"))
   }
@@ -188,9 +188,9 @@ class BehaviorSuite extends munit.FunSuite {
   test("429: waits Retry-After seconds, then retries, even a write without an idempotency key") {
     mock.on((_, a) => if (a == 1) Some(Answer(429, Map("Retry-After" -> "1"), Some(envelope("core.rate-limited", Json.obj("policy" -> Json.fromString("write")))))) else None)
     val started = System.nanoTime()
-    val updated = org().products.update(ProductId, UpdateProduct(name = Patch("x")))
+    val updated = org().articles.update(ArticleId, UpdateArticle(name = Patch("x")))
     assert((System.nanoTime() - started) / 1000000 >= 950)
-    assertEquals(updated.`object`, "product")
+    assertEquals(updated.`object`, "article")
     assertEquals(mock.requests.size, 2)
   }
 
@@ -198,7 +198,7 @@ class BehaviorSuite extends munit.FunSuite {
     val when = ZonedDateTime.now(ZoneOffset.UTC).plusSeconds(2).format(DateTimeFormatter.RFC_1123_DATE_TIME)
     mock.on((_, a) => if (a == 1) Some(Answer(429, Map("Retry-After" -> when), Some(envelope("core.rate-limited", Json.obj("policy" -> Json.fromString("read")))))) else None)
     val started = System.nanoTime()
-    org().products.get(ProductId)
+    org().articles.get(ArticleId)
     assert((System.nanoTime() - started) / 1000000 >= 500)
     assertEquals(mock.requests.size, 2)
     assertEquals(Core.parseRetryAfter(Some("Wed, 21 Oct 2015 07:28:00 GMT")), Some(Duration.Zero))
@@ -208,7 +208,7 @@ class BehaviorSuite extends munit.FunSuite {
 
   test("when retries run out, the typed error carries retryAfter and the policy") {
     mock.on((_, _) => Some(Answer(429, Map("Retry-After" -> "0"), Some(envelope("core.rate-limited", Json.obj("policy" -> Json.fromString("read")))))))
-    val e = intercept[CoreRateLimitedError](org().products.get(ProductId))
+    val e = intercept[CoreRateLimitedError](org().articles.get(ArticleId))
     assert(e.isInstanceOf[RateLimitError])
     assertEquals(e.context.policy, "read")
     assertEquals(e.retryAfter, Some(Duration.Zero))
@@ -217,12 +217,12 @@ class BehaviorSuite extends munit.FunSuite {
 
   test("a Retry-After longer than a minute is not waited for (seconds or a date)") {
     mock.on((_, _) => Some(Answer(429, Map("Retry-After" -> "3600"), Some(envelope("core.rate-limited", Json.obj("policy" -> Json.fromString("read")))))))
-    val e = intercept[CoreRateLimitedError](org().products.get(ProductId))
+    val e = intercept[CoreRateLimitedError](org().articles.get(ArticleId))
     assertEquals(e.retryAfter, Some(3600.seconds))
     assertEquals(mock.requests.size, 1)
     val later = ZonedDateTime.now(ZoneOffset.UTC).plusHours(2).format(DateTimeFormatter.RFC_1123_DATE_TIME)
     mock.on((_, _) => Some(Answer(429, Map("Retry-After" -> later), Some(envelope("core.rate-limited", Json.obj("policy" -> Json.fromString("read")))))))
-    intercept[CoreRateLimitedError](org().products.get(ProductId))
+    intercept[CoreRateLimitedError](org().articles.get(ArticleId))
     assertEquals(mock.requests.size, 1)
   }
 
@@ -230,16 +230,16 @@ class BehaviorSuite extends munit.FunSuite {
 
   private val current = "\"2\""
   private def conditional(): Unit = mock.on { (r, _) =>
-    if (r.path != ProductPath) None
-    else if (r.method == "GET") Some(Answer(200, Map("ETag" -> current), Some(product(1))))
+    if (r.path != ArticlePath) None
+    else if (r.method == "GET") Some(Answer(200, Map("ETag" -> current), Some(article(1))))
     else if (r.header("if-match").exists(_ != current)) Some(Answer(412, body = Some(envelope("core.precondition-failed"))))
     else if (r.method == "DELETE") Some(Answer(204))
-    else Some(Answer(200, Map("ETag" -> "\"3\""), Some(product(1))))
+    else Some(Answer(200, Map("ETag" -> "\"3\""), Some(article(1))))
   }
 
   test("every single resource carries its etag and lastResponse, outside its JSON") {
     conditional()
-    val p = org().products.get(ProductId)
+    val p = org().articles.get(ArticleId)
     assertEquals(p.etag, Some(current))
     assertEquals(p.lastResponse.map(_.status), Some(200))
     assertEquals(p.lastResponse.flatMap(_.requestId), Some(requestId))
@@ -250,35 +250,35 @@ class BehaviorSuite extends munit.FunSuite {
 
   test("ifMatch takes the resource or its etag; a stale one throws CorePreconditionFailedError (412)") {
     conditional()
-    val products = org().products
-    val p = products.get(ProductId)
-    val updated = products.update(ProductId, UpdateProduct(name = Patch("x")), ifMatch = IfMatch(p))
+    val articles = org().articles
+    val p = articles.get(ArticleId)
+    val updated = articles.update(ArticleId, UpdateArticle(name = Patch("x")), ifMatch = IfMatch(p))
     assertEquals(mock.requests(1).header("if-match"), Some(current))
     assertEquals(mock.requests(1).header("content-type"), Some("application/merge-patch+json"))
     assertEquals(updated.etag, Some("\"3\""))
-    val e = intercept[CorePreconditionFailedError](products.update(ProductId, UpdateProduct(name = Patch("y")), ifMatch = IfMatch("\"1\"")))
+    val e = intercept[CorePreconditionFailedError](articles.update(ArticleId, UpdateArticle(name = Patch("y")), ifMatch = IfMatch("\"1\"")))
     assertEquals(e.status, 412)
     assert(e.isInstanceOf[PreconditionFailedError])
-    intercept[CorePreconditionFailedError](products.delete(ProductId, ifMatch = IfMatch("\"1\"")))
-    products.delete(ProductId, ifMatch = IfMatch(current))
-    products.delete(ProductId)
+    intercept[CorePreconditionFailedError](articles.delete(ArticleId, ifMatch = IfMatch("\"1\"")))
+    articles.delete(ArticleId, ifMatch = IfMatch(current))
+    articles.delete(ArticleId)
     assertEquals(mock.requests.last.header("if-match"), None)
   }
 
   test("a merge patch sends null to clear a member and leaves out what is absent") {
     conditional()
-    org().products.update(ProductId, UpdateProduct(accountingNumber = Patch.Null, name = Patch("x")))
+    org().articles.update(ArticleId, UpdateArticle(accountingNumber = Patch.Null, name = Patch("x")))
     assertEquals(mock.requests.head.json, Some(Json.obj("accountingNumber" -> Json.Null, "name" -> Json.fromString("x"))))
     mock.reset()
     conditional()
-    org().products.update(ProductId)
+    org().articles.update(ArticleId)
     assertEquals(mock.requests.head.json, Some(Json.obj()))
     assertEquals(Patch.fromOption(None), Patch.Null)
     assertEquals(Patch("a").toOption, Some("a"))
   }
 
   test("nested request objects are sent camelCase, None members left out") {
-    org().products.create(
+    org().articles.create(
       createBody.copy(
         unitPrice = Some(Money(amount = "12.50", currency = "EUR")),
         initialStock = Some(InitialStock(quantity = Some("3"), lot = Some(InitialStockLot(number = "L1", bestBeforeDate = Some("2027-01-31")))))
@@ -320,11 +320,11 @@ class BehaviorSuite extends munit.FunSuite {
       "Sunset" -> "Tue, 01 Sep 2027 00:00:00 GMT",
       "Link" -> "<https://developers.myleapp.fr/changelog/2027-03-01>; rel=\"deprecation\""
     )
-    mock.on((r, _) => Some(Answer(200, headers, Some(if (r.path == "/me") successBody("getMe") else product(1)))))
+    mock.on((r, _) => Some(Answer(200, headers, Some(if (r.path == "/me") successBody("getMe") else article(1)))))
     val c = client(config().copy(onDeprecation = Some(n => notices.synchronized(notices += n))))
     c.me.get()
     c.me.get()
-    c.organization(Org).products.get(ProductId)
+    c.organization(Org).articles.get(ArticleId)
     assertEquals(notices.size, 2)
     assertEquals(
       notices.head,
@@ -363,27 +363,27 @@ class BehaviorSuite extends munit.FunSuite {
     val e = intercept[AuthenticationError](client().me.get())
     assertEquals(e.getClass.getName, classOf[AuthenticationError].getName)
     assertEquals(e.code, "auth.credential.something-new")
-    mock.on((_, _) => Some(Answer(404, body = Some(envelope("core.not-found", Json.obj("kind" -> Json.fromString("product"), "name" -> Json.fromString(ProductId)))))))
-    val found = intercept[CoreNotFoundError](org().products.get(ProductId))
-    assertEquals(found.context.kind, "product")
+    mock.on((_, _) => Some(Answer(404, body = Some(envelope("core.not-found", Json.obj("kind" -> Json.fromString("article"), "name" -> Json.fromString(ArticleId)))))))
+    val found = intercept[CoreNotFoundError](org().articles.get(ArticleId))
+    assertEquals(found.context.kind, "article")
     mock.on((_, _) => Some(Answer(418, body = Some(Json.fromString("teapot")))))
     val other = intercept[MyleApiError](client().me.get())
     assertEquals(other.getClass.getName, classOf[MyleApiError].getName)
     assertEquals(other.status, 418)
     mock.on((_, _) => Some(Answer(404, body = Some(envelope("core.not-found", Json.obj("kind" -> Json.fromInt(3)))))))
-    assertEquals(intercept[MyleApiError](org().products.get(ProductId)).getClass.getName, classOf[NotFoundError].getName, "an unreadable context")
+    assertEquals(intercept[MyleApiError](org().articles.get(ArticleId)).getClass.getName, classOf[NotFoundError].getName, "an unreadable context")
   }
 
   test("unknown members and enum values are kept") {
-    val body = product(1).mapObject(_.add("status", Json.fromString("ARCHIVED")).add("newMember", Json.fromInt(1)))
+    val body = article(1).mapObject(_.add("status", Json.fromString("ARCHIVED")).add("newMember", Json.fromInt(1)))
     mock.on((_, _) => Some(Answer(200, body = Some(body))))
-    val p = org().products.get(ProductId)
-    assertEquals(p.status, ProductStatus("ARCHIVED"))
+    val p = org().articles.get(ArticleId)
+    assertEquals(p.status, ArticleStatus("ARCHIVED"))
     assert(!p.status.isKnown)
-    assert(ProductStatus.Active.isKnown)
+    assert(ArticleStatus.Active.isKnown)
     assertEquals(p.raw.hcursor.get[Int]("newMember").toOption, Some(1))
     val matched = p.status match {
-      case ProductStatus.Active => "active"
+      case ArticleStatus.Active => "active"
       case other                => other.value
     }
     assertEquals(matched, "ARCHIVED")
@@ -430,9 +430,9 @@ class BehaviorSuite extends munit.FunSuite {
     val f = MyleClient.future(config())
     assertEquals(await(f.me.get()).raw, successBody("getMe"))
     assertEquals(mock.requests.size, 2)
-    mock.on((_, _) => Some(Answer(404, body = Some(envelope("core.not-found", Json.obj("kind" -> Json.fromString("product"), "name" -> Json.fromString(ProductId)))))))
-    val e = intercept[CoreNotFoundError](await(f.organization(Org).products.get(ProductId)))
-    assertEquals(e.context.name, ProductId)
+    mock.on((_, _) => Some(Answer(404, body = Some(envelope("core.not-found", Json.obj("kind" -> Json.fromString("article"), "name" -> Json.fromString(ArticleId)))))))
+    val e = intercept[CoreNotFoundError](await(f.organization(Org).articles.get(ArticleId)))
+    assertEquals(e.context.name, ArticleId)
     f.close()
   }
 

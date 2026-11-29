@@ -9,7 +9,7 @@ use Myle\Client;
 use Myle\Core\HttpClients;
 use Myle\DeprecationNotice;
 use Myle\Enum\BarcodeFormat;
-use Myle\Enum\ProductStatus;
+use Myle\Enum\ArticleStatus;
 use Myle\Exception\AuthenticationException;
 use Myle\Exception\ConnectionException;
 use Myle\Exception\CoreBadGatewayException;
@@ -22,7 +22,7 @@ use Myle\Exception\MyleException;
 use Myle\Exception\RateLimitException;
 use Myle\Exception\TimeoutException;
 use Myle\FileDownload;
-use Myle\Model\Product;
+use Myle\Model\Article;
 use Myle\NotGiven;
 use Myle\RequestOptions;
 use Myle\Tests\Support\BrokenStream;
@@ -41,9 +41,9 @@ use Psr\Http\Message\ResponseInterface;
 final class BehaviorTest extends TestCase
 {
     private const ORG = 'organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f';
-    private const PRODUCT = 'product_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f';
-    private const PRODUCT_PATH = '/organizations/' . self::ORG . '/products/' . self::PRODUCT;
-    private const LIST_PATH = '/organizations/' . self::ORG . '/products';
+    private const ARTICLE = 'article_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f';
+    private const ARTICLE_PATH = '/organizations/' . self::ORG . '/articles/' . self::ARTICLE;
+    private const LIST_PATH = '/organizations/' . self::ORG . '/articles';
 
     /** @return array<string, mixed> */
     private static function example(string $operation): array
@@ -52,9 +52,9 @@ final class BehaviorTest extends TestCase
     }
 
     /** @return array<string, mixed> */
-    private static function product(int $n): array
+    private static function article(int $n): array
     {
-        return ['id' => "product_{$n}", 'name' => "P{$n}"] + self::example('getProduct');
+        return ['id' => "article_{$n}", 'name' => "P{$n}"] + self::example('getArticle');
     }
 
     // -- pagination
@@ -62,9 +62,9 @@ final class BehaviorTest extends TestCase
     private function paged(): void
     {
         $pages = [
-            '' => ['data' => [self::product(1), self::product(2)], 'nextCursor' => 'c2'],
-            'c2' => ['data' => [self::product(3)], 'nextCursor' => 'c3'],
-            'c3' => ['data' => [self::product(4)]],
+            '' => ['data' => [self::article(1), self::article(2)], 'nextCursor' => 'c2'],
+            'c2' => ['data' => [self::article(3)], 'nextCursor' => 'c3'],
+            'c3' => ['data' => [self::article(4)]],
         ];
         $this->mock->on(static function (RequestInterface $r) use ($pages): ?ResponseInterface {
             if ($r->getUri()->getPath() !== self::LIST_PATH) {
@@ -86,8 +86,8 @@ final class BehaviorTest extends TestCase
     {
         $this->paged();
         $names = [];
-        foreach ($this->client()->organization(self::ORG)->products->list(status: ProductStatus::Active, tag: ['bio', 'local']) as $product) {
-            $names[] = $product->name;
+        foreach ($this->client()->organization(self::ORG)->articles->list(status: ArticleStatus::Active, tag: ['bio', 'local']) as $article) {
+            $names[] = $article->name;
         }
         self::assertSame(['P1', 'P2', 'P3', 'P4'], $names);
         self::assertSame([null, 'c2', 'c3'], $this->cursors());
@@ -100,14 +100,14 @@ final class BehaviorTest extends TestCase
     public function testTheIteratorHasSequentialKeys(): void
     {
         $this->paged();
-        $all = iterator_to_array($this->client()->organization(self::ORG)->products->list());
+        $all = iterator_to_array($this->client()->organization(self::ORG)->articles->list());
         self::assertSame([0, 1, 2, 3], array_keys($all));
     }
 
     public function testFirstPageNextPageToArray(): void
     {
         $this->paged();
-        $listing = $this->client()->organization(self::ORG)->products->list(limit: 2);
+        $listing = $this->client()->organization(self::ORG)->articles->list(limit: 2);
         $first = $listing->firstPage();
         self::assertCount(2, $first->data);
         self::assertTrue($first->hasMore());
@@ -121,13 +121,13 @@ final class BehaviorTest extends TestCase
         self::assertFalse($third->hasMore());
         self::assertNull($third->nextPage());
         self::assertCount(3, $listing->toArray(max: 3));
-        self::assertContainsOnlyInstancesOf(Product::class, $listing->toArray());
+        self::assertContainsOnlyInstancesOf(Article::class, $listing->toArray());
     }
 
     public function testAGivenCursorStartsTheListingThere(): void
     {
         $this->paged();
-        $names = array_map(static fn (Product $p): string => $p->name, $this->client()->organization(self::ORG)->products->list(cursor: 'c2')->toArray());
+        $names = array_map(static fn (Article $p): string => $p->name, $this->client()->organization(self::ORG)->articles->list(cursor: 'c2')->toArray());
         self::assertSame(['P3', 'P4'], $names);
         self::assertSame(['c2', 'c3'], $this->cursors());
     }
@@ -135,37 +135,37 @@ final class BehaviorTest extends TestCase
     public function testToArrayStopsAtMaxWithoutFetchingMore(): void
     {
         $this->paged();
-        self::assertCount(2, $this->client()->organization(self::ORG)->products->list()->toArray(max: 2));
+        self::assertCount(2, $this->client()->organization(self::ORG)->articles->list()->toArray(max: 2));
         self::assertCount(1, $this->mock->received);
-        self::assertSame([], $this->client()->organization(self::ORG)->products->list()->toArray(max: 0));
+        self::assertSame([], $this->client()->organization(self::ORG)->articles->list()->toArray(max: 0));
         self::assertCount(1, $this->mock->received);
     }
 
     public function testNothingIsRequestedBeforeIterating(): void
     {
-        $this->client()->organization(self::ORG)->products->list();
+        $this->client()->organization(self::ORG)->articles->list();
         self::assertCount(0, $this->mock->received);
     }
 
     public function testAListWithoutCursorIsOnePage(): void
     {
         $this->mock->on(static fn (): ResponseInterface => MockHttpClient::json(200, ['data' => ['a', 'b'], 'nextCursor' => 'ignored']));
-        self::assertSame(['a', 'b'], $this->client()->organization(self::ORG)->products->listTags()->toArray());
+        self::assertSame(['a', 'b'], $this->client()->organization(self::ORG)->articles->listTags()->toArray());
         self::assertCount(1, $this->mock->received);
     }
 
     // -- idempotency and retries
 
-    private function create(Client $client, ?string $idempotencyKey = null): Product
+    private function create(Client $client, ?string $idempotencyKey = null): Article
     {
-        return $client->organization(self::ORG)->products->create(number: 'A1', name: 'Foin', vatRate: '5.5', idempotencyKey: $idempotencyKey);
+        return $client->organization(self::ORG)->articles->create(number: 'A1', name: 'Foin', vatRate: '5.5', idempotencyKey: $idempotencyKey);
     }
 
     public function testOneKeyPerCallTheSameOnRetries(): void
     {
         $this->mock->on(static fn (RequestInterface $r, int $a): ?ResponseInterface => $a === 1 ? MockHttpClient::json(503, MockHttpClient::envelope('core.unavailable')) : null);
         $created = $this->create($this->client(['maxRetries' => 2]));
-        self::assertSame('product', $created->object);
+        self::assertSame('article', $created->object);
         $keys = array_map(static fn (RequestInterface $r): string => $r->getHeaderLine('Idempotency-Key'), $this->mock->received);
         self::assertCount(2, $keys);
         self::assertMatchesRegularExpression('/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/', $keys[0]);
@@ -192,7 +192,7 @@ final class BehaviorTest extends TestCase
 
     public function testAReplayIsTold(): void
     {
-        $this->mock->on(static fn (): ResponseInterface => MockHttpClient::json(201, self::product(9), ['Myle-Idempotent-Replayed' => 'true', 'ETag' => '"7"']));
+        $this->mock->on(static fn (): ResponseInterface => MockHttpClient::json(201, self::article(9), ['Myle-Idempotent-Replayed' => 'true', 'ETag' => '"7"']));
         $created = $this->create($this->client());
         self::assertTrue($created->lastResponse()?->idempotentReplayed);
         self::assertSame('"7"', $created->etag());
@@ -202,7 +202,7 @@ final class BehaviorTest extends TestCase
     {
         $this->mock->on(static fn (): ResponseInterface => MockHttpClient::json(500, MockHttpClient::envelope('core.internal-error')));
         try {
-            $this->client(['maxRetries' => 2])->organization(self::ORG)->products->update(self::PRODUCT, name: 'x');
+            $this->client(['maxRetries' => 2])->organization(self::ORG)->articles->update(self::ARTICLE, name: 'x');
             self::fail('no exception');
         } catch (InternalServerException) {
         }
@@ -213,7 +213,7 @@ final class BehaviorTest extends TestCase
     {
         $this->mock->on(static fn (): ResponseInterface => MockHttpClient::json(502, MockHttpClient::envelope('core.bad-gateway', ['service' => 'einvoicing'])));
         try {
-            $this->client(['maxRetries' => 1])->organization(self::ORG)->products->get(self::PRODUCT);
+            $this->client(['maxRetries' => 1])->organization(self::ORG)->articles->get(self::ARTICLE);
             self::fail('no exception');
         } catch (CoreBadGatewayException $e) {
             self::assertSame('core.bad-gateway', $e->errorCode);
@@ -263,8 +263,8 @@ final class BehaviorTest extends TestCase
         $this->mock->on(static fn (RequestInterface $r, int $a): ?ResponseInterface => $a === 1
             ? MockHttpClient::json(429, MockHttpClient::envelope('core.rate-limited', ['policy' => 'write']), ['Retry-After' => '1'])
             : null);
-        $updated = $this->client()->organization(self::ORG)->products->update(self::PRODUCT, name: 'x');
-        self::assertSame('product', $updated->object);
+        $updated = $this->client()->organization(self::ORG)->articles->update(self::ARTICLE, name: 'x');
+        self::assertSame('article', $updated->object);
         self::assertCount(2, $this->mock->received);
         self::assertSame([1.0], $this->slept);
     }
@@ -286,7 +286,7 @@ final class BehaviorTest extends TestCase
     {
         $this->mock->on(static fn (): ResponseInterface => MockHttpClient::json(429, MockHttpClient::envelope('core.rate-limited', ['policy' => 'read']), ['Retry-After' => '0']));
         try {
-            $this->client(['maxRetries' => 2])->organization(self::ORG)->products->get(self::PRODUCT);
+            $this->client(['maxRetries' => 2])->organization(self::ORG)->articles->get(self::ARTICLE);
             self::fail('no exception');
         } catch (CoreRateLimitedException $e) {
             self::assertInstanceOf(RateLimitException::class, $e);
@@ -302,7 +302,7 @@ final class BehaviorTest extends TestCase
         foreach (['3600', gmdate('D, d M Y H:i:s', time() + 7200) . ' GMT'] as $retryAfter) {
             $this->mock->on(static fn (): ResponseInterface => MockHttpClient::json(429, MockHttpClient::envelope('core.rate-limited', ['policy' => 'read']), ['Retry-After' => $retryAfter]));
             try {
-                $this->client()->organization(self::ORG)->products->get(self::PRODUCT);
+                $this->client()->organization(self::ORG)->articles->get(self::ARTICLE);
                 self::fail('no exception');
             } catch (CoreRateLimitedException $e) {
                 self::assertGreaterThan(60.0, $e->retryAfter);
@@ -317,24 +317,24 @@ final class BehaviorTest extends TestCase
     private function conditional(): void
     {
         $this->mock->on(static function (RequestInterface $r): ?ResponseInterface {
-            if ($r->getUri()->getPath() !== self::PRODUCT_PATH) {
+            if ($r->getUri()->getPath() !== self::ARTICLE_PATH) {
                 return null;
             }
             if ($r->getMethod() === 'GET') {
-                return MockHttpClient::json(200, self::product(1), ['ETag' => '"2"']);
+                return MockHttpClient::json(200, self::article(1), ['ETag' => '"2"']);
             }
             if ($r->hasHeader('If-Match') && $r->getHeaderLine('If-Match') !== '"2"') {
                 return MockHttpClient::json(412, MockHttpClient::envelope('core.precondition-failed'));
             }
 
-            return $r->getMethod() === 'DELETE' ? new Response(204) : MockHttpClient::json(200, self::product(1), ['ETag' => '"3"']);
+            return $r->getMethod() === 'DELETE' ? new Response(204) : MockHttpClient::json(200, self::article(1), ['ETag' => '"3"']);
         });
     }
 
     public function testEverySingleResourceCarriesItsEtag(): void
     {
         $this->conditional();
-        $p = $this->client()->organization(self::ORG)->products->get(self::PRODUCT);
+        $p = $this->client()->organization(self::ORG)->articles->get(self::ARTICLE);
         self::assertSame('"2"', $p->etag());
         self::assertSame(Fixtures::requestId(), $p->lastResponse()?->requestId);
         self::assertSame(200, $p->lastResponse()->status);
@@ -344,41 +344,41 @@ final class BehaviorTest extends TestCase
     public function testIfMatchTakesTheResourceOrItsEtagAnd412Throws(): void
     {
         $this->conditional();
-        $products = $this->client()->organization(self::ORG)->products;
-        $p = $products->get(self::PRODUCT);
-        $updated = $products->update(self::PRODUCT, name: 'x', ifMatch: $p);
+        $articles = $this->client()->organization(self::ORG)->articles;
+        $p = $articles->get(self::ARTICLE);
+        $updated = $articles->update(self::ARTICLE, name: 'x', ifMatch: $p);
         self::assertSame('"2"', $this->mock->received[1]->getHeaderLine('If-Match'));
         self::assertSame('application/merge-patch+json', $this->mock->received[1]->getHeaderLine('Content-Type'));
         self::assertSame('"3"', $updated->etag());
         try {
-            $products->update(self::PRODUCT, name: 'y', ifMatch: '"1"');
+            $articles->update(self::ARTICLE, name: 'y', ifMatch: '"1"');
             self::fail('no exception');
         } catch (CorePreconditionFailedException $e) {
             self::assertSame(412, $e->status);
         }
         try {
-            $products->delete(self::PRODUCT, ifMatch: '"1"');
+            $articles->delete(self::ARTICLE, ifMatch: '"1"');
             self::fail('no exception');
         } catch (CorePreconditionFailedException) {
         }
-        $products->delete(self::PRODUCT, ifMatch: '"2"');
+        $articles->delete(self::ARTICLE, ifMatch: '"2"');
         self::assertSame('DELETE', $this->mock->last()->getMethod());
     }
 
     public function testNullClearsAMemberAndNotGivenLeavesItOut(): void
     {
         $this->conditional();
-        $products = $this->client()->organization(self::ORG)->products;
-        $products->update(self::PRODUCT, accountingNumber: null, name: 'x', tags: NotGiven::Value);
+        $articles = $this->client()->organization(self::ORG)->articles;
+        $articles->update(self::ARTICLE, accountingNumber: null, name: 'x', tags: NotGiven::Value);
         self::assertSame(['name' => 'x', 'accountingNumber' => null], $this->mock->bodyArray(0));
-        $products->update(self::PRODUCT);
+        $articles->update(self::ARTICLE);
         self::assertSame('{}', (string) $this->mock->received[1]->getBody());
     }
 
     public function testNestedRequestObjectsAndEnumsAreSentAsOnTheWire(): void
     {
-        $products = $this->client()->organization(self::ORG)->products;
-        $products->create(
+        $articles = $this->client()->organization(self::ORG)->articles;
+        $articles->create(
             number: 'A1',
             name: 'Foin',
             vatRate: '5.5',
@@ -391,13 +391,13 @@ final class BehaviorTest extends TestCase
         self::assertSame(['amount' => '12.50', 'currency' => 'EUR'], $body['unitPrice']);
 
         // A returned Money is accepted in place of the array; an empty nested object is `{}`.
-        $product = Product::fromArray(self::product(1));
-        self::assertNotNull($product->unitPrice);
-        $products->create(number: 'A2', name: 'Foin', vatRate: '5.5', unitPrice: $product->unitPrice, initialStock: []);
+        $article = Article::fromArray(self::article(1));
+        self::assertNotNull($article->unitPrice);
+        $articles->create(number: 'A2', name: 'Foin', vatRate: '5.5', unitPrice: $article->unitPrice, initialStock: []);
         self::assertStringContainsString('"unitPrice":{"amount":"12.50","currency":"EUR"}', (string) $this->mock->received[1]->getBody());
         self::assertStringContainsString('"initialStock":{}', (string) $this->mock->received[1]->getBody());
 
-        $products->barcodes->create(self::PRODUCT, value: '3017620422003', format: BarcodeFormat::Ean13);
+        $articles->barcodes->create(self::ARTICLE, value: '3017620422003', format: BarcodeFormat::Ean13);
         self::assertSame(['value' => '3017620422003', 'format' => 'EAN_13'], $this->mock->bodyArray(2));
     }
 
@@ -405,17 +405,17 @@ final class BehaviorTest extends TestCase
 
     public function testUnknownMembersAndEnumValuesAreTolerated(): void
     {
-        $answer = self::product(1);
+        $answer = self::article(1);
         $answer['brandNewMember'] = ['x' => 1];
         $answer['barcodes'] = [['id' => 'barcode_1', 'value' => 'v', 'format' => 'DATAMATRIX', 'isPrimary' => true], ['id' => 'barcode_2', 'value' => 'w', 'format' => 'EAN_8', 'isPrimary' => false]];
         $this->mock->on(static fn (): ResponseInterface => MockHttpClient::json(200, $answer));
-        $p = $this->client()->organization(self::ORG)->products->get(self::PRODUCT);
+        $p = $this->client()->organization(self::ORG)->articles->get(self::ARTICLE);
         self::assertSame(['x' => 1], $p->get('brandNewMember'));
         self::assertTrue($p->has('brandNewMember'));
         self::assertSame(['x' => 1], $p->toArray()['brandNewMember']);
         self::assertSame('DATAMATRIX', $p->barcodes[0]->format);
         self::assertSame(BarcodeFormat::Ean8, $p->barcodes[1]->format);
-        self::assertSame(ProductStatus::Active, $p->status);
+        self::assertSame(ArticleStatus::Active, $p->status);
     }
 
     public function testUnknownCodesFallBackOnTheirStatusClass(): void
@@ -428,12 +428,12 @@ final class BehaviorTest extends TestCase
             self::assertSame(AuthenticationException::class, $e::class);
             self::assertSame([], $e->context());
         }
-        $this->mock->on(static fn (): ResponseInterface => MockHttpClient::json(404, MockHttpClient::envelope('core.not-found', ['kind' => 'product', 'name' => self::PRODUCT])));
+        $this->mock->on(static fn (): ResponseInterface => MockHttpClient::json(404, MockHttpClient::envelope('core.not-found', ['kind' => 'article', 'name' => self::ARTICLE])));
         try {
-            $this->client()->organization(self::ORG)->products->get(self::PRODUCT);
+            $this->client()->organization(self::ORG)->articles->get(self::ARTICLE);
             self::fail('no exception');
         } catch (CoreNotFoundException $e) {
-            self::assertSame('product', $e->context()->kind);
+            self::assertSame('article', $e->context()->kind);
         }
         $this->mock->on(static fn (): ResponseInterface => new Response(418, [], 'I am a teapot'));
         try {
@@ -479,14 +479,14 @@ final class BehaviorTest extends TestCase
             'Sunset' => 'Tue, 01 Sep 2027 00:00:00 GMT',
             'Link' => '<https://developers.myleapp.fr/changelog/2027-03-01>; rel="deprecation"',
         ];
-        $this->mock->on(static fn (RequestInterface $r): ResponseInterface => MockHttpClient::json(200, $r->getUri()->getPath() === '/me' ? self::example('getMe') : self::product(1), $headers));
+        $this->mock->on(static fn (RequestInterface $r): ResponseInterface => MockHttpClient::json(200, $r->getUri()->getPath() === '/me' ? self::example('getMe') : self::article(1), $headers));
         $notices = [];
         $client = $this->client(['onDeprecation' => static function (DeprecationNotice $n) use (&$notices): void {
             $notices[] = $n;
         }]);
         $client->me->get();
         $client->me->get();
-        $client->organization(self::ORG)->products->get(self::PRODUCT);
+        $client->organization(self::ORG)->articles->get(self::ARTICLE);
         self::assertCount(2, $notices);
         self::assertEquals(new DeprecationNotice(
             operationId: 'getMe',
@@ -613,7 +613,7 @@ final class BehaviorTest extends TestCase
         $this->mock->on(static fn (RequestInterface $r): ResponseInterface => throw new NetworkError($r, 'Connection reset by peer'));
         $this->expectException(ConnectionException::class);
         try {
-            $this->client(['maxRetries' => 2])->organization(self::ORG)->products->update(self::PRODUCT, name: 'x');
+            $this->client(['maxRetries' => 2])->organization(self::ORG)->articles->update(self::ARTICLE, name: 'x');
         } finally {
             self::assertCount(1, $this->mock->received);
         }

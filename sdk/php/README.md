@@ -4,7 +4,7 @@ The official PHP SDK of the [Myle API](https://developers.myleapp.fr): typed res
 one exception class per error code, auto-pagination, idempotent retries, `ETag` / `If-Match`. On any PSR-18
 HTTP client. Generated from the API's OpenAPI document by `sdk/generator` (Apache-2.0).
 
-SDK version `0.1.1`, built against `Myle-API-Version: 2026-11-21`. PHP ≥ 8.2.
+SDK version `0.2.0`, built against `Myle-API-Version: 2026-11-21`. PHP ≥ 8.2.
 
 ```sh
 composer require myleapp/myle guzzlehttp/guzzle
@@ -27,32 +27,32 @@ $org = $client->organization('organization_…');
 ### List with pagination
 
 ```php
-foreach ($org->products->list(status: 'ACTIVE') as $product) {   // follows nextCursor page after page
-    echo $product->number, ' ', $product->name, "\n";
+foreach ($org->articles->list(status: 'ACTIVE') as $article) {   // follows nextCursor page after page
+    echo $article->number, ' ', $article->name, "\n";
 }
 
-$page = $org->products->list(limit: 200)->firstPage();
+$page = $org->articles->list(limit: 200)->firstPage();
 $page->data; $page->hasMore(); $next = $page->nextPage();
-$first = $org->products->list()->toArray(max: 1000);
+$first = $org->articles->list()->toArray(max: 1000);
 ```
 
 ### Create
 
 ```php
-$product = $org->products->create(number: 'A0012', name: 'Foin de prairie', vatRate: '5.5',
+$article = $org->articles->create(number: 'A0012', name: 'Foin de prairie', vatRate: '5.5',
     unitPrice: ['amount' => '12.50', 'currency' => 'EUR']);
-echo $product->id, ' ', $product->etag();
+echo $article->id, ' ', $article->etag();
 ```
 
 A create gets an `Idempotency-Key` generated once and reused by its retries: retried after a network error,
 it never creates twice. Pass `idempotencyKey: 'order-2026-0042'` to choose it;
-`$product->lastResponse()->idempotentReplayed` tells a replay.
+`$article->lastResponse()->idempotentReplayed` tells a replay.
 
 ### Update with If-Match
 
 ```php
-$product = $org->products->get('product_…');
-$updated = $org->products->update($product->id, name: 'Foin de luzerne', accountingNumber: null, ifMatch: $product);
+$article = $org->articles->get('article_…');
+$updated = $org->articles->update($article->id, name: 'Foin de luzerne', accountingNumber: null, ifMatch: $article);
 ```
 
 An update is a merge patch: an argument left out is not sent (its default is `Myle\NotGiven::Value`), `null`
@@ -67,7 +67,7 @@ use Myle\Exception\ConnectionException;
 use Myle\Exception\CoreConflictException;
 
 try {
-    $org->products->create(number: 'A0012', name: 'Foin', vatRate: '5.5');
+    $org->articles->create(number: 'A0012', name: 'Foin', vatRate: '5.5');
 } catch (CoreConflictException $e) {
     echo 'number taken: ', $e->context()->name;
 } catch (ApiException $e) {
@@ -104,7 +104,7 @@ new Myle\Client(
 );
 ```
 
-Resources follow the API's paths: `$client->organization($id)->products` is `/organizations/{id}/products`,
+Resources follow the API's paths: `$client->organization($id)->articles` is `/organizations/{id}/articles`,
 `$client->me` is `/me`. A method takes the ids of its path first, then named arguments: the body's members and
 the list's filters, camelCase as on the wire (`vatRate`, `updatedAfter`); `idempotencyKey` or `ifMatch` where
 the operation takes them; and `options: new Myle\RequestOptions(timeout: 5.0, maxRetries: 0, headers: [...],
@@ -162,8 +162,8 @@ never parse it), `requestId` is what support asks for, `getCode()` the HTTP stat
 | `auth.session.required` | 403 | `AuthSessionRequiredException` |
 | `auth.step-up.required` | 403 | `AuthStepUpRequiredException` |
 | `auth.api-key.limit-reached` | 409 | `AuthApiKeyLimitReachedException` |
-| `products.barcode.duplicate` | 409 | `ProductBarcodeDuplicateException` |
-| `products.barcode.outside-company-prefix` | 422 | `ProductBarcodeOutsideCompanyPrefixException` |
+| `articles.barcode.duplicate` | 409 | `ArticleBarcodeDuplicateException` |
+| `articles.barcode.outside-company-prefix` | 422 | `ArticleBarcodeOutsideCompanyPrefixException` |
 | `crm.company.identifier-required` | 422 | `CrmCompanyIdentifierRequiredException` |
 | `crm.company.invalid-identifier` | 422 | `CrmCompanyInvalidIdentifierException` |
 | `crm.company.invalid-siret` | 422 | `CrmCompanyInvalidSiretException` |
@@ -171,7 +171,7 @@ never parse it), `requestId` is what support asks for, `getCode()` the HTTP stat
 | `crm.postal-address.referenced` | 409 | `CrmPostalAddressReferencedException` |
 | `billing.invoice.not-a-draft` | 409 | `BillingInvoiceNotADraftException` |
 | `billing.invoice.stripe-imported` | 409 | `BillingInvoiceStripeImportedException` |
-| `billing.invoice.foreign-product` | 422 | `BillingInvoiceForeignProductException` |
+| `billing.invoice.foreign-article` | 422 | `BillingInvoiceForeignArticleException` |
 | `billing.invoice.out-of-scope-reference` | 422 | `BillingInvoiceOutOfScopeReferenceException` |
 | `billing.invoice.partial-credit-note` | 409 | `BillingInvoicePartialCreditNoteException` |
 | `billing.invoice.facturx-unavailable` | 409 | `BillingInvoiceFacturxUnavailableException` |
@@ -200,18 +200,27 @@ never parse it), `requestId` is what support asks for, `getCode()` the HTTP stat
 | `quotations.quotation.already-invoiced` | 409 | `QuotationQuotationAlreadyInvoicedException` |
 | `quotations.quotation.has-deposits` | 409 | `QuotationQuotationHasDepositsException` |
 | `quotations.quotation.not-editable` | 409 | `QuotationQuotationNotEditableException` |
-| `quotations.quotation.foreign-product` | 422 | `QuotationQuotationForeignProductException` |
+| `quotations.quotation.foreign-article` | 422 | `QuotationQuotationForeignArticleException` |
 | `quotations.quotation.out-of-scope-reference` | 422 | `QuotationQuotationOutOfScopeReferenceException` |
 | `quotations.quotation.recipient-unsubscribed` | — | `QuotationQuotationRecipientUnsubscribedException` |
 | `orders.order.transition-refused` | 409 | `OrderOrderTransitionRefusedException` |
 | `orders.order.not-deletable` | 409 | `OrderOrderNotDeletableException` |
 | `orders.order.not-editable` | 409 | `OrderOrderNotEditableException` |
-| `orders.order.foreign-product` | 422 | `OrderOrderForeignProductException` |
+| `orders.order.foreign-article` | 422 | `OrderOrderForeignArticleException` |
 | `orders.order.out-of-scope-reference` | 422 | `OrderOrderOutOfScopeReferenceException` |
 | `orders.order.already-invoiced` | 409 | `OrderOrderAlreadyInvoicedException` |
 | `orders.order.has-deposits` | 409 | `OrderOrderHasDepositsException` |
 | `orders.order.shop-billed` | 409 | `OrderOrderShopBilledException` |
 | `orders.order.recipient-unsubscribed` | — | `OrderOrderRecipientUnsubscribedException` |
+| `delivery-notes.delivery-note.not-deletable` | 409 | `DeliveryNoteDeliveryNoteNotDeletableException` |
+| `delivery-notes.delivery-note.not-editable` | 409 | `DeliveryNoteDeliveryNoteNotEditableException` |
+| `delivery-notes.delivery-note.foreign-article` | 422 | `DeliveryNoteDeliveryNoteForeignArticleException` |
+| `delivery-notes.delivery-note.out-of-scope-reference` | 422 | `DeliveryNoteDeliveryNoteOutOfScopeReferenceException` |
+| `delivery-notes.delivery-note.already-invoiced` | 409 | `DeliveryNoteDeliveryNoteAlreadyInvoicedException` |
+| `delivery-notes.delivery-note.billed-with-order` | 409 | `DeliveryNoteDeliveryNoteBilledWithOrderException` |
+| `delivery-notes.delivery-note.deposit-draft-pending` | 409 | `DeliveryNoteDeliveryNoteDepositDraftPendingException` |
+| `delivery-notes.delivery-note.recipient-unsubscribed` | — | `DeliveryNoteDeliveryNoteRecipientUnsubscribedException` |
+| `delivery-notes.delivery-note.lot-blocked` | 409 | `DeliveryNoteDeliveryNoteLotBlockedException` |
 | `einvoicing.organization.paid-plan-required` | 402 | `EinvoicingOrganizationPaidPlanRequiredException` |
 | `einvoicing.organization.not-subject` | 409 | `EinvoicingOrganizationNotSubjectException` |
 | `einvoicing.connection.not-connected` | 409 | `EinvoicingConnectionNotConnectedException` |
@@ -261,11 +270,11 @@ operation (an `E_USER_DEPRECATED` by default).
 |---|---|---|
 | `list()` | `GET /rights` | List the rights |
 
-### `$client->products`
+### `$client->articles`
 
 | Method | HTTP | Summary |
 |---|---|---|
-| `search()` | `GET /products` | Search the products across organizations |
+| `search()` | `GET /articles` | Search the articles across organizations |
 
 ### `$client->companies`
 
@@ -290,6 +299,12 @@ operation (an `E_USER_DEPRECATED` by default).
 | Method | HTTP | Summary |
 |---|---|---|
 | `search()` | `GET /orders` | Search the orders across organizations |
+
+### `$client->deliveryNotes`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `search()` | `GET /delivery-notes` | Search the delivery notes across organizations |
 
 ### `$client->me`
 
@@ -325,26 +340,26 @@ operation (an `E_USER_DEPRECATED` by default).
 | `update($apiKeyId)` | `PATCH /organizations/{id}/api-keys/{apiKeyId}` | Change one of the organization's API keys |
 | `rotate($apiKeyId)` | `POST /organizations/{id}/api-keys/{apiKeyId}/rotate` | Rotate one of the organization's API keys |
 
-### `$client->organization('organization_…')->products`
+### `$client->organization('organization_…')->articles`
 
 | Method | HTTP | Summary |
 |---|---|---|
-| `list()` | `GET /organizations/{id}/products` | List the products |
-| `create()` | `POST /organizations/{id}/products` | Create a product |
-| `listTags()` | `GET /organizations/{id}/products/tags` | List the products' tags |
-| `get($productId)` | `GET /organizations/{id}/products/{productId}` | Get a product |
-| `delete($productId)` | `DELETE /organizations/{id}/products/{productId}` | Delete a product |
-| `update($productId)` | `PATCH /organizations/{id}/products/{productId}` | Change a product |
-| `getNeighbors($productId)` | `GET /organizations/{id}/products/{productId}/neighbors` | Get a product's neighbors in the list |
+| `list()` | `GET /organizations/{id}/articles` | List the articles |
+| `create()` | `POST /organizations/{id}/articles` | Create an article |
+| `listTags()` | `GET /organizations/{id}/articles/tags` | List the articles' tags |
+| `get($articleId)` | `GET /organizations/{id}/articles/{articleId}` | Get an article |
+| `delete($articleId)` | `DELETE /organizations/{id}/articles/{articleId}` | Delete an article |
+| `update($articleId)` | `PATCH /organizations/{id}/articles/{articleId}` | Change an article |
+| `getNeighbors($articleId)` | `GET /organizations/{id}/articles/{articleId}/neighbors` | Get an article's neighbors in the list |
 
-### `$client->organization('organization_…')->products->barcodes`
+### `$client->organization('organization_…')->articles->barcodes`
 
 | Method | HTTP | Summary |
 |---|---|---|
-| `create($productId)` | `POST /organizations/{id}/products/{productId}/barcodes` | Add a barcode to a product |
-| `get($productId, $barcodeId)` | `GET /organizations/{id}/products/{productId}/barcodes/{barcodeId}` | Get a barcode of a product |
-| `delete($productId, $barcodeId)` | `DELETE /organizations/{id}/products/{productId}/barcodes/{barcodeId}` | Remove a barcode from a product |
-| `update($productId, $barcodeId)` | `PATCH /organizations/{id}/products/{productId}/barcodes/{barcodeId}` | Change a barcode of a product |
+| `create($articleId)` | `POST /organizations/{id}/articles/{articleId}/barcodes` | Add a barcode to an article |
+| `get($articleId, $barcodeId)` | `GET /organizations/{id}/articles/{articleId}/barcodes/{barcodeId}` | Get a barcode of an article |
+| `delete($articleId, $barcodeId)` | `DELETE /organizations/{id}/articles/{articleId}/barcodes/{barcodeId}` | Remove a barcode from an article |
+| `update($articleId, $barcodeId)` | `PATCH /organizations/{id}/articles/{articleId}/barcodes/{barcodeId}` | Change a barcode of an article |
 
 ### `$client->organization('organization_…')->companies`
 
@@ -514,7 +529,32 @@ operation (an `E_USER_DEPRECATED` by default).
 
 | Method | HTTP | Summary |
 |---|---|---|
+| `list()` | `GET /organizations/{id}/delivery-notes` | List the delivery notes |
+| `create()` | `POST /organizations/{id}/delivery-notes` | Create a delivery note |
+| `listTags()` | `GET /organizations/{id}/delivery-notes/tags` | List the delivery notes' tags |
+| `batchInvoice()` | `POST /organizations/{id}/delivery-notes/batch-invoice` | Bill several delivery notes: one invoice per customer |
 | `get($deliveryNoteId)` | `GET /organizations/{id}/delivery-notes/{deliveryNoteId}` | Get a delivery note |
+| `downloadPdf($deliveryNoteId)` | `GET /organizations/{id}/delivery-notes/{deliveryNoteId}` (`Accept: application/pdf`) | Get a delivery note as a PDF file, as a `FileDownload` |
+| `delete($deliveryNoteId)` | `DELETE /organizations/{id}/delivery-notes/{deliveryNoteId}` | Delete a delivery note |
+| `update($deliveryNoteId)` | `PATCH /organizations/{id}/delivery-notes/{deliveryNoteId}` | Change a delivery note |
+| `getNeighbors($deliveryNoteId)` | `GET /organizations/{id}/delivery-notes/{deliveryNoteId}/neighbors` | Get a delivery note's neighbors in the list |
+| `edit($deliveryNoteId)` | `POST /organizations/{id}/delivery-notes/{deliveryNoteId}/edit` | Change a delivery note's lines, customer, date or description |
+| `getEditability($deliveryNoteId)` | `GET /organizations/{id}/delivery-notes/{deliveryNoteId}/editability` | Tell whether a delivery note can still be changed |
+| `invoice($deliveryNoteId)` | `POST /organizations/{id}/delivery-notes/{deliveryNoteId}/invoice` | Bill a delivery note |
+| `send($deliveryNoteId)` | `POST /organizations/{id}/delivery-notes/{deliveryNoteId}/send` | Send a delivery note by e-mail |
+
+### `$client->organization('organization_…')->deliveryNotes->statusHistory`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `list($deliveryNoteId)` | `GET /organizations/{id}/delivery-notes/{deliveryNoteId}/status-history` | List a delivery note's status history |
+
+### `$client->organization('organization_…')->deliveryModes`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `list()` | `GET /organizations/{id}/delivery-modes` | List the delivery modes |
+| `get($deliveryModeId)` | `GET /organizations/{id}/delivery-modes/{deliveryModeId}` | Get a delivery mode |
 
 ### `$client->organization('organization_…')->einvoicing`
 

@@ -11,7 +11,7 @@ use Myle\Model\BillingInvoiceNotDuplicableContext;
 
 /**
  * `billing.invoice.not-duplicable`: This invoice is not copied as a new draft: a credit note is never duplicated, and a
- * copy needs its customer and its products within the caller's tag scope, its customer still on file. Nothing was
+ * copy needs its customer and its articles within the caller's tag scope, its customer still on file. Nothing was
  * created for it.
  * The document names no operation answering it, so its HTTP status is the one received.
  */

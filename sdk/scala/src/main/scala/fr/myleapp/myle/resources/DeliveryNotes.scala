@@ -4,19 +4,188 @@ package fr.myleapp.myle.resources
 
 import scala.concurrent.Future
 
-import fr.myleapp.myle.{FutureCore, Request, RequestOptions, SyncCore}
-import fr.myleapp.myle.models.{DeliveryNote}
+import fr.myleapp.myle.{FileDownload, FutureCore, FuturePaginator, IfMatch, Paginator, Request, RequestOptions, SyncCore}
+import fr.myleapp.myle.models.{
+  CreateDeliveryNote,
+  DeliveryNote,
+  DeliveryNoteBatchIds,
+  DeliveryNoteEditability,
+  DeliveryNoteNeighbors,
+  EditDeliveryNote,
+  GetDeliveryNoteNeighborsParams,
+  Invoice,
+  ItemResult,
+  ItemResultWithCreatedId,
+  ListDeliveryNotesParams,
+  SendDeliveryNote,
+  UpdateDeliveryNote,
+}
 
 /** The organization's delivery notes: the goods handed to a customer, with the lots they left from.
   * `/organizations/{id}/delivery-notes`.
   */
 final class DeliveryNotes private[myle] (core: SyncCore, organizationId: String) {
+  /** `/organizations/{id}/delivery-notes/{deliveryNoteId}/status-history`. */
+  lazy val statusHistory: DeliveryNoteStatusHistory = new DeliveryNoteStatusHistory(core, organizationId)
+
+  /** List the delivery notes.
+    *
+    * Returns the organization's delivery notes the caller can see (its tag scope applies), deleted ones never, filtered
+    * and sorted, one page at a time. For a synchronization: updatedAfter with the largest updatedAt already seen, sort
+    * updatedAt.
+    *
+    * `GET /organizations/{id}/delivery-notes · requires DELIVERYFORMS_LIST`
+    *
+    * {{{
+    * for (deliveryNote <- client.organization("organization_…").deliveryNotes.list(ListDeliveryNotesParams(status = List(DeliveryNoteStatus.WaitingForInvoicing)))) println(deliveryNote.id)
+    * }}}
+    *
+    * @param params the query parameters (`ListDeliveryNotesParams`)
+    * @param options timeout, retries, headers, language of this call
+    * @return the items, page after page (A page of delivery notes); `firstPage()` for one page
+    * @throws CoreModuleRequiredError 402 `core.module-required`: The organization's plan or settings lack the module
+    *   this operation belongs to.
+    * @throws AuthRightMissingError 403 `auth.right.missing`: The caller lacks the right this operation requires in
+    *   this organization.
+    * @throws CoreNotFoundError 404 `core.not-found`: What the path names does not exist, or the caller cannot see it
+    *   (the same answer for both).
+    * @throws CoreValidationFailedError 422 `core.validation-failed`: Fields of the request are invalid.
+    */
+  def list(
+      params: ListDeliveryNotesParams = ListDeliveryNotesParams(),
+      options: RequestOptions = RequestOptions.default
+  ): Paginator[DeliveryNote] =
+    core.list[DeliveryNote](DeliveryNotesCalls.list(organizationId, params, options), followsCursor = true)
+
+  /** Create a delivery note.
+    *
+    * Records goods handed to a customer, as from the web app: a delivery note born WAITING_FOR_INVOICING with its
+    * number (a delivery note has no draft). A line naming a stock (one of the organization's stocks of its article, 422
+    * otherwise) and a lot writes the stock movement the goods leave by; a lot blocked, by hand or by a recall, no
+    * longer leaves (409 delivery-notes.delivery-note.lot-blocked). Without DELIVERYFORMS_CUSTOMIZE_PRICE, lines take
+    * their catalog price. The organization is notified, its webhooks called, the note published to the customer's
+    * linked organization if any, and mailed at once to the customer's addresses marked « Bon de livraison » (the
+    * company's emailAddresses with DELIVERY_NOTE among their purposes), as the web app does. Billed later: alone (POST
+    * …/invoice), with others (POST …/batch-invoice), or by the nightly invoicing as the customer's invoicing period
+    * says. Send an Idempotency-Key to retry safely.
+    *
+    * `POST /organizations/{id}/delivery-notes · requires DELIVERYFORMS_CREATE`
+    *
+    * Safe to retry: an `Idempotency-Key` is generated for the call and reused by its retries (give your own with
+    * `idempotencyKey`).
+    *
+    * {{{
+    * val deliveryNote = client.organization("organization_…").deliveryNotes.create(CreateDeliveryNote(companyId = "company_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", lines = List(DeliveryNoteLineInput(name = "name", quantity = "20", unitPrice = Money(amount = "12.50", currency = "EUR"), vatRate = "20"))))
+    * println((deliveryNote.id, deliveryNote.etag))
+    * }}}
+    *
+    * @param params the body (`CreateDeliveryNote`)
+    * @param idempotencyKey the `Idempotency-Key` to send; one is generated when not given
+    * @param options timeout, retries, headers, language of this call
+    * @return the new delivery note, with its `etag`
+    * @throws CoreModuleRequiredError 402 `core.module-required`: The organization's plan or settings lack the module
+    *   this operation belongs to.
+    * @throws CoreSubscriptionRequiredError 402 `core.subscription-required`: The organization has no active paid
+    *   subscription: it is read-only, it can read and export but not write.
+    * @throws AuthRightMissingError 403 `auth.right.missing`: The caller lacks the right this operation requires in
+    *   this organization.
+    * @throws CoreNotFoundError 404 `core.not-found`: What the path names does not exist, or the caller cannot see it
+    *   (the same answer for both).
+    * @throws DeliveryNoteDeliveryNoteLotBlockedError 409 `delivery-notes.delivery-note.lot-blocked`: A line takes
+    *   stock out of a lot that is blocked (by hand, or by a recall): a blocked lot no longer leaves the stock, on no
+    *   delivery note. Unblock the lot, or choose another one. Nothing was written.
+    * @throws CoreValidationFailedError 422 `core.validation-failed`: Fields of the request are invalid.
+    * @throws CoreIdempotencyKeyReusedError 422 `core.idempotency-key-reused`: This Idempotency-Key was already used
+    *   for a request with another body.
+    * @throws DeliveryNoteDeliveryNoteForeignArticleError 422 `delivery-notes.delivery-note.foreign-article`: A line
+    *   names an article of another organization: nothing was written.
+    * @throws DeliveryNoteDeliveryNoteOutOfScopeReferenceError 422
+    *   `delivery-notes.delivery-note.out-of-scope-reference`: The delivery note references a customer or articles
+    *   outside the caller's tag scope: nothing was written.
+    */
+  def create(
+      params: CreateDeliveryNote,
+      idempotencyKey: Option[String] = None,
+      options: RequestOptions = RequestOptions.default
+  ): DeliveryNote =
+    core.single[DeliveryNote](DeliveryNotesCalls.create(organizationId, params, idempotencyKey, options))
+
+  /** List the delivery notes' tags.
+    *
+    * Returns the tags the organization's delivery notes carry, sorted: the values a tag filter of the list can take.
+    * For a tag-scoped caller, only the tags of the notes in its scope. All of them at once: nextCursor is never
+    * present.
+    *
+    * `GET /organizations/{id}/delivery-notes/tags · requires DELIVERYFORMS_LIST`
+    *
+    * {{{
+    * for (tag <- client.organization("organization_…").deliveryNotes.listTags()) println(tag)
+    * }}}
+    *
+    * @param options timeout, retries, headers, language of this call
+    * @return the items, page after page (The tags, sorted); `firstPage()` for one page
+    * @throws CoreModuleRequiredError 402 `core.module-required`: The organization's plan or settings lack the module
+    *   this operation belongs to.
+    * @throws AuthRightMissingError 403 `auth.right.missing`: The caller lacks the right this operation requires in
+    *   this organization.
+    * @throws CoreNotFoundError 404 `core.not-found`: What the path names does not exist, or the caller cannot see it
+    *   (the same answer for both).
+    */
+  def listTags(options: RequestOptions = RequestOptions.default): Paginator[String] =
+    core.list[String](DeliveryNotesCalls.listTags(organizationId, options), followsCursor = false)
+
+  /** Bill several delivery notes: one invoice per customer.
+    *
+    * Bills several delivery notes at once, as « Facturer » on the web app's list: one invoice per customer, holding its
+    * notes' lines, each made as POST …/invoice makes one (VALIDATED, numbered, sent and booked), the notes INVOICED. At
+    * most 1000 ids, each answered once. The answer is one result per id, in the order sent: SUCCEEDED with createdId,
+    * the invoice that billed it (shared by the notes of one customer), or FAILED with its error (core.not-found for
+    * unknown, deleted, outside the caller's tag scope; delivery-notes.delivery-note.already-invoiced,
+    * .billed-with-order, .deposit-draft-pending; core.plan-limit-reached once the plan's invoices of the month ran out
+    * on the way, the notes left waiting), the others billed all the same. Counts in the plan's invoices per month (402
+    * once reached before any). Send an Idempotency-Key to retry safely.
+    *
+    * `POST /organizations/{id}/delivery-notes/batch-invoice · requires DELIVERYFORMS_TRANSFORM_TO_INVOICE`
+    *
+    * Safe to retry: an `Idempotency-Key` is generated for the call and reused by its retries (give your own with
+    * `idempotencyKey`).
+    *
+    * {{{
+    * for (itemResultWithCreatedId <- client.organization("organization_…").deliveryNotes.batchInvoice(DeliveryNoteBatchIds(ids = List("ids")))) println(itemResultWithCreatedId.id)
+    * }}}
+    *
+    * @param params the body (`DeliveryNoteBatchIds`)
+    * @param idempotencyKey the `Idempotency-Key` to send; one is generated when not given
+    * @param options timeout, retries, headers, language of this call
+    * @return the items, page after page (The result per delivery note, with the invoice that billed it);
+    *   `firstPage()` for one page
+    * @throws CoreModuleRequiredError 402 `core.module-required`: The organization's plan or settings lack the module
+    *   this operation belongs to.
+    * @throws CoreSubscriptionRequiredError 402 `core.subscription-required`: The organization has no active paid
+    *   subscription: it is read-only, it can read and export but not write.
+    * @throws CorePlanLimitReachedError 402 `core.plan-limit-reached`: The organization's plan allows no more of what
+    *   this operation creates.
+    * @throws AuthRightMissingError 403 `auth.right.missing`: The caller lacks the right this operation requires in
+    *   this organization.
+    * @throws CoreNotFoundError 404 `core.not-found`: What the path names does not exist, or the caller cannot see it
+    *   (the same answer for both).
+    * @throws CoreValidationFailedError 422 `core.validation-failed`: Fields of the request are invalid.
+    * @throws CoreIdempotencyKeyReusedError 422 `core.idempotency-key-reused`: This Idempotency-Key was already used
+    *   for a request with another body.
+    */
+  def batchInvoice(
+      params: DeliveryNoteBatchIds,
+      idempotencyKey: Option[String] = None,
+      options: RequestOptions = RequestOptions.default
+  ): Paginator[ItemResultWithCreatedId] =
+    core.list[ItemResultWithCreatedId](DeliveryNotesCalls.batchInvoice(organizationId, params, idempotencyKey, options), followsCursor = false)
 
   /** Get a delivery note.
     *
-    * Returns a delivery note the caller can see — one an order's delivery made (POST …/orders/{orderId}/deliver), or
-    * any other —; one outside its tag scope, deleted or unknown is a 404. The rest of the delivery notes comes with
-    * their own lot.
+    * Returns a delivery note the caller can see; one outside its tag scope, deleted or unknown is a 404. As JSON by
+    * default; with Accept: application/pdf, its PDF (the delivery note Myle prints and sends).
+    *
+    * The file answers have their own method: `downloadPdf`.
     *
     * `GET /organizations/{id}/delivery-notes/{deliveryNoteId} · requires DELIVERYFORMS_LIST`
     *
@@ -37,18 +206,516 @@ final class DeliveryNotes private[myle] (core: SyncCore, organizationId: String)
     */
   def get(deliveryNoteId: String, options: RequestOptions = RequestOptions.default): DeliveryNote =
     core.single[DeliveryNote](DeliveryNotesCalls.get(organizationId, deliveryNoteId, options))
+
+  /** Get a delivery note as a PDF file.
+    *
+    * Returns a delivery note the caller can see; one outside its tag scope, deleted or unknown is a 404. As JSON by
+    * default; with Accept: application/pdf, its PDF (the delivery note Myle prints and sends).
+    *
+    * Answers the file (`Accept: application/pdf`): its bytes, name and media type, never parsed.
+    *
+    * `GET /organizations/{id}/delivery-notes/{deliveryNoteId} · requires DELIVERYFORMS_LIST`
+    *
+    * {{{
+    * val pdf = client.organization("organization_…").deliveryNotes.downloadPdf("deliveryNote_…")
+    * pdf.save(java.nio.file.Paths.get(pdf.filename.getOrElse("delivery-note.pdf")))
+    * }}}
+    *
+    * @param deliveryNoteId The deliveryNote's id (deliveryNote_<uuid>)
+    * @param options timeout, retries, headers, language of this call
+    * @return the file (`application/pdf`): `data`, `filename` (from `Content-Disposition`), `contentType`
+    * @throws CoreModuleRequiredError 402 `core.module-required`: The organization's plan or settings lack the module
+    *   this operation belongs to.
+    * @throws AuthRightMissingError 403 `auth.right.missing`: The caller lacks the right this operation requires in
+    *   this organization.
+    * @throws CoreNotFoundError 404 `core.not-found`: What the path names does not exist, or the caller cannot see it
+    *   (the same answer for both).
+    */
+  def downloadPdf(deliveryNoteId: String, options: RequestOptions = RequestOptions.default): FileDownload =
+    core.file(DeliveryNotesCalls.downloadPdf(organizationId, deliveryNoteId, options))
+
+  /** Delete a delivery note.
+    *
+    * Deletes a delivery note, as the web app does: not an INVOICED one (409: credit its invoice). Its stock movements
+    * are cancelled (the goods are back in stock), the order it was made from goes back to WAITING_FOR_DELIVERY and both
+    * are unlinked, a copy published at the customer's linked organization is reversed. With If-Match, refused (412) if
+    * the note changed since it was read.
+    *
+    * `DELETE /organizations/{id}/delivery-notes/{deliveryNoteId} · requires DELIVERYFORMS_DELETE`
+    *
+    * {{{
+    * val deliveryNote = client.organization("organization_…").deliveryNotes.get("deliveryNote_…")
+    * client.organization("organization_…").deliveryNotes.delete("deliveryNote_…", ifMatch = IfMatch(deliveryNote))
+    * }}}
+    *
+    * @param deliveryNoteId The deliveryNote's id (deliveryNote_<uuid>)
+    * @param ifMatch the resource you read, or its etag (`IfMatch(article)`): the call fails with 412 if it changed
+    *   since
+    * @param options timeout, retries, headers, language of this call
+    * @return nothing (The delivery note is deleted)
+    * @throws CoreModuleRequiredError 402 `core.module-required`: The organization's plan or settings lack the module
+    *   this operation belongs to.
+    * @throws CoreSubscriptionRequiredError 402 `core.subscription-required`: The organization has no active paid
+    *   subscription: it is read-only, it can read and export but not write.
+    * @throws AuthRightMissingError 403 `auth.right.missing`: The caller lacks the right this operation requires in
+    *   this organization.
+    * @throws CoreNotFoundError 404 `core.not-found`: What the path names does not exist, or the caller cannot see it
+    *   (the same answer for both).
+    * @throws DeliveryNoteDeliveryNoteNotDeletableError 409 `delivery-notes.delivery-note.not-deletable`: A billed
+    *   delivery note is never deleted: its invoice carries a legal number (credit the invoice instead). Nothing was
+    *   deleted.
+    * @throws CorePreconditionFailedError 412 `core.precondition-failed`: The If-Match sent is stale: the resource
+    *   has changed since.
+    */
+  def delete(
+      deliveryNoteId: String,
+      ifMatch: IfMatch = IfMatch.Unconditional,
+      options: RequestOptions = RequestOptions.default
+  ): Unit =
+    core.empty(DeliveryNotesCalls.delete(organizationId, deliveryNoteId, ifMatch, options))
+
+  /** Change a delivery note.
+    *
+    * Changes the members sent (a JSON merge patch): its date (its order's delivery date follows, and a published copy
+    * at the customer's linked organization is updated) and its tags, whatever its status, as the web app does. Its
+    * lines, customer and description: POST …/edit. A patch that changes nothing writes nothing. With If-Match, refused
+    * (412) if the note changed since it was read.
+    *
+    * `PATCH /organizations/{id}/delivery-notes/{deliveryNoteId} · requires DELIVERYFORMS_PATCH`
+    *
+    * {{{
+    * val deliveryNote = client.organization("organization_…").deliveryNotes.get("deliveryNote_…")
+    * val updated = client.organization("organization_…").deliveryNotes.update("deliveryNote_…", UpdateDeliveryNote(deliveryDate = Patch("2026-11-21")), ifMatch = IfMatch(deliveryNote))
+    * println(updated.etag)
+    * }}}
+    *
+    * @param deliveryNoteId The deliveryNote's id (deliveryNote_<uuid>)
+    * @param params the body (`UpdateDeliveryNote`)
+    * @param ifMatch the resource you read, or its etag (`IfMatch(article)`): the call fails with 412 if it changed
+    *   since
+    * @param options timeout, retries, headers, language of this call
+    * @return the delivery note, changed, with its `etag`
+    * @throws CoreModuleRequiredError 402 `core.module-required`: The organization's plan or settings lack the module
+    *   this operation belongs to.
+    * @throws CoreSubscriptionRequiredError 402 `core.subscription-required`: The organization has no active paid
+    *   subscription: it is read-only, it can read and export but not write.
+    * @throws AuthRightMissingError 403 `auth.right.missing`: The caller lacks the right this operation requires in
+    *   this organization.
+    * @throws CoreNotFoundError 404 `core.not-found`: What the path names does not exist, or the caller cannot see it
+    *   (the same answer for both).
+    * @throws CorePreconditionFailedError 412 `core.precondition-failed`: The If-Match sent is stale: the resource
+    *   has changed since.
+    * @throws CoreValidationFailedError 422 `core.validation-failed`: Fields of the request are invalid.
+    */
+  def update(
+      deliveryNoteId: String,
+      params: UpdateDeliveryNote = UpdateDeliveryNote(),
+      ifMatch: IfMatch = IfMatch.Unconditional,
+      options: RequestOptions = RequestOptions.default
+  ): DeliveryNote =
+    core.single[DeliveryNote](DeliveryNotesCalls.update(organizationId, deliveryNoteId, params, ifMatch, options))
+
+  /** Get a delivery note's neighbors in the list.
+    *
+    * Returns the delivery notes right before and right after this one in the list read with the same filters and sort
+    * (the list's query parameters, without limit, cursor and includeTotal): next is the first note of the page that
+    * follows a page ending on this one, previous the one before it in that order. Each is null at an end of the list,
+    * and both are null when the filters leave the note out of it. The note must be one the caller can see (404
+    * otherwise); its tag scope applies to the neighbors too.
+    *
+    * `GET /organizations/{id}/delivery-notes/{deliveryNoteId}/neighbors · requires DELIVERYFORMS_LIST`
+    *
+    * {{{
+    * val deliveryNoteNeighbors = client.organization("organization_…").deliveryNotes.getNeighbors("deliveryNote_…")
+    * println(deliveryNoteNeighbors)
+    * }}}
+    *
+    * @param deliveryNoteId The deliveryNote's id (deliveryNote_<uuid>)
+    * @param params the query parameters (`GetDeliveryNoteNeighborsParams`)
+    * @param options timeout, retries, headers, language of this call
+    * @return the delivery note's neighbors
+    * @throws CoreModuleRequiredError 402 `core.module-required`: The organization's plan or settings lack the module
+    *   this operation belongs to.
+    * @throws AuthRightMissingError 403 `auth.right.missing`: The caller lacks the right this operation requires in
+    *   this organization.
+    * @throws CoreNotFoundError 404 `core.not-found`: What the path names does not exist, or the caller cannot see it
+    *   (the same answer for both).
+    * @throws CoreValidationFailedError 422 `core.validation-failed`: Fields of the request are invalid.
+    */
+  def getNeighbors(
+      deliveryNoteId: String,
+      params: GetDeliveryNoteNeighborsParams = GetDeliveryNoteNeighborsParams(),
+      options: RequestOptions = RequestOptions.default
+  ): DeliveryNoteNeighbors =
+    core.single[DeliveryNoteNeighbors](DeliveryNotesCalls.getNeighbors(organizationId, deliveryNoteId, params, options))
+
+  /** Change a delivery note's lines, customer, date or description.
+    *
+    * Changes what a delivery note holds, as « Modifier » in the web app: its lines (the whole list: add, change, remove
+    * and reorder them in one write), its customer and address, its date, its description; an absent member is
+    * unchanged. Only while it waits for its invoice and has not left the organization: not mailed (the creation mails
+    * it when the customer has an address marked « Bon de livraison »), shared, signed, published to the customer's
+    * linked organization, not made from an order and having moved no stock (GET …/editability says; 409
+    * delivery-notes.delivery-note.not-editable otherwise). The write replays the creation: the price customization
+    * guard (a line kept as it was keeps its price), the tenant and tag scope guards, the stocks and lots of the lines
+    * (their movements written), a new customer's name, address and legal details. Without lines, the stored lines are
+    * kept as they are; for a new customer, a line kept as it was at the previous customer's tariff takes the new
+    * customer's. A body that changes nothing writes nothing. With If-Match, refused (412) if the delivery note changed
+    * since it was read. Send an Idempotency-Key to retry safely.
+    *
+    * `POST /organizations/{id}/delivery-notes/{deliveryNoteId}/edit · requires DELIVERYFORMS_PATCH`
+    *
+    * Safe to retry: an `Idempotency-Key` is generated for the call and reused by its retries (give your own with
+    * `idempotencyKey`).
+    *
+    * {{{
+    * val deliveryNote = client.organization("organization_…").deliveryNotes.edit("deliveryNote_…", EditDeliveryNote(companyId = Some("company_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f")))
+    * println((deliveryNote.id, deliveryNote.etag))
+    * }}}
+    *
+    * @param deliveryNoteId The deliveryNote's id (deliveryNote_<uuid>)
+    * @param params the body (`EditDeliveryNote`)
+    * @param idempotencyKey the `Idempotency-Key` to send; one is generated when not given
+    * @param ifMatch the resource you read, or its etag (`IfMatch(article)`): the call fails with 412 if it changed
+    *   since
+    * @param options timeout, retries, headers, language of this call
+    * @return the delivery note, changed, with its `etag`
+    * @throws CoreModuleRequiredError 402 `core.module-required`: The organization's plan or settings lack the module
+    *   this operation belongs to.
+    * @throws CoreSubscriptionRequiredError 402 `core.subscription-required`: The organization has no active paid
+    *   subscription: it is read-only, it can read and export but not write.
+    * @throws AuthRightMissingError 403 `auth.right.missing`: The caller lacks the right this operation requires in
+    *   this organization.
+    * @throws CoreNotFoundError 404 `core.not-found`: What the path names does not exist, or the caller cannot see it
+    *   (the same answer for both).
+    * @throws DeliveryNoteDeliveryNoteNotEditableError 409 `delivery-notes.delivery-note.not-editable`: The delivery
+    *   note has left the organization (mailed, shared by a link, read online, signed, published to the customer's
+    *   linked organization), was made from an order, moved stock or is no longer waiting for its invoice: its lines,
+    *   customer and description are kept as they are (delete it and make another one). Nothing was written.
+    * @throws DeliveryNoteDeliveryNoteLotBlockedError 409 `delivery-notes.delivery-note.lot-blocked`: A line takes
+    *   stock out of a lot that is blocked (by hand, or by a recall): a blocked lot no longer leaves the stock, on no
+    *   delivery note. Unblock the lot, or choose another one. Nothing was written.
+    * @throws CorePreconditionFailedError 412 `core.precondition-failed`: The If-Match sent is stale: the resource
+    *   has changed since.
+    * @throws CoreValidationFailedError 422 `core.validation-failed`: Fields of the request are invalid.
+    * @throws CoreIdempotencyKeyReusedError 422 `core.idempotency-key-reused`: This Idempotency-Key was already used
+    *   for a request with another body.
+    * @throws DeliveryNoteDeliveryNoteForeignArticleError 422 `delivery-notes.delivery-note.foreign-article`: A line
+    *   names an article of another organization: nothing was written.
+    * @throws DeliveryNoteDeliveryNoteOutOfScopeReferenceError 422
+    *   `delivery-notes.delivery-note.out-of-scope-reference`: The delivery note references a customer or articles
+    *   outside the caller's tag scope: nothing was written.
+    */
+  def edit(
+      deliveryNoteId: String,
+      params: EditDeliveryNote = EditDeliveryNote(),
+      idempotencyKey: Option[String] = None,
+      ifMatch: IfMatch = IfMatch.Unconditional,
+      options: RequestOptions = RequestOptions.default
+  ): DeliveryNote =
+    core.single[DeliveryNote](DeliveryNotesCalls.edit(organizationId, deliveryNoteId, params, idempotencyKey, ifMatch, options))
+
+  /** Tell whether a delivery note can still be changed.
+    *
+    * Answers whether POST …/edit can still change the lines, the customer and the description of this delivery note:
+    * editable while it waits for its invoice and has not left the organization; otherwise the reason. The rule POST
+    * …/edit replays under the note's lock.
+    *
+    * `GET /organizations/{id}/delivery-notes/{deliveryNoteId}/editability · requires DELIVERYFORMS_PATCH`
+    *
+    * {{{
+    * val deliveryNoteEditability = client.organization("organization_…").deliveryNotes.getEditability("deliveryNote_…")
+    * println(deliveryNoteEditability)
+    * }}}
+    *
+    * @param deliveryNoteId The deliveryNote's id (deliveryNote_<uuid>)
+    * @param options timeout, retries, headers, language of this call
+    * @return whether the delivery note can be changed
+    * @throws CoreModuleRequiredError 402 `core.module-required`: The organization's plan or settings lack the module
+    *   this operation belongs to.
+    * @throws AuthRightMissingError 403 `auth.right.missing`: The caller lacks the right this operation requires in
+    *   this organization.
+    * @throws CoreNotFoundError 404 `core.not-found`: What the path names does not exist, or the caller cannot see it
+    *   (the same answer for both).
+    */
+  def getEditability(
+      deliveryNoteId: String,
+      options: RequestOptions = RequestOptions.default
+  ): DeliveryNoteEditability =
+    core.single[DeliveryNoteEditability](DeliveryNotesCalls.getEditability(organizationId, deliveryNoteId, options))
+
+  /** Bill a delivery note.
+    *
+    * Turns a WAITING_FOR_INVOICING delivery note into an invoice, as « Facturer » in the web app: a VALIDATED invoice
+    * at once, with its legal number (the organization's sequence, without gaps) and today's date, its lines (and the
+    * customer's discount), the note's stock movements and tags, linked both ways (the note lists it in invoiceIds); the
+    * note becomes INVOICED. Then, as from the web app, the invoice is sent the way the customer's settings say and
+    * booked. The same caller asking again gets the same invoice (409 when that invoice was deleted since); billed by
+    * someone else or by the nightly invoicing, 409. A note billed with its order (deposits, then a final invoice) is
+    * never billed alone (409), nor one whose order has a draft deposit (409). Counts in the plan's invoices per month
+    * (402 once reached). Send an Idempotency-Key to retry safely.
+    *
+    * `POST /organizations/{id}/delivery-notes/{deliveryNoteId}/invoice · requires DELIVERYFORMS_TRANSFORM_TO_INVOICE`
+    *
+    * Safe to retry: an `Idempotency-Key` is generated for the call and reused by its retries (give your own with
+    * `idempotencyKey`).
+    *
+    * {{{
+    * val invoice = client.organization("organization_…").deliveryNotes.invoice("deliveryNote_…")
+    * println((invoice.id, invoice.etag))
+    * }}}
+    *
+    * @param deliveryNoteId The deliveryNote's id (deliveryNote_<uuid>)
+    * @param idempotencyKey the `Idempotency-Key` to send; one is generated when not given
+    * @param options timeout, retries, headers, language of this call
+    * @return the invoice it made, with its `etag`
+    * @throws CoreModuleRequiredError 402 `core.module-required`: The organization's plan or settings lack the module
+    *   this operation belongs to.
+    * @throws CoreSubscriptionRequiredError 402 `core.subscription-required`: The organization has no active paid
+    *   subscription: it is read-only, it can read and export but not write.
+    * @throws CorePlanLimitReachedError 402 `core.plan-limit-reached`: The organization's plan allows no more of what
+    *   this operation creates.
+    * @throws AuthRightMissingError 403 `auth.right.missing`: The caller lacks the right this operation requires in
+    *   this organization.
+    * @throws CoreNotFoundError 404 `core.not-found`: What the path names does not exist, or the caller cannot see it
+    *   (the same answer for both).
+    * @throws DeliveryNoteDeliveryNoteAlreadyInvoicedError 409 `delivery-notes.delivery-note.already-invoiced`: The
+    *   delivery note is billed already: by another member or key, by the nightly invoicing, or by the caller's own
+    *   billing whose invoice was deleted since (the caller's own billing is otherwise answered again). Nothing was
+    *   created.
+    * @throws DeliveryNoteDeliveryNoteBilledWithOrderError 409 `delivery-notes.delivery-note.billed-with-order`: The
+    *   delivery note's order is billed in several times (deposit invoices, then a final invoice that settles it): the
+    *   note is billed with its order, never alone, which would bill its lines twice. Nothing was created.
+    * @throws DeliveryNoteDeliveryNoteDepositDraftPendingError 409
+    *   `delivery-notes.delivery-note.deposit-draft-pending`: The delivery note's order is billed in proportion to its
+    *   deposits, and one of them is still a draft: validate or delete it first, otherwise this invoice would not
+    *   deduct it. Nothing was created.
+    * @throws CoreIdempotencyKeyReusedError 422 `core.idempotency-key-reused`: This Idempotency-Key was already used
+    *   for a request with another body.
+    */
+  def invoice(
+      deliveryNoteId: String,
+      idempotencyKey: Option[String] = None,
+      options: RequestOptions = RequestOptions.default
+  ): Invoice =
+    core.single[Invoice](DeliveryNotesCalls.invoice(organizationId, deliveryNoteId, idempotencyKey, options))
+
+  /** Send a delivery note by e-mail.
+    *
+    * Sends a delivery note to some of its customer's e-mail addresses, by their ids, as from the web app: the PDF
+    * attached, with the organization's letter, logged and counted in its monthly e-mail quota. Synchronous: the answer
+    * is the result per recipient, in the order sent (SUCCEEDED, or FAILED with its error:
+    * delivery-notes.delivery-note.recipient-unsubscribed for an address that unsubscribed, core.plan-limit-reached when
+    * the quota ran out on the way, core.internal-error when the mail could not go). Refused as a whole, sending
+    * nothing: an id that is not one of the customer's addresses (422), a quota short of the recipients (402
+    * core.plan-limit-reached, limit emailsPerMonth). Send an Idempotency-Key to retry safely: without it, a retry sends
+    * again.
+    *
+    * `POST /organizations/{id}/delivery-notes/{deliveryNoteId}/send · requires DELIVERYFORMS_SEND_EMAIL`
+    *
+    * Safe to retry: an `Idempotency-Key` is generated for the call and reused by its retries (give your own with
+    * `idempotencyKey`).
+    *
+    * {{{
+    * for (itemResult <- client.organization("organization_…").deliveryNotes.send("deliveryNote_…", SendDeliveryNote(to = List("to")))) println(itemResult.id)
+    * }}}
+    *
+    * @param deliveryNoteId The deliveryNote's id (deliveryNote_<uuid>)
+    * @param params the body (`SendDeliveryNote`)
+    * @param idempotencyKey the `Idempotency-Key` to send; one is generated when not given
+    * @param options timeout, retries, headers, language of this call
+    * @return the items, page after page (The result per recipient); `firstPage()` for one page
+    * @throws CoreModuleRequiredError 402 `core.module-required`: The organization's plan or settings lack the module
+    *   this operation belongs to.
+    * @throws CoreSubscriptionRequiredError 402 `core.subscription-required`: The organization has no active paid
+    *   subscription: it is read-only, it can read and export but not write.
+    * @throws CorePlanLimitReachedError 402 `core.plan-limit-reached`: The organization's plan allows no more of what
+    *   this operation creates.
+    * @throws AuthRightMissingError 403 `auth.right.missing`: The caller lacks the right this operation requires in
+    *   this organization.
+    * @throws CoreNotFoundError 404 `core.not-found`: What the path names does not exist, or the caller cannot see it
+    *   (the same answer for both).
+    * @throws CoreValidationFailedError 422 `core.validation-failed`: Fields of the request are invalid.
+    * @throws CoreIdempotencyKeyReusedError 422 `core.idempotency-key-reused`: This Idempotency-Key was already used
+    *   for a request with another body.
+    */
+  def send(
+      deliveryNoteId: String,
+      params: SendDeliveryNote,
+      idempotencyKey: Option[String] = None,
+      options: RequestOptions = RequestOptions.default
+  ): Paginator[ItemResult] =
+    core.list[ItemResult](DeliveryNotesCalls.send(organizationId, deliveryNoteId, params, idempotencyKey, options), followsCursor = false)
 }
 
 /** The organization's delivery notes: the goods handed to a customer, with the lots they left from.
   * `/organizations/{id}/delivery-notes`. Every method answers a `Future` (errors fail it).
   */
 final class FutureDeliveryNotes private[myle] (core: FutureCore, organizationId: String) {
+  /** `/organizations/{id}/delivery-notes/{deliveryNoteId}/status-history`. */
+  lazy val statusHistory: FutureDeliveryNoteStatusHistory = new FutureDeliveryNoteStatusHistory(core, organizationId)
+
+  /** List the delivery notes.
+    *
+    * Returns the organization's delivery notes the caller can see (its tag scope applies), deleted ones never, filtered
+    * and sorted, one page at a time. For a synchronization: updatedAfter with the largest updatedAt already seen, sort
+    * updatedAt.
+    *
+    * `GET /organizations/{id}/delivery-notes · requires DELIVERYFORMS_LIST`
+    *
+    * {{{
+    * client.organization("organization_…").deliveryNotes.list(ListDeliveryNotesParams(status = List(DeliveryNoteStatus.WaitingForInvoicing))).foreach(deliveryNote => println(deliveryNote.id))
+    * }}}
+    *
+    * @param params the query parameters (`ListDeliveryNotesParams`)
+    * @param options timeout, retries, headers, language of this call
+    * @return the items, page after page (A page of delivery notes); `firstPage()` for one page
+    * @throws CoreModuleRequiredError 402 `core.module-required`: The organization's plan or settings lack the module
+    *   this operation belongs to.
+    * @throws AuthRightMissingError 403 `auth.right.missing`: The caller lacks the right this operation requires in
+    *   this organization.
+    * @throws CoreNotFoundError 404 `core.not-found`: What the path names does not exist, or the caller cannot see it
+    *   (the same answer for both).
+    * @throws CoreValidationFailedError 422 `core.validation-failed`: Fields of the request are invalid.
+    * @note the errors fail the `Future`; nothing is thrown
+    */
+  def list(
+      params: ListDeliveryNotesParams = ListDeliveryNotesParams(),
+      options: RequestOptions = RequestOptions.default
+  ): FuturePaginator[DeliveryNote] =
+    core.list[DeliveryNote](DeliveryNotesCalls.list(organizationId, params, options), followsCursor = true)
+
+  /** Create a delivery note.
+    *
+    * Records goods handed to a customer, as from the web app: a delivery note born WAITING_FOR_INVOICING with its
+    * number (a delivery note has no draft). A line naming a stock (one of the organization's stocks of its article, 422
+    * otherwise) and a lot writes the stock movement the goods leave by; a lot blocked, by hand or by a recall, no
+    * longer leaves (409 delivery-notes.delivery-note.lot-blocked). Without DELIVERYFORMS_CUSTOMIZE_PRICE, lines take
+    * their catalog price. The organization is notified, its webhooks called, the note published to the customer's
+    * linked organization if any, and mailed at once to the customer's addresses marked « Bon de livraison » (the
+    * company's emailAddresses with DELIVERY_NOTE among their purposes), as the web app does. Billed later: alone (POST
+    * …/invoice), with others (POST …/batch-invoice), or by the nightly invoicing as the customer's invoicing period
+    * says. Send an Idempotency-Key to retry safely.
+    *
+    * `POST /organizations/{id}/delivery-notes · requires DELIVERYFORMS_CREATE`
+    *
+    * Safe to retry: an `Idempotency-Key` is generated for the call and reused by its retries (give your own with
+    * `idempotencyKey`).
+    *
+    * {{{
+    * client.organization("organization_…").deliveryNotes.create(CreateDeliveryNote(companyId = "company_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", lines = List(DeliveryNoteLineInput(name = "name", quantity = "20", unitPrice = Money(amount = "12.50", currency = "EUR"), vatRate = "20")))).foreach(deliveryNote => println((deliveryNote.id, deliveryNote.etag)))
+    * }}}
+    *
+    * @param params the body (`CreateDeliveryNote`)
+    * @param idempotencyKey the `Idempotency-Key` to send; one is generated when not given
+    * @param options timeout, retries, headers, language of this call
+    * @return the new delivery note, with its `etag`
+    * @throws CoreModuleRequiredError 402 `core.module-required`: The organization's plan or settings lack the module
+    *   this operation belongs to.
+    * @throws CoreSubscriptionRequiredError 402 `core.subscription-required`: The organization has no active paid
+    *   subscription: it is read-only, it can read and export but not write.
+    * @throws AuthRightMissingError 403 `auth.right.missing`: The caller lacks the right this operation requires in
+    *   this organization.
+    * @throws CoreNotFoundError 404 `core.not-found`: What the path names does not exist, or the caller cannot see it
+    *   (the same answer for both).
+    * @throws DeliveryNoteDeliveryNoteLotBlockedError 409 `delivery-notes.delivery-note.lot-blocked`: A line takes
+    *   stock out of a lot that is blocked (by hand, or by a recall): a blocked lot no longer leaves the stock, on no
+    *   delivery note. Unblock the lot, or choose another one. Nothing was written.
+    * @throws CoreValidationFailedError 422 `core.validation-failed`: Fields of the request are invalid.
+    * @throws CoreIdempotencyKeyReusedError 422 `core.idempotency-key-reused`: This Idempotency-Key was already used
+    *   for a request with another body.
+    * @throws DeliveryNoteDeliveryNoteForeignArticleError 422 `delivery-notes.delivery-note.foreign-article`: A line
+    *   names an article of another organization: nothing was written.
+    * @throws DeliveryNoteDeliveryNoteOutOfScopeReferenceError 422
+    *   `delivery-notes.delivery-note.out-of-scope-reference`: The delivery note references a customer or articles
+    *   outside the caller's tag scope: nothing was written.
+    * @note the errors fail the `Future`; nothing is thrown
+    */
+  def create(
+      params: CreateDeliveryNote,
+      idempotencyKey: Option[String] = None,
+      options: RequestOptions = RequestOptions.default
+  ): Future[DeliveryNote] =
+    core.single[DeliveryNote](DeliveryNotesCalls.create(organizationId, params, idempotencyKey, options))
+
+  /** List the delivery notes' tags.
+    *
+    * Returns the tags the organization's delivery notes carry, sorted: the values a tag filter of the list can take.
+    * For a tag-scoped caller, only the tags of the notes in its scope. All of them at once: nextCursor is never
+    * present.
+    *
+    * `GET /organizations/{id}/delivery-notes/tags · requires DELIVERYFORMS_LIST`
+    *
+    * {{{
+    * client.organization("organization_…").deliveryNotes.listTags().foreach(tag => println(tag))
+    * }}}
+    *
+    * @param options timeout, retries, headers, language of this call
+    * @return the items, page after page (The tags, sorted); `firstPage()` for one page
+    * @throws CoreModuleRequiredError 402 `core.module-required`: The organization's plan or settings lack the module
+    *   this operation belongs to.
+    * @throws AuthRightMissingError 403 `auth.right.missing`: The caller lacks the right this operation requires in
+    *   this organization.
+    * @throws CoreNotFoundError 404 `core.not-found`: What the path names does not exist, or the caller cannot see it
+    *   (the same answer for both).
+    * @note the errors fail the `Future`; nothing is thrown
+    */
+  def listTags(options: RequestOptions = RequestOptions.default): FuturePaginator[String] =
+    core.list[String](DeliveryNotesCalls.listTags(organizationId, options), followsCursor = false)
+
+  /** Bill several delivery notes: one invoice per customer.
+    *
+    * Bills several delivery notes at once, as « Facturer » on the web app's list: one invoice per customer, holding its
+    * notes' lines, each made as POST …/invoice makes one (VALIDATED, numbered, sent and booked), the notes INVOICED. At
+    * most 1000 ids, each answered once. The answer is one result per id, in the order sent: SUCCEEDED with createdId,
+    * the invoice that billed it (shared by the notes of one customer), or FAILED with its error (core.not-found for
+    * unknown, deleted, outside the caller's tag scope; delivery-notes.delivery-note.already-invoiced,
+    * .billed-with-order, .deposit-draft-pending; core.plan-limit-reached once the plan's invoices of the month ran out
+    * on the way, the notes left waiting), the others billed all the same. Counts in the plan's invoices per month (402
+    * once reached before any). Send an Idempotency-Key to retry safely.
+    *
+    * `POST /organizations/{id}/delivery-notes/batch-invoice · requires DELIVERYFORMS_TRANSFORM_TO_INVOICE`
+    *
+    * Safe to retry: an `Idempotency-Key` is generated for the call and reused by its retries (give your own with
+    * `idempotencyKey`).
+    *
+    * {{{
+    * client.organization("organization_…").deliveryNotes.batchInvoice(DeliveryNoteBatchIds(ids = List("ids"))).foreach(itemResultWithCreatedId => println(itemResultWithCreatedId.id))
+    * }}}
+    *
+    * @param params the body (`DeliveryNoteBatchIds`)
+    * @param idempotencyKey the `Idempotency-Key` to send; one is generated when not given
+    * @param options timeout, retries, headers, language of this call
+    * @return the items, page after page (The result per delivery note, with the invoice that billed it);
+    *   `firstPage()` for one page
+    * @throws CoreModuleRequiredError 402 `core.module-required`: The organization's plan or settings lack the module
+    *   this operation belongs to.
+    * @throws CoreSubscriptionRequiredError 402 `core.subscription-required`: The organization has no active paid
+    *   subscription: it is read-only, it can read and export but not write.
+    * @throws CorePlanLimitReachedError 402 `core.plan-limit-reached`: The organization's plan allows no more of what
+    *   this operation creates.
+    * @throws AuthRightMissingError 403 `auth.right.missing`: The caller lacks the right this operation requires in
+    *   this organization.
+    * @throws CoreNotFoundError 404 `core.not-found`: What the path names does not exist, or the caller cannot see it
+    *   (the same answer for both).
+    * @throws CoreValidationFailedError 422 `core.validation-failed`: Fields of the request are invalid.
+    * @throws CoreIdempotencyKeyReusedError 422 `core.idempotency-key-reused`: This Idempotency-Key was already used
+    *   for a request with another body.
+    * @note the errors fail the `Future`; nothing is thrown
+    */
+  def batchInvoice(
+      params: DeliveryNoteBatchIds,
+      idempotencyKey: Option[String] = None,
+      options: RequestOptions = RequestOptions.default
+  ): FuturePaginator[ItemResultWithCreatedId] =
+    core.list[ItemResultWithCreatedId](DeliveryNotesCalls.batchInvoice(organizationId, params, idempotencyKey, options), followsCursor = false)
 
   /** Get a delivery note.
     *
-    * Returns a delivery note the caller can see — one an order's delivery made (POST …/orders/{orderId}/deliver), or
-    * any other —; one outside its tag scope, deleted or unknown is a 404. The rest of the delivery notes comes with
-    * their own lot.
+    * Returns a delivery note the caller can see; one outside its tag scope, deleted or unknown is a 404. As JSON by
+    * default; with Accept: application/pdf, its PDF (the delivery note Myle prints and sends).
+    *
+    * The file answers have their own method: `downloadPdf`.
     *
     * `GET /organizations/{id}/delivery-notes/{deliveryNoteId} · requires DELIVERYFORMS_LIST`
     *
@@ -69,15 +736,508 @@ final class FutureDeliveryNotes private[myle] (core: FutureCore, organizationId:
     */
   def get(deliveryNoteId: String, options: RequestOptions = RequestOptions.default): Future[DeliveryNote] =
     core.single[DeliveryNote](DeliveryNotesCalls.get(organizationId, deliveryNoteId, options))
+
+  /** Get a delivery note as a PDF file.
+    *
+    * Returns a delivery note the caller can see; one outside its tag scope, deleted or unknown is a 404. As JSON by
+    * default; with Accept: application/pdf, its PDF (the delivery note Myle prints and sends).
+    *
+    * Answers the file (`Accept: application/pdf`): its bytes, name and media type, never parsed.
+    *
+    * `GET /organizations/{id}/delivery-notes/{deliveryNoteId} · requires DELIVERYFORMS_LIST`
+    *
+    * {{{
+    * client.organization("organization_…").deliveryNotes.downloadPdf("deliveryNote_…").foreach { pdf =>
+    *   pdf.save(java.nio.file.Paths.get(pdf.filename.getOrElse("delivery-note.pdf")))
+    * }
+    * }}}
+    *
+    * @param deliveryNoteId The deliveryNote's id (deliveryNote_<uuid>)
+    * @param options timeout, retries, headers, language of this call
+    * @return the file (`application/pdf`): `data`, `filename` (from `Content-Disposition`), `contentType`
+    * @throws CoreModuleRequiredError 402 `core.module-required`: The organization's plan or settings lack the module
+    *   this operation belongs to.
+    * @throws AuthRightMissingError 403 `auth.right.missing`: The caller lacks the right this operation requires in
+    *   this organization.
+    * @throws CoreNotFoundError 404 `core.not-found`: What the path names does not exist, or the caller cannot see it
+    *   (the same answer for both).
+    * @note the errors fail the `Future`; nothing is thrown
+    */
+  def downloadPdf(deliveryNoteId: String, options: RequestOptions = RequestOptions.default): Future[FileDownload] =
+    core.file(DeliveryNotesCalls.downloadPdf(organizationId, deliveryNoteId, options))
+
+  /** Delete a delivery note.
+    *
+    * Deletes a delivery note, as the web app does: not an INVOICED one (409: credit its invoice). Its stock movements
+    * are cancelled (the goods are back in stock), the order it was made from goes back to WAITING_FOR_DELIVERY and both
+    * are unlinked, a copy published at the customer's linked organization is reversed. With If-Match, refused (412) if
+    * the note changed since it was read.
+    *
+    * `DELETE /organizations/{id}/delivery-notes/{deliveryNoteId} · requires DELIVERYFORMS_DELETE`
+    *
+    * {{{
+    * for {
+    *   deliveryNote <- client.organization("organization_…").deliveryNotes.get("deliveryNote_…")
+    *   _ <- client.organization("organization_…").deliveryNotes.delete("deliveryNote_…", ifMatch = IfMatch(deliveryNote))
+    * } yield ()
+    * }}}
+    *
+    * @param deliveryNoteId The deliveryNote's id (deliveryNote_<uuid>)
+    * @param ifMatch the resource you read, or its etag (`IfMatch(article)`): the call fails with 412 if it changed
+    *   since
+    * @param options timeout, retries, headers, language of this call
+    * @return nothing (The delivery note is deleted)
+    * @throws CoreModuleRequiredError 402 `core.module-required`: The organization's plan or settings lack the module
+    *   this operation belongs to.
+    * @throws CoreSubscriptionRequiredError 402 `core.subscription-required`: The organization has no active paid
+    *   subscription: it is read-only, it can read and export but not write.
+    * @throws AuthRightMissingError 403 `auth.right.missing`: The caller lacks the right this operation requires in
+    *   this organization.
+    * @throws CoreNotFoundError 404 `core.not-found`: What the path names does not exist, or the caller cannot see it
+    *   (the same answer for both).
+    * @throws DeliveryNoteDeliveryNoteNotDeletableError 409 `delivery-notes.delivery-note.not-deletable`: A billed
+    *   delivery note is never deleted: its invoice carries a legal number (credit the invoice instead). Nothing was
+    *   deleted.
+    * @throws CorePreconditionFailedError 412 `core.precondition-failed`: The If-Match sent is stale: the resource
+    *   has changed since.
+    * @note the errors fail the `Future`; nothing is thrown
+    */
+  def delete(
+      deliveryNoteId: String,
+      ifMatch: IfMatch = IfMatch.Unconditional,
+      options: RequestOptions = RequestOptions.default
+  ): Future[Unit] =
+    core.empty(DeliveryNotesCalls.delete(organizationId, deliveryNoteId, ifMatch, options))
+
+  /** Change a delivery note.
+    *
+    * Changes the members sent (a JSON merge patch): its date (its order's delivery date follows, and a published copy
+    * at the customer's linked organization is updated) and its tags, whatever its status, as the web app does. Its
+    * lines, customer and description: POST …/edit. A patch that changes nothing writes nothing. With If-Match, refused
+    * (412) if the note changed since it was read.
+    *
+    * `PATCH /organizations/{id}/delivery-notes/{deliveryNoteId} · requires DELIVERYFORMS_PATCH`
+    *
+    * {{{
+    * for {
+    *   deliveryNote <- client.organization("organization_…").deliveryNotes.get("deliveryNote_…")
+    *   updated <- client.organization("organization_…").deliveryNotes.update("deliveryNote_…", UpdateDeliveryNote(deliveryDate = Patch("2026-11-21")), ifMatch = IfMatch(deliveryNote))
+    * } yield updated.etag
+    * }}}
+    *
+    * @param deliveryNoteId The deliveryNote's id (deliveryNote_<uuid>)
+    * @param params the body (`UpdateDeliveryNote`)
+    * @param ifMatch the resource you read, or its etag (`IfMatch(article)`): the call fails with 412 if it changed
+    *   since
+    * @param options timeout, retries, headers, language of this call
+    * @return the delivery note, changed, with its `etag`
+    * @throws CoreModuleRequiredError 402 `core.module-required`: The organization's plan or settings lack the module
+    *   this operation belongs to.
+    * @throws CoreSubscriptionRequiredError 402 `core.subscription-required`: The organization has no active paid
+    *   subscription: it is read-only, it can read and export but not write.
+    * @throws AuthRightMissingError 403 `auth.right.missing`: The caller lacks the right this operation requires in
+    *   this organization.
+    * @throws CoreNotFoundError 404 `core.not-found`: What the path names does not exist, or the caller cannot see it
+    *   (the same answer for both).
+    * @throws CorePreconditionFailedError 412 `core.precondition-failed`: The If-Match sent is stale: the resource
+    *   has changed since.
+    * @throws CoreValidationFailedError 422 `core.validation-failed`: Fields of the request are invalid.
+    * @note the errors fail the `Future`; nothing is thrown
+    */
+  def update(
+      deliveryNoteId: String,
+      params: UpdateDeliveryNote = UpdateDeliveryNote(),
+      ifMatch: IfMatch = IfMatch.Unconditional,
+      options: RequestOptions = RequestOptions.default
+  ): Future[DeliveryNote] =
+    core.single[DeliveryNote](DeliveryNotesCalls.update(organizationId, deliveryNoteId, params, ifMatch, options))
+
+  /** Get a delivery note's neighbors in the list.
+    *
+    * Returns the delivery notes right before and right after this one in the list read with the same filters and sort
+    * (the list's query parameters, without limit, cursor and includeTotal): next is the first note of the page that
+    * follows a page ending on this one, previous the one before it in that order. Each is null at an end of the list,
+    * and both are null when the filters leave the note out of it. The note must be one the caller can see (404
+    * otherwise); its tag scope applies to the neighbors too.
+    *
+    * `GET /organizations/{id}/delivery-notes/{deliveryNoteId}/neighbors · requires DELIVERYFORMS_LIST`
+    *
+    * {{{
+    * client.organization("organization_…").deliveryNotes.getNeighbors("deliveryNote_…").foreach(deliveryNoteNeighbors => println(deliveryNoteNeighbors))
+    * }}}
+    *
+    * @param deliveryNoteId The deliveryNote's id (deliveryNote_<uuid>)
+    * @param params the query parameters (`GetDeliveryNoteNeighborsParams`)
+    * @param options timeout, retries, headers, language of this call
+    * @return the delivery note's neighbors
+    * @throws CoreModuleRequiredError 402 `core.module-required`: The organization's plan or settings lack the module
+    *   this operation belongs to.
+    * @throws AuthRightMissingError 403 `auth.right.missing`: The caller lacks the right this operation requires in
+    *   this organization.
+    * @throws CoreNotFoundError 404 `core.not-found`: What the path names does not exist, or the caller cannot see it
+    *   (the same answer for both).
+    * @throws CoreValidationFailedError 422 `core.validation-failed`: Fields of the request are invalid.
+    * @note the errors fail the `Future`; nothing is thrown
+    */
+  def getNeighbors(
+      deliveryNoteId: String,
+      params: GetDeliveryNoteNeighborsParams = GetDeliveryNoteNeighborsParams(),
+      options: RequestOptions = RequestOptions.default
+  ): Future[DeliveryNoteNeighbors] =
+    core.single[DeliveryNoteNeighbors](DeliveryNotesCalls.getNeighbors(organizationId, deliveryNoteId, params, options))
+
+  /** Change a delivery note's lines, customer, date or description.
+    *
+    * Changes what a delivery note holds, as « Modifier » in the web app: its lines (the whole list: add, change, remove
+    * and reorder them in one write), its customer and address, its date, its description; an absent member is
+    * unchanged. Only while it waits for its invoice and has not left the organization: not mailed (the creation mails
+    * it when the customer has an address marked « Bon de livraison »), shared, signed, published to the customer's
+    * linked organization, not made from an order and having moved no stock (GET …/editability says; 409
+    * delivery-notes.delivery-note.not-editable otherwise). The write replays the creation: the price customization
+    * guard (a line kept as it was keeps its price), the tenant and tag scope guards, the stocks and lots of the lines
+    * (their movements written), a new customer's name, address and legal details. Without lines, the stored lines are
+    * kept as they are; for a new customer, a line kept as it was at the previous customer's tariff takes the new
+    * customer's. A body that changes nothing writes nothing. With If-Match, refused (412) if the delivery note changed
+    * since it was read. Send an Idempotency-Key to retry safely.
+    *
+    * `POST /organizations/{id}/delivery-notes/{deliveryNoteId}/edit · requires DELIVERYFORMS_PATCH`
+    *
+    * Safe to retry: an `Idempotency-Key` is generated for the call and reused by its retries (give your own with
+    * `idempotencyKey`).
+    *
+    * {{{
+    * client.organization("organization_…").deliveryNotes.edit("deliveryNote_…", EditDeliveryNote(companyId = Some("company_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f"))).foreach(deliveryNote => println((deliveryNote.id, deliveryNote.etag)))
+    * }}}
+    *
+    * @param deliveryNoteId The deliveryNote's id (deliveryNote_<uuid>)
+    * @param params the body (`EditDeliveryNote`)
+    * @param idempotencyKey the `Idempotency-Key` to send; one is generated when not given
+    * @param ifMatch the resource you read, or its etag (`IfMatch(article)`): the call fails with 412 if it changed
+    *   since
+    * @param options timeout, retries, headers, language of this call
+    * @return the delivery note, changed, with its `etag`
+    * @throws CoreModuleRequiredError 402 `core.module-required`: The organization's plan or settings lack the module
+    *   this operation belongs to.
+    * @throws CoreSubscriptionRequiredError 402 `core.subscription-required`: The organization has no active paid
+    *   subscription: it is read-only, it can read and export but not write.
+    * @throws AuthRightMissingError 403 `auth.right.missing`: The caller lacks the right this operation requires in
+    *   this organization.
+    * @throws CoreNotFoundError 404 `core.not-found`: What the path names does not exist, or the caller cannot see it
+    *   (the same answer for both).
+    * @throws DeliveryNoteDeliveryNoteNotEditableError 409 `delivery-notes.delivery-note.not-editable`: The delivery
+    *   note has left the organization (mailed, shared by a link, read online, signed, published to the customer's
+    *   linked organization), was made from an order, moved stock or is no longer waiting for its invoice: its lines,
+    *   customer and description are kept as they are (delete it and make another one). Nothing was written.
+    * @throws DeliveryNoteDeliveryNoteLotBlockedError 409 `delivery-notes.delivery-note.lot-blocked`: A line takes
+    *   stock out of a lot that is blocked (by hand, or by a recall): a blocked lot no longer leaves the stock, on no
+    *   delivery note. Unblock the lot, or choose another one. Nothing was written.
+    * @throws CorePreconditionFailedError 412 `core.precondition-failed`: The If-Match sent is stale: the resource
+    *   has changed since.
+    * @throws CoreValidationFailedError 422 `core.validation-failed`: Fields of the request are invalid.
+    * @throws CoreIdempotencyKeyReusedError 422 `core.idempotency-key-reused`: This Idempotency-Key was already used
+    *   for a request with another body.
+    * @throws DeliveryNoteDeliveryNoteForeignArticleError 422 `delivery-notes.delivery-note.foreign-article`: A line
+    *   names an article of another organization: nothing was written.
+    * @throws DeliveryNoteDeliveryNoteOutOfScopeReferenceError 422
+    *   `delivery-notes.delivery-note.out-of-scope-reference`: The delivery note references a customer or articles
+    *   outside the caller's tag scope: nothing was written.
+    * @note the errors fail the `Future`; nothing is thrown
+    */
+  def edit(
+      deliveryNoteId: String,
+      params: EditDeliveryNote = EditDeliveryNote(),
+      idempotencyKey: Option[String] = None,
+      ifMatch: IfMatch = IfMatch.Unconditional,
+      options: RequestOptions = RequestOptions.default
+  ): Future[DeliveryNote] =
+    core.single[DeliveryNote](DeliveryNotesCalls.edit(organizationId, deliveryNoteId, params, idempotencyKey, ifMatch, options))
+
+  /** Tell whether a delivery note can still be changed.
+    *
+    * Answers whether POST …/edit can still change the lines, the customer and the description of this delivery note:
+    * editable while it waits for its invoice and has not left the organization; otherwise the reason. The rule POST
+    * …/edit replays under the note's lock.
+    *
+    * `GET /organizations/{id}/delivery-notes/{deliveryNoteId}/editability · requires DELIVERYFORMS_PATCH`
+    *
+    * {{{
+    * client.organization("organization_…").deliveryNotes.getEditability("deliveryNote_…").foreach(deliveryNoteEditability => println(deliveryNoteEditability))
+    * }}}
+    *
+    * @param deliveryNoteId The deliveryNote's id (deliveryNote_<uuid>)
+    * @param options timeout, retries, headers, language of this call
+    * @return whether the delivery note can be changed
+    * @throws CoreModuleRequiredError 402 `core.module-required`: The organization's plan or settings lack the module
+    *   this operation belongs to.
+    * @throws AuthRightMissingError 403 `auth.right.missing`: The caller lacks the right this operation requires in
+    *   this organization.
+    * @throws CoreNotFoundError 404 `core.not-found`: What the path names does not exist, or the caller cannot see it
+    *   (the same answer for both).
+    * @note the errors fail the `Future`; nothing is thrown
+    */
+  def getEditability(
+      deliveryNoteId: String,
+      options: RequestOptions = RequestOptions.default
+  ): Future[DeliveryNoteEditability] =
+    core.single[DeliveryNoteEditability](DeliveryNotesCalls.getEditability(organizationId, deliveryNoteId, options))
+
+  /** Bill a delivery note.
+    *
+    * Turns a WAITING_FOR_INVOICING delivery note into an invoice, as « Facturer » in the web app: a VALIDATED invoice
+    * at once, with its legal number (the organization's sequence, without gaps) and today's date, its lines (and the
+    * customer's discount), the note's stock movements and tags, linked both ways (the note lists it in invoiceIds); the
+    * note becomes INVOICED. Then, as from the web app, the invoice is sent the way the customer's settings say and
+    * booked. The same caller asking again gets the same invoice (409 when that invoice was deleted since); billed by
+    * someone else or by the nightly invoicing, 409. A note billed with its order (deposits, then a final invoice) is
+    * never billed alone (409), nor one whose order has a draft deposit (409). Counts in the plan's invoices per month
+    * (402 once reached). Send an Idempotency-Key to retry safely.
+    *
+    * `POST /organizations/{id}/delivery-notes/{deliveryNoteId}/invoice · requires DELIVERYFORMS_TRANSFORM_TO_INVOICE`
+    *
+    * Safe to retry: an `Idempotency-Key` is generated for the call and reused by its retries (give your own with
+    * `idempotencyKey`).
+    *
+    * {{{
+    * client.organization("organization_…").deliveryNotes.invoice("deliveryNote_…").foreach(invoice => println((invoice.id, invoice.etag)))
+    * }}}
+    *
+    * @param deliveryNoteId The deliveryNote's id (deliveryNote_<uuid>)
+    * @param idempotencyKey the `Idempotency-Key` to send; one is generated when not given
+    * @param options timeout, retries, headers, language of this call
+    * @return the invoice it made, with its `etag`
+    * @throws CoreModuleRequiredError 402 `core.module-required`: The organization's plan or settings lack the module
+    *   this operation belongs to.
+    * @throws CoreSubscriptionRequiredError 402 `core.subscription-required`: The organization has no active paid
+    *   subscription: it is read-only, it can read and export but not write.
+    * @throws CorePlanLimitReachedError 402 `core.plan-limit-reached`: The organization's plan allows no more of what
+    *   this operation creates.
+    * @throws AuthRightMissingError 403 `auth.right.missing`: The caller lacks the right this operation requires in
+    *   this organization.
+    * @throws CoreNotFoundError 404 `core.not-found`: What the path names does not exist, or the caller cannot see it
+    *   (the same answer for both).
+    * @throws DeliveryNoteDeliveryNoteAlreadyInvoicedError 409 `delivery-notes.delivery-note.already-invoiced`: The
+    *   delivery note is billed already: by another member or key, by the nightly invoicing, or by the caller's own
+    *   billing whose invoice was deleted since (the caller's own billing is otherwise answered again). Nothing was
+    *   created.
+    * @throws DeliveryNoteDeliveryNoteBilledWithOrderError 409 `delivery-notes.delivery-note.billed-with-order`: The
+    *   delivery note's order is billed in several times (deposit invoices, then a final invoice that settles it): the
+    *   note is billed with its order, never alone, which would bill its lines twice. Nothing was created.
+    * @throws DeliveryNoteDeliveryNoteDepositDraftPendingError 409
+    *   `delivery-notes.delivery-note.deposit-draft-pending`: The delivery note's order is billed in proportion to its
+    *   deposits, and one of them is still a draft: validate or delete it first, otherwise this invoice would not
+    *   deduct it. Nothing was created.
+    * @throws CoreIdempotencyKeyReusedError 422 `core.idempotency-key-reused`: This Idempotency-Key was already used
+    *   for a request with another body.
+    * @note the errors fail the `Future`; nothing is thrown
+    */
+  def invoice(
+      deliveryNoteId: String,
+      idempotencyKey: Option[String] = None,
+      options: RequestOptions = RequestOptions.default
+  ): Future[Invoice] =
+    core.single[Invoice](DeliveryNotesCalls.invoice(organizationId, deliveryNoteId, idempotencyKey, options))
+
+  /** Send a delivery note by e-mail.
+    *
+    * Sends a delivery note to some of its customer's e-mail addresses, by their ids, as from the web app: the PDF
+    * attached, with the organization's letter, logged and counted in its monthly e-mail quota. Synchronous: the answer
+    * is the result per recipient, in the order sent (SUCCEEDED, or FAILED with its error:
+    * delivery-notes.delivery-note.recipient-unsubscribed for an address that unsubscribed, core.plan-limit-reached when
+    * the quota ran out on the way, core.internal-error when the mail could not go). Refused as a whole, sending
+    * nothing: an id that is not one of the customer's addresses (422), a quota short of the recipients (402
+    * core.plan-limit-reached, limit emailsPerMonth). Send an Idempotency-Key to retry safely: without it, a retry sends
+    * again.
+    *
+    * `POST /organizations/{id}/delivery-notes/{deliveryNoteId}/send · requires DELIVERYFORMS_SEND_EMAIL`
+    *
+    * Safe to retry: an `Idempotency-Key` is generated for the call and reused by its retries (give your own with
+    * `idempotencyKey`).
+    *
+    * {{{
+    * client.organization("organization_…").deliveryNotes.send("deliveryNote_…", SendDeliveryNote(to = List("to"))).foreach(itemResult => println(itemResult.id))
+    * }}}
+    *
+    * @param deliveryNoteId The deliveryNote's id (deliveryNote_<uuid>)
+    * @param params the body (`SendDeliveryNote`)
+    * @param idempotencyKey the `Idempotency-Key` to send; one is generated when not given
+    * @param options timeout, retries, headers, language of this call
+    * @return the items, page after page (The result per recipient); `firstPage()` for one page
+    * @throws CoreModuleRequiredError 402 `core.module-required`: The organization's plan or settings lack the module
+    *   this operation belongs to.
+    * @throws CoreSubscriptionRequiredError 402 `core.subscription-required`: The organization has no active paid
+    *   subscription: it is read-only, it can read and export but not write.
+    * @throws CorePlanLimitReachedError 402 `core.plan-limit-reached`: The organization's plan allows no more of what
+    *   this operation creates.
+    * @throws AuthRightMissingError 403 `auth.right.missing`: The caller lacks the right this operation requires in
+    *   this organization.
+    * @throws CoreNotFoundError 404 `core.not-found`: What the path names does not exist, or the caller cannot see it
+    *   (the same answer for both).
+    * @throws CoreValidationFailedError 422 `core.validation-failed`: Fields of the request are invalid.
+    * @throws CoreIdempotencyKeyReusedError 422 `core.idempotency-key-reused`: This Idempotency-Key was already used
+    *   for a request with another body.
+    * @note the errors fail the `Future`; nothing is thrown
+    */
+  def send(
+      deliveryNoteId: String,
+      params: SendDeliveryNote,
+      idempotencyKey: Option[String] = None,
+      options: RequestOptions = RequestOptions.default
+  ): FuturePaginator[ItemResult] =
+    core.list[ItemResult](DeliveryNotesCalls.send(organizationId, deliveryNoteId, params, idempotencyKey, options), followsCursor = false)
 }
 
 private[resources] object DeliveryNotesCalls {
+  def list(organizationId: String, params: ListDeliveryNotesParams, options: RequestOptions): Request =
+    Request(
+      operationId = "listDeliveryNotes",
+      method = "GET",
+      pathTemplate = "/organizations/{id}/delivery-notes",
+      path = Request.path("/organizations/{id}/delivery-notes", "id" -> organizationId),
+      query = params.toQuery,
+      retrySafe = true,
+      options = options
+    )
+
+  def create(organizationId: String, params: CreateDeliveryNote, idempotencyKey: Option[String], options: RequestOptions): Request =
+    Request(
+      operationId = "createDeliveryNote",
+      method = "POST",
+      pathTemplate = "/organizations/{id}/delivery-notes",
+      path = Request.path("/organizations/{id}/delivery-notes", "id" -> organizationId),
+      body = Some(CreateDeliveryNote.encoder(params)),
+      contentType = Some("application/json"),
+      idempotent = true,
+      idempotencyKey = idempotencyKey,
+      retrySafe = true,
+      options = options
+    )
+
+  def listTags(organizationId: String, options: RequestOptions): Request =
+    Request(
+      operationId = "listDeliveryNoteTags",
+      method = "GET",
+      pathTemplate = "/organizations/{id}/delivery-notes/tags",
+      path = Request.path("/organizations/{id}/delivery-notes/tags", "id" -> organizationId),
+      retrySafe = true,
+      options = options
+    )
+
+  def batchInvoice(organizationId: String, params: DeliveryNoteBatchIds, idempotencyKey: Option[String], options: RequestOptions): Request =
+    Request(
+      operationId = "batchInvoiceDeliveryNotes",
+      method = "POST",
+      pathTemplate = "/organizations/{id}/delivery-notes/batch-invoice",
+      path = Request.path("/organizations/{id}/delivery-notes/batch-invoice", "id" -> organizationId),
+      body = Some(DeliveryNoteBatchIds.encoder(params)),
+      contentType = Some("application/json"),
+      idempotent = true,
+      idempotencyKey = idempotencyKey,
+      retrySafe = true,
+      options = options
+    )
+
   def get(organizationId: String, deliveryNoteId: String, options: RequestOptions): Request =
     Request(
       operationId = "getDeliveryNote",
       method = "GET",
       pathTemplate = "/organizations/{id}/delivery-notes/{deliveryNoteId}",
       path = Request.path("/organizations/{id}/delivery-notes/{deliveryNoteId}", "id" -> organizationId, "deliveryNoteId" -> deliveryNoteId),
+      retrySafe = true,
+      options = options
+    )
+
+  def downloadPdf(organizationId: String, deliveryNoteId: String, options: RequestOptions): Request =
+    Request(
+      operationId = "getDeliveryNote",
+      method = "GET",
+      pathTemplate = "/organizations/{id}/delivery-notes/{deliveryNoteId}",
+      path = Request.path("/organizations/{id}/delivery-notes/{deliveryNoteId}", "id" -> organizationId, "deliveryNoteId" -> deliveryNoteId),
+      accept = Some("application/pdf"),
+      retrySafe = true,
+      options = options
+    )
+
+  def delete(organizationId: String, deliveryNoteId: String, ifMatch: IfMatch, options: RequestOptions): Request =
+    Request(
+      operationId = "deleteDeliveryNote",
+      method = "DELETE",
+      pathTemplate = "/organizations/{id}/delivery-notes/{deliveryNoteId}",
+      path = Request.path("/organizations/{id}/delivery-notes/{deliveryNoteId}", "id" -> organizationId, "deliveryNoteId" -> deliveryNoteId),
+      ifMatch = ifMatch,
+      retrySafe = true,
+      options = options
+    )
+
+  def update(organizationId: String, deliveryNoteId: String, params: UpdateDeliveryNote, ifMatch: IfMatch, options: RequestOptions): Request =
+    Request(
+      operationId = "updateDeliveryNote",
+      method = "PATCH",
+      pathTemplate = "/organizations/{id}/delivery-notes/{deliveryNoteId}",
+      path = Request.path("/organizations/{id}/delivery-notes/{deliveryNoteId}", "id" -> organizationId, "deliveryNoteId" -> deliveryNoteId),
+      body = Some(UpdateDeliveryNote.encoder(params)),
+      contentType = Some("application/merge-patch+json"),
+      ifMatch = ifMatch,
+      options = options
+    )
+
+  def getNeighbors(organizationId: String, deliveryNoteId: String, params: GetDeliveryNoteNeighborsParams, options: RequestOptions): Request =
+    Request(
+      operationId = "getDeliveryNoteNeighbors",
+      method = "GET",
+      pathTemplate = "/organizations/{id}/delivery-notes/{deliveryNoteId}/neighbors",
+      path = Request.path("/organizations/{id}/delivery-notes/{deliveryNoteId}/neighbors", "id" -> organizationId, "deliveryNoteId" -> deliveryNoteId),
+      query = params.toQuery,
+      retrySafe = true,
+      options = options
+    )
+
+  def edit(organizationId: String, deliveryNoteId: String, params: EditDeliveryNote, idempotencyKey: Option[String], ifMatch: IfMatch, options: RequestOptions): Request =
+    Request(
+      operationId = "editDeliveryNote",
+      method = "POST",
+      pathTemplate = "/organizations/{id}/delivery-notes/{deliveryNoteId}/edit",
+      path = Request.path("/organizations/{id}/delivery-notes/{deliveryNoteId}/edit", "id" -> organizationId, "deliveryNoteId" -> deliveryNoteId),
+      body = Some(EditDeliveryNote.encoder(params)),
+      contentType = Some("application/json"),
+      idempotent = true,
+      idempotencyKey = idempotencyKey,
+      ifMatch = ifMatch,
+      retrySafe = true,
+      options = options
+    )
+
+  def getEditability(organizationId: String, deliveryNoteId: String, options: RequestOptions): Request =
+    Request(
+      operationId = "getDeliveryNoteEditability",
+      method = "GET",
+      pathTemplate = "/organizations/{id}/delivery-notes/{deliveryNoteId}/editability",
+      path = Request.path("/organizations/{id}/delivery-notes/{deliveryNoteId}/editability", "id" -> organizationId, "deliveryNoteId" -> deliveryNoteId),
+      retrySafe = true,
+      options = options
+    )
+
+  def invoice(organizationId: String, deliveryNoteId: String, idempotencyKey: Option[String], options: RequestOptions): Request =
+    Request(
+      operationId = "invoiceDeliveryNote",
+      method = "POST",
+      pathTemplate = "/organizations/{id}/delivery-notes/{deliveryNoteId}/invoice",
+      path = Request.path("/organizations/{id}/delivery-notes/{deliveryNoteId}/invoice", "id" -> organizationId, "deliveryNoteId" -> deliveryNoteId),
+      idempotent = true,
+      idempotencyKey = idempotencyKey,
+      retrySafe = true,
+      options = options
+    )
+
+  def send(organizationId: String, deliveryNoteId: String, params: SendDeliveryNote, idempotencyKey: Option[String], options: RequestOptions): Request =
+    Request(
+      operationId = "sendDeliveryNote",
+      method = "POST",
+      pathTemplate = "/organizations/{id}/delivery-notes/{deliveryNoteId}/send",
+      path = Request.path("/organizations/{id}/delivery-notes/{deliveryNoteId}/send", "id" -> organizationId, "deliveryNoteId" -> deliveryNoteId),
+      body = Some(SendDeliveryNote.encoder(params)),
+      contentType = Some("application/json"),
+      idempotent = true,
+      idempotencyKey = idempotencyKey,
       retrySafe = true,
       options = options
     )

@@ -10,15 +10,15 @@ import java.util.List;
  * An order line and the stocks its goods can leave from.
  *
  * @param lineIndex The line's index: a lot's lineIndex.
- * @param productId Its product (product_&lt;uuid&gt;), or null. Can be {@code null}.
+ * @param articleId Its article (article_&lt;uuid&gt;), or null. Can be {@code null}.
  * @param name Its label.
  * @param quantity The quantity ordered, a decimal string.
- * @param stocks The stocks of its product.
+ * @param stocks The stocks of its article.
  * @param meta the JSON as received, the etag and the response: see {@link MyleObject}
  */
 public record LineStockAvailability(
         int lineIndex,
-        String productId,
+        String articleId,
         String name,
         String quantity,
         List<LineStock> stocks,
@@ -28,14 +28,14 @@ public record LineStockAvailability(
      * A LineStockAvailability built by hand (tests, requests): no JSON, no etag, no response.
      *
      * @param lineIndex The line's index: a lot's lineIndex.
-     * @param productId Its product (product_&lt;uuid&gt;), or null.
+     * @param articleId Its article (article_&lt;uuid&gt;), or null.
      * @param name Its label.
      * @param quantity The quantity ordered, a decimal string.
-     * @param stocks The stocks of its product.
+     * @param stocks The stocks of its article.
      */
     public LineStockAvailability(
-            int lineIndex, String productId, String name, String quantity, List<LineStock> stocks) {
-        this(lineIndex, productId, name, quantity, stocks, ResponseMeta.NONE);
+            int lineIndex, String articleId, String name, String quantity, List<LineStock> stocks) {
+        this(lineIndex, articleId, name, quantity, stocks, ResponseMeta.NONE);
     }
 
     static LineStockAvailability fromJson(JsonNode json) {
@@ -45,7 +45,7 @@ public record LineStockAvailability(
     static LineStockAvailability fromJson(JsonNode json, ResponseMeta meta) {
         return new LineStockAvailability(
                 Json.int32OrZero(json, "lineIndex"),
-                Json.string(json, "productId"),
+                Json.string(json, "articleId"),
                 Json.string(json, "name"),
                 Json.string(json, "quantity"),
                 Json.list(json, "stocks", LineStock::fromJson),

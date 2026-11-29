@@ -89,8 +89,8 @@ impl Invoices {
     /// Create a draft invoice.
     ///
     /// Creates a DRAFT invoice: no number yet, nothing sent; POST …/validate gives it its legal number. Without
-    /// INVOICES_CUSTOMIZE_PRICE, catalog products' lines take their catalog price and no discount. A line naming
-    /// a stock-tracked product does not move a stock (only /v1's lines naming a stock do). Counts in the plan's
+    /// INVOICES_CUSTOMIZE_PRICE, catalog articles' lines take their catalog price and no discount. A line naming
+    /// a stock-tracked article does not move a stock (only /v1's lines naming a stock do). Counts in the plan's
     /// number of invoices per month (402 once reached). Send an Idempotency-Key to retry safely.
     ///
     /// `POST /organizations/{id}/invoices · requires INVOICES_CREATE`
@@ -118,10 +118,10 @@ impl Invoices {
     ///   of the request are invalid.
     /// - [`Error::CoreIdempotencyKeyReused`](crate::Error::CoreIdempotencyKeyReused): 422
     ///   `core.idempotency-key-reused`. This Idempotency-Key was already used for a request with another body.
-    /// - [`Error::BillingInvoiceForeignProduct`](crate::Error::BillingInvoiceForeignProduct): 422
-    ///   `billing.invoice.foreign-product`. A line names a product of another organization: nothing was created.
+    /// - [`Error::BillingInvoiceForeignArticle`](crate::Error::BillingInvoiceForeignArticle): 422
+    ///   `billing.invoice.foreign-article`. A line names an article of another organization: nothing was created.
     /// - [`Error::BillingInvoiceOutOfScopeReference`](crate::Error::BillingInvoiceOutOfScopeReference): 422
-    ///   `billing.invoice.out-of-scope-reference`. The invoice references a customer or products outside the
+    ///   `billing.invoice.out-of-scope-reference`. The invoice references a customer or articles outside the
     ///   caller's tag scope: nothing was created.
     ///
     /// # Example
@@ -508,9 +508,9 @@ impl Invoices {
     /// Validates several DRAFTs at once, each as POST …/validate does: its legal number (in the order of the ids,
     /// without gaps), its dates, then its dispatch, booking and SEPA debit; one notification for the whole batch.
     /// At most 1000 ids. The answer is one result per id, in the order sent: SUCCEEDED (validated now, or
-    /// validated already by the same caller), or FAILED with its error — core.not-found (unknown, deleted,
-    /// outside the caller's tag scope), billing.invoice.not-a-draft, billing.invoice.stripe-imported,
-    /// billing.invoice.partial-credit-note —, the others validated all the same. Send an Idempotency-Key to retry
+    /// validated already by the same caller), or FAILED with its error (core.not-found for unknown, deleted,
+    /// outside the caller's tag scope; billing.invoice.not-a-draft, billing.invoice.stripe-imported,
+    /// billing.invoice.partial-credit-note), the others validated all the same. Send an Idempotency-Key to retry
     /// safely; without it, a retry answers SUCCEEDED for what this caller validated.
     ///
     /// `POST /organizations/{id}/invoices/batch-validate · requires INVOICES_PATCH`
@@ -559,11 +559,10 @@ impl Invoices {
     /// Declares several invoices handed to their customers, each as POST …/share does: a VALIDATED, UNPAID or
     /// LOST invoice becomes SHARED, SHARED already is answered as it is; nothing is sent, no notification. At
     /// most 1000 ids, each answered once. The answer is one result per id, in the order sent: SUCCEEDED, or
-    /// FAILED with its error — core.not-found (unknown, deleted, outside the caller's tag scope),
+    /// FAILED with its error (core.not-found for unknown, deleted, outside the caller's tag scope;
     /// billing.invoice.transition-refused, billing.invoice.credit-note-linked, billing.invoice.einvoice-required
     /// (the e-invoicing network is its channel; force true: handed over outside it),
-    /// billing.invoice.stripe-imported —, the others shared all the same. Send an Idempotency-Key to retry
-    /// safely.
+    /// billing.invoice.stripe-imported), the others shared all the same. Send an Idempotency-Key to retry safely.
     ///
     /// `POST /organizations/{id}/invoices/batch-share · requires INVOICES_PATCH`
     ///
@@ -606,13 +605,13 @@ impl Invoices {
 
     /// Record payments on several invoices.
     ///
-    /// Records one payment per allocation — a transfer that settles several invoices —, each as POST …/payments
+    /// Records one payment per allocation (a transfer that settles several invoices), each as POST …/payments
     /// does (its status, its ledger entry and lettering, the e-invoicing network told), all with the same method,
     /// date and reference; one notification for the batch. At most 1000 allocations, each invoice once (422
     /// otherwise: two payments on one invoice are two batches). The answer is one result per allocation, in the
-    /// order sent: SUCCEEDED with the payment's id (createdId), or FAILED with its error — core.not-found,
+    /// order sent: SUCCEEDED with the payment's id (createdId), or FAILED with its error (core.not-found,
     /// billing.invoice.not-payable, billing.invoice.already-paid, billing.invoice.credit-note-linked,
-    /// billing.invoice.stripe-imported —, the others recorded all the same. Send an Idempotency-Key to retry
+    /// billing.invoice.stripe-imported), the others recorded all the same. Send an Idempotency-Key to retry
     /// safely: without it, a retry records the payments again.
     ///
     /// `POST /organizations/{id}/invoices/batch-payments · requires INVOICES_PATCH`
@@ -661,10 +660,10 @@ impl Invoices {
     /// Issues the credit note of several LOST (or EINVOICE_REFUSED) invoices, each as POST …/credit-notes does: a
     /// DRAFT credit note mirroring the invoice, linked both ways; the caller's own credit note answered again;
     /// one notification for the batch. At most 1000 ids, each answered once. The answer is one result per id, in
-    /// the order sent: SUCCEEDED with the credit note's id (createdId), or FAILED with its error —
-    /// core.not-found, billing.invoice.not-creditable, billing.invoice.already-credited,
-    /// billing.invoice.deposit-deducted, billing.invoice.stripe-imported —, the others cancelled all the same.
-    /// Send an Idempotency-Key to retry safely.
+    /// the order sent: SUCCEEDED with the credit note's id (createdId), or FAILED with its error (core.not-found,
+    /// billing.invoice.not-creditable, billing.invoice.already-credited, billing.invoice.deposit-deducted,
+    /// billing.invoice.stripe-imported), the others cancelled all the same. Send an Idempotency-Key to retry
+    /// safely.
     ///
     /// `POST /organizations/{id}/invoices/batch-credit-notes · requires INVOICES_CREATE`
     ///
@@ -710,15 +709,15 @@ impl Invoices {
     /// Duplicate several invoices as drafts.
     ///
     /// Copies each invoice as a new DRAFT, as « Dupliquer » in the web app: the customer (its address and legal
-    /// details as on file today), the description, the invoice's tags and its lines (product, label, number and
+    /// details as on file today), the description, the invoice's tags and its lines (article, label, number and
     /// account, quantity, price, VAT, origin, dates, note, barcode) at the source's prices; never its number,
     /// dates, status, payments, e-invoicing state, links, line discounts (the customer's applies), stock or
     /// delivery notes. Each copy counts in the plan's invoices of the month: 402 at the limit, before anything;
     /// under it, the batch copies what fits, in the order sent. One notification for the batch. At most 1000 ids,
     /// each answered once. The answer is one result per id, in the order sent: SUCCEEDED with the draft's id
-    /// (createdId), or FAILED with its error — core.not-found, billing.invoice.not-duplicable (a credit note, a
-    /// customer or product outside the caller's tag scope, a customer no longer on file),
-    /// billing.invoice.stripe-imported, core.plan-limit-reached (the month's room ran out on the way) —, the
+    /// (createdId), or FAILED with its error (core.not-found, billing.invoice.not-duplicable for a credit note, a
+    /// customer or article outside the caller's tag scope, a customer no longer on file),
+    /// billing.invoice.stripe-imported, core.plan-limit-reached when the month's room ran out on the way), the
     /// others copied all the same. Send an Idempotency-Key to retry safely: without it, a retry copies again.
     ///
     /// `POST /organizations/{id}/invoices/batch-duplicate · requires INVOICES_CREATE`
@@ -831,7 +830,7 @@ impl Invoices {
     ///
     /// Changes what a DRAFT bills, as « Modifier » in the web app: its lines (the whole list: add, change, remove
     /// and reorder them in one write), its customer, its description; an absent member is unchanged. Only while
-    /// the draft has not left the organization — not mailed, shared by a link, read online, sent to the
+    /// the draft has not left the organization: not mailed, shared by a link, read online, sent to the
     /// e-invoicing network, paid (GET …/editability says; 409 billing.invoice.not-editable otherwise). The write
     /// replays the creation: the price customization guard (a line kept as it was keeps its price), the tenant
     /// and tag scope guards, the totals recomputed, and a new customer's recipient, legal details and discount. A
@@ -879,10 +878,10 @@ impl Invoices {
     ///   of the request are invalid.
     /// - [`Error::CoreIdempotencyKeyReused`](crate::Error::CoreIdempotencyKeyReused): 422
     ///   `core.idempotency-key-reused`. This Idempotency-Key was already used for a request with another body.
-    /// - [`Error::BillingInvoiceForeignProduct`](crate::Error::BillingInvoiceForeignProduct): 422
-    ///   `billing.invoice.foreign-product`. A line names a product of another organization: nothing was created.
+    /// - [`Error::BillingInvoiceForeignArticle`](crate::Error::BillingInvoiceForeignArticle): 422
+    ///   `billing.invoice.foreign-article`. A line names an article of another organization: nothing was created.
     /// - [`Error::BillingInvoiceOutOfScopeReference`](crate::Error::BillingInvoiceOutOfScopeReference): 422
-    ///   `billing.invoice.out-of-scope-reference`. The invoice references a customer or products outside the
+    ///   `billing.invoice.out-of-scope-reference`. The invoice references a customer or articles outside the
     ///   caller's tag scope: nothing was created.
     ///
     /// # Example
@@ -941,14 +940,13 @@ impl Invoices {
 
     /// Mark an invoice as handed to its customer.
     ///
-    /// Declares that the customer has the invoice — handed over in person, sent by your own e-mail or shop, by
-    /// any channel —, as « Partager » in the web app: a VALIDATED, UNPAID or LOST invoice becomes SHARED, the
-    /// first status that takes a payment (POST …/payments). Nothing is sent. An invoice SHARED already (the
-    /// e-mail Myle sent was delivered) is answered as it is. While the e-invoicing network is the invoice's
-    /// required channel (its customer receives e-invoices), refused (409 billing.invoice.einvoice-required)
-    /// unless force=true: the invoice was really handed over outside the network. The organization is notified,
-    /// the change audited. With If-Match, refused (412) if the invoice changed since it was read. Send an
-    /// Idempotency-Key to retry safely.
+    /// Declares that the customer has the invoice (handed over in person, sent by your own e-mail or shop, by any
+    /// channel), as « Partager » in the web app: a VALIDATED, UNPAID or LOST invoice becomes SHARED, the first
+    /// status that takes a payment (POST …/payments). Nothing is sent. An invoice SHARED already (the e-mail Myle
+    /// sent was delivered) is answered as it is. While the e-invoicing network is the invoice's required channel
+    /// (its customer receives e-invoices), refused (409 billing.invoice.einvoice-required) unless force=true: the
+    /// invoice was really handed over outside the network. The organization is notified, the change audited. With
+    /// If-Match, refused (412) if the invoice changed since it was read. Send an Idempotency-Key to retry safely.
     ///
     /// `POST /organizations/{id}/invoices/{invoiceId}/share · requires INVOICES_PATCH`
     ///
@@ -1065,7 +1063,7 @@ impl Invoices {
     /// Take an invoice back to unpaid.
     ///
     /// Takes an invoice back to UNPAID, as « Impayée » in the web app: from SHARED or LOST, or from PAID and
-    /// partially paid, whose payments are then REMOVED with their ledger entries and bank matches — which needs
+    /// partially paid, whose payments are then REMOVED with their ledger entries and bank matches, which needs
     /// INVOICES_REVERT_PAID (403 otherwise). A payment collected through Stripe is refunded in Stripe, never
     /// removed here (409); an invoice a credit note cancels does not move (409). UNPAID without payments is
     /// answered as it is. The organization is notified, the change audited with the number of payments removed.
@@ -1502,7 +1500,7 @@ impl Invoices {
     /// Get an invoice's payment status.
     ///
     /// Returns the payment status of an invoice the caller can see: its status (SEPA_PENDING while a debit is on
-    /// its way), what was paid, what remains due, its payments and its last SEPA debit — what the public payment
+    /// its way), what was paid, what remains due, its payments and its last SEPA debit: what the public payment
     /// page shows its customer, without a token.
     ///
     /// `GET /organizations/{id}/invoices/{invoiceId}/payment-status · requires INVOICES_LIST`
@@ -2579,7 +2577,7 @@ impl EditInvoiceRequest {
     }
 
     /// Its lines, all of them, at least one, in order (as at the creation). Without INVOICES_CUSTOMIZE_PRICE, a
-    /// new catalog product's line takes its catalog price and no discount; a line kept as it was keeps its price
+    /// new catalog article's line takes its catalog price and no discount; a line kept as it was keeps its price
     pub fn lines(mut self, value: impl IntoIterator<Item = InvoiceLineInput>) -> Self {
         self.body.insert("lines".into(), json(value.into_iter().collect::<Vec<InvoiceLineInput>>()));
         self

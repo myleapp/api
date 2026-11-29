@@ -25,9 +25,9 @@ final readonly class DeliveryNoteLine extends MyleObject
     public function __construct(
         /** The line's position in the delivery note, from 0. */
         public int $index,
-        /** The catalog product it delivers (product_<uuid>), or null. */
-        public ?string $productId,
-        /** The product's reference as printed, or null. */
+        /** The catalog article it delivers (article_<uuid>), or null. */
+        public ?string $articleId,
+        /** The article's reference as printed, or null. */
         public ?string $number,
         /** The line's label. */
         public string $name,
@@ -51,6 +51,10 @@ final readonly class DeliveryNoteLine extends MyleObject
         public ?int $consumeBeforeDays,
         /** The days until the « date de durabilité minimale » (DDM) printed, or null. */
         public ?int $bestBeforeDays,
+        /** The lot's best-before date (YYYY-MM-DD), or null. */
+        public ?string $lotBestBeforeDate,
+        /** The accounting account its invoice line is booked to (706000…), or null for the default. */
+        public ?string $accountingNumber,
         array $raw = [],
         ?ResponseInfo $lastResponse = null,
     ) {
@@ -66,7 +70,7 @@ final readonly class DeliveryNoteLine extends MyleObject
     {
         return new self(
             index: Json::asInt($data['index'] ?? null),
-            productId: Json::asStringOrNull($data['productId'] ?? null),
+            articleId: Json::asStringOrNull($data['articleId'] ?? null),
             number: Json::asStringOrNull($data['number'] ?? null),
             name: Json::asString($data['name'] ?? null),
             quantity: Json::asString($data['quantity'] ?? null),
@@ -79,6 +83,8 @@ final readonly class DeliveryNoteLine extends MyleObject
             useByDays: Json::asIntOrNull($data['useByDays'] ?? null),
             consumeBeforeDays: Json::asIntOrNull($data['consumeBeforeDays'] ?? null),
             bestBeforeDays: Json::asIntOrNull($data['bestBeforeDays'] ?? null),
+            lotBestBeforeDate: Json::asStringOrNull($data['lotBestBeforeDate'] ?? null),
+            accountingNumber: Json::asStringOrNull($data['accountingNumber'] ?? null),
             raw: $data,
             lastResponse: $lastResponse,
         );

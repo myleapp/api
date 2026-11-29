@@ -7,7 +7,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import java.util.List;
 
 /**
- * A stock of a line's product, and what it can give.
+ * A stock of a line's article, and what it can give.
  *
  * @param stockId The stock (stock_&lt;uuid&gt;): send it as a lot's stockId.
  * @param number Its number.

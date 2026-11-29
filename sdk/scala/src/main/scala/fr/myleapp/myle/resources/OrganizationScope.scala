@@ -18,10 +18,10 @@ final class OrganizationScope private[myle] (core: SyncCore, val id: String) {
     */
   lazy val apiKeys: ApiKeys = new ApiKeys(core, organizationId)
 
-  /** The organization's catalog: the products and services it sells, with their prices and barcodes.
-    * `/organizations/{id}/products`.
+  /** The organization's catalog: the articles it sells, goods and services, with their prices and barcodes.
+    * `/organizations/{id}/articles`.
     */
-  lazy val products: Products = new Products(core, organizationId)
+  lazy val articles: Articles = new Articles(core, organizationId)
 
   /** The organization's customers: businesses, consumers and foreign clients, with their addresses and e-mail
     * addresses. `/organizations/{id}/companies`.
@@ -47,6 +47,11 @@ final class OrganizationScope private[myle] (core: SyncCore, val id: String) {
     * `/organizations/{id}/delivery-notes`.
     */
   lazy val deliveryNotes: DeliveryNotes = new DeliveryNotes(core, organizationId)
+
+  /** The organization's delivery notes: the goods handed to a customer, with the lots they left from.
+    * `/organizations/{id}/delivery-modes`.
+    */
+  lazy val deliveryModes: DeliveryModes = new DeliveryModes(core, organizationId)
 
   /** E-invoicing through the organization's approved platform (SuperPDP): its connection and address, a customer's
     * routing, the e-invoice of an invoice, and the e-invoices suppliers send. `/organizations/{id}/einvoicing`.
@@ -100,10 +105,10 @@ final class FutureOrganizationScope private[myle] (core: FutureCore, val id: Str
     */
   lazy val apiKeys: FutureApiKeys = new FutureApiKeys(core, organizationId)
 
-  /** The organization's catalog: the products and services it sells, with their prices and barcodes.
-    * `/organizations/{id}/products`.
+  /** The organization's catalog: the articles it sells, goods and services, with their prices and barcodes.
+    * `/organizations/{id}/articles`.
     */
-  lazy val products: FutureProducts = new FutureProducts(core, organizationId)
+  lazy val articles: FutureArticles = new FutureArticles(core, organizationId)
 
   /** The organization's customers: businesses, consumers and foreign clients, with their addresses and e-mail
     * addresses. `/organizations/{id}/companies`.
@@ -129,6 +134,11 @@ final class FutureOrganizationScope private[myle] (core: FutureCore, val id: Str
     * `/organizations/{id}/delivery-notes`.
     */
   lazy val deliveryNotes: FutureDeliveryNotes = new FutureDeliveryNotes(core, organizationId)
+
+  /** The organization's delivery notes: the goods handed to a customer, with the lots they left from.
+    * `/organizations/{id}/delivery-modes`.
+    */
+  lazy val deliveryModes: FutureDeliveryModes = new FutureDeliveryModes(core, organizationId)
 
   /** E-invoicing through the organization's approved platform (SuperPDP): its connection and address, a customer's
     * routing, the e-invoice of an invoice, and the e-invoices suppliers send. `/organizations/{id}/einvoicing`.

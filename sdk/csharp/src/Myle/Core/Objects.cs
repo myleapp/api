@@ -287,6 +287,6 @@ public readonly struct Optional<T> : IEquatable<Optional<T>>
 public static class Optional
 {
     /// <summary>A set member: sent with this value (null included).</summary>
-    /// <example><code>IReadOnlyList&lt;string&gt; tags = …; var patch = new ProductUpdateParams { Tags = Optional.Of(tags) };</code></example>
+    /// <example><code>IReadOnlyList&lt;string&gt; tags = …; var patch = new ArticleUpdateParams { Tags = Optional.Of(tags) };</code></example>
     public static Optional<T> Of<T>(T value) => new(value);
 }

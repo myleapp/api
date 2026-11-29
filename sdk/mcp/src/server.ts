@@ -56,8 +56,8 @@ export function createServer(myle: Myle, options: ServerOptions = {}): Server {
     {
       capabilities: { tools: {} },
       instructions:
-        'Tools over the Myle API (farm and business management: products, companies, API keys…). Ids are opaque ' +
-        'strings (product_<uuid>). Organization tools take organizationId (get_me does not tell it: ask the user, or ' +
+        'Tools over the Myle API (farm and business management: articles, companies, API keys…). Ids are opaque ' +
+        'strings (article_<uuid>). Organization tools take organizationId (get_me does not tell it: ask the user, or ' +
         'use the organization of the API key). Lists answer one page: pass its nextCursor as cursor for the next. ' +
         'Errors answer {code, error, context}: act on code and context, show error to the user.' +
         (options.allowWrites === true

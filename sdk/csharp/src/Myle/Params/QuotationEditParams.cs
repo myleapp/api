@@ -29,7 +29,7 @@ public sealed class QuotationEditParams : IJsonWritable
 
     /// <summary>
     /// Its lines, all of them, at least one, in order (as at the creation). Without DELIVERYFORMS_CUSTOMIZE_PRICE, a
-    /// new line takes its product's catalog price and no discount; a line kept as it was keeps its price.
+    /// new line takes its article's catalog price and no discount; a line kept as it was keeps its price.
     /// </summary>
     public IReadOnlyList<QuotationLineInput>? Lines { get; init; }
 

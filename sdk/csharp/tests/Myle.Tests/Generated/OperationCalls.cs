@@ -19,11 +19,12 @@ internal static class OperationCalls
         new Dictionary<string, Func<MyleClient, Task<object?>>>
         {
             ["listRights"] = async c => await c.Rights.ListAsync().FirstPageAsync(),
-            ["searchProducts"] = async c => await c.Products.SearchAsync().FirstPageAsync(),
+            ["searchArticles"] = async c => await c.Articles.SearchAsync().FirstPageAsync(),
             ["searchCompanies"] = async c => await c.Companies.SearchAsync().FirstPageAsync(),
             ["searchInvoices"] = async c => await c.Invoices.SearchAsync().FirstPageAsync(),
             ["searchQuotations"] = async c => await c.Quotations.SearchAsync().FirstPageAsync(),
             ["searchOrders"] = async c => await c.Orders.SearchAsync().FirstPageAsync(),
+            ["searchDeliveryNotes"] = async c => await c.DeliveryNotes.SearchAsync().FirstPageAsync(),
             ["getMe"] = async c => await c.Me.GetAsync(),
             ["listMyApiKeys"] = async c => await c.Me.ApiKeys.ListAsync().FirstPageAsync(),
             ["createMyApiKey"] = async c => await c.Me.ApiKeys.CreateAsync(new MyApiKeyCreateParams { Name = "name" }),
@@ -46,25 +47,25 @@ internal static class OperationCalls
             },
             ["updateApiKey"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").ApiKeys.UpdateAsync("apiKey_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", new ApiKeyUpdateParams()),
             ["rotateApiKey"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").ApiKeys.RotateAsync("apiKey_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f"),
-            ["listProducts"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").Products.ListAsync().FirstPageAsync(),
-            ["createProduct"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").Products.CreateAsync(new ProductCreateParams { Number = "number", Name = "name", VatRate = "20" }),
-            ["listProductTags"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").Products.ListTagsAsync().FirstPageAsync(),
-            ["getProduct"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").Products.GetAsync("product_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f"),
-            ["deleteProduct"] = async c =>
+            ["listArticles"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").Articles.ListAsync().FirstPageAsync(),
+            ["createArticle"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").Articles.CreateAsync(new ArticleCreateParams { Number = "number", Name = "name", VatRate = "20" }),
+            ["listArticleTags"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").Articles.ListTagsAsync().FirstPageAsync(),
+            ["getArticle"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").Articles.GetAsync("article_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f"),
+            ["deleteArticle"] = async c =>
             {
-                await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").Products.DeleteAsync("product_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f");
+                await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").Articles.DeleteAsync("article_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f");
                 return null;
             },
-            ["updateProduct"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").Products.UpdateAsync("product_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", new ProductUpdateParams()),
-            ["getProductNeighbors"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").Products.GetNeighborsAsync("product_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f"),
-            ["createProductBarcode"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").Products.Barcodes.CreateAsync("product_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", new ProductBarcodeCreateParams { Value = "value", Format = BarcodeFormat.Ean13 }),
-            ["getProductBarcode"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").Products.Barcodes.GetAsync("product_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", "barcode_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f"),
-            ["deleteProductBarcode"] = async c =>
+            ["updateArticle"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").Articles.UpdateAsync("article_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", new ArticleUpdateParams()),
+            ["getArticleNeighbors"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").Articles.GetNeighborsAsync("article_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f"),
+            ["createArticleBarcode"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").Articles.Barcodes.CreateAsync("article_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", new ArticleBarcodeCreateParams { Value = "value", Format = BarcodeFormat.Ean13 }),
+            ["getArticleBarcode"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").Articles.Barcodes.GetAsync("article_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", "barcode_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f"),
+            ["deleteArticleBarcode"] = async c =>
             {
-                await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").Products.Barcodes.DeleteAsync("product_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", "barcode_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f");
+                await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").Articles.Barcodes.DeleteAsync("article_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", "barcode_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f");
                 return null;
             },
-            ["updateProductBarcode"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").Products.Barcodes.UpdateAsync("product_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", "barcode_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", new ProductBarcodeUpdateParams()),
+            ["updateArticleBarcode"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").Articles.Barcodes.UpdateAsync("article_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", "barcode_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", new ArticleBarcodeUpdateParams()),
             ["listCompanyTags"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").Companies.ListTagsAsync().FirstPageAsync(),
             ["getCompanyNeighbors"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").Companies.GetNeighborsAsync("company_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f"),
             ["listCompanies"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").Companies.ListAsync().FirstPageAsync(),
@@ -140,7 +141,7 @@ internal static class OperationCalls
                 return null;
             },
             ["listQuotations"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").Quotations.ListAsync().FirstPageAsync(),
-            ["createQuotation"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").Quotations.CreateAsync(new QuotationCreateParams { CompanyId = "company_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", Lines = [new QuotationLineInput { ProductId = "product_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", Name = "name", Quantity = "20", UnitPrice = new Money { Amount = "12.50", Currency = "EUR" }, VatRate = "20" }] }),
+            ["createQuotation"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").Quotations.CreateAsync(new QuotationCreateParams { CompanyId = "company_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", Lines = [new QuotationLineInput { ArticleId = "article_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", Name = "name", Quantity = "20", UnitPrice = new Money { Amount = "12.50", Currency = "EUR" }, VatRate = "20" }] }),
             ["listQuotationTags"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").Quotations.ListTagsAsync().FirstPageAsync(),
             ["getQuotationEligibility"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").Quotations.GetEligibilityAsync(),
             ["getQuotation"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").Quotations.GetAsync("quotation_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f"),
@@ -165,7 +166,7 @@ internal static class OperationCalls
             ["sendQuotation"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").Quotations.SendAsync("quotation_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", new QuotationSendParams { To = ["to"] }).FirstPageAsync(),
             ["listQuotationStatusHistory"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").Quotations.StatusHistory.ListAsync("quotation_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").FirstPageAsync(),
             ["listOrders"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").Orders.ListAsync().FirstPageAsync(),
-            ["createOrder"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").Orders.CreateAsync(new OrderCreateParams { CompanyId = "company_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", Lines = [new OrderLineInput { ProductId = "product_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", Name = "name", Quantity = "20", UnitPrice = new Money { Amount = "12.50", Currency = "EUR" }, VatRate = "20" }] }),
+            ["createOrder"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").Orders.CreateAsync(new OrderCreateParams { CompanyId = "company_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", Lines = [new OrderLineInput { ArticleId = "article_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", Name = "name", Quantity = "20", UnitPrice = new Money { Amount = "12.50", Currency = "EUR" }, VatRate = "20" }] }),
             ["listOrderTags"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").Orders.ListTagsAsync().FirstPageAsync(),
             ["getOrderEligibility"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").Orders.GetEligibilityAsync(),
             ["getOrder"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").Orders.GetAsync("order_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f"),
@@ -189,7 +190,25 @@ internal static class OperationCalls
             ["invoiceOrder"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").Orders.InvoiceAsync("order_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", new OrderInvoiceParams()),
             ["sendOrder"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").Orders.SendAsync("order_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", new OrderSendParams { To = ["to"] }).FirstPageAsync(),
             ["listOrderStatusHistory"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").Orders.StatusHistory.ListAsync("order_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").FirstPageAsync(),
+            ["listDeliveryNotes"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").DeliveryNotes.ListAsync().FirstPageAsync(),
+            ["createDeliveryNote"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").DeliveryNotes.CreateAsync(new DeliveryNoteCreateParams { CompanyId = "company_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", Lines = [new DeliveryNoteLineInput { Name = "name", Quantity = "20", UnitPrice = new Money { Amount = "12.50", Currency = "EUR" }, VatRate = "20" }] }),
+            ["listDeliveryNoteTags"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").DeliveryNotes.ListTagsAsync().FirstPageAsync(),
+            ["batchInvoiceDeliveryNotes"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").DeliveryNotes.BatchInvoiceAsync(new DeliveryNoteBatchInvoiceParams { Ids = ["ids"] }).FirstPageAsync(),
             ["getDeliveryNote"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").DeliveryNotes.GetAsync("deliveryNote_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f"),
+            ["deleteDeliveryNote"] = async c =>
+            {
+                await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").DeliveryNotes.DeleteAsync("deliveryNote_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f");
+                return null;
+            },
+            ["updateDeliveryNote"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").DeliveryNotes.UpdateAsync("deliveryNote_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", new DeliveryNoteUpdateParams()),
+            ["getDeliveryNoteNeighbors"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").DeliveryNotes.GetNeighborsAsync("deliveryNote_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f"),
+            ["editDeliveryNote"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").DeliveryNotes.EditAsync("deliveryNote_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", new DeliveryNoteEditParams()),
+            ["getDeliveryNoteEditability"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").DeliveryNotes.GetEditabilityAsync("deliveryNote_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f"),
+            ["invoiceDeliveryNote"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").DeliveryNotes.InvoiceAsync("deliveryNote_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f"),
+            ["sendDeliveryNote"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").DeliveryNotes.SendAsync("deliveryNote_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", new DeliveryNoteSendParams { To = ["to"] }).FirstPageAsync(),
+            ["listDeliveryNoteStatusHistory"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").DeliveryNotes.StatusHistory.ListAsync("deliveryNote_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").FirstPageAsync(),
+            ["listDeliveryModes"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").DeliveryModes.ListAsync().FirstPageAsync(),
+            ["getDeliveryMode"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").DeliveryModes.GetAsync("deliveryMode_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f"),
             ["getEinvoicing"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").Einvoicing.GetAsync(),
             ["connectEinvoicing"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").Einvoicing.ConnectAsync(),
             ["disconnectEinvoicing"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").Einvoicing.DisconnectAsync(),
@@ -220,6 +239,7 @@ internal static class OperationCalls
             ["getInvoicePdf"] = c => c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").Invoices.DownloadPdfAsync("invoice_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", new GetInvoicePdfParams { Format = InvoiceFormat.Facturx }),
             ["getQuotationPdf"] = c => c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").Quotations.DownloadPdfAsync("quotation_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f"),
             ["getOrderPdf"] = c => c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").Orders.DownloadPdfAsync("order_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f"),
+            ["getDeliveryNotePdf"] = c => c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").DeliveryNotes.DownloadPdfAsync("deliveryNote_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f"),
             ["getIncomingEinvoicePdf"] = c => c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").IncomingEinvoices.DownloadPdfAsync("incomingEinvoice_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f"),
             ["getIncomingEinvoiceXml"] = c => c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").IncomingEinvoices.DownloadXmlAsync("incomingEinvoice_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f"),
         };

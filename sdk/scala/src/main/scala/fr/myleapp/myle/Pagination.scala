@@ -34,8 +34,8 @@ final class Page[A] private[myle] (
   *
   * {{{
   * for (company <- org.companies.list(ListCompaniesParams(q = Some("gaec")))) println(company.name)
-  * val page = org.products.list().firstPage()
-  * val first100 = org.products.list().toList(max = 100)
+  * val page = org.articles.list().firstPage()
+  * val first100 = org.articles.list().toList(max = 100)
   * }}}
   */
 final class Paginator[A] private[myle] (first: () => Page[A]) {
@@ -121,7 +121,7 @@ final class FuturePage[A] private[myle] (
   * `toList(max)` which follow `nextCursor`. Nothing is fetched until you ask.
   *
   * {{{
-  * org.products.list().toList(max = 100).foreach(products => println(products.size))
+  * org.articles.list().toList(max = 100).foreach(articles => println(articles.size))
   * }}}
   */
 final class FuturePaginator[A] private[myle] (first: () => Future[FuturePage[A]])(implicit ec: ExecutionContext) {

@@ -113,8 +113,8 @@ public sealed class Invoices
     /// <remarks>
     /// <para>
     /// Creates a DRAFT invoice: no number yet, nothing sent; POST …/validate gives it its legal number. Without
-    /// INVOICES_CUSTOMIZE_PRICE, catalog products' lines take their catalog price and no discount. A line naming a
-    /// stock-tracked product does not move a stock (only /v1's lines naming a stock do). Counts in the plan's number of
+    /// INVOICES_CUSTOMIZE_PRICE, catalog articles' lines take their catalog price and no discount. A line naming a
+    /// stock-tracked article does not move a stock (only /v1's lines naming a stock do). Counts in the plan's number of
     /// invoices per month (402 once reached). Send an Idempotency-Key to retry safely.
     /// </para>
     /// <para>
@@ -144,10 +144,10 @@ public sealed class Invoices
     /// invalid.</exception>
     /// <exception cref="CoreIdempotencyKeyReusedException">422 <c>core.idempotency-key-reused</c>: This Idempotency-Key
     /// was already used for a request with another body.</exception>
-    /// <exception cref="BillingInvoiceForeignProductException">422 <c>billing.invoice.foreign-product</c>: A line names
-    /// a product of another organization: nothing was created.</exception>
+    /// <exception cref="BillingInvoiceForeignArticleException">422 <c>billing.invoice.foreign-article</c>: A line names
+    /// an article of another organization: nothing was created.</exception>
     /// <exception cref="BillingInvoiceOutOfScopeReferenceException">422 <c>billing.invoice.out-of-scope-reference</c>:
-    /// The invoice references a customer or products outside the caller's tag scope: nothing was created.</exception>
+    /// The invoice references a customer or articles outside the caller's tag scope: nothing was created.</exception>
     /// <example>
     /// <code>
     /// using var client = new MyleClient(); // MYLE_API_KEY
@@ -730,8 +730,8 @@ public sealed class Invoices
     /// Validates several DRAFTs at once, each as POST …/validate does: its legal number (in the order of the ids,
     /// without gaps), its dates, then its dispatch, booking and SEPA debit; one notification for the whole batch. At
     /// most 1000 ids. The answer is one result per id, in the order sent: SUCCEEDED (validated now, or validated
-    /// already by the same caller), or FAILED with its error — core.not-found (unknown, deleted, outside the caller's
-    /// tag scope), billing.invoice.not-a-draft, billing.invoice.stripe-imported, billing.invoice.partial-credit-note —,
+    /// already by the same caller), or FAILED with its error (core.not-found for unknown, deleted, outside the caller's
+    /// tag scope; billing.invoice.not-a-draft, billing.invoice.stripe-imported, billing.invoice.partial-credit-note),
     /// the others validated all the same. Send an Idempotency-Key to retry safely; without it, a retry answers
     /// SUCCEEDED for what this caller validated.
     /// </para>
@@ -803,10 +803,10 @@ public sealed class Invoices
     /// <para>
     /// Declares several invoices handed to their customers, each as POST …/share does: a VALIDATED, UNPAID or LOST
     /// invoice becomes SHARED, SHARED already is answered as it is; nothing is sent, no notification. At most 1000 ids,
-    /// each answered once. The answer is one result per id, in the order sent: SUCCEEDED, or FAILED with its error —
-    /// core.not-found (unknown, deleted, outside the caller's tag scope), billing.invoice.transition-refused,
+    /// each answered once. The answer is one result per id, in the order sent: SUCCEEDED, or FAILED with its error
+    /// (core.not-found for unknown, deleted, outside the caller's tag scope; billing.invoice.transition-refused,
     /// billing.invoice.credit-note-linked, billing.invoice.einvoice-required (the e-invoicing network is its channel;
-    /// force true: handed over outside it), billing.invoice.stripe-imported —, the others shared all the same. Send an
+    /// force true: handed over outside it), billing.invoice.stripe-imported), the others shared all the same. Send an
     /// Idempotency-Key to retry safely.
     /// </para>
     /// <para>
@@ -875,12 +875,12 @@ public sealed class Invoices
     /// </summary>
     /// <remarks>
     /// <para>
-    /// Records one payment per allocation — a transfer that settles several invoices —, each as POST …/payments does
-    /// (its status, its ledger entry and lettering, the e-invoicing network told), all with the same method, date and
+    /// Records one payment per allocation (a transfer that settles several invoices), each as POST …/payments does (its
+    /// status, its ledger entry and lettering, the e-invoicing network told), all with the same method, date and
     /// reference; one notification for the batch. At most 1000 allocations, each invoice once (422 otherwise: two
     /// payments on one invoice are two batches). The answer is one result per allocation, in the order sent: SUCCEEDED
-    /// with the payment's id (createdId), or FAILED with its error — core.not-found, billing.invoice.not-payable,
-    /// billing.invoice.already-paid, billing.invoice.credit-note-linked, billing.invoice.stripe-imported —, the others
+    /// with the payment's id (createdId), or FAILED with its error (core.not-found, billing.invoice.not-payable,
+    /// billing.invoice.already-paid, billing.invoice.credit-note-linked, billing.invoice.stripe-imported), the others
     /// recorded all the same. Send an Idempotency-Key to retry safely: without it, a retry records the payments again.
     /// </para>
     /// <para>
@@ -952,9 +952,9 @@ public sealed class Invoices
     /// Issues the credit note of several LOST (or EINVOICE_REFUSED) invoices, each as POST …/credit-notes does: a DRAFT
     /// credit note mirroring the invoice, linked both ways; the caller's own credit note answered again; one
     /// notification for the batch. At most 1000 ids, each answered once. The answer is one result per id, in the order
-    /// sent: SUCCEEDED with the credit note's id (createdId), or FAILED with its error — core.not-found,
+    /// sent: SUCCEEDED with the credit note's id (createdId), or FAILED with its error (core.not-found,
     /// billing.invoice.not-creditable, billing.invoice.already-credited, billing.invoice.deposit-deducted,
-    /// billing.invoice.stripe-imported —, the others cancelled all the same. Send an Idempotency-Key to retry safely.
+    /// billing.invoice.stripe-imported), the others cancelled all the same. Send an Idempotency-Key to retry safely.
     /// </para>
     /// <para>
     /// <c>POST /organizations/{id}/invoices/batch-credit-notes · requires INVOICES_CREATE</c>
@@ -1023,16 +1023,16 @@ public sealed class Invoices
     /// <remarks>
     /// <para>
     /// Copies each invoice as a new DRAFT, as « Dupliquer » in the web app: the customer (its address and legal details
-    /// as on file today), the description, the invoice's tags and its lines (product, label, number and account,
+    /// as on file today), the description, the invoice's tags and its lines (article, label, number and account,
     /// quantity, price, VAT, origin, dates, note, barcode) at the source's prices; never its number, dates, status,
     /// payments, e-invoicing state, links, line discounts (the customer's applies), stock or delivery notes. Each copy
     /// counts in the plan's invoices of the month: 402 at the limit, before anything; under it, the batch copies what
     /// fits, in the order sent. One notification for the batch. At most 1000 ids, each answered once. The answer is one
-    /// result per id, in the order sent: SUCCEEDED with the draft's id (createdId), or FAILED with its error —
-    /// core.not-found, billing.invoice.not-duplicable (a credit note, a customer or product outside the caller's tag
-    /// scope, a customer no longer on file), billing.invoice.stripe-imported, core.plan-limit-reached (the month's room
-    /// ran out on the way) —, the others copied all the same. Send an Idempotency-Key to retry safely: without it, a
-    /// retry copies again.
+    /// result per id, in the order sent: SUCCEEDED with the draft's id (createdId), or FAILED with its error
+    /// (core.not-found, billing.invoice.not-duplicable for a credit note, a customer or article outside the caller's
+    /// tag scope, a customer no longer on file), billing.invoice.stripe-imported, core.plan-limit-reached when the
+    /// month's room ran out on the way), the others copied all the same. Send an Idempotency-Key to retry safely:
+    /// without it, a retry copies again.
     /// </para>
     /// <para>
     /// <c>POST /organizations/{id}/invoices/batch-duplicate · requires INVOICES_CREATE</c>
@@ -1195,7 +1195,7 @@ public sealed class Invoices
     /// <para>
     /// Changes what a DRAFT bills, as « Modifier » in the web app: its lines (the whole list: add, change, remove and
     /// reorder them in one write), its customer, its description; an absent member is unchanged. Only while the draft
-    /// has not left the organization — not mailed, shared by a link, read online, sent to the e-invoicing network, paid
+    /// has not left the organization: not mailed, shared by a link, read online, sent to the e-invoicing network, paid
     /// (GET …/editability says; 409 billing.invoice.not-editable otherwise). The write replays the creation: the price
     /// customization guard (a line kept as it was keeps its price), the tenant and tag scope guards, the totals
     /// recomputed, and a new customer's recipient, legal details and discount. A validated invoice is never changed
@@ -1245,10 +1245,10 @@ public sealed class Invoices
     /// invalid.</exception>
     /// <exception cref="CoreIdempotencyKeyReusedException">422 <c>core.idempotency-key-reused</c>: This Idempotency-Key
     /// was already used for a request with another body.</exception>
-    /// <exception cref="BillingInvoiceForeignProductException">422 <c>billing.invoice.foreign-product</c>: A line names
-    /// a product of another organization: nothing was created.</exception>
+    /// <exception cref="BillingInvoiceForeignArticleException">422 <c>billing.invoice.foreign-article</c>: A line names
+    /// an article of another organization: nothing was created.</exception>
     /// <exception cref="BillingInvoiceOutOfScopeReferenceException">422 <c>billing.invoice.out-of-scope-reference</c>:
-    /// The invoice references a customer or products outside the caller's tag scope: nothing was created.</exception>
+    /// The invoice references a customer or articles outside the caller's tag scope: nothing was created.</exception>
     /// <example>
     /// <code>
     /// using var client = new MyleClient(); // MYLE_API_KEY
@@ -1349,8 +1349,8 @@ public sealed class Invoices
     /// </summary>
     /// <remarks>
     /// <para>
-    /// Declares that the customer has the invoice — handed over in person, sent by your own e-mail or shop, by any
-    /// channel —, as « Partager » in the web app: a VALIDATED, UNPAID or LOST invoice becomes SHARED, the first status
+    /// Declares that the customer has the invoice (handed over in person, sent by your own e-mail or shop, by any
+    /// channel), as « Partager » in the web app: a VALIDATED, UNPAID or LOST invoice becomes SHARED, the first status
     /// that takes a payment (POST …/payments). Nothing is sent. An invoice SHARED already (the e-mail Myle sent was
     /// delivered) is answered as it is. While the e-invoicing network is the invoice's required channel (its customer
     /// receives e-invoices), refused (409 billing.invoice.einvoice-required) unless force=true: the invoice was really
@@ -1516,7 +1516,7 @@ public sealed class Invoices
     /// <remarks>
     /// <para>
     /// Takes an invoice back to UNPAID, as « Impayée » in the web app: from SHARED or LOST, or from PAID and partially
-    /// paid, whose payments are then REMOVED with their ledger entries and bank matches — which needs
+    /// paid, whose payments are then REMOVED with their ledger entries and bank matches, which needs
     /// INVOICES_REVERT_PAID (403 otherwise). A payment collected through Stripe is refunded in Stripe, never removed
     /// here (409); an invoice a credit note cancels does not move (409). UNPAID without payments is answered as it is.
     /// The organization is notified, the change audited with the number of payments removed. With If-Match, refused
@@ -2075,7 +2075,7 @@ public sealed class Invoices
     /// <remarks>
     /// <para>
     /// Returns the payment status of an invoice the caller can see: its status (SEPA_PENDING while a debit is on its
-    /// way), what was paid, what remains due, its payments and its last SEPA debit — what the public payment page shows
+    /// way), what was paid, what remains due, its payments and its last SEPA debit: what the public payment page shows
     /// its customer, without a token.
     /// </para>
     /// <para>

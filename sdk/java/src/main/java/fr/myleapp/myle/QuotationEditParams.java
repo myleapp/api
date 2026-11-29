@@ -72,7 +72,7 @@ public final class QuotationEditParams {
 
         /**
          * Its lines, all of them, at least one, in order (as at the creation). Without DELIVERYFORMS_CUSTOMIZE_PRICE, a
-         * new line takes its product's catalog price and no discount; a line kept as it was keeps its price. {@code
+         * new line takes its article's catalog price and no discount; a line kept as it was keeps its price. {@code
          * null} is sent as {@code null} (an update clears the member).
          *
          * @param lines the value

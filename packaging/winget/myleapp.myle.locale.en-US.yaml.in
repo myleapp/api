@@ -14,7 +14,7 @@ LicenseUrl: https://github.com/myleapp/api/blob/v@VERSION@/LICENSE
 ShortDescription: Command-line tool for the Myle API
 Description: |-
   myle calls the Myle API (https://api.myleapp.fr) from a terminal, the Stripe CLI's way:
-  myle login --interactive, myle products list, myle get /me.
+  myle login --interactive, myle articles list, myle get /me.
 Moniker: myle
 Tags:
   - api

@@ -21,7 +21,7 @@ license: Apache-2.0
 description: |-
   Command-line tool for the Myle API.
   myle calls the Myle API (https://api.myleapp.fr) from a terminal, the Stripe
-  CLI's way: myle login --interactive, myle products list, myle get /me.
+  CLI's way: myle login --interactive, myle articles list, myle get /me.
 
 rpm:
   group: Applications/Internet

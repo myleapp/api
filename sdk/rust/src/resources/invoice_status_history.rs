@@ -24,7 +24,7 @@ impl InvoiceStatusHistory {
 
     /// List an invoice's status history.
     ///
-    /// Returns every status an invoice went through, newest first, with when and by whom — a person, an
+    /// Returns every status an invoice went through, newest first, with when and by whom: a person, an
     /// organization key's robot, or null when Myle set it (the delivered e-mail, the e-invoicing network, the due
     /// date passing, a SEPA debit). All at once: nextCursor is never present.
     ///

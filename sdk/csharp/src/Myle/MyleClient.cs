@@ -19,14 +19,14 @@ namespace Myle;
 /// <code>
 /// using var client = new MyleClient(); // MYLE_API_KEY
 /// var org = client.Organization("organization_…");
-/// await foreach (var product in org.Products.ListAsync(new ProductListParams { Status = [ProductStatus.Active] }))
-///     Console.WriteLine(product.Name);
+/// await foreach (var article in org.Articles.ListAsync(new ArticleListParams { Status = [ArticleStatus.Active] }))
+///     Console.WriteLine(article.Name);
 /// </code>
 /// </example>
 public sealed class MyleClient : IDisposable
 {
     /// <summary>The version of this SDK, sent in <c>Myle-Client</c> (<c>sdk-csharp/&lt;version&gt;</c>).</summary>
-    public const string SdkVersion = "0.1.1";
+    public const string SdkVersion = "0.2.0";
 
     /// <summary>The contract date this SDK was generated against, sent as <c>Myle-API-Version</c> by default.</summary>
     public const string DefaultApiVersion = "2026-11-21";
@@ -45,11 +45,12 @@ public sealed class MyleClient : IDisposable
         _http = new MyleHttp(options, DefaultApiVersion, "sdk-csharp/" + SdkVersion, MyleErrorCatalog.For);
         Me = new Me(_http);
         Rights = new Rights(_http);
-        Products = new SearchProducts(_http);
+        Articles = new SearchArticles(_http);
         Companies = new SearchCompanies(_http);
         Invoices = new SearchInvoices(_http);
         Quotations = new SearchQuotations(_http);
         Orders = new SearchOrders(_http);
+        DeliveryNotes = new SearchDeliveryNotes(_http);
     }
 
     /// <summary>The <c>Myle-API-Version</c> this client sends.</summary>
@@ -62,10 +63,10 @@ public sealed class MyleClient : IDisposable
     public Rights Rights { get; }
 
     /// <summary>
-    /// The organization's catalog: the products and services it sells, with their prices and barcodes.
-    /// <c>/products</c>.
+    /// The organization's catalog: the articles it sells, goods and services, with their prices and barcodes.
+    /// <c>/articles</c>.
     /// </summary>
-    public SearchProducts Products { get; }
+    public SearchArticles Articles { get; }
 
     /// <summary>
     /// The organization's customers: businesses, consumers and foreign clients, with their addresses and e-mail
@@ -90,6 +91,12 @@ public sealed class MyleClient : IDisposable
     /// goods leave from) and billed. <c>/orders</c>.
     /// </summary>
     public SearchOrders Orders { get; }
+
+    /// <summary>
+    /// The organization's delivery notes: the goods handed to a customer, with the lots they left from.
+    /// <c>/delivery-notes</c>.
+    /// </summary>
+    public SearchDeliveryNotes DeliveryNotes { get; }
 
     /// <summary>
     /// The resources of one organization (<c>/organizations/{id}/…</c>). No request is made until you call a method on

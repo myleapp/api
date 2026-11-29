@@ -4,7 +4,7 @@ The official TypeScript/Node SDK of the [Myle API](https://developers.myleapp.fr
 error class per error code, auto-pagination, idempotent retries, `ETag` / `If-Match`. ESM, Node ≥ 20, no
 dependency. Generated from the API's OpenAPI document by `sdk/generator` (Apache-2.0).
 
-SDK version `0.1.1`, built against `Myle-API-Version: 2026-11-21`.
+SDK version `0.2.0`, built against `Myle-API-Version: 2026-11-21`.
 
 ```sh
 npm install @myleapp/myle
@@ -20,12 +20,12 @@ const myle = new Myle(); // reads MYLE_API_KEY; or new Myle({ apiKey: '…' })
 const me = await myle.me.get();
 const org = myle.organization('organization_…');
 
-for await (const product of org.products.list({ status: 'ACTIVE' })) {
-  console.log(product.number, product.name);
+for await (const article of org.articles.list({ status: 'ACTIVE' })) {
+  console.log(article.number, article.name);
 }
 
-const product = await org.products.create({ number: 'A0012', name: 'Foin de prairie', vatRate: '5.5' });
-await org.products.update(product.id, { name: 'Foin de luzerne' }, { ifMatch: product });
+const article = await org.articles.create({ number: 'A0012', name: 'Foin de prairie', vatRate: '5.5' });
+await org.articles.update(article.id, { name: 'Foin de luzerne' }, { ifMatch: article });
 ```
 
 ## The client
@@ -42,7 +42,7 @@ new Myle({
 });
 ```
 
-Resources follow the API's paths: `myle.organization(id).products` is `/organizations/{id}/products`,
+Resources follow the API's paths: `myle.organization(id).articles` is `/organizations/{id}/articles`,
 `myle.me` is `/me`. Every method takes the ids of its path first, then its parameters (the body's members,
 camelCase as on the wire, or the list's filters), then the request options (`timeout`, `maxRetries`,
 `signal`, `headers`, `acceptLanguage`, and `idempotencyKey` or `ifMatch` where the operation takes them).
@@ -54,9 +54,9 @@ A list method returns a `Paginator`: `for await` follows `nextCursor` page after
 ```ts
 for await (const company of org.companies.list({ q: 'gaec' })) console.log(company.name);
 
-const page = await org.products.list({ limit: 200 }).firstPage();
+const page = await org.articles.list({ limit: 200 }).firstPage();
 page.data; page.hasMore; const next = await page.nextPage();
-const all = await org.products.list().toArray({ max: 1000 });
+const all = await org.articles.list().toArray({ max: 1000 });
 ```
 
 ## Files
@@ -83,7 +83,7 @@ support asks for. A network failure is a `MyleConnectionError` (`MyleTimeoutErro
 import { CoreConflictError, MyleApiError } from '@myleapp/myle';
 
 try {
-  await org.products.create({ number: 'A0012', name: 'Foin', vatRate: '5.5' });
+  await org.articles.create({ number: 'A0012', name: 'Foin', vatRate: '5.5' });
 } catch (e) {
   if (e instanceof CoreConflictError) console.log(`number taken: ${e.context.name}`);
   else if (e instanceof MyleApiError) console.log(e.status, e.code, e.message, e.requestId);
@@ -123,8 +123,8 @@ try {
 | `auth.session.required` | 403 | `AuthSessionRequiredError` |
 | `auth.step-up.required` | 403 | `AuthStepUpRequiredError` |
 | `auth.api-key.limit-reached` | 409 | `AuthApiKeyLimitReachedError` |
-| `products.barcode.duplicate` | 409 | `ProductBarcodeDuplicateError` |
-| `products.barcode.outside-company-prefix` | 422 | `ProductBarcodeOutsideCompanyPrefixError` |
+| `articles.barcode.duplicate` | 409 | `ArticleBarcodeDuplicateError` |
+| `articles.barcode.outside-company-prefix` | 422 | `ArticleBarcodeOutsideCompanyPrefixError` |
 | `crm.company.identifier-required` | 422 | `CrmCompanyIdentifierRequiredError` |
 | `crm.company.invalid-identifier` | 422 | `CrmCompanyInvalidIdentifierError` |
 | `crm.company.invalid-siret` | 422 | `CrmCompanyInvalidSiretError` |
@@ -132,7 +132,7 @@ try {
 | `crm.postal-address.referenced` | 409 | `CrmPostalAddressReferencedError` |
 | `billing.invoice.not-a-draft` | 409 | `BillingInvoiceNotADraftError` |
 | `billing.invoice.stripe-imported` | 409 | `BillingInvoiceStripeImportedError` |
-| `billing.invoice.foreign-product` | 422 | `BillingInvoiceForeignProductError` |
+| `billing.invoice.foreign-article` | 422 | `BillingInvoiceForeignArticleError` |
 | `billing.invoice.out-of-scope-reference` | 422 | `BillingInvoiceOutOfScopeReferenceError` |
 | `billing.invoice.partial-credit-note` | 409 | `BillingInvoicePartialCreditNoteError` |
 | `billing.invoice.facturx-unavailable` | 409 | `BillingInvoiceFacturxUnavailableError` |
@@ -161,18 +161,27 @@ try {
 | `quotations.quotation.already-invoiced` | 409 | `QuotationQuotationAlreadyInvoicedError` |
 | `quotations.quotation.has-deposits` | 409 | `QuotationQuotationHasDepositsError` |
 | `quotations.quotation.not-editable` | 409 | `QuotationQuotationNotEditableError` |
-| `quotations.quotation.foreign-product` | 422 | `QuotationQuotationForeignProductError` |
+| `quotations.quotation.foreign-article` | 422 | `QuotationQuotationForeignArticleError` |
 | `quotations.quotation.out-of-scope-reference` | 422 | `QuotationQuotationOutOfScopeReferenceError` |
 | `quotations.quotation.recipient-unsubscribed` | — | `QuotationQuotationRecipientUnsubscribedError` |
 | `orders.order.transition-refused` | 409 | `OrderOrderTransitionRefusedError` |
 | `orders.order.not-deletable` | 409 | `OrderOrderNotDeletableError` |
 | `orders.order.not-editable` | 409 | `OrderOrderNotEditableError` |
-| `orders.order.foreign-product` | 422 | `OrderOrderForeignProductError` |
+| `orders.order.foreign-article` | 422 | `OrderOrderForeignArticleError` |
 | `orders.order.out-of-scope-reference` | 422 | `OrderOrderOutOfScopeReferenceError` |
 | `orders.order.already-invoiced` | 409 | `OrderOrderAlreadyInvoicedError` |
 | `orders.order.has-deposits` | 409 | `OrderOrderHasDepositsError` |
 | `orders.order.shop-billed` | 409 | `OrderOrderShopBilledError` |
 | `orders.order.recipient-unsubscribed` | — | `OrderOrderRecipientUnsubscribedError` |
+| `delivery-notes.delivery-note.not-deletable` | 409 | `DeliveryNoteDeliveryNoteNotDeletableError` |
+| `delivery-notes.delivery-note.not-editable` | 409 | `DeliveryNoteDeliveryNoteNotEditableError` |
+| `delivery-notes.delivery-note.foreign-article` | 422 | `DeliveryNoteDeliveryNoteForeignArticleError` |
+| `delivery-notes.delivery-note.out-of-scope-reference` | 422 | `DeliveryNoteDeliveryNoteOutOfScopeReferenceError` |
+| `delivery-notes.delivery-note.already-invoiced` | 409 | `DeliveryNoteDeliveryNoteAlreadyInvoicedError` |
+| `delivery-notes.delivery-note.billed-with-order` | 409 | `DeliveryNoteDeliveryNoteBilledWithOrderError` |
+| `delivery-notes.delivery-note.deposit-draft-pending` | 409 | `DeliveryNoteDeliveryNoteDepositDraftPendingError` |
+| `delivery-notes.delivery-note.recipient-unsubscribed` | — | `DeliveryNoteDeliveryNoteRecipientUnsubscribedError` |
+| `delivery-notes.delivery-note.lot-blocked` | 409 | `DeliveryNoteDeliveryNoteLotBlockedError` |
 | `einvoicing.organization.paid-plan-required` | 402 | `EinvoicingOrganizationPaidPlanRequiredError` |
 | `einvoicing.organization.not-subject` | 409 | `EinvoicingOrganizationNotSubjectError` |
 | `einvoicing.connection.not-connected` | 409 | `EinvoicingConnectionNotConnectedError` |
@@ -225,11 +234,11 @@ operation (a Node `DeprecationWarning` by default).
 |---|---|---|
 | `list()` | `GET /rights` | List the rights |
 
-### `myle.products`
+### `myle.articles`
 
 | Method | HTTP | Summary |
 |---|---|---|
-| `search()` | `GET /products` | Search the products across organizations |
+| `search()` | `GET /articles` | Search the articles across organizations |
 
 ### `myle.companies`
 
@@ -254,6 +263,12 @@ operation (a Node `DeprecationWarning` by default).
 | Method | HTTP | Summary |
 |---|---|---|
 | `search()` | `GET /orders` | Search the orders across organizations |
+
+### `myle.deliveryNotes`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `search()` | `GET /delivery-notes` | Search the delivery notes across organizations |
 
 ### `myle.me`
 
@@ -289,26 +304,26 @@ operation (a Node `DeprecationWarning` by default).
 | `update(apiKeyId)` | `PATCH /organizations/{id}/api-keys/{apiKeyId}` | Change one of the organization's API keys |
 | `rotate(apiKeyId)` | `POST /organizations/{id}/api-keys/{apiKeyId}/rotate` | Rotate one of the organization's API keys |
 
-### `myle.organization('organization_…').products`
+### `myle.organization('organization_…').articles`
 
 | Method | HTTP | Summary |
 |---|---|---|
-| `list()` | `GET /organizations/{id}/products` | List the products |
-| `create()` | `POST /organizations/{id}/products` | Create a product |
-| `listTags()` | `GET /organizations/{id}/products/tags` | List the products' tags |
-| `get(productId)` | `GET /organizations/{id}/products/{productId}` | Get a product |
-| `delete(productId)` | `DELETE /organizations/{id}/products/{productId}` | Delete a product |
-| `update(productId)` | `PATCH /organizations/{id}/products/{productId}` | Change a product |
-| `getNeighbors(productId)` | `GET /organizations/{id}/products/{productId}/neighbors` | Get a product's neighbors in the list |
+| `list()` | `GET /organizations/{id}/articles` | List the articles |
+| `create()` | `POST /organizations/{id}/articles` | Create an article |
+| `listTags()` | `GET /organizations/{id}/articles/tags` | List the articles' tags |
+| `get(articleId)` | `GET /organizations/{id}/articles/{articleId}` | Get an article |
+| `delete(articleId)` | `DELETE /organizations/{id}/articles/{articleId}` | Delete an article |
+| `update(articleId)` | `PATCH /organizations/{id}/articles/{articleId}` | Change an article |
+| `getNeighbors(articleId)` | `GET /organizations/{id}/articles/{articleId}/neighbors` | Get an article's neighbors in the list |
 
-### `myle.organization('organization_…').products.barcodes`
+### `myle.organization('organization_…').articles.barcodes`
 
 | Method | HTTP | Summary |
 |---|---|---|
-| `create(productId)` | `POST /organizations/{id}/products/{productId}/barcodes` | Add a barcode to a product |
-| `get(productId, barcodeId)` | `GET /organizations/{id}/products/{productId}/barcodes/{barcodeId}` | Get a barcode of a product |
-| `delete(productId, barcodeId)` | `DELETE /organizations/{id}/products/{productId}/barcodes/{barcodeId}` | Remove a barcode from a product |
-| `update(productId, barcodeId)` | `PATCH /organizations/{id}/products/{productId}/barcodes/{barcodeId}` | Change a barcode of a product |
+| `create(articleId)` | `POST /organizations/{id}/articles/{articleId}/barcodes` | Add a barcode to an article |
+| `get(articleId, barcodeId)` | `GET /organizations/{id}/articles/{articleId}/barcodes/{barcodeId}` | Get a barcode of an article |
+| `delete(articleId, barcodeId)` | `DELETE /organizations/{id}/articles/{articleId}/barcodes/{barcodeId}` | Remove a barcode from an article |
+| `update(articleId, barcodeId)` | `PATCH /organizations/{id}/articles/{articleId}/barcodes/{barcodeId}` | Change a barcode of an article |
 
 ### `myle.organization('organization_…').companies`
 
@@ -478,7 +493,32 @@ operation (a Node `DeprecationWarning` by default).
 
 | Method | HTTP | Summary |
 |---|---|---|
+| `list()` | `GET /organizations/{id}/delivery-notes` | List the delivery notes |
+| `create()` | `POST /organizations/{id}/delivery-notes` | Create a delivery note |
+| `listTags()` | `GET /organizations/{id}/delivery-notes/tags` | List the delivery notes' tags |
+| `batchInvoice()` | `POST /organizations/{id}/delivery-notes/batch-invoice` | Bill several delivery notes: one invoice per customer |
 | `get(deliveryNoteId)` | `GET /organizations/{id}/delivery-notes/{deliveryNoteId}` | Get a delivery note |
+| `downloadPdf(deliveryNoteId)` | `GET /organizations/{id}/delivery-notes/{deliveryNoteId}` | Get a delivery note as a PDF file |
+| `delete(deliveryNoteId)` | `DELETE /organizations/{id}/delivery-notes/{deliveryNoteId}` | Delete a delivery note |
+| `update(deliveryNoteId)` | `PATCH /organizations/{id}/delivery-notes/{deliveryNoteId}` | Change a delivery note |
+| `getNeighbors(deliveryNoteId)` | `GET /organizations/{id}/delivery-notes/{deliveryNoteId}/neighbors` | Get a delivery note's neighbors in the list |
+| `edit(deliveryNoteId)` | `POST /organizations/{id}/delivery-notes/{deliveryNoteId}/edit` | Change a delivery note's lines, customer, date or description |
+| `getEditability(deliveryNoteId)` | `GET /organizations/{id}/delivery-notes/{deliveryNoteId}/editability` | Tell whether a delivery note can still be changed |
+| `invoice(deliveryNoteId)` | `POST /organizations/{id}/delivery-notes/{deliveryNoteId}/invoice` | Bill a delivery note |
+| `send(deliveryNoteId)` | `POST /organizations/{id}/delivery-notes/{deliveryNoteId}/send` | Send a delivery note by e-mail |
+
+### `myle.organization('organization_…').deliveryNotes.statusHistory`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `list(deliveryNoteId)` | `GET /organizations/{id}/delivery-notes/{deliveryNoteId}/status-history` | List a delivery note's status history |
+
+### `myle.organization('organization_…').deliveryModes`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `list()` | `GET /organizations/{id}/delivery-modes` | List the delivery modes |
+| `get(deliveryModeId)` | `GET /organizations/{id}/delivery-modes/{deliveryModeId}` | Get a delivery mode |
 
 ### `myle.organization('organization_…').einvoicing`
 

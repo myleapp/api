@@ -26,7 +26,7 @@ use Myle\Exception\CorePreconditionFailedException;
 use Myle\Exception\CoreSubscriptionRequiredException;
 use Myle\Exception\CoreValidationFailedException;
 use Myle\Exception\OrderOrderAlreadyInvoicedException;
-use Myle\Exception\OrderOrderForeignProductException;
+use Myle\Exception\OrderOrderForeignArticleException;
 use Myle\Exception\OrderOrderHasDepositsException;
 use Myle\Exception\OrderOrderNotDeletableException;
 use Myle\Exception\OrderOrderNotEditableException;
@@ -195,12 +195,12 @@ final class Orders
      * Returns: The new order, with its `etag()`.
      *
      * ```php
-     * $order = $client->organization('organization_…')->orders->create(companyId: 'company_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f', lines: [['productId' => 'product_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f', 'name' => 'name', 'quantity' => '20', 'unitPrice' => ['amount' => '12.50', 'currency' => 'EUR'], 'vatRate' => '20']]);
+     * $order = $client->organization('organization_…')->orders->create(companyId: 'company_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f', lines: [['articleId' => 'article_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f', 'name' => 'name', 'quantity' => '20', 'unitPrice' => ['amount' => '12.50', 'currency' => 'EUR'], 'vatRate' => '20']]);
      * echo $order->id, ' ', $order->etag(), "\n";
      * ```
      *
      * @param string $companyId The customer (company_<uuid>)
-     * @param list<array{productId: string, number?: string|null, name: string, description?: string|null, quantity: string, unitPrice: Money|array{amount: string, currency: string}, vatRate: string, discountRate?: string|null, discountAmount?: Money|array{amount: string, currency: string}|null, discountReason?: string|null, accountingNumber?: string|null}> $lines Its lines, at least
+     * @param list<array{articleId: string, number?: string|null, name: string, description?: string|null, quantity: string, unitPrice: Money|array{amount: string, currency: string}, vatRate: string, discountRate?: string|null, discountAmount?: Money|array{amount: string, currency: string}|null, discountReason?: string|null, accountingNumber?: string|null}> $lines Its lines, at least
      *     one, in order
      * @param string|null|NotGiven $issueDate Its date (YYYY-MM-DD); today (Paris) when absent
      * @param array{date?: string|null, addressId?: string|null, preparerId?: string|null, delivererId?: string|null}|null|NotGiven $delivery Where, when and by
@@ -220,10 +220,10 @@ final class Orders
      * @throws CoreValidationFailedException 422 `core.validation-failed`: Fields of the request are invalid.
      * @throws CoreIdempotencyKeyReusedException 422 `core.idempotency-key-reused`: This Idempotency-Key was already
      *     used for a request with another body.
-     * @throws OrderOrderForeignProductException 422 `orders.order.foreign-product`: A line names a product of another
+     * @throws OrderOrderForeignArticleException 422 `orders.order.foreign-article`: A line names an article of another
      *     organization: nothing was written.
      * @throws OrderOrderOutOfScopeReferenceException 422 `orders.order.out-of-scope-reference`: The order references a
-     *     customer or products outside the caller's tag scope: nothing was written.
+     *     customer or articles outside the caller's tag scope: nothing was written.
      * @throws ApiException Any other error answer (each code has its class).
      * @throws ConnectionException No answer (network, timeout), after the retries.
      */
@@ -704,15 +704,15 @@ final class Orders
      *
      * Changes what an order holds, as « Modifier » in the web app: its lines (the whole list: add, change, remove and
      * reorder them in one write), its customer, its delivery address, its description; an absent member is unchanged.
-     * Only while it is VALIDATED and has not left the organization — not mailed (the creation mails it when the
-     * customer has an address marked « Commande »), shared by a link, marked shared, converted, nor a Boutique order
-     * (GET …/editability says; 409 orders.order.not-editable otherwise). An order made from a quotation keeps its
-     * customer (reason FROM_QUOTATION). The write replays the creation: the price customization guard (a line kept as
-     * it was keeps its price), the tenant and tag scope guards, a new customer's recipient and legal details, a
-     * delivery address of the customer's. Without lines, the stored lines are kept as they are. For a new customer,
-     * with lines or without, a line kept as it was at the previous customer's tariff takes the new customer's (a line
-     * at another price keeps it). A body that changes nothing writes nothing. With If-Match, refused (412) if the order
-     * changed since it was read. Send an Idempotency-Key to retry safely.
+     * Only while it is VALIDATED and has not left the organization: not mailed (the creation mails it when the customer
+     * has an address marked « Commande »), shared by a link, marked shared, converted, nor a Boutique order (GET
+     * …/editability says; 409 orders.order.not-editable otherwise). An order made from a quotation keeps its customer
+     * (reason FROM_QUOTATION). The write replays the creation: the price customization guard (a line kept as it was
+     * keeps its price), the tenant and tag scope guards, a new customer's recipient and legal details, a delivery
+     * address of the customer's. Without lines, the stored lines are kept as they are. For a new customer, with lines
+     * or without, a line kept as it was at the previous customer's tariff takes the new customer's (a line at another
+     * price keeps it). A body that changes nothing writes nothing. With If-Match, refused (412) if the order changed
+     * since it was read. Send an Idempotency-Key to retry safely.
      *
      * `POST /organizations/{id}/orders/{orderId}/edit · requires one of ORDER_PATCH, QUOTATION_PATCH`
      *
@@ -733,9 +733,9 @@ final class Orders
      * @param string|null|NotGiven $deliveryAddressId The customer's postal address to deliver to
      *     (postalAddress_<uuid>); null for none
      * @param string|null|NotGiven $description A description printed on the order; null for none
-     * @param list<array{productId: string, number?: string|null, name: string, description?: string|null, quantity: string, unitPrice: Money|array{amount: string, currency: string}, vatRate: string, discountRate?: string|null, discountAmount?: Money|array{amount: string, currency: string}|null, discountReason?: string|null, accountingNumber?: string|null}>|null|NotGiven $lines Its lines, all of
+     * @param list<array{articleId: string, number?: string|null, name: string, description?: string|null, quantity: string, unitPrice: Money|array{amount: string, currency: string}, vatRate: string, discountRate?: string|null, discountAmount?: Money|array{amount: string, currency: string}|null, discountReason?: string|null, accountingNumber?: string|null}>|null|NotGiven $lines Its lines, all of
      *     them, at least one, in order (as at the creation). Without DELIVERYFORMS_CUSTOMIZE_PRICE, a new line takes
-     *     its product's catalog price and no discount; a line kept as it was keeps its price
+     *     its article's catalog price and no discount; a line kept as it was keeps its price
      * @param string|null $idempotencyKey The Idempotency-Key to send; one is generated when not given.
      * @param MyleObject|string|null $ifMatch The resource you read, or its etag: the call fails with 412 if it changed
      *     since.
@@ -757,10 +757,10 @@ final class Orders
      * @throws CoreValidationFailedException 422 `core.validation-failed`: Fields of the request are invalid.
      * @throws CoreIdempotencyKeyReusedException 422 `core.idempotency-key-reused`: This Idempotency-Key was already
      *     used for a request with another body.
-     * @throws OrderOrderForeignProductException 422 `orders.order.foreign-product`: A line names a product of another
+     * @throws OrderOrderForeignArticleException 422 `orders.order.foreign-article`: A line names an article of another
      *     organization: nothing was written.
      * @throws OrderOrderOutOfScopeReferenceException 422 `orders.order.out-of-scope-reference`: The order references a
-     *     customer or products outside the caller's tag scope: nothing was written.
+     *     customer or articles outside the caller's tag scope: nothing was written.
      * @throws ApiException Any other error answer (each code has its class).
      * @throws ConnectionException No answer (network, timeout), after the retries.
      */
@@ -842,10 +842,10 @@ final class Orders
     /**
      * Mark an order as handed to its customer.
      *
-     * Declares that the customer has the order form — handed over, sent by your own e-mail or shop, by any channel —,
-     * as « Partager » in the web app: a VALIDATED order becomes SHARED. Nothing is sent (POST …/send mails it). An
-     * order SHARED already is answered as it is. The change is audited. With If-Match, refused (412) if the order
-     * changed since it was read. Send an Idempotency-Key to retry safely.
+     * Declares that the customer has the order form (handed over, sent by your own e-mail or shop, by any channel), as
+     * « Partager » in the web app: a VALIDATED order becomes SHARED. Nothing is sent (POST …/send mails it). An order
+     * SHARED already is answered as it is. The change is audited. With If-Match, refused (412) if the order changed
+     * since it was read. Send an Idempotency-Key to retry safely.
      *
      * `POST /organizations/{id}/orders/{orderId}/share · requires one of ORDER_PATCH, QUOTATION_PATCH`
      *
@@ -1104,8 +1104,8 @@ final class Orders
      *
      * Declares several orders handed to their customers, each as POST …/share does: a VALIDATED order becomes SHARED,
      * SHARED already is answered as it is; nothing is sent. At most 1000 ids, each answered once. The answer is one
-     * result per id, in the order sent: SUCCEEDED, or FAILED with its error — core.not-found (unknown, deleted, outside
-     * the caller's tag scope), orders.order.transition-refused —, the others shared all the same. Send an
+     * result per id, in the order sent: SUCCEEDED, or FAILED with its error (core.not-found for unknown, deleted,
+     * outside the caller's tag scope; orders.order.transition-refused), the others shared all the same. Send an
      * Idempotency-Key to retry safely.
      *
      * `POST /organizations/{id}/orders/batch-share · requires one of ORDER_PATCH, QUOTATION_PATCH`
@@ -1172,8 +1172,8 @@ final class Orders
      *
      * Records the customers' yes on several orders, each as POST …/approve does: a VALIDATED or SHARED order becomes
      * APPROVED, APPROVED already is answered as it is. At most 1000 ids, each answered once. The answer is one result
-     * per id, in the order sent: SUCCEEDED, or FAILED with its error — core.not-found, orders.order.transition-refused
-     * —, the others approved all the same. Send an Idempotency-Key to retry safely.
+     * per id, in the order sent: SUCCEEDED, or FAILED with its error (core.not-found, orders.order.transition-refused),
+     * the others approved all the same. Send an Idempotency-Key to retry safely.
      *
      * `POST /organizations/{id}/orders/batch-approve · requires one of ORDER_PATCH, QUOTATION_PATCH`
      *
@@ -1237,7 +1237,7 @@ final class Orders
     /**
      * List the stocks an order's goods can leave from.
      *
-     * For each line of an APPROVED or WAITING_FOR_DELIVERY order, the stocks of its product and, per stock, the lots
+     * For each line of an APPROVED or WAITING_FOR_DELIVERY order, the stocks of its article and, per stock, the lots
      * that can still give goods (after reconciliation: a lot whose goods left without a number is no longer offered)
      * and what it holds without a lot: what to choose the lots of POST …/deliver and POST …/invoice from. Another
      * status: 409. All at once: nextCursor is never present.
@@ -1297,11 +1297,12 @@ final class Orders
      * (the order lists it in deliveryNoteIds). lots: the stock lots the goods leave from, each naming its order line
      * (lineIndex), its stock and lot number, and its quantity; several per line make one line each on the document, a
      * line without lots is taken as ordered, and the stock movements are written. A lot's stock is one of its line's
-     * product (another: 422 on its stockId). Without lots, no stock moves. The lots of a line add up to at most what it
-     * ordered (422). An order with deposit invoices makes a note « billed with the order ». A Boutique order ends its
-     * stock reservation and, if the shop wants it, charges the card at the real amount. The organization is notified.
-     * Asking again once delivered: 409. With If-Match, refused (412) if the order changed since it was read. Send an
-     * Idempotency-Key to retry safely.
+     * article (another: 422 on its stockId). A lot blocked, by hand or by a recall, no longer leaves (422, blocked on
+     * its lotNumber). Without lots, no stock moves. The lots of a line add up to at most what it ordered (422). An
+     * order with deposit invoices makes a note « billed with the order ». A Boutique order ends its stock reservation
+     * and, if the shop wants it, charges the card at the real amount. The organization is notified. Asking again once
+     * delivered: 409. With If-Match, refused (412) if the order changed since it was read. Send an Idempotency-Key to
+     * retry safely.
      *
      * `POST /organizations/{id}/orders/{orderId}/deliver · requires ORDER_TRANSFORM_TO_DELIVERYFORM`
      *
@@ -1376,13 +1377,14 @@ final class Orders
      * the order (and the customer's discount), linked both ways (the order lists it in invoiceIds); the order becomes
      * INVOICED. lots: the stock lots the goods leave from, each naming its order line (lineIndex), its stock and lot
      * number, and its quantity; several per line make one line each on the document, a line without lots is taken as
-     * ordered, and the stock movements are written. A lot's stock is one of its line's product (another: 422 on its
-     * stockId). Without lots, no stock moves. On an invoice, a line is billed whole: its lots, one or several, add up
-     * to exactly what it ordered (422 on their quantity). Then, as from the web app, the invoice is sent the way the
-     * customer's settings say and booked. The same caller asking again gets the same invoice (409 when that invoice was
-     * deleted since); billed by someone else, 409. An order with deposit invoices is settled by its final invoice
-     * (409); a Boutique order paid by card is billed at its capture (409). Counts in the plan's invoices per month (402
-     * once reached). Send an Idempotency-Key to retry safely.
+     * ordered, and the stock movements are written. A lot's stock is one of its line's article (another: 422 on its
+     * stockId). A lot blocked, by hand or by a recall, no longer leaves (422, blocked on its lotNumber). Without lots,
+     * no stock moves. On an invoice, a line is billed whole: its lots, one or several, add up to exactly what it
+     * ordered (422 on their quantity). Then, as from the web app, the invoice is sent the way the customer's settings
+     * say and booked. The same caller asking again gets the same invoice (409 when that invoice was deleted since);
+     * billed by someone else, 409. An order with deposit invoices is settled by its final invoice (409); a Boutique
+     * order paid by card is billed at its capture (409). Counts in the plan's invoices per month (402 once reached).
+     * Send an Idempotency-Key to retry safely.
      *
      * `POST /organizations/{id}/orders/{orderId}/invoice · requires ORDER_TRANSFORM_TO_INVOICE`
      *

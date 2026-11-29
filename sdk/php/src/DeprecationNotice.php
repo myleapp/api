@@ -13,9 +13,9 @@ namespace Myle;
 final readonly class DeprecationNotice
 {
     /**
-     * @param string $operationId The operation: `listProducts`.
+     * @param string $operationId The operation: `listArticles`.
      * @param string $method `GET`, `POST`…
-     * @param string $path The path template: `/organizations/{id}/products`.
+     * @param string $path The path template: `/organizations/{id}/articles`.
      * @param string $apiVersion The `Myle-API-Version` the client sent.
      * @param string|null $deprecation The `Deprecation` header (RFC 9745, `@<unix seconds>`).
      * @param string|null $sunset The `Sunset` header (RFC 8594): when the behavior stops being served, if set.

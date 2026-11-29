@@ -11,9 +11,9 @@ import java.util.Map;
  * {@code If-Match} / {@code Idempotency-Key} of the operations that take them.
  *
  * <pre>{@code
- * Product product = products.get("product_…");
- * products.update(product.id(), ProductUpdateParams.builder().name("Foin de luzerne").build(),
- *     RequestOptions.builder().ifMatch(product).build());
+ * Article article = articles.get("article_…");
+ * articles.update(article.id(), ArticleUpdateParams.builder().name("Foin de luzerne").build(),
+ *     RequestOptions.builder().ifMatch(article).build());
  * }</pre>
  */
 public final class RequestOptions {

@@ -1,6 +1,6 @@
 // Copied by sdk/generator from sdk/generator/templates/cli/src/main.rs: edit the template.
 
-//! `myle`: the Myle API from a terminal, with the Stripe CLI's commands and habits (`myle login`, `myle products
+//! `myle`: the Myle API from a terminal, with the Stripe CLI's commands and habits (`myle login`, `myle articles
 //! list`, `myle get /…`, `-d key=value`, `--project-name`), on the Rust SDK. Guide:
 //! <https://developers.myleapp.fr/en/guides/cli>.
 
@@ -33,7 +33,7 @@ const VERSION: &str = env!("CARGO_PKG_VERSION");
 ///
 /// In a script, pass `--format json`: warnings and other messages are then off (stderr holds the error object
 /// alone), unless `--log-level warn|info|debug` asks for them, as JSON lines on stderr. `-i --format json` prints
-/// `{status, headers, body}`: `myle products retrieve product_… -i --format json | jq -r '.headers.etag'`.
+/// `{status, headers, body}`: `myle articles retrieve article_… -i --format json | jq -r '.headers.etag'`.
 #[derive(Debug, Parser)]
 #[command(name = "myle", version, disable_version_flag = true, max_term_width = 110)]
 struct Cli {
@@ -108,11 +108,11 @@ enum Command {
     Config(ConfigArgs),
     /// Who the key is: the user (GET /me), the project, the key's id and suffix
     Whoami,
-    /// GET a path of the API: myle get /organizations/organization_…/products --limit 3
+    /// GET a path of the API: myle get /organizations/organization_…/articles --limit 3
     Get(RawArgs),
-    /// POST to a path of the API: myle post /organizations/organization_…/products -d name=…
+    /// POST to a path of the API: myle post /organizations/organization_…/articles -d name=…
     Post(RawArgs),
-    /// PATCH a path of the API (a merge patch): myle patch /organizations/…/products/product_… -d name=…
+    /// PATCH a path of the API (a merge patch): myle patch /organizations/…/articles/article_… -d name=…
     Patch(RawArgs),
     /// DELETE a path of the API (asks on a terminal, refused off one, without --confirm)
     Delete(RawArgs),

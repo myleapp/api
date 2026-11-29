@@ -130,7 +130,7 @@ final class InvoicePayments private[myle] (core: SyncCore, organizationId: Strin
     *
     * @param invoiceId The invoice's id (invoice_<uuid>)
     * @param paymentId The payment's id (payment_<uuid>)
-    * @param ifMatch the resource you read, or its etag (`IfMatch(product)`): the call fails with 412 if it changed
+    * @param ifMatch the resource you read, or its etag (`IfMatch(article)`): the call fails with 412 if it changed
     *   since
     * @param options timeout, retries, headers, language of this call
     * @return nothing (The payment is removed)
@@ -286,7 +286,7 @@ final class FutureInvoicePayments private[myle] (core: FutureCore, organizationI
     *
     * @param invoiceId The invoice's id (invoice_<uuid>)
     * @param paymentId The payment's id (payment_<uuid>)
-    * @param ifMatch the resource you read, or its etag (`IfMatch(product)`): the call fails with 412 if it changed
+    * @param ifMatch the resource you read, or its etag (`IfMatch(article)`): the call fails with 412 if it changed
     *   since
     * @param options timeout, retries, headers, language of this call
     * @return nothing (The payment is removed)

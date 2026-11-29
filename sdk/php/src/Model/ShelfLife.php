@@ -12,7 +12,7 @@ use Myle\MyleObject;
 use Myle\ResponseInfo;
 
 /**
- * The dates a product's goods carry (French food labelling): useBy, the « date limite de consommation » (DLC);
+ * The dates an article's goods carry (French food labelling): useBy, the « date limite de consommation » (DLC);
  * consumeBefore, the « date de consommation recommandée » (DCR); bestBefore, the « date de durabilité minimale » (DDM).
  *
  * Read-only. `toArray()` gives the JSON as received (unknown members included), `get('member')` any member.
@@ -24,11 +24,11 @@ final readonly class ShelfLife extends MyleObject
      * @param array<string, mixed> $raw The JSON object as received.
      */
     public function __construct(
-        /** One of the dates a product's goods carry: whether the documents' lines give it, and its default delay. */
+        /** One of the dates an article's goods carry: whether the documents' lines give it, and its default delay. */
         public ShelfLifeDate $useBy,
-        /** One of the dates a product's goods carry: whether the documents' lines give it, and its default delay. */
+        /** One of the dates an article's goods carry: whether the documents' lines give it, and its default delay. */
         public ShelfLifeDate $consumeBefore,
-        /** One of the dates a product's goods carry: whether the documents' lines give it, and its default delay. */
+        /** One of the dates an article's goods carry: whether the documents' lines give it, and its default delay. */
         public ShelfLifeDate $bestBefore,
         array $raw = [],
         ?ResponseInfo $lastResponse = null,

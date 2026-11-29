@@ -12,7 +12,7 @@ import java.util.Objects;
  * goods leave (POST …/deliver, POST …/invoice). A member of a request body.
  *
  * <pre>{@code
- * OrderLineInput value = OrderLineInput.builder().productId("product_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").name("name").quantity("20").unitPrice(new Money("12.50", "EUR")).vatRate("20").build();
+ * OrderLineInput value = OrderLineInput.builder().articleId("article_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").name("name").quantity("20").unitPrice(new Money("12.50", "EUR")).vatRate("20").build();
  * }</pre>
  */
 public final class OrderLineInput {
@@ -62,18 +62,18 @@ public final class OrderLineInput {
         private Builder() {}
 
         /**
-         * The catalog product it orders (product_&lt;uuid&gt;). Required.
+         * The catalog article it orders (article_&lt;uuid&gt;). Required.
          *
-         * @param productId the value
+         * @param articleId the value
          * @return this builder
          */
-        public Builder productId(String productId) {
-            json.set("productId", Json.of(Objects.requireNonNull(productId, "productId")));
+        public Builder articleId(String articleId) {
+            json.set("articleId", Json.of(Objects.requireNonNull(articleId, "articleId")));
             return this;
         }
 
         /**
-         * The product's reference as printed. {@code null} is sent as {@code null} (an update clears the member).
+         * The article's reference as printed. {@code null} is sent as {@code null} (an update clears the member).
          *
          * @param number the value
          * @return this builder
@@ -194,7 +194,7 @@ public final class OrderLineInput {
          * @throws IllegalStateException when a required member is missing
          */
         public OrderLineInput build() {
-            Json.require(json, "OrderLineInput", "productId", "name", "quantity", "unitPrice", "vatRate");
+            Json.require(json, "OrderLineInput", "articleId", "name", "quantity", "unitPrice", "vatRate");
             return new OrderLineInput(json.deepCopy());
         }
     }

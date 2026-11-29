@@ -10,8 +10,8 @@ import com.fasterxml.jackson.databind.JsonNode;
  *
  * <p>The detail ({@code context}) of an error answer.
  *
- * @param reason Why: CREDIT_NOTE (a credit note, generated or hand-made), OUT_OF_SCOPE_REFERENCE (its customer or a
- *     product outside the caller's tag scope), CUSTOMER_NOT_FOUND (its customer is no longer on file).
+ * @param reason Why: CREDIT_NOTE (a credit note, generated or hand-made), OUT_OF_SCOPE_REFERENCE (its customer or an
+ *     article outside the caller's tag scope), CUSTOMER_NOT_FOUND (its customer is no longer on file).
  * @param meta the JSON as received, the etag and the response: see {@link MyleObject}
  */
 public record BillingInvoiceNotDuplicableContext(
@@ -21,8 +21,8 @@ public record BillingInvoiceNotDuplicableContext(
     /**
      * A BillingInvoiceNotDuplicableContext built by hand (tests, requests): no JSON, no etag, no response.
      *
-     * @param reason Why: CREDIT_NOTE (a credit note, generated or hand-made), OUT_OF_SCOPE_REFERENCE (its customer or a
-     *     product outside the caller's tag scope), CUSTOMER_NOT_FOUND (its customer is no longer on file).
+     * @param reason Why: CREDIT_NOTE (a credit note, generated or hand-made), OUT_OF_SCOPE_REFERENCE (its customer or
+     *     an article outside the caller's tag scope), CUSTOMER_NOT_FOUND (its customer is no longer on file).
      */
     public BillingInvoiceNotDuplicableContext(String reason) {
         this(reason, ResponseMeta.NONE);

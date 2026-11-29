@@ -13,7 +13,7 @@ use Myle\MyleObject;
 use Myle\ResponseInfo;
 
 /**
- * A barcode of a product (EAN-13, GTIN…).
+ * A barcode of an article (EAN-13, GTIN…).
  *
  * Read-only. `toArray()` gives the JSON as received (unknown members included), `get('member')` any member.
  * `etag()` and `lastResponse()` tell the version and the response it came in.
@@ -30,7 +30,7 @@ final readonly class Barcode extends MyleObject
         public string $value,
         /** Its symbology: EAN_13, EAN_8, CODE_128 or QR_CODE. An open enum: tolerate a value you do not know. */
         public BarcodeFormat|string $format,
-        /** Whether it is the product's main barcode (at most one is). */
+        /** Whether it is the article's main barcode (at most one is). */
         public bool $isPrimary,
         array $raw = [],
         ?ResponseInfo $lastResponse = null,

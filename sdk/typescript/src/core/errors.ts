@@ -1,7 +1,7 @@
 // Copied by sdk/generator from sdk/generator/templates/typescript/src/core/errors.ts: edit the template.
 
 /**
- * The errors every call can throw. The classes of the error codes (`ProductBarcodeDuplicateError`…) are generated
+ * The errors every call can throw. The classes of the error codes (`ArticleBarcodeDuplicateError`…) are generated
  * in `../errors.ts` and extend the class of their HTTP status here.
  *
  * ```
@@ -12,7 +12,7 @@
  *     ├── BadRequestError (400), AuthenticationError (401), PaymentRequiredError (402),
  *     │   PermissionDeniedError (403), NotFoundError (404), ConflictError (409),
  *     │   PreconditionFailedError (412), UnprocessableEntityError (422), RateLimitError (429)…
- *     │   └── one class per error code: CoreNotFoundError, ProductBarcodeDuplicateError…
+ *     │   └── one class per error code: CoreNotFoundError, ArticleBarcodeDuplicateError…
  *     └── InternalServerError (500), BadGatewayError (502), ServiceUnavailableError (503)
  * ```
  */
@@ -51,9 +51,9 @@ export interface MyleApiErrorInit<Code extends string, Context extends object> {
  * @example
  * ```ts
  * try {
- *   await org.products.barcodes.create('product_…', { value: '3017620422003', format: 'EAN_13' });
+ *   await org.articles.barcodes.create('article_…', { value: '3017620422003', format: 'EAN_13' });
  * } catch (e) {
- *   if (e instanceof ProductBarcodeDuplicateError) console.log(`already there: ${e.context.value}`);
+ *   if (e instanceof ArticleBarcodeDuplicateError) console.log(`already there: ${e.context.value}`);
  *   else if (e instanceof MyleApiError) console.log(e.status, e.code, e.message, e.requestId);
  *   else throw e;
  * }
@@ -62,7 +62,7 @@ export interface MyleApiErrorInit<Code extends string, Context extends object> {
 export class MyleApiError<Code extends string = string, Context extends object = Record<string, unknown>> extends MyleError {
   /** The HTTP status: 404, 409… */
   readonly status: number;
-  /** The error code, `<module>.<area>.<reason>`: `products.barcode.duplicate`. Stable: branch on it. */
+  /** The error code, `<module>.<area>.<reason>`: `articles.barcode.duplicate`. Stable: branch on it. */
   readonly code: Code;
   /** The detail of the error, whose shape the code fixes (`{}` when it has none). */
   readonly context: Context;

@@ -15,12 +15,13 @@ public final class OrganizationScope {
     private final HttpCore core;
     private final String organizationId;
     private final ApiKeys apiKeys;
-    private final Products products;
+    private final Articles articles;
     private final Companies companies;
     private final Invoices invoices;
     private final Quotations quotations;
     private final Orders orders;
     private final DeliveryNotes deliveryNotes;
+    private final DeliveryModes deliveryModes;
     private final EinvoicingResource einvoicing;
     private final Einvoices einvoices;
     private final IncomingEinvoices incomingEinvoices;
@@ -30,12 +31,13 @@ public final class OrganizationScope {
         this.core = core;
         this.organizationId = Objects.requireNonNull(organizationId, "organizationId");
         this.apiKeys = new ApiKeys(core, organizationId);
-        this.products = new Products(core, organizationId);
+        this.articles = new Articles(core, organizationId);
         this.companies = new Companies(core, organizationId);
         this.invoices = new Invoices(core, organizationId);
         this.quotations = new Quotations(core, organizationId);
         this.orders = new Orders(core, organizationId);
         this.deliveryNotes = new DeliveryNotes(core, organizationId);
+        this.deliveryModes = new DeliveryModes(core, organizationId);
         this.einvoicing = new EinvoicingResource(core, organizationId);
         this.einvoices = new Einvoices(core, organizationId);
         this.incomingEinvoices = new IncomingEinvoices(core, organizationId);
@@ -62,13 +64,13 @@ public final class OrganizationScope {
     }
 
     /**
-     * The organization's catalog: the products and services it sells, with their prices and barcodes. {@code
-     * /organizations/{id}/products}.
+     * The organization's catalog: the articles it sells, goods and services, with their prices and barcodes. {@code
+     * /organizations/{id}/articles}.
      *
-     * @return the products
+     * @return the articles
      */
-    public Products products() {
-        return products;
+    public Articles articles() {
+        return articles;
     }
 
     /**
@@ -119,6 +121,16 @@ public final class OrganizationScope {
      */
     public DeliveryNotes deliveryNotes() {
         return deliveryNotes;
+    }
+
+    /**
+     * The organization's delivery notes: the goods handed to a customer, with the lots they left from. {@code
+     * /organizations/{id}/delivery-modes}.
+     *
+     * @return the deliveryModes
+     */
+    public DeliveryModes deliveryModes() {
+        return deliveryModes;
     }
 
     /**

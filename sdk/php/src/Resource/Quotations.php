@@ -27,7 +27,7 @@ use Myle\Exception\CoreSubscriptionRequiredException;
 use Myle\Exception\CoreValidationFailedException;
 use Myle\Exception\QuotationQuotationAlreadyInvoicedException;
 use Myle\Exception\QuotationQuotationConvertedException;
-use Myle\Exception\QuotationQuotationForeignProductException;
+use Myle\Exception\QuotationQuotationForeignArticleException;
 use Myle\Exception\QuotationQuotationHasDepositsException;
 use Myle\Exception\QuotationQuotationNotEditableException;
 use Myle\Exception\QuotationQuotationNotExtendableException;
@@ -187,12 +187,12 @@ final class Quotations
      * Returns: The new quotation, with its `etag()`.
      *
      * ```php
-     * $quotation = $client->organization('organization_…')->quotations->create(companyId: 'company_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f', lines: [['productId' => 'product_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f', 'name' => 'name', 'quantity' => '20', 'unitPrice' => ['amount' => '12.50', 'currency' => 'EUR'], 'vatRate' => '20']]);
+     * $quotation = $client->organization('organization_…')->quotations->create(companyId: 'company_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f', lines: [['articleId' => 'article_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f', 'name' => 'name', 'quantity' => '20', 'unitPrice' => ['amount' => '12.50', 'currency' => 'EUR'], 'vatRate' => '20']]);
      * echo $quotation->id, ' ', $quotation->etag(), "\n";
      * ```
      *
      * @param string $companyId The customer (company_<uuid>)
-     * @param list<array{productId: string, number?: string|null, name: string, description?: string|null, quantity: string, unitPrice: Money|array{amount: string, currency: string}, vatRate: string, discountRate?: string|null, discountAmount?: Money|array{amount: string, currency: string}|null, discountReason?: string|null, accountingNumber?: string|null}> $lines Its lines, at least
+     * @param list<array{articleId: string, number?: string|null, name: string, description?: string|null, quantity: string, unitPrice: Money|array{amount: string, currency: string}, vatRate: string, discountRate?: string|null, discountAmount?: Money|array{amount: string, currency: string}|null, discountReason?: string|null, accountingNumber?: string|null}> $lines Its lines, at least
      *     one, in order
      * @param string|null|NotGiven $issueDate Its date (YYYY-MM-DD); today (Paris) when absent
      * @param string|null|NotGiven $expiryDate The last day it is valid (YYYY-MM-DD), on or after issueDate; absent,
@@ -214,10 +214,10 @@ final class Quotations
      * @throws CoreValidationFailedException 422 `core.validation-failed`: Fields of the request are invalid.
      * @throws CoreIdempotencyKeyReusedException 422 `core.idempotency-key-reused`: This Idempotency-Key was already
      *     used for a request with another body.
-     * @throws QuotationQuotationForeignProductException 422 `quotations.quotation.foreign-product`: A line names a
-     *     product of another organization: nothing was written.
+     * @throws QuotationQuotationForeignArticleException 422 `quotations.quotation.foreign-article`: A line names an
+     *     article of another organization: nothing was written.
      * @throws QuotationQuotationOutOfScopeReferenceException 422 `quotations.quotation.out-of-scope-reference`: The
-     *     quotation references a customer or products outside the caller's tag scope: nothing was written.
+     *     quotation references a customer or articles outside the caller's tag scope: nothing was written.
      * @throws ApiException Any other error answer (each code has its class).
      * @throws ConnectionException No answer (network, timeout), after the retries.
      */
@@ -477,9 +477,9 @@ final class Quotations
     /**
      * Delete a quotation.
      *
-     * Deletes a quotation, whatever its status, as the web app does — but one converted (ORDERED, INVOICED) whose order
-     * or invoice still exists (409: delete that one first; a converted quotation whose document is gone is taken back
-     * to APPROVED, then deleted). With If-Match, refused (412) if the quotation changed since it was read.
+     * Deletes a quotation, whatever its status, as the web app does, except one converted (ORDERED, INVOICED) whose
+     * order or invoice still exists (409: delete that one first; a converted quotation whose document is gone is taken
+     * back to APPROVED, then deleted). With If-Match, refused (412) if the quotation changed since it was read.
      *
      * `DELETE /organizations/{id}/quotations/{quotationId} · requires QUOTATION_DELETE`
      *
@@ -697,7 +697,7 @@ final class Quotations
      *
      * Changes what a quotation offers, as « Modifier » in the web app: its lines (the whole list: add, change, remove
      * and reorder them in one write), its customer, its description; an absent member is unchanged. Only while it is
-     * VALIDATED and has not left the organization — not mailed (the creation mails it when the customer has an address
+     * VALIDATED and has not left the organization: not mailed (the creation mails it when the customer has an address
      * marked « Devis »), shared by a link, read online, marked shared, converted (GET …/editability says; 409
      * quotations.quotation.not-editable otherwise). The write replays the creation: the price customization guard (a
      * line kept as it was keeps its price), the tenant and tag scope guards, and a new customer's recipient and legal
@@ -723,9 +723,9 @@ final class Quotations
      *     details a creation would give it for this customer; its lines are kept as they are (a quotation carries no
      *     customer discount)
      * @param string|null|NotGiven $description A description printed on the quotation; null for none
-     * @param list<array{productId: string, number?: string|null, name: string, description?: string|null, quantity: string, unitPrice: Money|array{amount: string, currency: string}, vatRate: string, discountRate?: string|null, discountAmount?: Money|array{amount: string, currency: string}|null, discountReason?: string|null, accountingNumber?: string|null}>|null|NotGiven $lines Its lines, all of
+     * @param list<array{articleId: string, number?: string|null, name: string, description?: string|null, quantity: string, unitPrice: Money|array{amount: string, currency: string}, vatRate: string, discountRate?: string|null, discountAmount?: Money|array{amount: string, currency: string}|null, discountReason?: string|null, accountingNumber?: string|null}>|null|NotGiven $lines Its lines, all of
      *     them, at least one, in order (as at the creation). Without DELIVERYFORMS_CUSTOMIZE_PRICE, a new line takes
-     *     its product's catalog price and no discount; a line kept as it was keeps its price
+     *     its article's catalog price and no discount; a line kept as it was keeps its price
      * @param string|null $idempotencyKey The Idempotency-Key to send; one is generated when not given.
      * @param MyleObject|string|null $ifMatch The resource you read, or its etag: the call fails with 412 if it changed
      *     since.
@@ -746,10 +746,10 @@ final class Quotations
      * @throws CoreValidationFailedException 422 `core.validation-failed`: Fields of the request are invalid.
      * @throws CoreIdempotencyKeyReusedException 422 `core.idempotency-key-reused`: This Idempotency-Key was already
      *     used for a request with another body.
-     * @throws QuotationQuotationForeignProductException 422 `quotations.quotation.foreign-product`: A line names a
-     *     product of another organization: nothing was written.
+     * @throws QuotationQuotationForeignArticleException 422 `quotations.quotation.foreign-article`: A line names an
+     *     article of another organization: nothing was written.
      * @throws QuotationQuotationOutOfScopeReferenceException 422 `quotations.quotation.out-of-scope-reference`: The
-     *     quotation references a customer or products outside the caller's tag scope: nothing was written.
+     *     quotation references a customer or articles outside the caller's tag scope: nothing was written.
      * @throws ApiException Any other error answer (each code has its class).
      * @throws ConnectionException No answer (network, timeout), after the retries.
      */
@@ -830,8 +830,8 @@ final class Quotations
     /**
      * Mark a quotation as handed to its customer.
      *
-     * Declares that the customer has the quotation — handed over, sent by your own e-mail or shop, by any channel —, as
-     * « Partager » in the web app: a VALIDATED quotation becomes SHARED. Nothing is sent (POST …/send mails it). A
+     * Declares that the customer has the quotation (handed over, sent by your own e-mail or shop, by any channel), as «
+     * Partager » in the web app: a VALIDATED quotation becomes SHARED. Nothing is sent (POST …/send mails it). A
      * quotation SHARED already is answered as it is. The change is audited. With If-Match, refused (412) if the
      * quotation changed since it was read. Send an Idempotency-Key to retry safely.
      *
@@ -962,9 +962,9 @@ final class Quotations
      *
      * Declares several quotations handed to their customers, each as POST …/share does: a VALIDATED quotation becomes
      * SHARED, SHARED already is answered as it is; nothing is sent. At most 1000 ids, each answered once. The answer is
-     * one result per id, in the order sent: SUCCEEDED, or FAILED with its error — core.not-found (unknown, deleted,
-     * outside the caller's tag scope), quotations.quotation.transition-refused —, the others shared all the same. Send
-     * an Idempotency-Key to retry safely.
+     * one result per id, in the order sent: SUCCEEDED, or FAILED with its error (core.not-found for unknown, deleted,
+     * outside the caller's tag scope; quotations.quotation.transition-refused), the others shared all the same. Send an
+     * Idempotency-Key to retry safely.
      *
      * `POST /organizations/{id}/quotations/batch-share · requires QUOTATION_PATCH`
      *
@@ -1031,7 +1031,7 @@ final class Quotations
      * Records the customers' yes on several quotations, each as POST …/approve does: a SHARED quotation becomes
      * APPROVED, APPROVED already is answered as it is; one notification for the batch (« N devis acceptés »). At most
      * 1000 ids, each answered once. The answer is one result per id, in the order sent: SUCCEEDED, or FAILED with its
-     * error — core.not-found, quotations.quotation.transition-refused —, the others approved all the same. Send an
+     * error (core.not-found, quotations.quotation.transition-refused), the others approved all the same. Send an
      * Idempotency-Key to retry safely.
      *
      * `POST /organizations/{id}/quotations/batch-approve · requires QUOTATION_PATCH`
@@ -1098,8 +1098,8 @@ final class Quotations
      *
      * Turns several quotations into orders, each as POST …/order does: an APPROVED quotation becomes ORDERED and makes
      * its order. At most 1000 ids, each answered once. The answer is one result per id, in the order sent: SUCCEEDED
-     * with createdId, the order it made, or FAILED with its error — core.not-found (unknown, deleted, outside the
-     * caller's tag scope), quotations.quotation.transition-refused —, the others ordered all the same. Send an
+     * with createdId, the order it made, or FAILED with its error (core.not-found for unknown, deleted, outside the
+     * caller's tag scope; quotations.quotation.transition-refused), the others ordered all the same. Send an
      * Idempotency-Key to retry safely.
      *
      * `POST /organizations/{id}/quotations/batch-order · requires QUOTATION_TRANSFORM_TO_ORDER`

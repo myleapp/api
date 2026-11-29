@@ -12,8 +12,9 @@ use Myle\MyleObject;
 use Myle\ResponseInfo;
 
 /**
- * A delivery note (« bon de livraison »): the goods handed to a customer, with the stock lots they left from. Read
- * alone for now: the rest of the delivery notes (list, create, send, bill) comes with their own lot.
+ * A delivery note (« bon de livraison »): the goods handed to a customer, with the stock lots they left from. Born
+ * WAITING_FOR_INVOICING with its number (there is no draft). subtotal: the lines' quantity × unitPrice, excluding VAT;
+ * vat: their VAT; total: both.
  *
  * Read-only. `toArray()` gives the JSON as received (unknown members included), `get('member')` any member.
  * `etag()` and `lastResponse()` tell the version and the response it came in.
@@ -63,6 +64,14 @@ final readonly class DeliveryNote extends MyleObject
         public string $createdAt,
         /** When it, its lines or its status last changed (RFC 3339, UTC). */
         public string $updatedAt,
+        /** How the goods were delivered: the label of one of the organization's delivery modes, or null. */
+        public ?string $deliveryMode,
+        /** The lines' quantity × unitPrice, excluding VAT. */
+        public Money $subtotal,
+        /** Their VAT. */
+        public Money $vat,
+        /** Both. */
+        public Money $total,
         array $raw = [],
         ?ResponseInfo $lastResponse = null,
     ) {
@@ -93,6 +102,10 @@ final readonly class DeliveryNote extends MyleObject
             tags: Json::asList($data['tags'] ?? null, static fn (mixed $x): string => Json::asString($x)),
             createdAt: Json::asString($data['createdAt'] ?? null),
             updatedAt: Json::asString($data['updatedAt'] ?? null),
+            deliveryMode: Json::asStringOrNull($data['deliveryMode'] ?? null),
+            subtotal: Money::fromArray(Json::asObject($data['subtotal'] ?? null)),
+            vat: Money::fromArray(Json::asObject($data['vat'] ?? null)),
+            total: Money::fromArray(Json::asObject($data['total'] ?? null)),
             raw: $data,
             lastResponse: $lastResponse,
         );

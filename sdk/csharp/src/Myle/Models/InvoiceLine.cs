@@ -20,11 +20,11 @@ public sealed record InvoiceLine : MyleObject
     [JsonPropertyName("index")]
     public int Index { get; init; }
 
-    /// <summary>The catalog product it sells (product_&lt;uuid&gt;), or null for a free line.</summary>
-    [JsonPropertyName("productId")]
-    public string? ProductId { get; init; }
+    /// <summary>The catalog article it sells (article_&lt;uuid&gt;), or null for a free line.</summary>
+    [JsonPropertyName("articleId")]
+    public string? ArticleId { get; init; }
 
-    /// <summary>The product's reference as printed, or null.</summary>
+    /// <summary>The article's reference as printed, or null.</summary>
     [JsonPropertyName("number")]
     public string? Number { get; init; }
 

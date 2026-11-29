@@ -9,7 +9,7 @@ namespace Myle;
 use Psr\Http\Message\ResponseInterface;
 
 /**
- * What the HTTP response of a call said, besides its body: `$product->lastResponse()`, `$page->lastResponse`.
+ * What the HTTP response of a call said, besides its body: `$article->lastResponse()`, `$page->lastResponse`.
  */
 final readonly class ResponseInfo
 {

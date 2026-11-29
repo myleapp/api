@@ -14,7 +14,7 @@ namespace Myle;
  * which the SDK drops before sending; `null` is sent as JSON `null`.
  *
  * ```php
- * $products->update('product_…', accountingNumber: null);   // clears accountingNumber, leaves the rest
+ * $articles->update('article_…', accountingNumber: null);   // clears accountingNumber, leaves the rest
  * ```
  */
 enum NotGiven

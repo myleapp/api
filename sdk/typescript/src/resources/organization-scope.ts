@@ -4,12 +4,13 @@
 import { ApiClient, encodePath, withResponse, type RequestOptions, type WithResponse } from '../core/http.js';
 import type { Organization } from '../models.js';
 import { ApiKeys } from './api-keys.js';
-import { Products } from './products.js';
+import { Articles } from './articles.js';
 import { Companies } from './companies.js';
 import { Invoices } from './invoices.js';
 import { Quotations } from './quotations.js';
 import { Orders } from './orders.js';
 import { DeliveryNotes } from './delivery-notes.js';
+import { DeliveryModes } from './delivery-modes.js';
 import { EinvoicingResource } from './einvoicing-resource.js';
 import { Einvoices } from './einvoices.js';
 import { IncomingEinvoices } from './incoming-einvoices.js';
@@ -28,10 +29,10 @@ export class OrganizationScope {
    */
   readonly apiKeys: ApiKeys;
   /**
-   * The organization's catalog: the products and services it sells, with their prices and barcodes.
-   * `/organizations/{id}/products`.
+   * The organization's catalog: the articles it sells, goods and services, with their prices and barcodes.
+   * `/organizations/{id}/articles`.
    */
-  readonly products: Products;
+  readonly articles: Articles;
   /**
    * The organization's customers: businesses, consumers and foreign clients, with their addresses and e-mail
    * addresses. `/organizations/{id}/companies`.
@@ -57,6 +58,11 @@ export class OrganizationScope {
    * `/organizations/{id}/delivery-notes`.
    */
   readonly deliveryNotes: DeliveryNotes;
+  /**
+   * The organization's delivery notes: the goods handed to a customer, with the lots they left from.
+   * `/organizations/{id}/delivery-modes`.
+   */
+  readonly deliveryModes: DeliveryModes;
   /**
    * E-invoicing through the organization's approved platform (SuperPDP): its connection and address, a customer's
    * routing, the e-invoice of an invoice, and the e-invoices suppliers send. `/organizations/{id}/einvoicing`.
@@ -86,12 +92,13 @@ export class OrganizationScope {
   ) {
     this.id = organizationId;
     this.apiKeys = new ApiKeys(client, organizationId);
-    this.products = new Products(client, organizationId);
+    this.articles = new Articles(client, organizationId);
     this.companies = new Companies(client, organizationId);
     this.invoices = new Invoices(client, organizationId);
     this.quotations = new Quotations(client, organizationId);
     this.orders = new Orders(client, organizationId);
     this.deliveryNotes = new DeliveryNotes(client, organizationId);
+    this.deliveryModes = new DeliveryModes(client, organizationId);
     this.einvoicing = new EinvoicingResource(client, organizationId);
     this.einvoices = new Einvoices(client, organizationId);
     this.incomingEinvoices = new IncomingEinvoices(client, organizationId);

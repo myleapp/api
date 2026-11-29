@@ -4,7 +4,7 @@
 package fr.myleapp.myle;
 
 /**
- * {@code 422 billing.invoice.out-of-scope-reference}: The invoice references a customer or products outside the
+ * {@code 422 billing.invoice.out-of-scope-reference}: The invoice references a customer or articles outside the
  * caller's tag scope: nothing was created.
  */
 public final class BillingInvoiceOutOfScopeReferenceException extends UnprocessableEntityException {

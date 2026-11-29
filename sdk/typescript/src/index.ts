@@ -17,17 +17,18 @@ export type {
   WithResponse,
 } from './core/http.js';
 export type { Rights } from './resources/rights.js';
-export type { SearchProducts } from './resources/search-products.js';
+export type { SearchArticles } from './resources/search-articles.js';
 export type { SearchCompanies } from './resources/search-companies.js';
 export type { SearchInvoices } from './resources/search-invoices.js';
 export type { SearchQuotations } from './resources/search-quotations.js';
 export type { SearchOrders } from './resources/search-orders.js';
+export type { SearchDeliveryNotes } from './resources/search-delivery-notes.js';
 export type { Me } from './resources/me.js';
 export type { MyApiKeys } from './resources/my-api-keys.js';
 export type { OrganizationScope } from './resources/organization-scope.js';
 export type { ApiKeys } from './resources/api-keys.js';
-export type { Products } from './resources/products.js';
-export type { ProductBarcodes } from './resources/product-barcodes.js';
+export type { Articles } from './resources/articles.js';
+export type { ArticleBarcodes } from './resources/article-barcodes.js';
 export type { Companies } from './resources/companies.js';
 export type { CompanyEmailAddresses } from './resources/company-email-addresses.js';
 export type { CompanyPostalAddresses } from './resources/company-postal-addresses.js';
@@ -42,6 +43,8 @@ export type { QuotationStatusHistory } from './resources/quotation-status-histor
 export type { Orders } from './resources/orders.js';
 export type { OrderStatusHistory } from './resources/order-status-history.js';
 export type { DeliveryNotes } from './resources/delivery-notes.js';
+export type { DeliveryNoteStatusHistory } from './resources/delivery-note-status-history.js';
+export type { DeliveryModes } from './resources/delivery-modes.js';
 export type { EinvoicingResource } from './resources/einvoicing-resource.js';
 export type { Einvoices } from './resources/einvoices.js';
 export type { IncomingEinvoices } from './resources/incoming-einvoices.js';

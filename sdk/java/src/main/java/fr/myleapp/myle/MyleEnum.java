@@ -4,7 +4,7 @@ package fr.myleapp.myle;
 import java.util.Objects;
 
 /**
- * The base of the open enums of the API ({@code ProductStatus}, {@code BarcodeFormat}…). Each has a constant per value
+ * The base of the open enums of the API ({@code ArticleStatus}, {@code BarcodeFormat}…). Each has a constant per value
  * this SDK knows; a value the API added since is kept too ({@link #isKnown()} is then {@code false}), so a newer
  * API never breaks this code. Compare with {@code equals} or switch on {@link #value()}:
  *

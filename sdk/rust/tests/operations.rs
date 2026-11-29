@@ -125,8 +125,8 @@ fn typed_context(e: &Error) -> Option<Value> {
         Error::AuthSessionRequired(e) => Some(serde_json::to_value(&e.context).unwrap()),
         Error::AuthStepUpRequired(e) => Some(serde_json::to_value(&e.context).unwrap()),
         Error::AuthApiKeyLimitReached(e) => Some(serde_json::to_value(&e.context).unwrap()),
-        Error::ProductBarcodeDuplicate(e) => Some(serde_json::to_value(&e.context).unwrap()),
-        Error::ProductBarcodeOutsideCompanyPrefix(e) => Some(serde_json::to_value(&e.context).unwrap()),
+        Error::ArticleBarcodeDuplicate(e) => Some(serde_json::to_value(&e.context).unwrap()),
+        Error::ArticleBarcodeOutsideCompanyPrefix(e) => Some(serde_json::to_value(&e.context).unwrap()),
         Error::CrmCompanyIdentifierRequired(e) => Some(serde_json::to_value(&e.context).unwrap()),
         Error::CrmCompanyInvalidIdentifier(e) => Some(serde_json::to_value(&e.context).unwrap()),
         Error::CrmCompanyInvalidSiret(e) => Some(serde_json::to_value(&e.context).unwrap()),
@@ -134,7 +134,7 @@ fn typed_context(e: &Error) -> Option<Value> {
         Error::CrmPostalAddressReferenced(e) => Some(serde_json::to_value(&e.context).unwrap()),
         Error::BillingInvoiceNotADraft(e) => Some(serde_json::to_value(&e.context).unwrap()),
         Error::BillingInvoiceStripeImported(e) => Some(serde_json::to_value(&e.context).unwrap()),
-        Error::BillingInvoiceForeignProduct(e) => Some(serde_json::to_value(&e.context).unwrap()),
+        Error::BillingInvoiceForeignArticle(e) => Some(serde_json::to_value(&e.context).unwrap()),
         Error::BillingInvoiceOutOfScopeReference(e) => Some(serde_json::to_value(&e.context).unwrap()),
         Error::BillingInvoicePartialCreditNote(e) => Some(serde_json::to_value(&e.context).unwrap()),
         Error::BillingInvoiceFacturxUnavailable(e) => Some(serde_json::to_value(&e.context).unwrap()),
@@ -163,18 +163,27 @@ fn typed_context(e: &Error) -> Option<Value> {
         Error::QuotationQuotationAlreadyInvoiced(e) => Some(serde_json::to_value(&e.context).unwrap()),
         Error::QuotationQuotationHasDeposits(e) => Some(serde_json::to_value(&e.context).unwrap()),
         Error::QuotationQuotationNotEditable(e) => Some(serde_json::to_value(&e.context).unwrap()),
-        Error::QuotationQuotationForeignProduct(e) => Some(serde_json::to_value(&e.context).unwrap()),
+        Error::QuotationQuotationForeignArticle(e) => Some(serde_json::to_value(&e.context).unwrap()),
         Error::QuotationQuotationOutOfScopeReference(e) => Some(serde_json::to_value(&e.context).unwrap()),
         Error::QuotationQuotationRecipientUnsubscribed(e) => Some(serde_json::to_value(&e.context).unwrap()),
         Error::OrderOrderTransitionRefused(e) => Some(serde_json::to_value(&e.context).unwrap()),
         Error::OrderOrderNotDeletable(e) => Some(serde_json::to_value(&e.context).unwrap()),
         Error::OrderOrderNotEditable(e) => Some(serde_json::to_value(&e.context).unwrap()),
-        Error::OrderOrderForeignProduct(e) => Some(serde_json::to_value(&e.context).unwrap()),
+        Error::OrderOrderForeignArticle(e) => Some(serde_json::to_value(&e.context).unwrap()),
         Error::OrderOrderOutOfScopeReference(e) => Some(serde_json::to_value(&e.context).unwrap()),
         Error::OrderOrderAlreadyInvoiced(e) => Some(serde_json::to_value(&e.context).unwrap()),
         Error::OrderOrderHasDeposits(e) => Some(serde_json::to_value(&e.context).unwrap()),
         Error::OrderOrderShopBilled(e) => Some(serde_json::to_value(&e.context).unwrap()),
         Error::OrderOrderRecipientUnsubscribed(e) => Some(serde_json::to_value(&e.context).unwrap()),
+        Error::DeliveryNoteDeliveryNoteNotDeletable(e) => Some(serde_json::to_value(&e.context).unwrap()),
+        Error::DeliveryNoteDeliveryNoteNotEditable(e) => Some(serde_json::to_value(&e.context).unwrap()),
+        Error::DeliveryNoteDeliveryNoteForeignArticle(e) => Some(serde_json::to_value(&e.context).unwrap()),
+        Error::DeliveryNoteDeliveryNoteOutOfScopeReference(e) => Some(serde_json::to_value(&e.context).unwrap()),
+        Error::DeliveryNoteDeliveryNoteAlreadyInvoiced(e) => Some(serde_json::to_value(&e.context).unwrap()),
+        Error::DeliveryNoteDeliveryNoteBilledWithOrder(e) => Some(serde_json::to_value(&e.context).unwrap()),
+        Error::DeliveryNoteDeliveryNoteDepositDraftPending(e) => Some(serde_json::to_value(&e.context).unwrap()),
+        Error::DeliveryNoteDeliveryNoteRecipientUnsubscribed(e) => Some(serde_json::to_value(&e.context).unwrap()),
+        Error::DeliveryNoteDeliveryNoteLotBlocked(e) => Some(serde_json::to_value(&e.context).unwrap()),
         Error::EinvoicingOrganizationPaidPlanRequired(e) => Some(serde_json::to_value(&e.context).unwrap()),
         Error::EinvoicingOrganizationNotSubject(e) => Some(serde_json::to_value(&e.context).unwrap()),
         Error::EinvoicingConnectionNotConnected(e) => Some(serde_json::to_value(&e.context).unwrap()),
@@ -237,8 +246,8 @@ async fn every_error_code_is_its_variant() {
         (403, r#"{"code": "auth.session.required", "context": {}, "error": "This operation accepts a signed-in session only, never an API key (keys, members, passwords, billing…).", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
         (403, r#"{"code": "auth.step-up.required", "context": {"action": "action"}, "error": "This operation needs a fresh passkey proof (a WebAuthn step-up) for this action.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
         (409, r#"{"code": "auth.api-key.limit-reached", "context": {"limit": 1}, "error": "The limit of active API keys is reached (10 per user, 20 per organization); revoke one first.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
-        (409, r#"{"code": "products.barcode.duplicate", "context": {"value": "value"}, "error": "The product already carries this barcode (another product of the organization may carry it too).", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
-        (422, r#"{"code": "products.barcode.outside-company-prefix", "context": {"companyPrefix": "companyPrefix"}, "error": "The organization declared its GS1 company prefix, and this EAN-13 does not start with it: register the supplier's barcode on the supplier's product, or use an internal code (restricted distribution, 200 to 299).", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
+        (409, r#"{"code": "articles.barcode.duplicate", "context": {"value": "value"}, "error": "The article already carries this barcode (another article of the organization may carry it too).", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
+        (422, r#"{"code": "articles.barcode.outside-company-prefix", "context": {"companyPrefix": "companyPrefix"}, "error": "The organization declared its GS1 company prefix, and this EAN-13 does not start with it: register the supplier's barcode on the supplier's article, or use an internal code (restricted distribution, 200 to 299).", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
         (422, r#"{"code": "crm.company.identifier-required", "context": {}, "error": "A French business (type BUSINESS_FR) needs a SIREN, a SIRET or a VAT number; send one, or choose the CONSUMER or FOREIGN type.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
         (422, r#"{"code": "crm.company.invalid-identifier", "context": {"field": "field", "value": "value"}, "error": "The SIREN (9 digits, or a 14-digit SIRET) or the French VAT number (FR, a 2-digit key, the SIREN) cannot be read.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
         (422, r#"{"code": "crm.company.invalid-siret", "context": {"siret": "siret"}, "error": "The establishment SIRET of an address is not 14 digits.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
@@ -246,8 +255,8 @@ async fn every_error_code_is_its_variant() {
         (409, r#"{"code": "crm.postal-address.referenced", "context": {"postalAddressId": "postalAddress_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", "reasons": ["reasons"]}, "error": "A delivery address the request removes is still in use: nothing was written.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
         (409, r#"{"code": "billing.invoice.not-a-draft", "context": {"status": "status"}, "error": "The invoice is no longer a draft: a validated invoice is never changed, deleted or validated again; it is cancelled or corrected by a credit note.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
         (409, r#"{"code": "billing.invoice.stripe-imported", "context": {}, "error": "The invoice was imported from Stripe (Myle's own subscriptions): it is managed in Stripe, never written in Myle.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
-        (422, r#"{"code": "billing.invoice.foreign-product", "context": {"productIds": ["productIds"]}, "error": "A line names a product of another organization: nothing was created.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
-        (422, r#"{"code": "billing.invoice.out-of-scope-reference", "context": {"kind": "kind", "ids": ["ids"]}, "error": "The invoice references a customer or products outside the caller's tag scope: nothing was created.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
+        (422, r#"{"code": "billing.invoice.foreign-article", "context": {"articleIds": ["articleIds"]}, "error": "A line names an article of another organization: nothing was created.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
+        (422, r#"{"code": "billing.invoice.out-of-scope-reference", "context": {"kind": "kind", "ids": ["ids"]}, "error": "The invoice references a customer or articles outside the caller's tag scope: nothing was created.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
         (409, r#"{"code": "billing.invoice.partial-credit-note", "context": {}, "error": "This credit note cancels a delivery-note invoice that deducts a deposit: it must take it back whole. For a price error or a partial return, delete this draft and issue a credit note that corrects the invoice.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
         (409, r#"{"code": "billing.invoice.facturx-unavailable", "context": {}, "error": "A draft has no Factur-X: the Factur-X carries the legal number the validation gives.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
         (409, r#"{"code": "billing.invoice.not-payable", "context": {"status": "status"}, "error": "The invoice's status takes no payment: a draft, a validated invoice not sent yet (SHARED is the first status that does), a SEPA debit in progress or failed. Nothing was recorded.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
@@ -268,25 +277,34 @@ async fn every_error_code_is_its_variant() {
         (409, r#"{"code": "billing.invoice.not-a-credit-note", "context": {}, "error": "This invoice is no credit note (its total is not negative): it corrects no invoice. Nothing was written.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
         (409, r#"{"code": "billing.invoice.correction-fixed", "context": {"reason": "reason"}, "error": "The invoice this credit note corrects can no longer be changed. Nothing was written.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
         (409, r#"{"code": "billing.invoice.not-correctable", "context": {"invoiceId": "invoice_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f"}, "error": "This credit note cannot correct that invoice: it corrects an issued invoice of the same customer, dated no later than the credit note, not cancelled already, and one the caller can see (GET …/correctable-invoices lists them). Nothing was written.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
-        (503, r#"{"code": "billing.invoice.not-duplicable", "context": {"reason": "reason"}, "error": "This invoice is not copied as a new draft: a credit note is never duplicated, and a copy needs its customer and its products within the caller's tag scope, its customer still on file. Nothing was created for it.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
+        (503, r#"{"code": "billing.invoice.not-duplicable", "context": {"reason": "reason"}, "error": "This invoice is not copied as a new draft: a credit note is never duplicated, and a copy needs its customer and its articles within the caller's tag scope, its customer still on file. Nothing was created for it.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
         (409, r#"{"code": "quotations.quotation.transition-refused", "context": {"status": "status", "to": "to"}, "error": "The quotation's status does not lead to the one asked: a quotation is shared while VALIDATED, approved while SHARED, ordered or billed while APPROVED, and cancelled unless it was converted (ORDERED, INVOICED). Nothing was written.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
         (409, r#"{"code": "quotations.quotation.not-extendable", "context": {"status": "status"}, "error": "Only a quotation still waiting for its customer's answer (VALIDATED, SHARED) or EXPIRED gets a new validity date: an approved, cancelled or converted one has had its answer. Nothing was written.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
         (409, r#"{"code": "quotations.quotation.converted", "context": {"kind": "kind", "id": "order_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f"}, "error": "The quotation was converted and the order or the invoice it made still lives: delete that one first (its deletion takes the quotation back to APPROVED). Nothing was deleted.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
         (409, r#"{"code": "quotations.quotation.already-invoiced", "context": {"invoiceId": "invoice_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f"}, "error": "Another member, key or the nightly billing billed this quotation already (the caller's own billing is answered again), or the caller's own billing made an invoice deleted since. Nothing was created.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
         (409, r#"{"code": "quotations.quotation.has-deposits", "context": {}, "error": "The quotation is billed in several times: deposit invoices were issued on it, and its final invoice, which deducts them, settles it; a whole invoice would bill them twice. Nothing was created.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
         (409, r#"{"code": "quotations.quotation.not-editable", "context": {"reason": "reason"}, "error": "The quotation has left the organization (mailed, shared by a link, read online, marked shared) or is no longer VALIDATED: its lines, customer and description are kept as the customer saw them; issue a new quotation. Nothing was written.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
-        (422, r#"{"code": "quotations.quotation.foreign-product", "context": {"productIds": ["productIds"]}, "error": "A line names a product of another organization: nothing was written.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
-        (422, r#"{"code": "quotations.quotation.out-of-scope-reference", "context": {"kind": "kind", "ids": ["ids"]}, "error": "The quotation references a customer or products outside the caller's tag scope: nothing was written.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
+        (422, r#"{"code": "quotations.quotation.foreign-article", "context": {"articleIds": ["articleIds"]}, "error": "A line names an article of another organization: nothing was written.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
+        (422, r#"{"code": "quotations.quotation.out-of-scope-reference", "context": {"kind": "kind", "ids": ["ids"]}, "error": "The quotation references a customer or articles outside the caller's tag scope: nothing was written.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
         (503, r#"{"code": "quotations.quotation.recipient-unsubscribed", "context": {"emailAddressId": "companyEmailAddress_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f"}, "error": "This address unsubscribed from the organization's e-mails: the quotation was not sent to it.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
         (409, r#"{"code": "orders.order.transition-refused", "context": {"status": "status", "to": "to"}, "error": "The order's status does not lead to the one asked: an order is shared while VALIDATED, approved while VALIDATED or SHARED, marked waiting for delivery while APPROVED, delivered and billed while WAITING_FOR_DELIVERY, and cancelled until it is delivered. Nothing was written.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
         (409, r#"{"code": "orders.order.not-deletable", "context": {"status": "status"}, "error": "A delivered order is deleted once its delivery note is (which takes it back to WAITING_FOR_DELIVERY); a billed one never is: credit its invoice instead. Nothing was deleted.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
         (409, r#"{"code": "orders.order.not-editable", "context": {"reason": "reason"}, "error": "The order has left the organization (mailed, shared by a link, marked shared), was converted, comes from the Boutique or is no longer VALIDATED: its lines, customer and description are kept as the customer saw them. Or its customer cannot change: it was made from a quotation that customer accepted. Nothing was written.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
-        (422, r#"{"code": "orders.order.foreign-product", "context": {"productIds": ["productIds"]}, "error": "A line names a product of another organization: nothing was written.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
-        (422, r#"{"code": "orders.order.out-of-scope-reference", "context": {"kind": "kind", "ids": ["ids"]}, "error": "The order references a customer or products outside the caller's tag scope: nothing was written.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
+        (422, r#"{"code": "orders.order.foreign-article", "context": {"articleIds": ["articleIds"]}, "error": "A line names an article of another organization: nothing was written.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
+        (422, r#"{"code": "orders.order.out-of-scope-reference", "context": {"kind": "kind", "ids": ["ids"]}, "error": "The order references a customer or articles outside the caller's tag scope: nothing was written.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
         (409, r#"{"code": "orders.order.already-invoiced", "context": {"invoiceId": "invoice_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f"}, "error": "Another member or key billed this order already (the caller's own billing is answered again), or the caller's own billing made an invoice deleted since. Nothing was created.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
         (409, r#"{"code": "orders.order.has-deposits", "context": {}, "error": "The order is billed in several times: deposit invoices were issued on it (or on the quotation it was made from), and its final invoice, which deducts them, settles it; a whole invoice would bill them twice. Nothing was created.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
         (409, r#"{"code": "orders.order.shop-billed", "context": {}, "error": "The order was placed and paid by card on the organization's Boutique: its invoice is issued when the card is charged, at the amount really charged; converting it here would bill it twice. Nothing was created.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
         (503, r#"{"code": "orders.order.recipient-unsubscribed", "context": {"emailAddressId": "companyEmailAddress_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f"}, "error": "This address unsubscribed from the organization's e-mails: the order was not sent to it.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
+        (409, r#"{"code": "delivery-notes.delivery-note.not-deletable", "context": {"status": "status"}, "error": "A billed delivery note is never deleted: its invoice carries a legal number (credit the invoice instead). Nothing was deleted.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
+        (409, r#"{"code": "delivery-notes.delivery-note.not-editable", "context": {"reason": "reason"}, "error": "The delivery note has left the organization (mailed, shared by a link, read online, signed, published to the customer's linked organization), was made from an order, moved stock or is no longer waiting for its invoice: its lines, customer and description are kept as they are (delete it and make another one). Nothing was written.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
+        (422, r#"{"code": "delivery-notes.delivery-note.foreign-article", "context": {"articleIds": ["articleIds"]}, "error": "A line names an article of another organization: nothing was written.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
+        (422, r#"{"code": "delivery-notes.delivery-note.out-of-scope-reference", "context": {"kind": "kind", "ids": ["ids"]}, "error": "The delivery note references a customer or articles outside the caller's tag scope: nothing was written.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
+        (409, r#"{"code": "delivery-notes.delivery-note.already-invoiced", "context": {"invoiceId": "invoice_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f"}, "error": "The delivery note is billed already: by another member or key, by the nightly invoicing, or by the caller's own billing whose invoice was deleted since (the caller's own billing is otherwise answered again). Nothing was created.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
+        (409, r#"{"code": "delivery-notes.delivery-note.billed-with-order", "context": {"orderId": "order_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f"}, "error": "The delivery note's order is billed in several times (deposit invoices, then a final invoice that settles it): the note is billed with its order, never alone, which would bill its lines twice. Nothing was created.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
+        (409, r#"{"code": "delivery-notes.delivery-note.deposit-draft-pending", "context": {}, "error": "The delivery note's order is billed in proportion to its deposits, and one of them is still a draft: validate or delete it first, otherwise this invoice would not deduct it. Nothing was created.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
+        (503, r#"{"code": "delivery-notes.delivery-note.recipient-unsubscribed", "context": {"emailAddressId": "companyEmailAddress_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f"}, "error": "This address unsubscribed from the organization's e-mails: the delivery note was not sent to it.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
+        (409, r#"{"code": "delivery-notes.delivery-note.lot-blocked", "context": {"lot": "lot", "lots": ["lots"], "stockIds": ["stockIds"]}, "error": "A line takes stock out of a lot that is blocked (by hand, or by a recall): a blocked lot no longer leaves the stock, on no delivery note. Unblock the lot, or choose another one. Nothing was written.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
         (402, r#"{"code": "einvoicing.organization.paid-plan-required", "context": {}, "error": "E-invoicing comes with a paid plan: an organization on a trial or without a paid subscription cannot connect to the e-invoicing platform, nor submit invoices unless it connected before. Nothing was done.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
         (409, r#"{"code": "einvoicing.organization.not-subject", "context": {}, "error": "The organization is declared an individual or a foreign company: it is outside the mandatory e-invoicing reform, and has nothing to connect.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
         (409, r#"{"code": "einvoicing.connection.not-connected", "context": {}, "error": "The organization is not connected to the e-invoicing platform: connect it first (POST …/einvoicing/connect, with a signed-in session).", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
@@ -473,124 +491,124 @@ async fn list_rights() {
     check("listRights", |m| Box::pin(call_list_rights(m))).await;
 }
 
-async fn call_list_products(myle: Myle) -> Answer {
-    let page = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").products().list().send().await?;
+async fn call_list_articles(myle: Myle) -> Answer {
+    let page = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").articles().list().send().await?;
     Ok((serde_json::to_value(&page.data).unwrap(), None))
 }
 
 #[tokio::test]
-async fn list_products() {
-    check("listProducts", |m| Box::pin(call_list_products(m))).await;
+async fn list_articles() {
+    check("listArticles", |m| Box::pin(call_list_articles(m))).await;
 }
 
-async fn call_create_product(myle: Myle) -> Answer {
-    let resource = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").products().create().number("number").name("name").vat_rate("20").send().await?;
+async fn call_create_article(myle: Myle) -> Answer {
+    let resource = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").articles().create().number("number").name("name").vat_rate("20").send().await?;
     Ok((serde_json::to_value(&*resource).unwrap(), resource.etag().map(String::from)))
 }
 
 #[tokio::test]
-async fn create_product() {
-    check("createProduct", |m| Box::pin(call_create_product(m))).await;
+async fn create_article() {
+    check("createArticle", |m| Box::pin(call_create_article(m))).await;
 }
 
-async fn call_list_product_tags(myle: Myle) -> Answer {
-    let page = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").products().list_tags().send().await?;
+async fn call_list_article_tags(myle: Myle) -> Answer {
+    let page = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").articles().list_tags().send().await?;
     Ok((serde_json::to_value(&page.data).unwrap(), None))
 }
 
 #[tokio::test]
-async fn list_product_tags() {
-    check("listProductTags", |m| Box::pin(call_list_product_tags(m))).await;
+async fn list_article_tags() {
+    check("listArticleTags", |m| Box::pin(call_list_article_tags(m))).await;
 }
 
-async fn call_get_product(myle: Myle) -> Answer {
-    let resource = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").products().get("product_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").send().await?;
+async fn call_get_article(myle: Myle) -> Answer {
+    let resource = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").articles().get("article_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").send().await?;
     Ok((serde_json::to_value(&*resource).unwrap(), resource.etag().map(String::from)))
 }
 
 #[tokio::test]
-async fn get_product() {
-    check("getProduct", |m| Box::pin(call_get_product(m))).await;
+async fn get_article() {
+    check("getArticle", |m| Box::pin(call_get_article(m))).await;
 }
 
-async fn call_delete_product(myle: Myle) -> Answer {
-    myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").products().delete("product_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").send().await?;
+async fn call_delete_article(myle: Myle) -> Answer {
+    myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").articles().delete("article_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").send().await?;
     Ok((Value::Null, None))
 }
 
 #[tokio::test]
-async fn delete_product() {
-    check("deleteProduct", |m| Box::pin(call_delete_product(m))).await;
+async fn delete_article() {
+    check("deleteArticle", |m| Box::pin(call_delete_article(m))).await;
 }
 
-async fn call_update_product(myle: Myle) -> Answer {
-    let resource = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").products().update("product_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").send().await?;
+async fn call_update_article(myle: Myle) -> Answer {
+    let resource = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").articles().update("article_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").send().await?;
     Ok((serde_json::to_value(&*resource).unwrap(), resource.etag().map(String::from)))
 }
 
 #[tokio::test]
-async fn update_product() {
-    check("updateProduct", |m| Box::pin(call_update_product(m))).await;
+async fn update_article() {
+    check("updateArticle", |m| Box::pin(call_update_article(m))).await;
 }
 
-async fn call_get_product_neighbors(myle: Myle) -> Answer {
-    let resource = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").products().get_neighbors("product_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").send().await?;
+async fn call_get_article_neighbors(myle: Myle) -> Answer {
+    let resource = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").articles().get_neighbors("article_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").send().await?;
     Ok((serde_json::to_value(&*resource).unwrap(), resource.etag().map(String::from)))
 }
 
 #[tokio::test]
-async fn get_product_neighbors() {
-    check("getProductNeighbors", |m| Box::pin(call_get_product_neighbors(m))).await;
+async fn get_article_neighbors() {
+    check("getArticleNeighbors", |m| Box::pin(call_get_article_neighbors(m))).await;
 }
 
-async fn call_create_product_barcode(myle: Myle) -> Answer {
-    let resource = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").products().barcodes().create("product_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").value("value").format(myle::models::BarcodeFormat::Ean13).send().await?;
+async fn call_create_article_barcode(myle: Myle) -> Answer {
+    let resource = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").articles().barcodes().create("article_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").value("value").format(myle::models::BarcodeFormat::Ean13).send().await?;
     Ok((serde_json::to_value(&*resource).unwrap(), resource.etag().map(String::from)))
 }
 
 #[tokio::test]
-async fn create_product_barcode() {
-    check("createProductBarcode", |m| Box::pin(call_create_product_barcode(m))).await;
+async fn create_article_barcode() {
+    check("createArticleBarcode", |m| Box::pin(call_create_article_barcode(m))).await;
 }
 
-async fn call_get_product_barcode(myle: Myle) -> Answer {
-    let resource = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").products().barcodes().get("product_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", "barcode_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").send().await?;
+async fn call_get_article_barcode(myle: Myle) -> Answer {
+    let resource = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").articles().barcodes().get("article_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", "barcode_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").send().await?;
     Ok((serde_json::to_value(&*resource).unwrap(), resource.etag().map(String::from)))
 }
 
 #[tokio::test]
-async fn get_product_barcode() {
-    check("getProductBarcode", |m| Box::pin(call_get_product_barcode(m))).await;
+async fn get_article_barcode() {
+    check("getArticleBarcode", |m| Box::pin(call_get_article_barcode(m))).await;
 }
 
-async fn call_delete_product_barcode(myle: Myle) -> Answer {
-    myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").products().barcodes().delete("product_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", "barcode_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").send().await?;
+async fn call_delete_article_barcode(myle: Myle) -> Answer {
+    myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").articles().barcodes().delete("article_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", "barcode_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").send().await?;
     Ok((Value::Null, None))
 }
 
 #[tokio::test]
-async fn delete_product_barcode() {
-    check("deleteProductBarcode", |m| Box::pin(call_delete_product_barcode(m))).await;
+async fn delete_article_barcode() {
+    check("deleteArticleBarcode", |m| Box::pin(call_delete_article_barcode(m))).await;
 }
 
-async fn call_update_product_barcode(myle: Myle) -> Answer {
-    let resource = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").products().barcodes().update("product_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", "barcode_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").send().await?;
+async fn call_update_article_barcode(myle: Myle) -> Answer {
+    let resource = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").articles().barcodes().update("article_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", "barcode_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").send().await?;
     Ok((serde_json::to_value(&*resource).unwrap(), resource.etag().map(String::from)))
 }
 
 #[tokio::test]
-async fn update_product_barcode() {
-    check("updateProductBarcode", |m| Box::pin(call_update_product_barcode(m))).await;
+async fn update_article_barcode() {
+    check("updateArticleBarcode", |m| Box::pin(call_update_article_barcode(m))).await;
 }
 
-async fn call_search_products(myle: Myle) -> Answer {
-    let page = myle.products().search().send().await?;
+async fn call_search_articles(myle: Myle) -> Answer {
+    let page = myle.articles().search().send().await?;
     Ok((serde_json::to_value(&page.data).unwrap(), None))
 }
 
 #[tokio::test]
-async fn search_products() {
-    check("searchProducts", |m| Box::pin(call_search_products(m))).await;
+async fn search_articles() {
+    check("searchArticles", |m| Box::pin(call_search_articles(m))).await;
 }
 
 async fn call_list_company_tags(myle: Myle) -> Answer {
@@ -1064,7 +1082,7 @@ async fn list_quotations() {
 }
 
 async fn call_create_quotation(myle: Myle) -> Answer {
-    let resource = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").quotations().create().company_id("company_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").lines([myle::models::QuotationLineInput { product_id: "product_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f".to_string(), name: "name".to_string(), quantity: "20".to_string(), unit_price: myle::models::Money { amount: "12.50".to_string(), currency: "EUR".to_string(), ..Default::default() }, vat_rate: "20".to_string(), ..Default::default() }]).send().await?;
+    let resource = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").quotations().create().company_id("company_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").lines([myle::models::QuotationLineInput { article_id: "article_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f".to_string(), name: "name".to_string(), quantity: "20".to_string(), unit_price: myle::models::Money { amount: "12.50".to_string(), currency: "EUR".to_string(), ..Default::default() }, vat_rate: "20".to_string(), ..Default::default() }]).send().await?;
     Ok((serde_json::to_value(&*resource).unwrap(), resource.etag().map(String::from)))
 }
 
@@ -1284,7 +1302,7 @@ async fn list_orders() {
 }
 
 async fn call_create_order(myle: Myle) -> Answer {
-    let resource = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").orders().create().company_id("company_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").lines([myle::models::OrderLineInput { product_id: "product_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f".to_string(), name: "name".to_string(), quantity: "20".to_string(), unit_price: myle::models::Money { amount: "12.50".to_string(), currency: "EUR".to_string(), ..Default::default() }, vat_rate: "20".to_string(), ..Default::default() }]).send().await?;
+    let resource = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").orders().create().company_id("company_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").lines([myle::models::OrderLineInput { article_id: "article_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f".to_string(), name: "name".to_string(), quantity: "20".to_string(), unit_price: myle::models::Money { amount: "12.50".to_string(), currency: "EUR".to_string(), ..Default::default() }, vat_rate: "20".to_string(), ..Default::default() }]).send().await?;
     Ok((serde_json::to_value(&*resource).unwrap(), resource.etag().map(String::from)))
 }
 
@@ -1493,6 +1511,46 @@ async fn search_orders() {
     check("searchOrders", |m| Box::pin(call_search_orders(m))).await;
 }
 
+async fn call_list_delivery_notes(myle: Myle) -> Answer {
+    let page = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").delivery_notes().list().send().await?;
+    Ok((serde_json::to_value(&page.data).unwrap(), None))
+}
+
+#[tokio::test]
+async fn list_delivery_notes() {
+    check("listDeliveryNotes", |m| Box::pin(call_list_delivery_notes(m))).await;
+}
+
+async fn call_create_delivery_note(myle: Myle) -> Answer {
+    let resource = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").delivery_notes().create().company_id("company_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").lines([myle::models::DeliveryNoteLineInput { name: "name".to_string(), quantity: "20".to_string(), unit_price: myle::models::Money { amount: "12.50".to_string(), currency: "EUR".to_string(), ..Default::default() }, vat_rate: "20".to_string(), ..Default::default() }]).send().await?;
+    Ok((serde_json::to_value(&*resource).unwrap(), resource.etag().map(String::from)))
+}
+
+#[tokio::test]
+async fn create_delivery_note() {
+    check("createDeliveryNote", |m| Box::pin(call_create_delivery_note(m))).await;
+}
+
+async fn call_list_delivery_note_tags(myle: Myle) -> Answer {
+    let page = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").delivery_notes().list_tags().send().await?;
+    Ok((serde_json::to_value(&page.data).unwrap(), None))
+}
+
+#[tokio::test]
+async fn list_delivery_note_tags() {
+    check("listDeliveryNoteTags", |m| Box::pin(call_list_delivery_note_tags(m))).await;
+}
+
+async fn call_batch_invoice_delivery_notes(myle: Myle) -> Answer {
+    let page = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").delivery_notes().batch_invoice().ids(["ids"]).send().await?;
+    Ok((serde_json::to_value(&page.data).unwrap(), None))
+}
+
+#[tokio::test]
+async fn batch_invoice_delivery_notes() {
+    check("batchInvoiceDeliveryNotes", |m| Box::pin(call_batch_invoice_delivery_notes(m))).await;
+}
+
 async fn call_get_delivery_note(myle: Myle) -> Answer {
     let resource = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").delivery_notes().get("deliveryNote_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").send().await?;
     Ok((serde_json::to_value(&*resource).unwrap(), resource.etag().map(String::from)))
@@ -1501,6 +1559,116 @@ async fn call_get_delivery_note(myle: Myle) -> Answer {
 #[tokio::test]
 async fn get_delivery_note() {
     check("getDeliveryNote", |m| Box::pin(call_get_delivery_note(m))).await;
+}
+
+async fn call_delete_delivery_note(myle: Myle) -> Answer {
+    myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").delivery_notes().delete("deliveryNote_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").send().await?;
+    Ok((Value::Null, None))
+}
+
+#[tokio::test]
+async fn delete_delivery_note() {
+    check("deleteDeliveryNote", |m| Box::pin(call_delete_delivery_note(m))).await;
+}
+
+async fn call_update_delivery_note(myle: Myle) -> Answer {
+    let resource = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").delivery_notes().update("deliveryNote_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").send().await?;
+    Ok((serde_json::to_value(&*resource).unwrap(), resource.etag().map(String::from)))
+}
+
+#[tokio::test]
+async fn update_delivery_note() {
+    check("updateDeliveryNote", |m| Box::pin(call_update_delivery_note(m))).await;
+}
+
+async fn call_get_delivery_note_neighbors(myle: Myle) -> Answer {
+    let resource = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").delivery_notes().get_neighbors("deliveryNote_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").send().await?;
+    Ok((serde_json::to_value(&*resource).unwrap(), resource.etag().map(String::from)))
+}
+
+#[tokio::test]
+async fn get_delivery_note_neighbors() {
+    check("getDeliveryNoteNeighbors", |m| Box::pin(call_get_delivery_note_neighbors(m))).await;
+}
+
+async fn call_edit_delivery_note(myle: Myle) -> Answer {
+    let resource = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").delivery_notes().edit("deliveryNote_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").send().await?;
+    Ok((serde_json::to_value(&*resource).unwrap(), resource.etag().map(String::from)))
+}
+
+#[tokio::test]
+async fn edit_delivery_note() {
+    check("editDeliveryNote", |m| Box::pin(call_edit_delivery_note(m))).await;
+}
+
+async fn call_get_delivery_note_editability(myle: Myle) -> Answer {
+    let resource = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").delivery_notes().get_editability("deliveryNote_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").send().await?;
+    Ok((serde_json::to_value(&*resource).unwrap(), resource.etag().map(String::from)))
+}
+
+#[tokio::test]
+async fn get_delivery_note_editability() {
+    check("getDeliveryNoteEditability", |m| Box::pin(call_get_delivery_note_editability(m))).await;
+}
+
+async fn call_invoice_delivery_note(myle: Myle) -> Answer {
+    let resource = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").delivery_notes().invoice("deliveryNote_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").send().await?;
+    Ok((serde_json::to_value(&*resource).unwrap(), resource.etag().map(String::from)))
+}
+
+#[tokio::test]
+async fn invoice_delivery_note() {
+    check("invoiceDeliveryNote", |m| Box::pin(call_invoice_delivery_note(m))).await;
+}
+
+async fn call_send_delivery_note(myle: Myle) -> Answer {
+    let page = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").delivery_notes().send("deliveryNote_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").to(["to"]).send().await?;
+    Ok((serde_json::to_value(&page.data).unwrap(), None))
+}
+
+#[tokio::test]
+async fn send_delivery_note() {
+    check("sendDeliveryNote", |m| Box::pin(call_send_delivery_note(m))).await;
+}
+
+async fn call_list_delivery_note_status_history(myle: Myle) -> Answer {
+    let page = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").delivery_notes().status_history().list("deliveryNote_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").send().await?;
+    Ok((serde_json::to_value(&page.data).unwrap(), None))
+}
+
+#[tokio::test]
+async fn list_delivery_note_status_history() {
+    check("listDeliveryNoteStatusHistory", |m| Box::pin(call_list_delivery_note_status_history(m))).await;
+}
+
+async fn call_search_delivery_notes(myle: Myle) -> Answer {
+    let page = myle.delivery_notes().search().send().await?;
+    Ok((serde_json::to_value(&page.data).unwrap(), None))
+}
+
+#[tokio::test]
+async fn search_delivery_notes() {
+    check("searchDeliveryNotes", |m| Box::pin(call_search_delivery_notes(m))).await;
+}
+
+async fn call_list_delivery_modes(myle: Myle) -> Answer {
+    let page = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").delivery_modes().list().send().await?;
+    Ok((serde_json::to_value(&page.data).unwrap(), None))
+}
+
+#[tokio::test]
+async fn list_delivery_modes() {
+    check("listDeliveryModes", |m| Box::pin(call_list_delivery_modes(m))).await;
+}
+
+async fn call_get_delivery_mode(myle: Myle) -> Answer {
+    let resource = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").delivery_modes().get("deliveryMode_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").send().await?;
+    Ok((serde_json::to_value(&*resource).unwrap(), resource.etag().map(String::from)))
+}
+
+#[tokio::test]
+async fn get_delivery_mode() {
+    check("getDeliveryMode", |m| Box::pin(call_get_delivery_mode(m))).await;
 }
 
 async fn call_get_einvoicing(myle: Myle) -> Answer {
@@ -1838,6 +2006,15 @@ async fn call_get_order_pdf(myle: Myle) -> myle::Result<myle::FileDownload> {
 #[tokio::test]
 async fn get_order_pdf() {
     check_file("getOrderPdf", |m| Box::pin(call_get_order_pdf(m))).await;
+}
+
+async fn call_get_delivery_note_pdf(myle: Myle) -> myle::Result<myle::FileDownload> {
+    myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").delivery_notes().download_pdf("deliveryNote_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").send().await
+}
+
+#[tokio::test]
+async fn get_delivery_note_pdf() {
+    check_file("getDeliveryNotePdf", |m| Box::pin(call_get_delivery_note_pdf(m))).await;
 }
 
 async fn call_get_incoming_einvoice_pdf(myle: Myle) -> myle::Result<myle::FileDownload> {

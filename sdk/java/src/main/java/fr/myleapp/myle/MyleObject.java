@@ -8,10 +8,10 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
  * (unknown members included), the {@code ETag} of a resource for {@code ifMatch}, and the HTTP response it came in.
  *
  * <pre>{@code
- * Product product = org.products().get("product_…");
- * product.etag();                     // "\"3\"": pass the product as ifMatch to update it safely
- * product.lastResponse().requestId(); // for Myle's support
- * product.toJson().get("someNewMember");
+ * Article article = org.articles().get("article_…");
+ * article.etag();                     // "\"3\"": pass the article as ifMatch to update it safely
+ * article.lastResponse().requestId(); // for Myle's support
+ * article.toJson().get("someNewMember");
  * }</pre>
  */
 public interface MyleObject {

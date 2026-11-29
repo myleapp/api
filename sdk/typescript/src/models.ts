@@ -100,6 +100,104 @@ export interface ApiKey {
 }
 
 /**
+ * An article of the organization's catalog, goods or a service. unitPrice: its unit price excluding VAT, up to 4
+ * decimals, or null when the catalog gives none; costPrice: its purchase price excluding VAT (set by a supplier
+ * catalog import), or null; createdBy: who created it, a person or an organization key's robot, or null when that
+ * is not known; shelfLife: the dates its goods carry (DLC, DCR, DDM).
+ */
+export interface Article {
+  /** The article's id (article_<uuid>) */
+  id: string;
+  /** Always "article" */
+  object: string;
+  /** The organization it belongs to (organization_<uuid>) */
+  organizationId: string;
+  /** The article's reference in the catalog, unique among the organization's articles (A0012) */
+  number: string;
+  /** The article's name */
+  name: string;
+  /** ACTIVE. An open enum: tolerate a value you do not know. A deleted article is never returned (404) */
+  status: 'ACTIVE' | (string & {});
+  /** Its unit price excluding VAT, up to 4 decimals, or null when the catalog gives none. */
+  unitPrice: Money | null;
+  /** Its purchase price excluding VAT (set by a supplier catalog import), or null. */
+  costPrice: Money | null;
+  /** The VAT rate, a decimal string in percent: "20", "5.5" */
+  vatRate: string;
+  /** The accounting account sales of this article are booked to (706000…), or null for the default */
+  accountingNumber: string | null;
+  /** The article's barcodes, its main one first */
+  barcodes: Array<Barcode>;
+  /** The article's tags, sorted */
+  tags: Array<string>;
+  /** When the article was created (RFC 3339, UTC) */
+  createdAt: string;
+  /** When the article last changed (RFC 3339, UTC), its barcodes included */
+  updatedAt: string;
+  /** Who created it, a person or an organization key's robot, or null when that is not known. */
+  createdBy: Author | null;
+  /** Where the article comes from, as its labels say (« France », « Bretagne »), in their order */
+  origins: Array<string>;
+  /** The dates its goods carry (DLC, DCR, DDM). */
+  shelfLife: ShelfLife;
+  /** The weight of one unit, in grams (an integer), or null when not known; a tour's load adds it up */
+  weightGrams: number | null;
+  /** The volume of one unit, in milliliters (an integer), or null when not known; a tour's load adds it up */
+  volumeMilliliters: number | null;
+  /**
+   * The coefficient its unit price was derived from its cost price with (unitPrice = costPrice × coefficient), a
+   * decimal string ("1.35"), set by a supplier catalog import; null otherwise. Read-only
+   */
+  marginCoefficient: string | null;
+  /**
+   * The supplier catalog it was imported from, a key of Myle's import profiles (pointp…); null for an article
+   * created otherwise. Read-only
+   */
+  importSupplier: string | null;
+}
+
+/**
+ * The detail of this error
+ */
+export interface ArticleBarcodeDuplicateContext {
+  /** The barcode sent */
+  value: string;
+}
+
+/**
+ * The detail of this error
+ */
+export interface ArticleBarcodeOutsideCompanyPrefixContext {
+  /** The organization's GS1 company prefix */
+  companyPrefix: string;
+}
+
+/**
+ * An article's place in the article list: previous, the article right before it, and next, the article right after
+ * it; each null at an end of the list, both null when the filters leave the article out of it
+ */
+export interface ArticleNeighbors {
+  /** An article, in short: enough to name it and to fetch it */
+  previous: ArticleSummary | null;
+  /** An article, in short: enough to name it and to fetch it */
+  next: ArticleSummary | null;
+}
+
+/**
+ * An article, in short: enough to name it and to fetch it
+ */
+export interface ArticleSummary {
+  /** The article's id (article_<uuid>) */
+  id: string;
+  /** Always "article" */
+  object: string;
+  /** The article's reference in the catalog */
+  number: string;
+  /** The article's name */
+  name: string;
+}
+
+/**
  * The detail of this error
  */
 export interface AuthApiKeyLimitReachedContext {
@@ -139,7 +237,7 @@ export interface Author {
 }
 
 /**
- * A barcode of a product (EAN-13, GTIN…)
+ * A barcode of an article (EAN-13, GTIN…)
  */
 export interface Barcode {
   /** The barcode's id (barcode_<uuid>) */
@@ -148,7 +246,7 @@ export interface Barcode {
   value: string;
   /** Its symbology: EAN_13, EAN_8, CODE_128 or QR_CODE. An open enum: tolerate a value you do not know */
   format: 'EAN_13' | 'EAN_8' | 'CODE_128' | 'QR_CODE' | (string & {});
-  /** Whether it is the product's main barcode (at most one is) */
+  /** Whether it is the article's main barcode (at most one is) */
   isPrimary: boolean;
 }
 
@@ -214,9 +312,9 @@ export interface BillingInvoiceCorrectionFixedContext {
 /**
  * The detail of this error
  */
-export interface BillingInvoiceForeignProductContext {
-  /** The products refused (product_<uuid>), as sent */
-  productIds: Array<string>;
+export interface BillingInvoiceForeignArticleContext {
+  /** The articles refused (article_<uuid>) */
+  articleIds: Array<string>;
 }
 
 /**
@@ -248,7 +346,7 @@ export interface BillingInvoiceNotCreditableContext {
  */
 export interface BillingInvoiceNotDuplicableContext {
   /**
-   * Why: CREDIT_NOTE (a credit note, generated or hand-made), OUT_OF_SCOPE_REFERENCE (its customer or a product
+   * Why: CREDIT_NOTE (a credit note, generated or hand-made), OUT_OF_SCOPE_REFERENCE (its customer or an article
    * outside the caller's tag scope), CUSTOMER_NOT_FOUND (its customer is no longer on file)
    */
   reason: string;
@@ -287,9 +385,9 @@ export interface BillingInvoiceNotReinvoiceableContext {
  * The detail of this error
  */
 export interface BillingInvoiceOutOfScopeReferenceContext {
-  /** What is out of scope: company or product */
+  /** What is out of scope: company or article */
   kind: string;
-  /** The ids refused (company_<uuid>, product_<uuid>), as sent */
+  /** The ids refused (company_<uuid>, article_<uuid>) */
   ids: Array<string>;
 }
 
@@ -473,8 +571,8 @@ export interface CompanyNeighbors {
 }
 
 /**
- * The stock lots the goods leave from: for each order line, none (no stock moves for it), one, or several — one
- * line of the document made per lot
+ * The stock lots the goods leave from: for each order line, none (no stock moves for it), one, or several (one line
+ * of the document made per lot)
  */
 export interface ConvertOrder {
   /** The lots, absent or empty for none: the document takes the order's lines as they are, no stock moved */
@@ -601,7 +699,37 @@ export interface CorrectableInvoice {
 }
 
 /**
- * A new barcode of a product
+ * A new article. unitPrice: its unit price excluding VAT, in EUR, up to 4 decimals; absent or null for none.
+ * initialStock: the stock to create with it (Stocks module); absent or null for none. shelfLife: the dates its
+ * goods carry; absent or null: none enabled, no delay.
+ */
+export interface CreateArticle {
+  /** Its reference in the catalog, unique among the organization's articles */
+  number: string;
+  /** Its name */
+  name: string;
+  /** Its unit price excluding VAT, in EUR, up to 4 decimals; absent or null for none. */
+  unitPrice?: Money | null;
+  /** Its VAT rate in percent, a decimal string from 0 to 100: "20", "5.5" */
+  vatRate: string;
+  /** The accounting account its sales are booked to; absent or null for the default one */
+  accountingNumber?: string | null;
+  /** Its tags; absent for none */
+  tags?: Array<string> | null;
+  /** The stock to create with it (Stocks module); absent or null for none. */
+  initialStock?: InitialStock | null;
+  /** Where it comes from, as its labels say (« France », « Bretagne »); absent or null for none */
+  origins?: Array<string> | null;
+  /** The dates its goods carry; absent or null: none enabled, no delay. */
+  shelfLife?: ShelfLifeInput | null;
+  /** The weight of one unit, in grams, an integer from 0; absent or null when not known */
+  weightGrams?: number | null;
+  /** The volume of one unit, in milliliters, an integer from 0; absent or null when not known */
+  volumeMilliliters?: number | null;
+}
+
+/**
+ * A new barcode of an article
  */
 export interface CreateBarcode {
   /**
@@ -611,7 +739,7 @@ export interface CreateBarcode {
   value: string;
   /** Its symbology: EAN_13, EAN_8, CODE_128 or QR_CODE */
   format: 'EAN_13' | 'EAN_8' | 'CODE_128' | 'QR_CODE';
-  /** Whether it becomes the product's main barcode (the previous one stops being); absent: false */
+  /** Whether it becomes the article's main barcode (the previous one stops being); absent: false */
   isPrimary?: boolean | null;
 }
 
@@ -676,8 +804,33 @@ export interface CreateCompany {
 }
 
 /**
+ * A new delivery note. companyId: the customer, one of the organization's companies. Without
+ * DELIVERYFORMS_CUSTOMIZE_PRICE, a line takes its article's catalog price (the customer's own price if it has one),
+ * whatever is sent.
+ */
+export interface CreateDeliveryNote {
+  /** The customer (company_<uuid>) */
+  companyId: string;
+  /** Its date (YYYY-MM-DD); today (Paris) when absent */
+  deliveryDate?: string | null;
+  /**
+   * The customer's postal address the goods are delivered to (postalAddress_<uuid>, one of the company's); its
+   * headquarters when absent
+   */
+  addressId?: string | null;
+  /** A description printed on it */
+  description?: string | null;
+  /** How the goods are delivered: the label of one of the organization's delivery modes */
+  deliveryMode?: string | null;
+  /** Its lines, at least one, in order */
+  lines: Array<DeliveryNoteLineInput>;
+  /** Its own tags */
+  tags?: Array<string> | null;
+}
+
+/**
  * A new draft invoice. companyId: the customer, one of the organization's companies. Each line's unitPrice is in
- * EUR, excluding VAT; without INVOICES_CUSTOMIZE_PRICE, a catalog product's line takes its catalog price (the
+ * EUR, excluding VAT; without INVOICES_CUSTOMIZE_PRICE, a catalog article's line takes its catalog price (the
  * customer's own price if it has one) and no discount, whatever is sent.
  */
 export interface CreateInvoice {
@@ -693,7 +846,7 @@ export interface CreateInvoice {
 
 /**
  * A new order. companyId: the customer, one of the organization's companies. Without DELIVERYFORMS_CUSTOMIZE_PRICE,
- * a line takes its product's catalog price (the customer's own price if it has one) and no discount, whatever is
+ * a line takes its article's catalog price (the customer's own price if it has one) and no discount, whatever is
  * sent.
  */
 export interface CreateOrder {
@@ -745,38 +898,8 @@ export interface CreatePayment {
 }
 
 /**
- * A new product. unitPrice: its unit price excluding VAT, in EUR, up to 4 decimals; absent or null for none.
- * initialStock: the stock to create with it (Stocks module); absent or null for none. shelfLife: the dates its
- * goods carry; absent or null: none enabled, no delay.
- */
-export interface CreateProduct {
-  /** Its reference in the catalog, unique among the organization's products */
-  number: string;
-  /** Its name */
-  name: string;
-  /** Its unit price excluding VAT, in EUR, up to 4 decimals; absent or null for none. */
-  unitPrice?: Money | null;
-  /** Its VAT rate in percent, a decimal string from 0 to 100: "20", "5.5" */
-  vatRate: string;
-  /** The accounting account its sales are booked to; absent or null for the default one */
-  accountingNumber?: string | null;
-  /** Its tags; absent for none */
-  tags?: Array<string> | null;
-  /** The stock to create with it (Stocks module); absent or null for none. */
-  initialStock?: InitialStock | null;
-  /** Where it comes from, as its labels say (« France », « Bretagne »); absent or null for none */
-  origins?: Array<string> | null;
-  /** The dates its goods carry; absent or null: none enabled, no delay. */
-  shelfLife?: ShelfLifeInput | null;
-  /** The weight of one unit, in grams, an integer from 0; absent or null when not known */
-  weightGrams?: number | null;
-  /** The volume of one unit, in milliliters, an integer from 0; absent or null when not known */
-  volumeMilliliters?: number | null;
-}
-
-/**
  * A new quotation. companyId: the customer, one of the organization's companies. Without
- * DELIVERYFORMS_CUSTOMIZE_PRICE, a line takes its product's catalog price (the customer's own price if it has one)
+ * DELIVERYFORMS_CUSTOMIZE_PRICE, a line takes its article's catalog price (the customer's own price if it has one)
  * and no discount, whatever is sent.
  */
 export interface CreateQuotation {
@@ -899,8 +1022,27 @@ export interface DeliveryAddressInput {
 }
 
 /**
- * A delivery note (« bon de livraison »): the goods handed to a customer, with the stock lots they left from. Read
- * alone for now: the rest of the delivery notes (list, create, send, bill) comes with their own lot
+ * A delivery mode the organization offers: the label a delivery note carries
+ */
+export interface DeliveryMode {
+  /** The delivery mode's id (deliveryMode_<uuid>) */
+  id: string;
+  /** Always "deliveryMode" */
+  object: string;
+  /** Its label, as a delivery note carries it (deliveryMode) */
+  name: string;
+  /** Its place in the organization's list, from 1 */
+  position: number;
+  /** false once retired: kept for the notes that carry it, no longer offered */
+  active: boolean;
+  /** When it was created (RFC 3339, UTC) */
+  createdAt: string;
+}
+
+/**
+ * A delivery note (« bon de livraison »): the goods handed to a customer, with the stock lots they left from. Born
+ * WAITING_FOR_INVOICING with its number (there is no draft). subtotal: the lines' quantity × unitPrice, excluding
+ * VAT; vat: their VAT; total: both.
  */
 export interface DeliveryNote {
   /** The delivery note's id (deliveryNote_<uuid>) */
@@ -938,6 +1080,114 @@ export interface DeliveryNote {
   createdAt: string;
   /** When it, its lines or its status last changed (RFC 3339, UTC) */
   updatedAt: string;
+  /** How the goods were delivered: the label of one of the organization's delivery modes, or null */
+  deliveryMode: string | null;
+  /** The lines' quantity × unitPrice, excluding VAT. */
+  subtotal: Money;
+  /** Their VAT. */
+  vat: Money;
+  /** Both. */
+  total: Money;
+}
+
+/**
+ * The delivery notes a batch acts on
+ */
+export interface DeliveryNoteBatchIds {
+  /**
+   * Their ids (deliveryNote_<uuid>), at least one; each note is answered once, at its first place in the order sent
+   */
+  ids: Array<string>;
+}
+
+/**
+ * The detail of this error
+ */
+export interface DeliveryNoteDeliveryNoteAlreadyInvoicedContext {
+  /** The invoice that billed it (invoice_<uuid>), or null when none lives any more */
+  invoiceId: string;
+}
+
+/**
+ * The detail of this error
+ */
+export interface DeliveryNoteDeliveryNoteBilledWithOrderContext {
+  /** Its order (order_<uuid>), or null */
+  orderId: string;
+}
+
+/**
+ * The detail of this error
+ */
+export interface DeliveryNoteDeliveryNoteForeignArticleContext {
+  /** The articles refused (article_<uuid>) */
+  articleIds: Array<string>;
+}
+
+/**
+ * The detail of this error
+ */
+export interface DeliveryNoteDeliveryNoteLotBlockedContext {
+  /** The first lot refused, as the web app shows it */
+  lot: string;
+  /** Every lot refused */
+  lots: Array<string>;
+  /** Their stocks (stock_<uuid>), in the order of lots */
+  stockIds: Array<string>;
+}
+
+/**
+ * The detail of this error
+ */
+export interface DeliveryNoteDeliveryNoteNotDeletableContext {
+  /** The delivery note's status: INVOICED */
+  status: string;
+}
+
+/**
+ * The detail of this error
+ */
+export interface DeliveryNoteDeliveryNoteNotEditableContext {
+  /**
+   * Why: NOT_DRAFT (no longer WAITING_FOR_INVOICING), FROM_ORDER, STOCK_MOVED, MAILED, SHARE_LINK, PUBLIC_ACCESS,
+   * SIGNED, TRANSMITTED
+   */
+  reason: string;
+}
+
+/**
+ * The detail of this error
+ */
+export interface DeliveryNoteDeliveryNoteOutOfScopeReferenceContext {
+  /** What is out of scope: company or article */
+  kind: string;
+  /** The ids refused (company_<uuid>, article_<uuid>) */
+  ids: Array<string>;
+}
+
+/**
+ * The detail of this error
+ */
+export interface DeliveryNoteDeliveryNoteRecipientUnsubscribedContext {
+  /** The address refused (companyEmailAddress_<uuid>) */
+  emailAddressId: string;
+}
+
+/**
+ * Whether a delivery note's lines, customer and description can still be changed: editable, or reason says why not
+ */
+export interface DeliveryNoteEditability {
+  /**
+   * true while it waits for its invoice and has not left the organization (no mail, link, online read, signature,
+   * publication to the customer's linked organization), was not made from an order and moved no stock
+   */
+  editable: boolean;
+  /**
+   * Why it cannot, or null: NOT_DRAFT (no longer WAITING_FOR_INVOICING), FROM_ORDER, STOCK_MOVED (delete it and
+   * make another), MAILED, SHARE_LINK, PUBLIC_ACCESS (read online), SIGNED, TRANSMITTED (published to the
+   * customer's linked organization). An open list
+   */
+  reason: string | null;
 }
 
 /**
@@ -946,9 +1196,9 @@ export interface DeliveryNote {
 export interface DeliveryNoteLine {
   /** The line's position in the delivery note, from 0 */
   index: number;
-  /** The catalog product it delivers (product_<uuid>), or null */
-  productId: string | null;
-  /** The product's reference as printed, or null */
+  /** The catalog article it delivers (article_<uuid>), or null */
+  articleId: string | null;
+  /** The article's reference as printed, or null */
   number: string | null;
   /** The line's label */
   name: string;
@@ -972,6 +1222,117 @@ export interface DeliveryNoteLine {
   consumeBeforeDays: number | null;
   /** The days until the « date de durabilité minimale » (DDM) printed, or null */
   bestBeforeDays: number | null;
+  /** The lot's best-before date (YYYY-MM-DD), or null */
+  lotBestBeforeDate: string | null;
+  /** The accounting account its invoice line is booked to (706000…), or null for the default */
+  accountingNumber: string | null;
+}
+
+/**
+ * A line of a delivery note. unitPrice: in EUR, excluding VAT. One line is one lot: deliver from several lots with
+ * one line each
+ */
+export interface DeliveryNoteLineInput {
+  /** The catalog article it delivers (article_<uuid>); absent for a line without an article */
+  articleId?: string | null;
+  /** The article's reference as printed */
+  number?: string | null;
+  /** The line's label */
+  name: string;
+  /** The quantity delivered, a decimal string: "12.5" */
+  quantity: string;
+  /** In EUR, excluding VAT. */
+  unitPrice: Money;
+  /** The VAT rate in percent, a decimal string from 0 to 100: "20" */
+  vatRate: string;
+  /** The accounting account its invoice line is booked to; absent for the default */
+  accountingNumber?: string | null;
+  /**
+   * The stock the goods leave (stock_<uuid>, one of the organization's stocks of the line's article): its stock
+   * movement is written; absent, no stock moves
+   */
+  stockId?: string | null;
+  /**
+   * The lot's number (traceability code) the goods leave from, in the stock named (a number the stock does not know
+   * yet is created)
+   */
+  lotNumber?: string | null;
+  /** The lot's best-before date (YYYY-MM-DD) */
+  lotBestBeforeDate?: string | null;
+  /** Where the goods come from */
+  origin?: string | null;
+  /** The days until the « date limite de consommation » (DLC) to print */
+  useByDays?: number | null;
+  /** The days until the « date de consommation recommandée » (DCR) to print */
+  consumeBeforeDays?: number | null;
+  /** The days until the « date de durabilité minimale » (DDM) to print */
+  bestBeforeDays?: number | null;
+}
+
+/**
+ * A delivery note's place in the list: previous, the note right before it, and next, the one right after it; each
+ * null at an end of the list, both null when the filters leave the note out of it
+ */
+export interface DeliveryNoteNeighbors {
+  /** A delivery note, in short: enough to name it and to fetch it */
+  previous: DeliveryNoteSummary | null;
+  /** A delivery note, in short: enough to name it and to fetch it */
+  next: DeliveryNoteSummary | null;
+}
+
+/**
+ * One status a delivery note went through. author: the person or the organization key's robot that set it, or null
+ * when Myle did (its creation, the nightly invoicing)
+ */
+export interface DeliveryNoteStatusChange {
+  /** The status it took (see the delivery note's) */
+  status: string;
+  /** When it took it (RFC 3339, UTC) */
+  changedAt: string;
+  /**
+   * Who did something: a person (USER) or the robot account of an organization API key (ROBOT), which acts in the
+   * key's name
+   */
+  author: Author | null;
+}
+
+/**
+ * A delivery note, in short: enough to name it and to fetch it
+ */
+export interface DeliveryNoteSummary {
+  /** The delivery note's id (deliveryNote_<uuid>) */
+  id: string;
+  /** Always "deliveryNote" */
+  object: string;
+  /** Its number, or null */
+  number: string | null;
+  /** Its status (see the delivery note's) */
+  status: string;
+  /** The customer's name as the note froze it */
+  companyName: string;
+}
+
+/**
+ * A delivery note's new content: an absent member is unchanged. Lines are added, changed, removed and reordered by
+ * sending the whole list.
+ */
+export interface EditDeliveryNote {
+  /**
+   * The customer (company_<uuid>): the note takes the name, address and legal details a creation would give it for
+   * this customer (its headquarters unless addressId is sent)
+   */
+  companyId?: string | null;
+  /** The customer's postal address the goods are delivered to (postalAddress_<uuid>) */
+  addressId?: string | null;
+  /** Its date (YYYY-MM-DD) */
+  deliveryDate?: string | null;
+  /** A description printed on it; null for none */
+  description?: string | null;
+  /**
+   * Its lines, all of them, at least one, in order (as at the creation). Without DELIVERYFORMS_CUSTOMIZE_PRICE, a
+   * new line takes its article's catalog price; a line kept as it was keeps its price
+   */
+  lines?: Array<DeliveryNoteLineInput> | null;
 }
 
 /**
@@ -989,7 +1350,7 @@ export interface EditInvoice {
   description?: string | null;
   /**
    * Its lines, all of them, at least one, in order (as at the creation). Without INVOICES_CUSTOMIZE_PRICE, a new
-   * catalog product's line takes its catalog price and no discount; a line kept as it was keeps its price
+   * catalog article's line takes its catalog price and no discount; a line kept as it was keeps its price
    */
   lines?: Array<InvoiceLineInput> | null;
 }
@@ -1011,7 +1372,7 @@ export interface EditOrder {
   description?: string | null;
   /**
    * Its lines, all of them, at least one, in order (as at the creation). Without DELIVERYFORMS_CUSTOMIZE_PRICE, a
-   * new line takes its product's catalog price and no discount; a line kept as it was keeps its price
+   * new line takes its article's catalog price and no discount; a line kept as it was keeps its price
    */
   lines?: Array<OrderLineInput> | null;
 }
@@ -1030,7 +1391,7 @@ export interface EditQuotation {
   description?: string | null;
   /**
    * Its lines, all of them, at least one, in order (as at the creation). Without DELIVERYFORMS_CUSTOMIZE_PRICE, a
-   * new line takes its product's catalog price and no discount; a line kept as it was keeps its price
+   * new line takes its article's catalog price and no discount; a line kept as it was keeps its price
    */
   lines?: Array<QuotationLineInput> | null;
 }
@@ -1447,12 +1808,12 @@ export interface IncomingEinvoiceSender {
 }
 
 /**
- * The stock created with a product, in the same transaction: the product is not created without it. Requires the
+ * The stock created with an article, in the same transaction: the article is not created without it. Requires the
  * Stocks module and STOCKS_CREATE, and STOCKLINES_CREATE for a quantity above 0. lot: the lot of that quantity
  * (declared empty without a quantity); absent or null for none.
  */
 export interface InitialStock {
-  /** The stock's name; absent or null: the product's name */
+  /** The stock's name; absent or null: the article's name */
   label?: string | null;
   /**
    * The quantity in stock at once, a decimal string from 0 to 10000000, written as one « Stock initial » movement;
@@ -1464,7 +1825,7 @@ export interface InitialStock {
 }
 
 /**
- * A lot of the stock created with a product
+ * A lot of the stock created with an article
  */
 export interface InitialStockLot {
   /** The lot's number, as printed on the goods */
@@ -1601,9 +1962,9 @@ export interface InvoiceEligibility {
 export interface InvoiceLine {
   /** The line's position in the invoice, from 0 */
   index: number;
-  /** The catalog product it sells (product_<uuid>), or null for a free line */
-  productId: string | null;
-  /** The product's reference as printed, or null */
+  /** The catalog article it sells (article_<uuid>), or null for a free line */
+  articleId: string | null;
+  /** The article's reference as printed, or null */
   number: string | null;
   /** The line's label */
   name: string;
@@ -1631,9 +1992,9 @@ export interface InvoiceLine {
  * A line of a new invoice
  */
 export interface InvoiceLineInput {
-  /** The catalog product it sells (product_<uuid>); absent for a free line */
-  productId?: string | null;
-  /** The product's reference as printed */
+  /** The catalog article it sells (article_<uuid>); absent for a free line */
+  articleId?: string | null;
+  /** The article's reference as printed */
   number?: string | null;
   /** The line's label */
   name: string;
@@ -1745,7 +2106,7 @@ export interface LegalForm {
 }
 
 /**
- * A stock of a line's product, and what it can give
+ * A stock of a line's article, and what it can give
  */
 export interface LineStock {
   /** The stock (stock_<uuid>): send it as a lot's stockId */
@@ -1768,13 +2129,13 @@ export interface LineStock {
 export interface LineStockAvailability {
   /** The line's index: a lot's lineIndex */
   lineIndex: number;
-  /** Its product (product_<uuid>), or null */
-  productId: string | null;
+  /** Its article (article_<uuid>), or null */
+  articleId: string | null;
   /** Its label */
   name: string;
   /** The quantity ordered, a decimal string */
   quantity: string;
-  /** The stocks of its product */
+  /** The stocks of its article */
   stocks: Array<LineStock>;
 }
 
@@ -2002,9 +2363,9 @@ export interface OrderEligibility {
 export interface OrderLine {
   /** The line's position in the order, from 0 */
   index: number;
-  /** The catalog product it orders (product_<uuid>), or null for a line without a product */
-  productId: string | null;
-  /** The product's reference as printed, or null */
+  /** The catalog article it orders (article_<uuid>), or null for a line without an article */
+  articleId: string | null;
+  /** The article's reference as printed, or null */
   number: string | null;
   /** The line's label */
   name: string;
@@ -2036,9 +2397,9 @@ export interface OrderLine {
  * the goods leave (POST …/deliver, POST …/invoice)
  */
 export interface OrderLineInput {
-  /** The catalog product it orders (product_<uuid>) */
-  productId: string;
-  /** The product's reference as printed */
+  /** The catalog article it orders (article_<uuid>) */
+  articleId: string;
+  /** The article's reference as printed */
   number?: string | null;
   /** The line's label */
   name: string;
@@ -2068,7 +2429,7 @@ export interface OrderLotInput {
   lineIndex: number;
   /**
    * The stock they leave (stock_<uuid>, one of the stocks GET …/stock-availability offers the line: a stock of
-   * another product is a 422)
+   * another article is a 422)
    */
   stockId?: string | null;
   /** The lot's number (its traceability code), as GET …/stock-availability gives it */
@@ -2110,9 +2471,9 @@ export interface OrderOrderAlreadyInvoicedContext {
 /**
  * The detail of this error
  */
-export interface OrderOrderForeignProductContext {
-  /** The products refused (product_<uuid>) */
-  productIds: Array<string>;
+export interface OrderOrderForeignArticleContext {
+  /** The articles refused (article_<uuid>) */
+  articleIds: Array<string>;
 }
 
 /**
@@ -2138,9 +2499,9 @@ export interface OrderOrderNotEditableContext {
  * The detail of this error
  */
 export interface OrderOrderOutOfScopeReferenceContext {
-  /** What is out of scope: company or product */
+  /** What is out of scope: company or article */
   kind: string;
-  /** The ids refused (company_<uuid>, product_<uuid>) */
+  /** The ids refused (company_<uuid>, article_<uuid>) */
   ids: Array<string>;
 }
 
@@ -2441,104 +2802,6 @@ export interface PostalAddressGeocode {
 }
 
 /**
- * A product or a service of the organization's catalog. unitPrice: its unit price excluding VAT, up to 4 decimals,
- * or null when the catalog gives none; costPrice: its purchase price excluding VAT (set by a supplier catalog
- * import), or null; createdBy: who created it, a person or an organization key's robot, or null when that is not
- * known; shelfLife: the dates its goods carry (DLC, DCR, DDM).
- */
-export interface Product {
-  /** The product's id (product_<uuid>) */
-  id: string;
-  /** Always "product" */
-  object: string;
-  /** The organization it belongs to (organization_<uuid>) */
-  organizationId: string;
-  /** The product's reference in the catalog, unique among the organization's products (A0012) */
-  number: string;
-  /** The product's name */
-  name: string;
-  /** ACTIVE. An open enum: tolerate a value you do not know. A deleted product is never returned (404) */
-  status: 'ACTIVE' | (string & {});
-  /** Its unit price excluding VAT, up to 4 decimals, or null when the catalog gives none. */
-  unitPrice: Money | null;
-  /** Its purchase price excluding VAT (set by a supplier catalog import), or null. */
-  costPrice: Money | null;
-  /** The VAT rate, a decimal string in percent: "20", "5.5" */
-  vatRate: string;
-  /** The accounting account sales of this product are booked to (706000…), or null for the default */
-  accountingNumber: string | null;
-  /** The product's barcodes, its main one first */
-  barcodes: Array<Barcode>;
-  /** The product's tags, sorted */
-  tags: Array<string>;
-  /** When the product was created (RFC 3339, UTC) */
-  createdAt: string;
-  /** When the product last changed (RFC 3339, UTC), its barcodes included */
-  updatedAt: string;
-  /** Who created it, a person or an organization key's robot, or null when that is not known. */
-  createdBy: Author | null;
-  /** Where the product comes from, as its labels say (« France », « Bretagne »), in their order */
-  origins: Array<string>;
-  /** The dates its goods carry (DLC, DCR, DDM). */
-  shelfLife: ShelfLife;
-  /** The weight of one unit, in grams (an integer), or null when not known; a tour's load adds it up */
-  weightGrams: number | null;
-  /** The volume of one unit, in milliliters (an integer), or null when not known; a tour's load adds it up */
-  volumeMilliliters: number | null;
-  /**
-   * The coefficient its unit price was derived from its cost price with (unitPrice = costPrice × coefficient), a
-   * decimal string ("1.35"), set by a supplier catalog import; null otherwise. Read-only
-   */
-  marginCoefficient: string | null;
-  /**
-   * The supplier catalog it was imported from, a key of Myle's import profiles (pointp…); null for a product
-   * created otherwise. Read-only
-   */
-  importSupplier: string | null;
-}
-
-/**
- * The detail of this error
- */
-export interface ProductBarcodeDuplicateContext {
-  /** The barcode sent */
-  value: string;
-}
-
-/**
- * The detail of this error
- */
-export interface ProductBarcodeOutsideCompanyPrefixContext {
-  /** The organization's GS1 company prefix */
-  companyPrefix: string;
-}
-
-/**
- * A product's place in the product list: previous, the product right before it, and next, the product right after
- * it; each null at an end of the list, both null when the filters leave the product out of it
- */
-export interface ProductNeighbors {
-  /** A product, in short: enough to name it and to fetch it */
-  previous: ProductSummary | null;
-  /** A product, in short: enough to name it and to fetch it */
-  next: ProductSummary | null;
-}
-
-/**
- * A product, in short: enough to name it and to fetch it
- */
-export interface ProductSummary {
-  /** The product's id (product_<uuid>) */
-  id: string;
-  /** Always "product" */
-  object: string;
-  /** The product's reference in the catalog */
-  number: string;
-  /** The product's name */
-  name: string;
-}
-
-/**
  * Public bodies among the customers of the drafts: validating mails them the original (Chorus Pro)
  */
 export interface PublicSectorCustomers {
@@ -2668,9 +2931,9 @@ export interface QuotationEligibility {
 export interface QuotationLine {
   /** The line's position in the quotation, from 0 */
   index: number;
-  /** The catalog product it offers (product_<uuid>) */
-  productId: string;
-  /** The product's reference as printed, or null */
+  /** The catalog article it offers (article_<uuid>) */
+  articleId: string;
+  /** The article's reference as printed, or null */
   number: string | null;
   /** The line's label */
   name: string;
@@ -2701,9 +2964,9 @@ export interface QuotationLine {
  * fixed amount in EUR, excluding VAT (it adds up with discountRate)
  */
 export interface QuotationLineInput {
-  /** The catalog product it offers (product_<uuid>): a quotation's lines all name one */
-  productId: string;
-  /** The product's reference as printed */
+  /** The catalog article it offers (article_<uuid>): a quotation's lines all name one */
+  articleId: string;
+  /** The article's reference as printed */
   number?: string | null;
   /** The line's label */
   name: string;
@@ -2757,9 +3020,9 @@ export interface QuotationQuotationConvertedContext {
 /**
  * The detail of this error
  */
-export interface QuotationQuotationForeignProductContext {
-  /** The products refused (product_<uuid>) */
-  productIds: Array<string>;
+export interface QuotationQuotationForeignArticleContext {
+  /** The articles refused (article_<uuid>) */
+  articleIds: Array<string>;
 }
 
 /**
@@ -2782,9 +3045,9 @@ export interface QuotationQuotationNotExtendableContext {
  * The detail of this error
  */
 export interface QuotationQuotationOutOfScopeReferenceContext {
-  /** What is out of scope: company or product */
+  /** What is out of scope: company or article */
   kind: string;
-  /** The ids refused (company_<uuid>, product_<uuid>) */
+  /** The ids refused (company_<uuid>, article_<uuid>) */
   ids: Array<string>;
 }
 
@@ -2902,6 +3165,15 @@ export interface RoutingCandidate {
   isSuggested: boolean;
   /** The address retained now */
   isSelected: boolean;
+}
+
+/**
+ * Who to send the delivery note to: ids of its customer's e-mail addresses (companyEmailAddress_<uuid>, the
+ * company's emailAddresses), never a free address
+ */
+export interface SendDeliveryNote {
+  /** The recipients, at least one: ids of the customer's e-mail addresses */
+  to: Array<string>;
 }
 
 /**
@@ -3099,24 +3371,24 @@ export interface SetCorrectedInvoice {
 }
 
 /**
- * The dates a product's goods carry (French food labelling): useBy, the « date limite de consommation » (DLC);
+ * The dates an article's goods carry (French food labelling): useBy, the « date limite de consommation » (DLC);
  * consumeBefore, the « date de consommation recommandée » (DCR); bestBefore, the « date de durabilité minimale »
  * (DDM)
  */
 export interface ShelfLife {
-  /** One of the dates a product's goods carry: whether the documents' lines give it, and its default delay */
+  /** One of the dates an article's goods carry: whether the documents' lines give it, and its default delay */
   useBy: ShelfLifeDate;
-  /** One of the dates a product's goods carry: whether the documents' lines give it, and its default delay */
+  /** One of the dates an article's goods carry: whether the documents' lines give it, and its default delay */
   consumeBefore: ShelfLifeDate;
-  /** One of the dates a product's goods carry: whether the documents' lines give it, and its default delay */
+  /** One of the dates an article's goods carry: whether the documents' lines give it, and its default delay */
   bestBefore: ShelfLifeDate;
 }
 
 /**
- * One of the dates a product's goods carry: whether the documents' lines give it, and its default delay
+ * One of the dates an article's goods carry: whether the documents' lines give it, and its default delay
  */
 export interface ShelfLifeDate {
-  /** Whether the lines of a document (quotation, order, delivery note, invoice) for this product carry this date */
+  /** Whether the lines of a document (quotation, order, delivery note, invoice) for this article carry this date */
   isEnabled: boolean;
   /**
    * Its default delay in days: the date a line proposes is the document's date plus this many days; null for none
@@ -3125,11 +3397,11 @@ export interface ShelfLifeDate {
 }
 
 /**
- * One of a product's shelf-life dates. On a creation, an absent member takes its default (disabled, no delay); on a
- * change (merge patch), an absent member is unchanged
+ * One of an article's shelf-life dates. On a creation, an absent member takes its default (disabled, no delay); on
+ * a change (merge patch), an absent member is unchanged
  */
 export interface ShelfLifeDateInput {
-  /** Whether the lines of a document for this product carry this date */
+  /** Whether the lines of a document for this article carry this date */
   isEnabled?: boolean | null;
   /**
    * Its default delay in days, an integer from 0: the date a line proposes is the document's date plus this many
@@ -3139,23 +3411,23 @@ export interface ShelfLifeDateInput {
 }
 
 /**
- * The dates a product's goods carry: useBy (DLC), consumeBefore (DCR), bestBefore (DDM). An absent date is
+ * The dates an article's goods carry: useBy (DLC), consumeBefore (DCR), bestBefore (DDM). An absent date is
  * unchanged (a change) or disabled without a delay (a creation)
  */
 export interface ShelfLifeInput {
   /**
-   * One of a product's shelf-life dates. On a creation, an absent member takes its default (disabled, no delay); on
-   * a change (merge patch), an absent member is unchanged
+   * One of an article's shelf-life dates. On a creation, an absent member takes its default (disabled, no delay);
+   * on a change (merge patch), an absent member is unchanged
    */
   useBy?: ShelfLifeDateInput | null;
   /**
-   * One of a product's shelf-life dates. On a creation, an absent member takes its default (disabled, no delay); on
-   * a change (merge patch), an absent member is unchanged
+   * One of an article's shelf-life dates. On a creation, an absent member takes its default (disabled, no delay);
+   * on a change (merge patch), an absent member is unchanged
    */
   consumeBefore?: ShelfLifeDateInput | null;
   /**
-   * One of a product's shelf-life dates. On a creation, an absent member takes its default (disabled, no delay); on
-   * a change (merge patch), an absent member is unchanged
+   * One of an article's shelf-life dates. On a creation, an absent member takes its default (disabled, no delay);
+   * on a change (merge patch), an absent member is unchanged
    */
   bestBefore?: ShelfLifeDateInput | null;
 }
@@ -3185,12 +3457,43 @@ export interface StockLot {
 }
 
 /**
+ * A merge patch of an article (RFC 7396): an absent member is unchanged. unitPrice: a new unit price excluding VAT,
+ * in EUR; null for none. shelfLife: the dates its goods carry, merged member by member (an absent date, or an
+ * absent member of a date, is unchanged).
+ */
+export interface UpdateArticle {
+  /** A new reference, unique among the organization's articles */
+  number?: string | null;
+  /** A new name */
+  name?: string | null;
+  /** A new unit price excluding VAT, in EUR; null for none. */
+  unitPrice?: Money | null;
+  /** A new VAT rate in percent, a decimal string from 0 to 100 */
+  vatRate?: string | null;
+  /** A new accounting account; null for the default one */
+  accountingNumber?: string | null;
+  /** The article's tags, all of them; null for none */
+  tags?: Array<string> | null;
+  /** The article's origins, all of them, in their order; null for none */
+  origins?: Array<string> | null;
+  /**
+   * The dates its goods carry, merged member by member (an absent date, or an absent member of a date, is
+   * unchanged).
+   */
+  shelfLife?: ShelfLifeInput | null;
+  /** A new weight of one unit, in grams, an integer from 0; null when not known */
+  weightGrams?: number | null;
+  /** A new volume of one unit, in milliliters, an integer from 0; null when not known */
+  volumeMilliliters?: number | null;
+}
+
+/**
  * A merge patch of a barcode (RFC 7396): an absent member is unchanged
  */
 export interface UpdateBarcode {
   /**
-   * true: the barcode becomes the product's main one, the previous one stops being. Only true is accepted: a
-   * product's main barcode is replaced, never removed
+   * true: the barcode becomes the article's main one, the previous one stops being. Only true is accepted: an
+   * article's main barcode is replaced, never removed
    */
   isPrimary?: boolean | null;
 }
@@ -3253,6 +3556,17 @@ export interface UpdateCompanyEmailAddress {
    * The documents to send to it automatically, all of them: INVOICE, DELIVERY_NOTE, ORDER, QUOTATION; null for none
    */
   purposes?: Array<string> | null;
+}
+
+/**
+ * A merge patch of a delivery note (RFC 7396): an absent member is unchanged. Its lines, customer and description:
+ * POST …/edit.
+ */
+export interface UpdateDeliveryNote {
+  /** Its date (YYYY-MM-DD); its order's delivery date follows */
+  deliveryDate?: string | null;
+  /** Its own tags, all of them; null for none */
+  tags?: Array<string> | null;
 }
 
 /**
@@ -3334,37 +3648,6 @@ export interface UpdatePostalAddress {
 }
 
 /**
- * A merge patch of a product (RFC 7396): an absent member is unchanged. unitPrice: a new unit price excluding VAT,
- * in EUR; null for none. shelfLife: the dates its goods carry, merged member by member (an absent date, or an
- * absent member of a date, is unchanged).
- */
-export interface UpdateProduct {
-  /** A new reference, unique among the organization's products */
-  number?: string | null;
-  /** A new name */
-  name?: string | null;
-  /** A new unit price excluding VAT, in EUR; null for none. */
-  unitPrice?: Money | null;
-  /** A new VAT rate in percent, a decimal string from 0 to 100 */
-  vatRate?: string | null;
-  /** A new accounting account; null for the default one */
-  accountingNumber?: string | null;
-  /** The product's tags, all of them; null for none */
-  tags?: Array<string> | null;
-  /** The product's origins, all of them, in their order; null for none */
-  origins?: Array<string> | null;
-  /**
-   * The dates its goods carry, merged member by member (an absent date, or an absent member of a date, is
-   * unchanged).
-   */
-  shelfLife?: ShelfLifeInput | null;
-  /** A new weight of one unit, in grams, an integer from 0; null when not known */
-  weightGrams?: number | null;
-  /** A new volume of one unit, in milliliters, an integer from 0; null when not known */
-  volumeMilliliters?: number | null;
-}
-
-/**
  * A merge patch of a quotation (RFC 7396): an absent member is unchanged. Its lines, customer and description: POST
  * …/edit (the description here too, in any status).
  */
@@ -3415,9 +3698,9 @@ export interface User {
 }
 
 /**
- * The query parameters of `searchProducts` (search the products across organizations).
+ * The query parameters of `searchArticles` (search the articles across organizations).
  */
-export interface SearchProductsParams {
+export interface SearchArticlesParams {
   /**
    * Only the organizations among these (organization_<uuid>, repeat it for several); one the caller cannot read
    * adds nothing
@@ -3425,39 +3708,39 @@ export interface SearchProductsParams {
   organizationId?: string | ReadonlyArray<string>;
   /** Text searched in the name and the number, accents and case ignored */
   q?: string;
-  /** Products of one of these statuses (repeat it for several): ACTIVE */
+  /** Articles of one of these statuses (repeat it for several): ACTIVE */
   status?: 'ACTIVE' | ReadonlyArray<'ACTIVE'>;
-  /** Products carrying one of these tags (repeat it for several); with tagMode=ALL, every one of them */
+  /** Articles carrying one of these tags (repeat it for several); with tagMode=ALL, every one of them */
   tag?: string | ReadonlyArray<string>;
   /**
-   * How the tag filter matches: ANY (the default), a product carrying one of the tags; ALL, a product carrying
+   * How the tag filter matches: ANY (the default), an article carrying one of the tags; ALL, an article carrying
    * every one of them
    */
   tagMode?: 'ANY' | 'ALL';
   /**
-   * Leaves out the products carrying every one of these tags (repeat it for several): one tag leaves out the
-   * products carrying it; with several, a product carrying only some of them stays
+   * Leaves out the articles carrying every one of these tags (repeat it for several): one tag leaves out the
+   * articles carrying it; with several, an article carrying only some of them stays
    */
   excludeTag?: string | ReadonlyArray<string>;
-  /** Products carrying this barcode, exactly */
+  /** Articles carrying this barcode, exactly */
   barcode?: string;
-  /** Products changed strictly after this instant (RFC 3339): the delta of a synchronization */
+  /** Articles changed strictly after this instant (RFC 3339): the delta of a synchronization */
   updatedAfter?: string;
-  /** Products whose name contains these words, in this order, accents and case ignored */
+  /** Articles whose name contains these words, in this order, accents and case ignored */
   name?: string;
-  /** Products whose number contains this text, case ignored */
+  /** Articles whose number contains this text, case ignored */
   number?: string;
-  /** Products whose accounting account contains this text, case ignored */
+  /** Articles whose accounting account contains this text, case ignored */
   accountingNumber?: string;
-  /** Products created by this person (user_<uuid>) or this organization key's robot (robot_<uuid>) */
+  /** Articles created by this person (user_<uuid>) or this organization key's robot (robot_<uuid>) */
   createdBy?: string;
-  /** Products whose author's name (first name and last name) contains this text, case ignored */
+  /** Articles whose author's name (first name and last name) contains this text, case ignored */
   createdByName?: string;
-  /** true: products carrying at least one barcode; false: products carrying none */
+  /** true: articles carrying at least one barcode; false: articles carrying none */
   hasBarcode?: boolean;
   /**
    * name (the default), number, accountingNumber, createdAt or updatedAt; with a leading - for descending (-name).
-   * Ties are broken by the product's id
+   * Ties are broken by the article's id
    */
   sort?: 'name' | '-name' | 'number' | '-number' | 'accountingNumber' | '-accountingNumber' | 'createdAt' | '-createdAt' | 'updatedAt' | '-updatedAt';
   /** The page size, 50 by default, 200 at most */
@@ -3465,7 +3748,7 @@ export interface SearchProductsParams {
   /** The nextCursor of the previous page */
   cursor?: string;
   /**
-   * true: the answer gives totalCount, the number of products of the whole list with these filters (one more count
+   * true: the answer gives totalCount, the number of articles of the whole list with these filters (one more count
    * on the server); absent or false: it does not
    */
   includeTotal?: boolean;
@@ -3688,6 +3971,62 @@ export interface SearchOrdersParams {
 }
 
 /**
+ * The query parameters of `searchDeliveryNotes` (search the delivery notes across organizations).
+ */
+export interface SearchDeliveryNotesParams {
+  /**
+   * Only the organizations among these (organization_<uuid>, repeat it for several); one the caller cannot read
+   * adds nothing
+   */
+  organizationId?: string | ReadonlyArray<string>;
+  /**
+   * Delivery notes of one of these statuses (repeat it for several): WAITING_FOR_INVOICING, INVOICED,
+   * BILLED_WITH_ORDER
+   */
+  status?: 'WAITING_FOR_INVOICING' | 'INVOICED' | 'BILLED_WITH_ORDER' | ReadonlyArray<'WAITING_FOR_INVOICING' | 'INVOICED' | 'BILLED_WITH_ORDER'>;
+  /** Delivery notes of one of these customers (company_<uuid>) */
+  companyId?: string | ReadonlyArray<string>;
+  /** Delivery notes dated on or after this day (YYYY-MM-DD) */
+  deliveryDateFrom?: string;
+  /** Delivery notes dated on or before this day (YYYY-MM-DD) */
+  deliveryDateTo?: string;
+  /** Delivery notes created on or after this day (YYYY-MM-DD, UTC) */
+  createdAtFrom?: string;
+  /** Delivery notes created on or before this day (YYYY-MM-DD, UTC) */
+  createdAtTo?: string;
+  /** Text searched in the number and in the customer's name (accents and case ignored) */
+  q?: string;
+  /** Delivery notes changed strictly after this instant (RFC 3339): the delta of a synchronization */
+  updatedAfter?: string;
+  /** Delivery notes carrying one of these tags (repeat it for several); with tagMode=ALL, every one of them */
+  tag?: string | ReadonlyArray<string>;
+  /**
+   * How the tag filter matches: ANY (the default), a note carrying one of the tags; ALL, a note carrying every one
+   * of them
+   */
+  tagMode?: 'ANY' | 'ALL';
+  /**
+   * Leaves out the delivery notes carrying every one of these tags (repeat it for several): one tag leaves out the
+   * notes carrying it; with several, a note carrying only some of them stays
+   */
+  excludeTag?: string | ReadonlyArray<string>;
+  /**
+   * -number (the default, the newest first), number, createdAt, updatedAt or deliveryDate; with a leading - for
+   * descending. Ties are broken by the delivery note's id
+   */
+  sort?: '-number' | 'number' | '-createdAt' | 'createdAt' | 'updatedAt' | '-updatedAt' | '-deliveryDate' | 'deliveryDate';
+  /** The page size, 50 by default, 200 at most */
+  limit?: number;
+  /** The nextCursor of the previous page */
+  cursor?: string;
+  /**
+   * true: the answer gives totalCount, the number of delivery notes of the whole list with these filters (one more
+   * count on the server); absent or false: it does not
+   */
+  includeTotal?: boolean;
+}
+
+/**
  * The query parameters of `getMyApiKey` (get one of my api keys).
  */
 export interface GetMyApiKeyParams {
@@ -3696,44 +4035,44 @@ export interface GetMyApiKeyParams {
 }
 
 /**
- * The query parameters of `listProducts` (list the products).
+ * The query parameters of `listArticles` (list the articles).
  */
-export interface ListProductsParams {
+export interface ListArticlesParams {
   /** Text searched in the name and the number, accents and case ignored */
   q?: string;
-  /** Products of one of these statuses (repeat it for several): ACTIVE */
+  /** Articles of one of these statuses (repeat it for several): ACTIVE */
   status?: 'ACTIVE' | ReadonlyArray<'ACTIVE'>;
-  /** Products carrying one of these tags (repeat it for several); with tagMode=ALL, every one of them */
+  /** Articles carrying one of these tags (repeat it for several); with tagMode=ALL, every one of them */
   tag?: string | ReadonlyArray<string>;
   /**
-   * How the tag filter matches: ANY (the default), a product carrying one of the tags; ALL, a product carrying
+   * How the tag filter matches: ANY (the default), an article carrying one of the tags; ALL, an article carrying
    * every one of them
    */
   tagMode?: 'ANY' | 'ALL';
   /**
-   * Leaves out the products carrying every one of these tags (repeat it for several): one tag leaves out the
-   * products carrying it; with several, a product carrying only some of them stays
+   * Leaves out the articles carrying every one of these tags (repeat it for several): one tag leaves out the
+   * articles carrying it; with several, an article carrying only some of them stays
    */
   excludeTag?: string | ReadonlyArray<string>;
-  /** Products carrying this barcode, exactly */
+  /** Articles carrying this barcode, exactly */
   barcode?: string;
-  /** Products changed strictly after this instant (RFC 3339): the delta of a synchronization */
+  /** Articles changed strictly after this instant (RFC 3339): the delta of a synchronization */
   updatedAfter?: string;
-  /** Products whose name contains these words, in this order, accents and case ignored */
+  /** Articles whose name contains these words, in this order, accents and case ignored */
   name?: string;
-  /** Products whose number contains this text, case ignored */
+  /** Articles whose number contains this text, case ignored */
   number?: string;
-  /** Products whose accounting account contains this text, case ignored */
+  /** Articles whose accounting account contains this text, case ignored */
   accountingNumber?: string;
-  /** Products created by this person (user_<uuid>) or this organization key's robot (robot_<uuid>) */
+  /** Articles created by this person (user_<uuid>) or this organization key's robot (robot_<uuid>) */
   createdBy?: string;
-  /** Products whose author's name (first name and last name) contains this text, case ignored */
+  /** Articles whose author's name (first name and last name) contains this text, case ignored */
   createdByName?: string;
-  /** true: products carrying at least one barcode; false: products carrying none */
+  /** true: articles carrying at least one barcode; false: articles carrying none */
   hasBarcode?: boolean;
   /**
    * name (the default), number, accountingNumber, createdAt or updatedAt; with a leading - for descending (-name).
-   * Ties are broken by the product's id
+   * Ties are broken by the article's id
    */
   sort?: 'name' | '-name' | 'number' | '-number' | 'accountingNumber' | '-accountingNumber' | 'createdAt' | '-createdAt' | 'updatedAt' | '-updatedAt';
   /** The page size, 50 by default, 200 at most */
@@ -3741,51 +4080,51 @@ export interface ListProductsParams {
   /** The nextCursor of the previous page */
   cursor?: string;
   /**
-   * true: the answer gives totalCount, the number of products of the whole list with these filters (one more count
+   * true: the answer gives totalCount, the number of articles of the whole list with these filters (one more count
    * on the server); absent or false: it does not
    */
   includeTotal?: boolean;
 }
 
 /**
- * The query parameters of `getProductNeighbors` (get a product's neighbors in the list).
+ * The query parameters of `getArticleNeighbors` (get an article's neighbors in the list).
  */
-export interface GetProductNeighborsParams {
+export interface GetArticleNeighborsParams {
   /** Text searched in the name and the number, accents and case ignored */
   q?: string;
-  /** Products of one of these statuses (repeat it for several): ACTIVE */
+  /** Articles of one of these statuses (repeat it for several): ACTIVE */
   status?: 'ACTIVE' | ReadonlyArray<'ACTIVE'>;
-  /** Products carrying one of these tags (repeat it for several); with tagMode=ALL, every one of them */
+  /** Articles carrying one of these tags (repeat it for several); with tagMode=ALL, every one of them */
   tag?: string | ReadonlyArray<string>;
   /**
-   * How the tag filter matches: ANY (the default), a product carrying one of the tags; ALL, a product carrying
+   * How the tag filter matches: ANY (the default), an article carrying one of the tags; ALL, an article carrying
    * every one of them
    */
   tagMode?: 'ANY' | 'ALL';
   /**
-   * Leaves out the products carrying every one of these tags (repeat it for several): one tag leaves out the
-   * products carrying it; with several, a product carrying only some of them stays
+   * Leaves out the articles carrying every one of these tags (repeat it for several): one tag leaves out the
+   * articles carrying it; with several, an article carrying only some of them stays
    */
   excludeTag?: string | ReadonlyArray<string>;
-  /** Products carrying this barcode, exactly */
+  /** Articles carrying this barcode, exactly */
   barcode?: string;
-  /** Products changed strictly after this instant (RFC 3339): the delta of a synchronization */
+  /** Articles changed strictly after this instant (RFC 3339): the delta of a synchronization */
   updatedAfter?: string;
-  /** Products whose name contains these words, in this order, accents and case ignored */
+  /** Articles whose name contains these words, in this order, accents and case ignored */
   name?: string;
-  /** Products whose number contains this text, case ignored */
+  /** Articles whose number contains this text, case ignored */
   number?: string;
-  /** Products whose accounting account contains this text, case ignored */
+  /** Articles whose accounting account contains this text, case ignored */
   accountingNumber?: string;
-  /** Products created by this person (user_<uuid>) or this organization key's robot (robot_<uuid>) */
+  /** Articles created by this person (user_<uuid>) or this organization key's robot (robot_<uuid>) */
   createdBy?: string;
-  /** Products whose author's name (first name and last name) contains this text, case ignored */
+  /** Articles whose author's name (first name and last name) contains this text, case ignored */
   createdByName?: string;
-  /** true: products carrying at least one barcode; false: products carrying none */
+  /** true: articles carrying at least one barcode; false: articles carrying none */
   hasBarcode?: boolean;
   /**
    * name (the default), number, accountingNumber, createdAt or updatedAt; with a leading - for descending (-name).
-   * Ties are broken by the product's id
+   * Ties are broken by the article's id
    */
   sort?: 'name' | '-name' | 'number' | '-number' | 'accountingNumber' | '-accountingNumber' | 'createdAt' | '-createdAt' | 'updatedAt' | '-updatedAt';
 }
@@ -4273,6 +4612,107 @@ export interface GetOrderNeighborsParams {
    * descending. Ties are broken by the order's id
    */
   sort?: '-number' | 'number' | '-createdAt' | 'createdAt' | 'updatedAt' | '-updatedAt' | '-issueDate' | 'issueDate';
+}
+
+/**
+ * The query parameters of `listDeliveryNotes` (list the delivery notes).
+ */
+export interface ListDeliveryNotesParams {
+  /**
+   * Delivery notes of one of these statuses (repeat it for several): WAITING_FOR_INVOICING, INVOICED,
+   * BILLED_WITH_ORDER
+   */
+  status?: 'WAITING_FOR_INVOICING' | 'INVOICED' | 'BILLED_WITH_ORDER' | ReadonlyArray<'WAITING_FOR_INVOICING' | 'INVOICED' | 'BILLED_WITH_ORDER'>;
+  /** Delivery notes of one of these customers (company_<uuid>) */
+  companyId?: string | ReadonlyArray<string>;
+  /** Delivery notes dated on or after this day (YYYY-MM-DD) */
+  deliveryDateFrom?: string;
+  /** Delivery notes dated on or before this day (YYYY-MM-DD) */
+  deliveryDateTo?: string;
+  /** Delivery notes created on or after this day (YYYY-MM-DD, UTC) */
+  createdAtFrom?: string;
+  /** Delivery notes created on or before this day (YYYY-MM-DD, UTC) */
+  createdAtTo?: string;
+  /** Text searched in the number and in the customer's name (accents and case ignored) */
+  q?: string;
+  /** Delivery notes changed strictly after this instant (RFC 3339): the delta of a synchronization */
+  updatedAfter?: string;
+  /** Delivery notes carrying one of these tags (repeat it for several); with tagMode=ALL, every one of them */
+  tag?: string | ReadonlyArray<string>;
+  /**
+   * How the tag filter matches: ANY (the default), a note carrying one of the tags; ALL, a note carrying every one
+   * of them
+   */
+  tagMode?: 'ANY' | 'ALL';
+  /**
+   * Leaves out the delivery notes carrying every one of these tags (repeat it for several): one tag leaves out the
+   * notes carrying it; with several, a note carrying only some of them stays
+   */
+  excludeTag?: string | ReadonlyArray<string>;
+  /**
+   * -number (the default, the newest first), number, createdAt, updatedAt or deliveryDate; with a leading - for
+   * descending. Ties are broken by the delivery note's id
+   */
+  sort?: '-number' | 'number' | '-createdAt' | 'createdAt' | 'updatedAt' | '-updatedAt' | '-deliveryDate' | 'deliveryDate';
+  /** The page size, 50 by default, 200 at most */
+  limit?: number;
+  /** The nextCursor of the previous page */
+  cursor?: string;
+  /**
+   * true: the answer gives totalCount, the number of delivery notes of the whole list with these filters (one more
+   * count on the server); absent or false: it does not
+   */
+  includeTotal?: boolean;
+}
+
+/**
+ * The query parameters of `getDeliveryNoteNeighbors` (get a delivery note's neighbors in the list).
+ */
+export interface GetDeliveryNoteNeighborsParams {
+  /**
+   * Delivery notes of one of these statuses (repeat it for several): WAITING_FOR_INVOICING, INVOICED,
+   * BILLED_WITH_ORDER
+   */
+  status?: 'WAITING_FOR_INVOICING' | 'INVOICED' | 'BILLED_WITH_ORDER' | ReadonlyArray<'WAITING_FOR_INVOICING' | 'INVOICED' | 'BILLED_WITH_ORDER'>;
+  /** Delivery notes of one of these customers (company_<uuid>) */
+  companyId?: string | ReadonlyArray<string>;
+  /** Delivery notes dated on or after this day (YYYY-MM-DD) */
+  deliveryDateFrom?: string;
+  /** Delivery notes dated on or before this day (YYYY-MM-DD) */
+  deliveryDateTo?: string;
+  /** Delivery notes created on or after this day (YYYY-MM-DD, UTC) */
+  createdAtFrom?: string;
+  /** Delivery notes created on or before this day (YYYY-MM-DD, UTC) */
+  createdAtTo?: string;
+  /** Text searched in the number and in the customer's name (accents and case ignored) */
+  q?: string;
+  /** Delivery notes changed strictly after this instant (RFC 3339): the delta of a synchronization */
+  updatedAfter?: string;
+  /** Delivery notes carrying one of these tags (repeat it for several); with tagMode=ALL, every one of them */
+  tag?: string | ReadonlyArray<string>;
+  /**
+   * How the tag filter matches: ANY (the default), a note carrying one of the tags; ALL, a note carrying every one
+   * of them
+   */
+  tagMode?: 'ANY' | 'ALL';
+  /**
+   * Leaves out the delivery notes carrying every one of these tags (repeat it for several): one tag leaves out the
+   * notes carrying it; with several, a note carrying only some of them stays
+   */
+  excludeTag?: string | ReadonlyArray<string>;
+  /**
+   * -number (the default, the newest first), number, createdAt, updatedAt or deliveryDate; with a leading - for
+   * descending. Ties are broken by the delivery note's id
+   */
+  sort?: '-number' | 'number' | '-createdAt' | 'createdAt' | 'updatedAt' | '-updatedAt' | '-deliveryDate' | 'deliveryDate';
+}
+
+/**
+ * The query parameters of `listDeliveryModes` (list the delivery modes).
+ */
+export interface ListDeliveryModesParams {
+  /** true: the retired modes too */
+  includeInactive?: boolean;
 }
 
 /**

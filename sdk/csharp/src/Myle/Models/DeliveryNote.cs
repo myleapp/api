@@ -11,8 +11,9 @@ using System.Text.Json.Serialization;
 namespace Myle;
 
 /// <summary>
-/// A delivery note (« bon de livraison »): the goods handed to a customer, with the stock lots they left from. Read
-/// alone for now: the rest of the delivery notes (list, create, send, bill) comes with their own lot.
+/// A delivery note (« bon de livraison »): the goods handed to a customer, with the stock lots they left from. Born
+/// WAITING_FOR_INVOICING with its number (there is no draft). subtotal: the lines' quantity × unitPrice, excluding VAT;
+/// vat: their VAT; total: both.
 /// </summary>
 public sealed record DeliveryNote : MyleObject
 {
@@ -82,4 +83,20 @@ public sealed record DeliveryNote : MyleObject
     /// <summary>When it, its lines or its status last changed (RFC 3339, UTC).</summary>
     [JsonPropertyName("updatedAt")]
     public DateTimeOffset UpdatedAt { get; init; }
+
+    /// <summary>How the goods were delivered: the label of one of the organization's delivery modes, or null.</summary>
+    [JsonPropertyName("deliveryMode")]
+    public string? DeliveryMode { get; init; }
+
+    /// <summary>The lines' quantity × unitPrice, excluding VAT.</summary>
+    [JsonPropertyName("subtotal")]
+    public Money Subtotal { get; init; } = null!;
+
+    /// <summary>Their VAT.</summary>
+    [JsonPropertyName("vat")]
+    public Money Vat { get; init; } = null!;
+
+    /// <summary>Both.</summary>
+    [JsonPropertyName("total")]
+    public Money Total { get; init; } = null!;
 }

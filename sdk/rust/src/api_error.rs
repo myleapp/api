@@ -20,7 +20,7 @@ use crate::error::StatusClass;
 pub struct ErrorMeta {
     /// The HTTP status.
     pub status: u16,
-    /// The error code, stable: `core.not-found`, `products.barcode.duplicate`… (empty when the body had none).
+    /// The error code, stable: `core.not-found`, `articles.barcode.duplicate`… (empty when the body had none).
     pub code: String,
     /// The human sentence, French or English after `Accept-Language`: show it, never parse it.
     pub message: String,

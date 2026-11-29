@@ -67,7 +67,7 @@ abstract class TestCase extends \PHPUnit\Framework\TestCase
     }
 
     /**
-     * The resource object an operation's fixture reaches: `$client->organization(id)->products->barcodes`.
+     * The resource object an operation's fixture reaches: `$client->organization(id)->articles->barcodes`.
      *
      * @param array<string, mixed> $op
      */

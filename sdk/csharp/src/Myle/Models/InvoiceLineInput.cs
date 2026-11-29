@@ -13,10 +13,10 @@ namespace Myle;
 /// <summary>A line of a new invoice. Sent in a request; a member left null is not sent.</summary>
 public sealed class InvoiceLineInput : IJsonWritable
 {
-    /// <summary>The catalog product it sells (product_&lt;uuid&gt;); absent for a free line.</summary>
-    public string? ProductId { get; init; }
+    /// <summary>The catalog article it sells (article_&lt;uuid&gt;); absent for a free line.</summary>
+    public string? ArticleId { get; init; }
 
-    /// <summary>The product's reference as printed.</summary>
+    /// <summary>The article's reference as printed.</summary>
     public string? Number { get; init; }
 
     /// <summary>The line's label.</summary>
@@ -46,10 +46,10 @@ public sealed class InvoiceLineInput : IJsonWritable
     void IJsonWritable.WriteJson(Utf8JsonWriter w)
     {
         w.WriteStartObject();
-        if (ProductId is not null)
+        if (ArticleId is not null)
         {
-            w.WritePropertyName("productId");
-            Wire.Write(w, ProductId);
+            w.WritePropertyName("articleId");
+            Wire.Write(w, ArticleId);
         }
         if (Number is not null)
         {

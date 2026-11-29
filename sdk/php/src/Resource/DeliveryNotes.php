@@ -9,14 +9,41 @@ namespace Myle\Resource;
 
 use Myle\Core\Call;
 use Myle\Core\Encode;
+use Myle\Core\Encoders;
 use Myle\Core\Json;
 use Myle\Core\Transport;
+use Myle\Enum\DeliveryNoteSort;
+use Myle\Enum\DeliveryNoteStatus;
+use Myle\Enum\DeliveryNoteTagMode;
 use Myle\Exception\ApiException;
 use Myle\Exception\AuthRightMissingException;
 use Myle\Exception\ConnectionException;
+use Myle\Exception\CoreIdempotencyKeyReusedException;
 use Myle\Exception\CoreModuleRequiredException;
 use Myle\Exception\CoreNotFoundException;
+use Myle\Exception\CorePlanLimitReachedException;
+use Myle\Exception\CorePreconditionFailedException;
+use Myle\Exception\CoreSubscriptionRequiredException;
+use Myle\Exception\CoreValidationFailedException;
+use Myle\Exception\DeliveryNoteDeliveryNoteAlreadyInvoicedException;
+use Myle\Exception\DeliveryNoteDeliveryNoteBilledWithOrderException;
+use Myle\Exception\DeliveryNoteDeliveryNoteDepositDraftPendingException;
+use Myle\Exception\DeliveryNoteDeliveryNoteForeignArticleException;
+use Myle\Exception\DeliveryNoteDeliveryNoteLotBlockedException;
+use Myle\Exception\DeliveryNoteDeliveryNoteNotDeletableException;
+use Myle\Exception\DeliveryNoteDeliveryNoteNotEditableException;
+use Myle\Exception\DeliveryNoteDeliveryNoteOutOfScopeReferenceException;
+use Myle\FileDownload;
 use Myle\Model\DeliveryNote;
+use Myle\Model\DeliveryNoteEditability;
+use Myle\Model\DeliveryNoteNeighbors;
+use Myle\Model\Invoice;
+use Myle\Model\ItemResult;
+use Myle\Model\ItemResultWithCreatedId;
+use Myle\Model\Money;
+use Myle\MyleObject;
+use Myle\NotGiven;
+use Myle\Paginator;
 use Myle\RequestOptions;
 
 /**
@@ -27,19 +54,341 @@ use Myle\RequestOptions;
  */
 final class DeliveryNotes
 {
+    /** `/organizations/{id}/delivery-notes/{deliveryNoteId}/status-history`. */
+    public readonly DeliveryNoteStatusHistory $statusHistory;
+
     /**
      * @internal Reached from the client: `$client->organization('organization_…')->deliveryNotes`.
      */
     public function __construct(private readonly Transport $transport, private readonly string $organizationId)
     {
+        $this->statusHistory = new DeliveryNoteStatusHistory($transport, $organizationId);
+    }
+
+    /**
+     * List the delivery notes.
+     *
+     * Returns the organization's delivery notes the caller can see (its tag scope applies), deleted ones never,
+     * filtered and sorted, one page at a time. For a synchronization: updatedAfter with the largest updatedAt already
+     * seen, sort updatedAt.
+     *
+     * `GET /organizations/{id}/delivery-notes · requires DELIVERYFORMS_LIST`
+     *
+     * Returns the items, page after page (A page of delivery notes); `->firstPage()` for one page.
+     *
+     * ```php
+     * foreach ($client->organization('organization_…')->deliveryNotes->list(status: 'WAITING_FOR_INVOICING') as $deliveryNote) {
+     *     echo $deliveryNote->id, "\n";
+     * }
+     * ```
+     *
+     * @param DeliveryNoteStatus|string|list<DeliveryNoteStatus|string>|null $status Delivery notes of one of these
+     *     statuses (repeat it for several): WAITING_FOR_INVOICING, INVOICED, BILLED_WITH_ORDER
+     * @param string|list<string>|null $companyId Delivery notes of one of these customers (company_<uuid>)
+     * @param string|null $deliveryDateFrom Delivery notes dated on or after this day (YYYY-MM-DD)
+     * @param string|null $deliveryDateTo Delivery notes dated on or before this day (YYYY-MM-DD)
+     * @param string|null $createdAtFrom Delivery notes created on or after this day (YYYY-MM-DD, UTC)
+     * @param string|null $createdAtTo Delivery notes created on or before this day (YYYY-MM-DD, UTC)
+     * @param string|null $q Text searched in the number and in the customer's name (accents and case ignored)
+     * @param \DateTimeInterface|string|null $updatedAfter Delivery notes changed strictly after this instant (RFC
+     *     3339): the delta of a synchronization
+     * @param string|list<string>|null $tag Delivery notes carrying one of these tags (repeat it for several); with
+     *     tagMode=ALL, every one of them
+     * @param DeliveryNoteTagMode|string|null $tagMode How the tag filter matches: ANY (the default), a note carrying
+     *     one of the tags; ALL, a note carrying every one of them
+     * @param string|list<string>|null $excludeTag Leaves out the delivery notes carrying every one of these tags
+     *     (repeat it for several): one tag leaves out the notes carrying it; with several, a note carrying only some of
+     *     them stays
+     * @param DeliveryNoteSort|string|null $sort -number (the default, the newest first), number, createdAt, updatedAt
+     *     or deliveryDate; with a leading - for descending. Ties are broken by the delivery note's id
+     * @param int|null $limit The page size, 50 by default, 200 at most
+     * @param string|null $cursor The nextCursor of the previous page
+     * @param bool|null $includeTotal true: the answer gives totalCount, the number of delivery notes of the whole list
+     *     with these filters (one more count on the server); absent or false: it does not
+     * @param RequestOptions|null $options Timeout, retries, headers, language of this call.
+     * @return Paginator<DeliveryNote>
+     * @throws CoreModuleRequiredException 402 `core.module-required`: The organization's plan or settings lack the
+     *     module this operation belongs to.
+     * @throws AuthRightMissingException 403 `auth.right.missing`: The caller lacks the right this operation requires in
+     *     this organization.
+     * @throws CoreNotFoundException 404 `core.not-found`: What the path names does not exist, or the caller cannot see
+     *     it (the same answer for both).
+     * @throws CoreValidationFailedException 422 `core.validation-failed`: Fields of the request are invalid.
+     * @throws ApiException Any other error answer (each code has its class).
+     * @throws ConnectionException No answer (network, timeout), after the retries.
+     */
+    public function list(
+        DeliveryNoteStatus|string|array|null $status = null,
+        string|array|null $companyId = null,
+        ?string $deliveryDateFrom = null,
+        ?string $deliveryDateTo = null,
+        ?string $createdAtFrom = null,
+        ?string $createdAtTo = null,
+        ?string $q = null,
+        \DateTimeInterface|string|null $updatedAfter = null,
+        string|array|null $tag = null,
+        DeliveryNoteTagMode|string|null $tagMode = null,
+        string|array|null $excludeTag = null,
+        DeliveryNoteSort|string|null $sort = null,
+        ?int $limit = null,
+        ?string $cursor = null,
+        ?bool $includeTotal = null,
+        ?RequestOptions $options = null,
+    ): Paginator {
+        $query = [
+            'status' => $status,
+            'companyId' => $companyId,
+            'deliveryDateFrom' => $deliveryDateFrom,
+            'deliveryDateTo' => $deliveryDateTo,
+            'createdAtFrom' => $createdAtFrom,
+            'createdAtTo' => $createdAtTo,
+            'q' => $q,
+            'updatedAfter' => $updatedAfter,
+            'tag' => $tag,
+            'tagMode' => $tagMode,
+            'excludeTag' => $excludeTag,
+            'sort' => $sort,
+            'limit' => $limit,
+            'cursor' => $cursor,
+            'includeTotal' => $includeTotal,
+        ];
+
+        return new Paginator(
+            fn (?string $cursor): array => $this->transport->request(new Call(
+                operationId: 'listDeliveryNotes',
+                method: 'GET',
+                pathTemplate: '/organizations/{id}/delivery-notes',
+                path: Encode::path('/organizations/{id}/delivery-notes', ['id' => $this->organizationId]),
+                query: $cursor === null ? $query : array_replace($query, ['cursor' => $cursor]),
+                retrySafe: true,
+                options: $options,
+            )),
+            static fn (mixed $item): DeliveryNote => DeliveryNote::fromArray(Json::asObject($item)),
+            true,
+        );
+    }
+
+    /**
+     * Create a delivery note.
+     *
+     * Records goods handed to a customer, as from the web app: a delivery note born WAITING_FOR_INVOICING with its
+     * number (a delivery note has no draft). A line naming a stock (one of the organization's stocks of its article,
+     * 422 otherwise) and a lot writes the stock movement the goods leave by; a lot blocked, by hand or by a recall, no
+     * longer leaves (409 delivery-notes.delivery-note.lot-blocked). Without DELIVERYFORMS_CUSTOMIZE_PRICE, lines take
+     * their catalog price. The organization is notified, its webhooks called, the note published to the customer's
+     * linked organization if any, and mailed at once to the customer's addresses marked « Bon de livraison » (the
+     * company's emailAddresses with DELIVERY_NOTE among their purposes), as the web app does. Billed later: alone (POST
+     * …/invoice), with others (POST …/batch-invoice), or by the nightly invoicing as the customer's invoicing period
+     * says. Send an Idempotency-Key to retry safely.
+     *
+     * `POST /organizations/{id}/delivery-notes · requires DELIVERYFORMS_CREATE`
+     *
+     * Safe to retry: an `Idempotency-Key` is generated for the call and reused by its retries (give your own with
+     * `idempotencyKey`).
+     *
+     * Returns: The new delivery note, with its `etag()`.
+     *
+     * ```php
+     * $deliveryNote = $client->organization('organization_…')->deliveryNotes->create(companyId: 'company_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f', lines: [['name' => 'name', 'quantity' => '20', 'unitPrice' => ['amount' => '12.50', 'currency' => 'EUR'], 'vatRate' => '20']]);
+     * echo $deliveryNote->id, ' ', $deliveryNote->etag(), "\n";
+     * ```
+     *
+     * @param string $companyId The customer (company_<uuid>)
+     * @param list<array{articleId?: string|null, number?: string|null, name: string, quantity: string, unitPrice: Money|array{amount: string, currency: string}, vatRate: string, accountingNumber?: string|null, stockId?: string|null, lotNumber?: string|null, lotBestBeforeDate?: string|null, origin?: string|null, useByDays?: int|null, consumeBeforeDays?: int|null, bestBeforeDays?: int|null}> $lines Its lines, at least
+     *     one, in order
+     * @param string|null|NotGiven $deliveryDate Its date (YYYY-MM-DD); today (Paris) when absent
+     * @param string|null|NotGiven $addressId The customer's postal address the goods are delivered to
+     *     (postalAddress_<uuid>, one of the company's); its headquarters when absent
+     * @param string|null|NotGiven $description A description printed on it
+     * @param string|null|NotGiven $deliveryMode How the goods are delivered: the label of one of the organization's
+     *     delivery modes
+     * @param list<string>|null|NotGiven $tags Its own tags
+     * @param string|null $idempotencyKey The Idempotency-Key to send; one is generated when not given.
+     * @param RequestOptions|null $options Timeout, retries, headers, language of this call.
+     * @throws CoreModuleRequiredException 402 `core.module-required`: The organization's plan or settings lack the
+     *     module this operation belongs to.
+     * @throws CoreSubscriptionRequiredException 402 `core.subscription-required`: The organization has no active paid
+     *     subscription: it is read-only, it can read and export but not write.
+     * @throws AuthRightMissingException 403 `auth.right.missing`: The caller lacks the right this operation requires in
+     *     this organization.
+     * @throws CoreNotFoundException 404 `core.not-found`: What the path names does not exist, or the caller cannot see
+     *     it (the same answer for both).
+     * @throws DeliveryNoteDeliveryNoteLotBlockedException 409 `delivery-notes.delivery-note.lot-blocked`: A line takes
+     *     stock out of a lot that is blocked (by hand, or by a recall): a blocked lot no longer leaves the stock, on no
+     *     delivery note. Unblock the lot, or choose another one. Nothing was written.
+     * @throws CoreValidationFailedException 422 `core.validation-failed`: Fields of the request are invalid.
+     * @throws CoreIdempotencyKeyReusedException 422 `core.idempotency-key-reused`: This Idempotency-Key was already
+     *     used for a request with another body.
+     * @throws DeliveryNoteDeliveryNoteForeignArticleException 422 `delivery-notes.delivery-note.foreign-article`: A
+     *     line names an article of another organization: nothing was written.
+     * @throws DeliveryNoteDeliveryNoteOutOfScopeReferenceException 422
+     *     `delivery-notes.delivery-note.out-of-scope-reference`: The delivery note references a customer or articles
+     *     outside the caller's tag scope: nothing was written.
+     * @throws ApiException Any other error answer (each code has its class).
+     * @throws ConnectionException No answer (network, timeout), after the retries.
+     */
+    public function create(
+        string $companyId,
+        array $lines,
+        string|NotGiven|null $deliveryDate = NotGiven::Value,
+        string|NotGiven|null $addressId = NotGiven::Value,
+        string|NotGiven|null $description = NotGiven::Value,
+        string|NotGiven|null $deliveryMode = NotGiven::Value,
+        array|NotGiven|null $tags = NotGiven::Value,
+        ?string $idempotencyKey = null,
+        ?RequestOptions $options = null,
+    ): DeliveryNote {
+        [$data, $info] = $this->transport->request(new Call(
+            operationId: 'createDeliveryNote',
+            method: 'POST',
+            pathTemplate: '/organizations/{id}/delivery-notes',
+            path: Encode::path('/organizations/{id}/delivery-notes', ['id' => $this->organizationId]),
+            body: Encode::body([
+                'companyId' => $companyId,
+                'lines' => Encode::listOf($lines, Encoders::deliveryNoteLineInput(...)),
+                'deliveryDate' => $deliveryDate,
+                'addressId' => $addressId,
+                'description' => $description,
+                'deliveryMode' => $deliveryMode,
+                'tags' => Encode::value($tags),
+            ]),
+            contentType: 'application/json',
+            idempotent: true,
+            idempotencyKey: $idempotencyKey,
+            retrySafe: true,
+            options: $options,
+        ));
+
+        return DeliveryNote::fromArray(Json::asObject($data), $info);
+    }
+
+    /**
+     * List the delivery notes' tags.
+     *
+     * Returns the tags the organization's delivery notes carry, sorted: the values a tag filter of the list can take.
+     * For a tag-scoped caller, only the tags of the notes in its scope. All of them at once: nextCursor is never
+     * present.
+     *
+     * `GET /organizations/{id}/delivery-notes/tags · requires DELIVERYFORMS_LIST`
+     *
+     * Returns the items, page after page (The tags, sorted); `->firstPage()` for one page.
+     *
+     * ```php
+     * foreach ($client->organization('organization_…')->deliveryNotes->listTags() as $tag) {
+     *     echo $tag, "\n";
+     * }
+     * ```
+     *
+     * @param RequestOptions|null $options Timeout, retries, headers, language of this call.
+     * @return Paginator<string>
+     * @throws CoreModuleRequiredException 402 `core.module-required`: The organization's plan or settings lack the
+     *     module this operation belongs to.
+     * @throws AuthRightMissingException 403 `auth.right.missing`: The caller lacks the right this operation requires in
+     *     this organization.
+     * @throws CoreNotFoundException 404 `core.not-found`: What the path names does not exist, or the caller cannot see
+     *     it (the same answer for both).
+     * @throws ApiException Any other error answer (each code has its class).
+     * @throws ConnectionException No answer (network, timeout), after the retries.
+     */
+    public function listTags(
+        ?RequestOptions $options = null,
+    ): Paginator {
+
+        return new Paginator(
+            fn (?string $cursor): array => $this->transport->request(new Call(
+                operationId: 'listDeliveryNoteTags',
+                method: 'GET',
+                pathTemplate: '/organizations/{id}/delivery-notes/tags',
+                path: Encode::path('/organizations/{id}/delivery-notes/tags', ['id' => $this->organizationId]),
+                query: $cursor === null ? [] : ['cursor' => $cursor],
+                retrySafe: true,
+                options: $options,
+            )),
+            static fn (mixed $item): string => Json::asString($item),
+            false,
+        );
+    }
+
+    /**
+     * Bill several delivery notes: one invoice per customer.
+     *
+     * Bills several delivery notes at once, as « Facturer » on the web app's list: one invoice per customer, holding
+     * its notes' lines, each made as POST …/invoice makes one (VALIDATED, numbered, sent and booked), the notes
+     * INVOICED. At most 1000 ids, each answered once. The answer is one result per id, in the order sent: SUCCEEDED
+     * with createdId, the invoice that billed it (shared by the notes of one customer), or FAILED with its error
+     * (core.not-found for unknown, deleted, outside the caller's tag scope;
+     * delivery-notes.delivery-note.already-invoiced, .billed-with-order, .deposit-draft-pending;
+     * core.plan-limit-reached once the plan's invoices of the month ran out on the way, the notes left waiting), the
+     * others billed all the same. Counts in the plan's invoices per month (402 once reached before any). Send an
+     * Idempotency-Key to retry safely.
+     *
+     * `POST /organizations/{id}/delivery-notes/batch-invoice · requires DELIVERYFORMS_TRANSFORM_TO_INVOICE`
+     *
+     * Safe to retry: an `Idempotency-Key` is generated for the call and reused by its retries (give your own with
+     * `idempotencyKey`).
+     *
+     * Returns the items, page after page (The result per delivery note, with the invoice that billed it);
+     * `->firstPage()` for one page.
+     *
+     * ```php
+     * foreach ($client->organization('organization_…')->deliveryNotes->batchInvoice(ids: ['ids']) as $itemResultWithCreatedId) {
+     *     echo $itemResultWithCreatedId->id, "\n";
+     * }
+     * ```
+     *
+     * @param list<string> $ids Their ids (deliveryNote_<uuid>), at least one; each note is answered once, at its first
+     *     place in the order sent
+     * @param string|null $idempotencyKey The Idempotency-Key to send; one is generated when not given.
+     * @param RequestOptions|null $options Timeout, retries, headers, language of this call.
+     * @return Paginator<ItemResultWithCreatedId>
+     * @throws CoreModuleRequiredException 402 `core.module-required`: The organization's plan or settings lack the
+     *     module this operation belongs to.
+     * @throws CoreSubscriptionRequiredException 402 `core.subscription-required`: The organization has no active paid
+     *     subscription: it is read-only, it can read and export but not write.
+     * @throws CorePlanLimitReachedException 402 `core.plan-limit-reached`: The organization's plan allows no more of
+     *     what this operation creates.
+     * @throws AuthRightMissingException 403 `auth.right.missing`: The caller lacks the right this operation requires in
+     *     this organization.
+     * @throws CoreNotFoundException 404 `core.not-found`: What the path names does not exist, or the caller cannot see
+     *     it (the same answer for both).
+     * @throws CoreValidationFailedException 422 `core.validation-failed`: Fields of the request are invalid.
+     * @throws CoreIdempotencyKeyReusedException 422 `core.idempotency-key-reused`: This Idempotency-Key was already
+     *     used for a request with another body.
+     * @throws ApiException Any other error answer (each code has its class).
+     * @throws ConnectionException No answer (network, timeout), after the retries.
+     */
+    public function batchInvoice(
+        array $ids,
+        ?string $idempotencyKey = null,
+        ?RequestOptions $options = null,
+    ): Paginator {
+
+        return new Paginator(
+            fn (?string $cursor): array => $this->transport->request(new Call(
+                operationId: 'batchInvoiceDeliveryNotes',
+                method: 'POST',
+                pathTemplate: '/organizations/{id}/delivery-notes/batch-invoice',
+                path: Encode::path('/organizations/{id}/delivery-notes/batch-invoice', ['id' => $this->organizationId]),
+                query: $cursor === null ? [] : ['cursor' => $cursor],
+                body: Encode::body([
+                    'ids' => Encode::value($ids),
+                ]),
+                contentType: 'application/json',
+                idempotent: true,
+                idempotencyKey: $idempotencyKey,
+                retrySafe: true,
+                options: $options,
+            )),
+            static fn (mixed $item): ItemResultWithCreatedId => ItemResultWithCreatedId::fromArray(Json::asObject($item)),
+            false,
+        );
     }
 
     /**
      * Get a delivery note.
      *
-     * Returns a delivery note the caller can see — one an order's delivery made (POST …/orders/{orderId}/deliver), or
-     * any other —; one outside its tag scope, deleted or unknown is a 404. The rest of the delivery notes comes with
-     * their own lot.
+     * Returns a delivery note the caller can see; one outside its tag scope, deleted or unknown is a 404. As JSON by
+     * default; with Accept: application/pdf, its PDF (the delivery note Myle prints and sends).
      *
      * `GET /organizations/{id}/delivery-notes/{deliveryNoteId} · requires DELIVERYFORMS_LIST`
      *
@@ -75,5 +424,546 @@ final class DeliveryNotes
         ));
 
         return DeliveryNote::fromArray(Json::asObject($data), $info);
+    }
+
+    /**
+     * Get a delivery note as a PDF file.
+     *
+     * Returns a delivery note the caller can see; one outside its tag scope, deleted or unknown is a 404. As JSON by
+     * default; with Accept: application/pdf, its PDF (the delivery note Myle prints and sends).
+     *
+     * `GET /organizations/{id}/delivery-notes/{deliveryNoteId} · requires DELIVERYFORMS_LIST` with `Accept:
+     * application/pdf`
+     *
+     * Returns the file: its bytes as received (`data`), `filename` (from `Content-Disposition`), `contentType`;
+     * `save($path)` writes it. An error answer is JSON, thrown as usual.
+     *
+     * ```php
+     * $file = $client->organization('organization_…')->deliveryNotes->downloadPdf('deliveryNote_…');
+     * $file->save($file->filename ?? 'deliveryNote.pdf');
+     * ```
+     *
+     * @param string $deliveryNoteId The deliveryNote's id (deliveryNote_<uuid>)
+     * @param RequestOptions|null $options Timeout, retries, headers, language of this call.
+     * @throws CoreModuleRequiredException 402 `core.module-required`: The organization's plan or settings lack the
+     *     module this operation belongs to.
+     * @throws AuthRightMissingException 403 `auth.right.missing`: The caller lacks the right this operation requires in
+     *     this organization.
+     * @throws CoreNotFoundException 404 `core.not-found`: What the path names does not exist, or the caller cannot see
+     *     it (the same answer for both).
+     * @throws ApiException Any other error answer (each code has its class).
+     * @throws ConnectionException No answer (network, timeout), after the retries.
+     */
+    public function downloadPdf(
+        string $deliveryNoteId,
+        ?RequestOptions $options = null,
+    ): FileDownload {
+        return $this->transport->download(new Call(
+            operationId: 'getDeliveryNote',
+            method: 'GET',
+            pathTemplate: '/organizations/{id}/delivery-notes/{deliveryNoteId}',
+            path: Encode::path('/organizations/{id}/delivery-notes/{deliveryNoteId}', ['id' => $this->organizationId, 'deliveryNoteId' => $deliveryNoteId]),
+            accept: 'application/pdf',
+            retrySafe: true,
+            options: $options,
+        ));
+    }
+
+    /**
+     * Delete a delivery note.
+     *
+     * Deletes a delivery note, as the web app does: not an INVOICED one (409: credit its invoice). Its stock movements
+     * are cancelled (the goods are back in stock), the order it was made from goes back to WAITING_FOR_DELIVERY and
+     * both are unlinked, a copy published at the customer's linked organization is reversed. With If-Match, refused
+     * (412) if the note changed since it was read.
+     *
+     * `DELETE /organizations/{id}/delivery-notes/{deliveryNoteId} · requires DELIVERYFORMS_DELETE`
+     *
+     * ```php
+     * $deliveryNote = $client->organization('organization_…')->deliveryNotes->get('deliveryNote_…');
+     * $client->organization('organization_…')->deliveryNotes->delete('deliveryNote_…', ifMatch: $deliveryNote);
+     * ```
+     *
+     * @param string $deliveryNoteId The deliveryNote's id (deliveryNote_<uuid>)
+     * @param MyleObject|string|null $ifMatch The resource you read, or its etag: the call fails with 412 if it changed
+     *     since.
+     * @param RequestOptions|null $options Timeout, retries, headers, language of this call.
+     * @throws CoreModuleRequiredException 402 `core.module-required`: The organization's plan or settings lack the
+     *     module this operation belongs to.
+     * @throws CoreSubscriptionRequiredException 402 `core.subscription-required`: The organization has no active paid
+     *     subscription: it is read-only, it can read and export but not write.
+     * @throws AuthRightMissingException 403 `auth.right.missing`: The caller lacks the right this operation requires in
+     *     this organization.
+     * @throws CoreNotFoundException 404 `core.not-found`: What the path names does not exist, or the caller cannot see
+     *     it (the same answer for both).
+     * @throws DeliveryNoteDeliveryNoteNotDeletableException 409 `delivery-notes.delivery-note.not-deletable`: A billed
+     *     delivery note is never deleted: its invoice carries a legal number (credit the invoice instead). Nothing was
+     *     deleted.
+     * @throws CorePreconditionFailedException 412 `core.precondition-failed`: The If-Match sent is stale: the resource
+     *     has changed since.
+     * @throws ApiException Any other error answer (each code has its class).
+     * @throws ConnectionException No answer (network, timeout), after the retries.
+     */
+    public function delete(
+        string $deliveryNoteId,
+        MyleObject|string|null $ifMatch = null,
+        ?RequestOptions $options = null,
+    ): void {
+        $this->transport->request(new Call(
+            operationId: 'deleteDeliveryNote',
+            method: 'DELETE',
+            pathTemplate: '/organizations/{id}/delivery-notes/{deliveryNoteId}',
+            path: Encode::path('/organizations/{id}/delivery-notes/{deliveryNoteId}', ['id' => $this->organizationId, 'deliveryNoteId' => $deliveryNoteId]),
+            ifMatch: $ifMatch,
+            retrySafe: true,
+            options: $options,
+        ));
+    }
+
+    /**
+     * Change a delivery note.
+     *
+     * Changes the members sent (a JSON merge patch): its date (its order's delivery date follows, and a published copy
+     * at the customer's linked organization is updated) and its tags, whatever its status, as the web app does. Its
+     * lines, customer and description: POST …/edit. A patch that changes nothing writes nothing. With If-Match, refused
+     * (412) if the note changed since it was read.
+     *
+     * `PATCH /organizations/{id}/delivery-notes/{deliveryNoteId} · requires DELIVERYFORMS_PATCH`
+     *
+     * Returns: The delivery note, changed, with its `etag()`.
+     *
+     * ```php
+     * $deliveryNote = $client->organization('organization_…')->deliveryNotes->get('deliveryNote_…');
+     * $updated = $client->organization('organization_…')->deliveryNotes->update('deliveryNote_…', deliveryDate: '2026-11-21', ifMatch: $deliveryNote);
+     * echo $updated->etag(), "\n";
+     * ```
+     *
+     * @param string $deliveryNoteId The deliveryNote's id (deliveryNote_<uuid>)
+     * @param string|null|NotGiven $deliveryDate Its date (YYYY-MM-DD); its order's delivery date follows
+     * @param list<string>|null|NotGiven $tags Its own tags, all of them; null for none
+     * @param MyleObject|string|null $ifMatch The resource you read, or its etag: the call fails with 412 if it changed
+     *     since.
+     * @param RequestOptions|null $options Timeout, retries, headers, language of this call.
+     * @throws CoreModuleRequiredException 402 `core.module-required`: The organization's plan or settings lack the
+     *     module this operation belongs to.
+     * @throws CoreSubscriptionRequiredException 402 `core.subscription-required`: The organization has no active paid
+     *     subscription: it is read-only, it can read and export but not write.
+     * @throws AuthRightMissingException 403 `auth.right.missing`: The caller lacks the right this operation requires in
+     *     this organization.
+     * @throws CoreNotFoundException 404 `core.not-found`: What the path names does not exist, or the caller cannot see
+     *     it (the same answer for both).
+     * @throws CorePreconditionFailedException 412 `core.precondition-failed`: The If-Match sent is stale: the resource
+     *     has changed since.
+     * @throws CoreValidationFailedException 422 `core.validation-failed`: Fields of the request are invalid.
+     * @throws ApiException Any other error answer (each code has its class).
+     * @throws ConnectionException No answer (network, timeout), after the retries.
+     */
+    public function update(
+        string $deliveryNoteId,
+        string|NotGiven|null $deliveryDate = NotGiven::Value,
+        array|NotGiven|null $tags = NotGiven::Value,
+        MyleObject|string|null $ifMatch = null,
+        ?RequestOptions $options = null,
+    ): DeliveryNote {
+        [$data, $info] = $this->transport->request(new Call(
+            operationId: 'updateDeliveryNote',
+            method: 'PATCH',
+            pathTemplate: '/organizations/{id}/delivery-notes/{deliveryNoteId}',
+            path: Encode::path('/organizations/{id}/delivery-notes/{deliveryNoteId}', ['id' => $this->organizationId, 'deliveryNoteId' => $deliveryNoteId]),
+            body: Encode::body([
+                'deliveryDate' => $deliveryDate,
+                'tags' => Encode::value($tags),
+            ]),
+            contentType: 'application/merge-patch+json',
+            ifMatch: $ifMatch,
+            retrySafe: false,
+            options: $options,
+        ));
+
+        return DeliveryNote::fromArray(Json::asObject($data), $info);
+    }
+
+    /**
+     * Get a delivery note's neighbors in the list.
+     *
+     * Returns the delivery notes right before and right after this one in the list read with the same filters and sort
+     * (the list's query parameters, without limit, cursor and includeTotal): next is the first note of the page that
+     * follows a page ending on this one, previous the one before it in that order. Each is null at an end of the list,
+     * and both are null when the filters leave the note out of it. The note must be one the caller can see (404
+     * otherwise); its tag scope applies to the neighbors too.
+     *
+     * `GET /organizations/{id}/delivery-notes/{deliveryNoteId}/neighbors · requires DELIVERYFORMS_LIST`
+     *
+     * Returns: The delivery note's neighbors.
+     *
+     * ```php
+     * $deliveryNoteNeighbors = $client->organization('organization_…')->deliveryNotes->getNeighbors('deliveryNote_…');
+     * print_r($deliveryNoteNeighbors);
+     * ```
+     *
+     * @param string $deliveryNoteId The deliveryNote's id (deliveryNote_<uuid>)
+     * @param DeliveryNoteStatus|string|list<DeliveryNoteStatus|string>|null $status Delivery notes of one of these
+     *     statuses (repeat it for several): WAITING_FOR_INVOICING, INVOICED, BILLED_WITH_ORDER
+     * @param string|list<string>|null $companyId Delivery notes of one of these customers (company_<uuid>)
+     * @param string|null $deliveryDateFrom Delivery notes dated on or after this day (YYYY-MM-DD)
+     * @param string|null $deliveryDateTo Delivery notes dated on or before this day (YYYY-MM-DD)
+     * @param string|null $createdAtFrom Delivery notes created on or after this day (YYYY-MM-DD, UTC)
+     * @param string|null $createdAtTo Delivery notes created on or before this day (YYYY-MM-DD, UTC)
+     * @param string|null $q Text searched in the number and in the customer's name (accents and case ignored)
+     * @param \DateTimeInterface|string|null $updatedAfter Delivery notes changed strictly after this instant (RFC
+     *     3339): the delta of a synchronization
+     * @param string|list<string>|null $tag Delivery notes carrying one of these tags (repeat it for several); with
+     *     tagMode=ALL, every one of them
+     * @param DeliveryNoteTagMode|string|null $tagMode How the tag filter matches: ANY (the default), a note carrying
+     *     one of the tags; ALL, a note carrying every one of them
+     * @param string|list<string>|null $excludeTag Leaves out the delivery notes carrying every one of these tags
+     *     (repeat it for several): one tag leaves out the notes carrying it; with several, a note carrying only some of
+     *     them stays
+     * @param DeliveryNoteSort|string|null $sort -number (the default, the newest first), number, createdAt, updatedAt
+     *     or deliveryDate; with a leading - for descending. Ties are broken by the delivery note's id
+     * @param RequestOptions|null $options Timeout, retries, headers, language of this call.
+     * @throws CoreModuleRequiredException 402 `core.module-required`: The organization's plan or settings lack the
+     *     module this operation belongs to.
+     * @throws AuthRightMissingException 403 `auth.right.missing`: The caller lacks the right this operation requires in
+     *     this organization.
+     * @throws CoreNotFoundException 404 `core.not-found`: What the path names does not exist, or the caller cannot see
+     *     it (the same answer for both).
+     * @throws CoreValidationFailedException 422 `core.validation-failed`: Fields of the request are invalid.
+     * @throws ApiException Any other error answer (each code has its class).
+     * @throws ConnectionException No answer (network, timeout), after the retries.
+     */
+    public function getNeighbors(
+        string $deliveryNoteId,
+        DeliveryNoteStatus|string|array|null $status = null,
+        string|array|null $companyId = null,
+        ?string $deliveryDateFrom = null,
+        ?string $deliveryDateTo = null,
+        ?string $createdAtFrom = null,
+        ?string $createdAtTo = null,
+        ?string $q = null,
+        \DateTimeInterface|string|null $updatedAfter = null,
+        string|array|null $tag = null,
+        DeliveryNoteTagMode|string|null $tagMode = null,
+        string|array|null $excludeTag = null,
+        DeliveryNoteSort|string|null $sort = null,
+        ?RequestOptions $options = null,
+    ): DeliveryNoteNeighbors {
+        [$data, $info] = $this->transport->request(new Call(
+            operationId: 'getDeliveryNoteNeighbors',
+            method: 'GET',
+            pathTemplate: '/organizations/{id}/delivery-notes/{deliveryNoteId}/neighbors',
+            path: Encode::path('/organizations/{id}/delivery-notes/{deliveryNoteId}/neighbors', ['id' => $this->organizationId, 'deliveryNoteId' => $deliveryNoteId]),
+            query: [
+                'status' => $status,
+                'companyId' => $companyId,
+                'deliveryDateFrom' => $deliveryDateFrom,
+                'deliveryDateTo' => $deliveryDateTo,
+                'createdAtFrom' => $createdAtFrom,
+                'createdAtTo' => $createdAtTo,
+                'q' => $q,
+                'updatedAfter' => $updatedAfter,
+                'tag' => $tag,
+                'tagMode' => $tagMode,
+                'excludeTag' => $excludeTag,
+                'sort' => $sort,
+            ],
+            retrySafe: true,
+            options: $options,
+        ));
+
+        return DeliveryNoteNeighbors::fromArray(Json::asObject($data), $info);
+    }
+
+    /**
+     * Change a delivery note's lines, customer, date or description.
+     *
+     * Changes what a delivery note holds, as « Modifier » in the web app: its lines (the whole list: add, change,
+     * remove and reorder them in one write), its customer and address, its date, its description; an absent member is
+     * unchanged. Only while it waits for its invoice and has not left the organization: not mailed (the creation mails
+     * it when the customer has an address marked « Bon de livraison »), shared, signed, published to the customer's
+     * linked organization, not made from an order and having moved no stock (GET …/editability says; 409
+     * delivery-notes.delivery-note.not-editable otherwise). The write replays the creation: the price customization
+     * guard (a line kept as it was keeps its price), the tenant and tag scope guards, the stocks and lots of the lines
+     * (their movements written), a new customer's name, address and legal details. Without lines, the stored lines are
+     * kept as they are; for a new customer, a line kept as it was at the previous customer's tariff takes the new
+     * customer's. A body that changes nothing writes nothing. With If-Match, refused (412) if the delivery note changed
+     * since it was read. Send an Idempotency-Key to retry safely.
+     *
+     * `POST /organizations/{id}/delivery-notes/{deliveryNoteId}/edit · requires DELIVERYFORMS_PATCH`
+     *
+     * Safe to retry: an `Idempotency-Key` is generated for the call and reused by its retries (give your own with
+     * `idempotencyKey`).
+     *
+     * Returns: The delivery note, changed, with its `etag()`.
+     *
+     * ```php
+     * $deliveryNote = $client->organization('organization_…')->deliveryNotes->edit('deliveryNote_…', companyId: 'company_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f');
+     * echo $deliveryNote->id, ' ', $deliveryNote->etag(), "\n";
+     * ```
+     *
+     * @param string $deliveryNoteId The deliveryNote's id (deliveryNote_<uuid>)
+     * @param string|null|NotGiven $companyId The customer (company_<uuid>): the note takes the name, address and legal
+     *     details a creation would give it for this customer (its headquarters unless addressId is sent)
+     * @param string|null|NotGiven $addressId The customer's postal address the goods are delivered to
+     *     (postalAddress_<uuid>)
+     * @param string|null|NotGiven $deliveryDate Its date (YYYY-MM-DD)
+     * @param string|null|NotGiven $description A description printed on it; null for none
+     * @param list<array{articleId?: string|null, number?: string|null, name: string, quantity: string, unitPrice: Money|array{amount: string, currency: string}, vatRate: string, accountingNumber?: string|null, stockId?: string|null, lotNumber?: string|null, lotBestBeforeDate?: string|null, origin?: string|null, useByDays?: int|null, consumeBeforeDays?: int|null, bestBeforeDays?: int|null}>|null|NotGiven $lines Its lines, all of
+     *     them, at least one, in order (as at the creation). Without DELIVERYFORMS_CUSTOMIZE_PRICE, a new line takes
+     *     its article's catalog price; a line kept as it was keeps its price
+     * @param string|null $idempotencyKey The Idempotency-Key to send; one is generated when not given.
+     * @param MyleObject|string|null $ifMatch The resource you read, or its etag: the call fails with 412 if it changed
+     *     since.
+     * @param RequestOptions|null $options Timeout, retries, headers, language of this call.
+     * @throws CoreModuleRequiredException 402 `core.module-required`: The organization's plan or settings lack the
+     *     module this operation belongs to.
+     * @throws CoreSubscriptionRequiredException 402 `core.subscription-required`: The organization has no active paid
+     *     subscription: it is read-only, it can read and export but not write.
+     * @throws AuthRightMissingException 403 `auth.right.missing`: The caller lacks the right this operation requires in
+     *     this organization.
+     * @throws CoreNotFoundException 404 `core.not-found`: What the path names does not exist, or the caller cannot see
+     *     it (the same answer for both).
+     * @throws DeliveryNoteDeliveryNoteNotEditableException 409 `delivery-notes.delivery-note.not-editable`: The
+     *     delivery note has left the organization (mailed, shared by a link, read online, signed, published to the
+     *     customer's linked organization), was made from an order, moved stock or is no longer waiting for its invoice:
+     *     its lines, customer and description are kept as they are (delete it and make another one). Nothing was
+     *     written.
+     * @throws DeliveryNoteDeliveryNoteLotBlockedException 409 `delivery-notes.delivery-note.lot-blocked`: A line takes
+     *     stock out of a lot that is blocked (by hand, or by a recall): a blocked lot no longer leaves the stock, on no
+     *     delivery note. Unblock the lot, or choose another one. Nothing was written.
+     * @throws CorePreconditionFailedException 412 `core.precondition-failed`: The If-Match sent is stale: the resource
+     *     has changed since.
+     * @throws CoreValidationFailedException 422 `core.validation-failed`: Fields of the request are invalid.
+     * @throws CoreIdempotencyKeyReusedException 422 `core.idempotency-key-reused`: This Idempotency-Key was already
+     *     used for a request with another body.
+     * @throws DeliveryNoteDeliveryNoteForeignArticleException 422 `delivery-notes.delivery-note.foreign-article`: A
+     *     line names an article of another organization: nothing was written.
+     * @throws DeliveryNoteDeliveryNoteOutOfScopeReferenceException 422
+     *     `delivery-notes.delivery-note.out-of-scope-reference`: The delivery note references a customer or articles
+     *     outside the caller's tag scope: nothing was written.
+     * @throws ApiException Any other error answer (each code has its class).
+     * @throws ConnectionException No answer (network, timeout), after the retries.
+     */
+    public function edit(
+        string $deliveryNoteId,
+        string|NotGiven|null $companyId = NotGiven::Value,
+        string|NotGiven|null $addressId = NotGiven::Value,
+        string|NotGiven|null $deliveryDate = NotGiven::Value,
+        string|NotGiven|null $description = NotGiven::Value,
+        array|NotGiven|null $lines = NotGiven::Value,
+        ?string $idempotencyKey = null,
+        MyleObject|string|null $ifMatch = null,
+        ?RequestOptions $options = null,
+    ): DeliveryNote {
+        [$data, $info] = $this->transport->request(new Call(
+            operationId: 'editDeliveryNote',
+            method: 'POST',
+            pathTemplate: '/organizations/{id}/delivery-notes/{deliveryNoteId}/edit',
+            path: Encode::path('/organizations/{id}/delivery-notes/{deliveryNoteId}/edit', ['id' => $this->organizationId, 'deliveryNoteId' => $deliveryNoteId]),
+            body: Encode::body([
+                'companyId' => $companyId,
+                'addressId' => $addressId,
+                'deliveryDate' => $deliveryDate,
+                'description' => $description,
+                'lines' => Encode::listOf($lines, Encoders::deliveryNoteLineInput(...)),
+            ]),
+            contentType: 'application/json',
+            idempotent: true,
+            idempotencyKey: $idempotencyKey,
+            ifMatch: $ifMatch,
+            retrySafe: true,
+            options: $options,
+        ));
+
+        return DeliveryNote::fromArray(Json::asObject($data), $info);
+    }
+
+    /**
+     * Tell whether a delivery note can still be changed.
+     *
+     * Answers whether POST …/edit can still change the lines, the customer and the description of this delivery note:
+     * editable while it waits for its invoice and has not left the organization; otherwise the reason. The rule POST
+     * …/edit replays under the note's lock.
+     *
+     * `GET /organizations/{id}/delivery-notes/{deliveryNoteId}/editability · requires DELIVERYFORMS_PATCH`
+     *
+     * Returns: Whether the delivery note can be changed.
+     *
+     * ```php
+     * $deliveryNoteEditability = $client->organization('organization_…')->deliveryNotes->getEditability('deliveryNote_…');
+     * print_r($deliveryNoteEditability);
+     * ```
+     *
+     * @param string $deliveryNoteId The deliveryNote's id (deliveryNote_<uuid>)
+     * @param RequestOptions|null $options Timeout, retries, headers, language of this call.
+     * @throws CoreModuleRequiredException 402 `core.module-required`: The organization's plan or settings lack the
+     *     module this operation belongs to.
+     * @throws AuthRightMissingException 403 `auth.right.missing`: The caller lacks the right this operation requires in
+     *     this organization.
+     * @throws CoreNotFoundException 404 `core.not-found`: What the path names does not exist, or the caller cannot see
+     *     it (the same answer for both).
+     * @throws ApiException Any other error answer (each code has its class).
+     * @throws ConnectionException No answer (network, timeout), after the retries.
+     */
+    public function getEditability(
+        string $deliveryNoteId,
+        ?RequestOptions $options = null,
+    ): DeliveryNoteEditability {
+        [$data, $info] = $this->transport->request(new Call(
+            operationId: 'getDeliveryNoteEditability',
+            method: 'GET',
+            pathTemplate: '/organizations/{id}/delivery-notes/{deliveryNoteId}/editability',
+            path: Encode::path('/organizations/{id}/delivery-notes/{deliveryNoteId}/editability', ['id' => $this->organizationId, 'deliveryNoteId' => $deliveryNoteId]),
+            retrySafe: true,
+            options: $options,
+        ));
+
+        return DeliveryNoteEditability::fromArray(Json::asObject($data), $info);
+    }
+
+    /**
+     * Bill a delivery note.
+     *
+     * Turns a WAITING_FOR_INVOICING delivery note into an invoice, as « Facturer » in the web app: a VALIDATED invoice
+     * at once, with its legal number (the organization's sequence, without gaps) and today's date, its lines (and the
+     * customer's discount), the note's stock movements and tags, linked both ways (the note lists it in invoiceIds);
+     * the note becomes INVOICED. Then, as from the web app, the invoice is sent the way the customer's settings say and
+     * booked. The same caller asking again gets the same invoice (409 when that invoice was deleted since); billed by
+     * someone else or by the nightly invoicing, 409. A note billed with its order (deposits, then a final invoice) is
+     * never billed alone (409), nor one whose order has a draft deposit (409). Counts in the plan's invoices per month
+     * (402 once reached). Send an Idempotency-Key to retry safely.
+     *
+     * `POST /organizations/{id}/delivery-notes/{deliveryNoteId}/invoice · requires DELIVERYFORMS_TRANSFORM_TO_INVOICE`
+     *
+     * Safe to retry: an `Idempotency-Key` is generated for the call and reused by its retries (give your own with
+     * `idempotencyKey`).
+     *
+     * Returns: The invoice it made, with its `etag()`.
+     *
+     * ```php
+     * $invoice = $client->organization('organization_…')->deliveryNotes->invoice('deliveryNote_…');
+     * echo $invoice->id, ' ', $invoice->etag(), "\n";
+     * ```
+     *
+     * @param string $deliveryNoteId The deliveryNote's id (deliveryNote_<uuid>)
+     * @param string|null $idempotencyKey The Idempotency-Key to send; one is generated when not given.
+     * @param RequestOptions|null $options Timeout, retries, headers, language of this call.
+     * @throws CoreModuleRequiredException 402 `core.module-required`: The organization's plan or settings lack the
+     *     module this operation belongs to.
+     * @throws CoreSubscriptionRequiredException 402 `core.subscription-required`: The organization has no active paid
+     *     subscription: it is read-only, it can read and export but not write.
+     * @throws CorePlanLimitReachedException 402 `core.plan-limit-reached`: The organization's plan allows no more of
+     *     what this operation creates.
+     * @throws AuthRightMissingException 403 `auth.right.missing`: The caller lacks the right this operation requires in
+     *     this organization.
+     * @throws CoreNotFoundException 404 `core.not-found`: What the path names does not exist, or the caller cannot see
+     *     it (the same answer for both).
+     * @throws DeliveryNoteDeliveryNoteAlreadyInvoicedException 409 `delivery-notes.delivery-note.already-invoiced`: The
+     *     delivery note is billed already: by another member or key, by the nightly invoicing, or by the caller's own
+     *     billing whose invoice was deleted since (the caller's own billing is otherwise answered again). Nothing was
+     *     created.
+     * @throws DeliveryNoteDeliveryNoteBilledWithOrderException 409 `delivery-notes.delivery-note.billed-with-order`:
+     *     The delivery note's order is billed in several times (deposit invoices, then a final invoice that settles
+     *     it): the note is billed with its order, never alone, which would bill its lines twice. Nothing was created.
+     * @throws DeliveryNoteDeliveryNoteDepositDraftPendingException 409
+     *     `delivery-notes.delivery-note.deposit-draft-pending`: The delivery note's order is billed in proportion to
+     *     its deposits, and one of them is still a draft: validate or delete it first, otherwise this invoice would not
+     *     deduct it. Nothing was created.
+     * @throws CoreIdempotencyKeyReusedException 422 `core.idempotency-key-reused`: This Idempotency-Key was already
+     *     used for a request with another body.
+     * @throws ApiException Any other error answer (each code has its class).
+     * @throws ConnectionException No answer (network, timeout), after the retries.
+     */
+    public function invoice(
+        string $deliveryNoteId,
+        ?string $idempotencyKey = null,
+        ?RequestOptions $options = null,
+    ): Invoice {
+        [$data, $info] = $this->transport->request(new Call(
+            operationId: 'invoiceDeliveryNote',
+            method: 'POST',
+            pathTemplate: '/organizations/{id}/delivery-notes/{deliveryNoteId}/invoice',
+            path: Encode::path('/organizations/{id}/delivery-notes/{deliveryNoteId}/invoice', ['id' => $this->organizationId, 'deliveryNoteId' => $deliveryNoteId]),
+            idempotent: true,
+            idempotencyKey: $idempotencyKey,
+            retrySafe: true,
+            options: $options,
+        ));
+
+        return Invoice::fromArray(Json::asObject($data), $info);
+    }
+
+    /**
+     * Send a delivery note by e-mail.
+     *
+     * Sends a delivery note to some of its customer's e-mail addresses, by their ids, as from the web app: the PDF
+     * attached, with the organization's letter, logged and counted in its monthly e-mail quota. Synchronous: the answer
+     * is the result per recipient, in the order sent (SUCCEEDED, or FAILED with its error:
+     * delivery-notes.delivery-note.recipient-unsubscribed for an address that unsubscribed, core.plan-limit-reached
+     * when the quota ran out on the way, core.internal-error when the mail could not go). Refused as a whole, sending
+     * nothing: an id that is not one of the customer's addresses (422), a quota short of the recipients (402
+     * core.plan-limit-reached, limit emailsPerMonth). Send an Idempotency-Key to retry safely: without it, a retry
+     * sends again.
+     *
+     * `POST /organizations/{id}/delivery-notes/{deliveryNoteId}/send · requires DELIVERYFORMS_SEND_EMAIL`
+     *
+     * Safe to retry: an `Idempotency-Key` is generated for the call and reused by its retries (give your own with
+     * `idempotencyKey`).
+     *
+     * Returns the items, page after page (The result per recipient); `->firstPage()` for one page.
+     *
+     * ```php
+     * foreach ($client->organization('organization_…')->deliveryNotes->send('deliveryNote_…', to: ['to']) as $itemResult) {
+     *     echo $itemResult->id, "\n";
+     * }
+     * ```
+     *
+     * @param string $deliveryNoteId The deliveryNote's id (deliveryNote_<uuid>)
+     * @param list<string> $to The recipients, at least one: ids of the customer's e-mail addresses
+     * @param string|null $idempotencyKey The Idempotency-Key to send; one is generated when not given.
+     * @param RequestOptions|null $options Timeout, retries, headers, language of this call.
+     * @return Paginator<ItemResult>
+     * @throws CoreModuleRequiredException 402 `core.module-required`: The organization's plan or settings lack the
+     *     module this operation belongs to.
+     * @throws CoreSubscriptionRequiredException 402 `core.subscription-required`: The organization has no active paid
+     *     subscription: it is read-only, it can read and export but not write.
+     * @throws CorePlanLimitReachedException 402 `core.plan-limit-reached`: The organization's plan allows no more of
+     *     what this operation creates.
+     * @throws AuthRightMissingException 403 `auth.right.missing`: The caller lacks the right this operation requires in
+     *     this organization.
+     * @throws CoreNotFoundException 404 `core.not-found`: What the path names does not exist, or the caller cannot see
+     *     it (the same answer for both).
+     * @throws CoreValidationFailedException 422 `core.validation-failed`: Fields of the request are invalid.
+     * @throws CoreIdempotencyKeyReusedException 422 `core.idempotency-key-reused`: This Idempotency-Key was already
+     *     used for a request with another body.
+     * @throws ApiException Any other error answer (each code has its class).
+     * @throws ConnectionException No answer (network, timeout), after the retries.
+     */
+    public function send(
+        string $deliveryNoteId,
+        array $to,
+        ?string $idempotencyKey = null,
+        ?RequestOptions $options = null,
+    ): Paginator {
+
+        return new Paginator(
+            fn (?string $cursor): array => $this->transport->request(new Call(
+                operationId: 'sendDeliveryNote',
+                method: 'POST',
+                pathTemplate: '/organizations/{id}/delivery-notes/{deliveryNoteId}/send',
+                path: Encode::path('/organizations/{id}/delivery-notes/{deliveryNoteId}/send', ['id' => $this->organizationId, 'deliveryNoteId' => $deliveryNoteId]),
+                query: $cursor === null ? [] : ['cursor' => $cursor],
+                body: Encode::body([
+                    'to' => Encode::value($to),
+                ]),
+                contentType: 'application/json',
+                idempotent: true,
+                idempotencyKey: $idempotencyKey,
+                retrySafe: true,
+                options: $options,
+            )),
+            static fn (mixed $item): ItemResult => ItemResult::fromArray(Json::asObject($item)),
+            false,
+        );
     }
 }

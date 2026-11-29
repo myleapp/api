@@ -20,7 +20,7 @@ public sealed class OrderLotInput : IJsonWritable
 
     /// <summary>
     /// The stock they leave (stock_&lt;uuid&gt;, one of the stocks GET …/stock-availability offers the line: a stock of
-    /// another product is a 422).
+    /// another article is a 422).
     /// </summary>
     public string? StockId { get; init; }
 

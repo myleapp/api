@@ -92,7 +92,7 @@ class DeprecationNotice:
     operation_id: str
     method: str
     path: str
-    """The path template: ``/organizations/{id}/products``."""
+    """The path template: ``/organizations/{id}/articles``."""
     api_version: str
     """The ``Myle-API-Version`` the client sent."""
     deprecation: str | None
@@ -685,7 +685,7 @@ class AsyncPaginator(Generic[T]):
 
 
 def path(template: str, **ids: str) -> str:
-    """``/organizations/{id}/products`` with each id percent-encoded."""
+    """``/organizations/{id}/articles`` with each id percent-encoded."""
     from urllib.parse import quote
 
     return re.sub(r"\{(\w+)\}", lambda m: quote(str(ids[m.group(1)]), safe=""), template)

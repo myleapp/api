@@ -12,7 +12,7 @@ use Myle\MyleObject;
 use Myle\ResponseInfo;
 
 /**
- * One of the dates a product's goods carry: whether the documents' lines give it, and its default delay.
+ * One of the dates an article's goods carry: whether the documents' lines give it, and its default delay.
  *
  * Read-only. `toArray()` gives the JSON as received (unknown members included), `get('member')` any member.
  * `etag()` and `lastResponse()` tell the version and the response it came in.
@@ -24,7 +24,7 @@ final readonly class ShelfLifeDate extends MyleObject
      */
     public function __construct(
         /**
-         * Whether the lines of a document (quotation, order, delivery note, invoice) for this product carry this date.
+         * Whether the lines of a document (quotation, order, delivery note, invoice) for this article carry this date.
          */
         public bool $isEnabled,
         /**

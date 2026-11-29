@@ -4,38 +4,38 @@ package fr.myleapp.myle.models
 
 import fr.myleapp.myle.Request
 
-/** The query parameters of `searchProducts` (GET /products).
+/** The query parameters of `searchArticles` (GET /articles).
   *
   * @param organizationId Only the organizations among these (organization_<uuid>, repeat it for several); one the
   *   caller cannot read adds nothing
   * @param q Text searched in the name and the number, accents and case ignored
-  * @param status Products of one of these statuses (repeat it for several): ACTIVE
-  * @param tag Products carrying one of these tags (repeat it for several); with tagMode=ALL, every one of them
-  * @param tagMode How the tag filter matches: ANY (the default), a product carrying one of the tags; ALL, a product
-  *   carrying every one of them
-  * @param excludeTag Leaves out the products carrying every one of these tags (repeat it for several): one tag
-  *   leaves out the products carrying it; with several, a product carrying only some of them stays
-  * @param barcode Products carrying this barcode, exactly
-  * @param updatedAfter Products changed strictly after this instant (RFC 3339): the delta of a synchronization
-  * @param name Products whose name contains these words, in this order, accents and case ignored
-  * @param number Products whose number contains this text, case ignored
-  * @param accountingNumber Products whose accounting account contains this text, case ignored
-  * @param createdBy Products created by this person (user_<uuid>) or this organization key's robot (robot_<uuid>)
-  * @param createdByName Products whose author's name (first name and last name) contains this text, case ignored
-  * @param hasBarcode true: products carrying at least one barcode; false: products carrying none
+  * @param status Articles of one of these statuses (repeat it for several): ACTIVE
+  * @param tag Articles carrying one of these tags (repeat it for several); with tagMode=ALL, every one of them
+  * @param tagMode How the tag filter matches: ANY (the default), an article carrying one of the tags; ALL, an
+  *   article carrying every one of them
+  * @param excludeTag Leaves out the articles carrying every one of these tags (repeat it for several): one tag
+  *   leaves out the articles carrying it; with several, an article carrying only some of them stays
+  * @param barcode Articles carrying this barcode, exactly
+  * @param updatedAfter Articles changed strictly after this instant (RFC 3339): the delta of a synchronization
+  * @param name Articles whose name contains these words, in this order, accents and case ignored
+  * @param number Articles whose number contains this text, case ignored
+  * @param accountingNumber Articles whose accounting account contains this text, case ignored
+  * @param createdBy Articles created by this person (user_<uuid>) or this organization key's robot (robot_<uuid>)
+  * @param createdByName Articles whose author's name (first name and last name) contains this text, case ignored
+  * @param hasBarcode true: articles carrying at least one barcode; false: articles carrying none
   * @param sort name (the default), number, accountingNumber, createdAt or updatedAt; with a leading - for descending
-  *   (-name). Ties are broken by the product's id
+  *   (-name). Ties are broken by the article's id
   * @param limit The page size, 50 by default, 200 at most
   * @param cursor The nextCursor of the previous page
-  * @param includeTotal true: the answer gives totalCount, the number of products of the whole list with these
+  * @param includeTotal true: the answer gives totalCount, the number of articles of the whole list with these
   *   filters (one more count on the server); absent or false: it does not
   */
-final case class SearchProductsParams(
+final case class SearchArticlesParams(
     organizationId: List[String] = Nil,
     q: Option[String] = None,
-    status: List[ProductStatus] = Nil,
+    status: List[ArticleStatus] = Nil,
     tag: List[String] = Nil,
-    tagMode: Option[ProductTagMode] = None,
+    tagMode: Option[ArticleTagMode] = None,
     excludeTag: List[String] = Nil,
     barcode: Option[String] = None,
     updatedAfter: Option[String] = None,
@@ -45,7 +45,7 @@ final case class SearchProductsParams(
     createdBy: Option[String] = None,
     createdByName: Option[String] = None,
     hasBarcode: Option[Boolean] = None,
-    sort: Option[ProductSort] = None,
+    sort: Option[ArticleSort] = None,
     limit: Option[Int] = None,
     cursor: Option[String] = None,
     includeTotal: Option[Boolean] = None
@@ -236,6 +236,52 @@ final case class SearchOrdersParams(
   private[myle] def toQuery: List[(String, String)] = Request.query("organizationId" -> organizationId, "status" -> status, "companyId" -> companyId, "issueDateFrom" -> issueDateFrom, "issueDateTo" -> issueDateTo, "deliveryDateFrom" -> deliveryDateFrom, "deliveryDateTo" -> deliveryDateTo, "preparerId" -> preparerId, "delivererId" -> delivererId, "q" -> q, "updatedAfter" -> updatedAfter, "tag" -> tag, "tagMode" -> tagMode, "excludeTag" -> excludeTag, "sort" -> sort, "limit" -> limit, "cursor" -> cursor, "includeTotal" -> includeTotal)
 }
 
+/** The query parameters of `searchDeliveryNotes` (GET /delivery-notes).
+  *
+  * @param organizationId Only the organizations among these (organization_<uuid>, repeat it for several); one the
+  *   caller cannot read adds nothing
+  * @param status Delivery notes of one of these statuses (repeat it for several): WAITING_FOR_INVOICING, INVOICED,
+  *   BILLED_WITH_ORDER
+  * @param companyId Delivery notes of one of these customers (company_<uuid>)
+  * @param deliveryDateFrom Delivery notes dated on or after this day (YYYY-MM-DD)
+  * @param deliveryDateTo Delivery notes dated on or before this day (YYYY-MM-DD)
+  * @param createdAtFrom Delivery notes created on or after this day (YYYY-MM-DD, UTC)
+  * @param createdAtTo Delivery notes created on or before this day (YYYY-MM-DD, UTC)
+  * @param q Text searched in the number and in the customer's name (accents and case ignored)
+  * @param updatedAfter Delivery notes changed strictly after this instant (RFC 3339): the delta of a synchronization
+  * @param tag Delivery notes carrying one of these tags (repeat it for several); with tagMode=ALL, every one of them
+  * @param tagMode How the tag filter matches: ANY (the default), a note carrying one of the tags; ALL, a note
+  *   carrying every one of them
+  * @param excludeTag Leaves out the delivery notes carrying every one of these tags (repeat it for several): one tag
+  *   leaves out the notes carrying it; with several, a note carrying only some of them stays
+  * @param sort -number (the default, the newest first), number, createdAt, updatedAt or deliveryDate; with a leading
+  *   - for descending. Ties are broken by the delivery note's id
+  * @param limit The page size, 50 by default, 200 at most
+  * @param cursor The nextCursor of the previous page
+  * @param includeTotal true: the answer gives totalCount, the number of delivery notes of the whole list with these
+  *   filters (one more count on the server); absent or false: it does not
+  */
+final case class SearchDeliveryNotesParams(
+    organizationId: List[String] = Nil,
+    status: List[DeliveryNoteStatus] = Nil,
+    companyId: List[String] = Nil,
+    deliveryDateFrom: Option[String] = None,
+    deliveryDateTo: Option[String] = None,
+    createdAtFrom: Option[String] = None,
+    createdAtTo: Option[String] = None,
+    q: Option[String] = None,
+    updatedAfter: Option[String] = None,
+    tag: List[String] = Nil,
+    tagMode: Option[DeliveryNoteTagMode] = None,
+    excludeTag: List[String] = Nil,
+    sort: Option[DeliveryNoteSort] = None,
+    limit: Option[Int] = None,
+    cursor: Option[String] = None,
+    includeTotal: Option[Boolean] = None
+) {
+  private[myle] def toQuery: List[(String, String)] = Request.query("organizationId" -> organizationId, "status" -> status, "companyId" -> companyId, "deliveryDateFrom" -> deliveryDateFrom, "deliveryDateTo" -> deliveryDateTo, "createdAtFrom" -> createdAtFrom, "createdAtTo" -> createdAtTo, "q" -> q, "updatedAfter" -> updatedAfter, "tag" -> tag, "tagMode" -> tagMode, "excludeTag" -> excludeTag, "sort" -> sort, "limit" -> limit, "cursor" -> cursor, "includeTotal" -> includeTotal)
+}
+
 /** The query parameters of `getMyApiKey` (GET /me/api-keys/{apiKeyId}).
   *
   * @param organizationId An organization to compute effectiveRights in
@@ -246,35 +292,35 @@ final case class GetMyApiKeyParams(
   private[myle] def toQuery: List[(String, String)] = Request.query("organizationId" -> organizationId)
 }
 
-/** The query parameters of `listProducts` (GET /organizations/{id}/products).
+/** The query parameters of `listArticles` (GET /organizations/{id}/articles).
   *
   * @param q Text searched in the name and the number, accents and case ignored
-  * @param status Products of one of these statuses (repeat it for several): ACTIVE
-  * @param tag Products carrying one of these tags (repeat it for several); with tagMode=ALL, every one of them
-  * @param tagMode How the tag filter matches: ANY (the default), a product carrying one of the tags; ALL, a product
-  *   carrying every one of them
-  * @param excludeTag Leaves out the products carrying every one of these tags (repeat it for several): one tag
-  *   leaves out the products carrying it; with several, a product carrying only some of them stays
-  * @param barcode Products carrying this barcode, exactly
-  * @param updatedAfter Products changed strictly after this instant (RFC 3339): the delta of a synchronization
-  * @param name Products whose name contains these words, in this order, accents and case ignored
-  * @param number Products whose number contains this text, case ignored
-  * @param accountingNumber Products whose accounting account contains this text, case ignored
-  * @param createdBy Products created by this person (user_<uuid>) or this organization key's robot (robot_<uuid>)
-  * @param createdByName Products whose author's name (first name and last name) contains this text, case ignored
-  * @param hasBarcode true: products carrying at least one barcode; false: products carrying none
+  * @param status Articles of one of these statuses (repeat it for several): ACTIVE
+  * @param tag Articles carrying one of these tags (repeat it for several); with tagMode=ALL, every one of them
+  * @param tagMode How the tag filter matches: ANY (the default), an article carrying one of the tags; ALL, an
+  *   article carrying every one of them
+  * @param excludeTag Leaves out the articles carrying every one of these tags (repeat it for several): one tag
+  *   leaves out the articles carrying it; with several, an article carrying only some of them stays
+  * @param barcode Articles carrying this barcode, exactly
+  * @param updatedAfter Articles changed strictly after this instant (RFC 3339): the delta of a synchronization
+  * @param name Articles whose name contains these words, in this order, accents and case ignored
+  * @param number Articles whose number contains this text, case ignored
+  * @param accountingNumber Articles whose accounting account contains this text, case ignored
+  * @param createdBy Articles created by this person (user_<uuid>) or this organization key's robot (robot_<uuid>)
+  * @param createdByName Articles whose author's name (first name and last name) contains this text, case ignored
+  * @param hasBarcode true: articles carrying at least one barcode; false: articles carrying none
   * @param sort name (the default), number, accountingNumber, createdAt or updatedAt; with a leading - for descending
-  *   (-name). Ties are broken by the product's id
+  *   (-name). Ties are broken by the article's id
   * @param limit The page size, 50 by default, 200 at most
   * @param cursor The nextCursor of the previous page
-  * @param includeTotal true: the answer gives totalCount, the number of products of the whole list with these
+  * @param includeTotal true: the answer gives totalCount, the number of articles of the whole list with these
   *   filters (one more count on the server); absent or false: it does not
   */
-final case class ListProductsParams(
+final case class ListArticlesParams(
     q: Option[String] = None,
-    status: List[ProductStatus] = Nil,
+    status: List[ArticleStatus] = Nil,
     tag: List[String] = Nil,
-    tagMode: Option[ProductTagMode] = None,
+    tagMode: Option[ArticleTagMode] = None,
     excludeTag: List[String] = Nil,
     barcode: Option[String] = None,
     updatedAfter: Option[String] = None,
@@ -284,7 +330,7 @@ final case class ListProductsParams(
     createdBy: Option[String] = None,
     createdByName: Option[String] = None,
     hasBarcode: Option[Boolean] = None,
-    sort: Option[ProductSort] = None,
+    sort: Option[ArticleSort] = None,
     limit: Option[Int] = None,
     cursor: Option[String] = None,
     includeTotal: Option[Boolean] = None
@@ -292,31 +338,31 @@ final case class ListProductsParams(
   private[myle] def toQuery: List[(String, String)] = Request.query("q" -> q, "status" -> status, "tag" -> tag, "tagMode" -> tagMode, "excludeTag" -> excludeTag, "barcode" -> barcode, "updatedAfter" -> updatedAfter, "name" -> name, "number" -> number, "accountingNumber" -> accountingNumber, "createdBy" -> createdBy, "createdByName" -> createdByName, "hasBarcode" -> hasBarcode, "sort" -> sort, "limit" -> limit, "cursor" -> cursor, "includeTotal" -> includeTotal)
 }
 
-/** The query parameters of `getProductNeighbors` (GET /organizations/{id}/products/{productId}/neighbors).
+/** The query parameters of `getArticleNeighbors` (GET /organizations/{id}/articles/{articleId}/neighbors).
   *
   * @param q Text searched in the name and the number, accents and case ignored
-  * @param status Products of one of these statuses (repeat it for several): ACTIVE
-  * @param tag Products carrying one of these tags (repeat it for several); with tagMode=ALL, every one of them
-  * @param tagMode How the tag filter matches: ANY (the default), a product carrying one of the tags; ALL, a product
-  *   carrying every one of them
-  * @param excludeTag Leaves out the products carrying every one of these tags (repeat it for several): one tag
-  *   leaves out the products carrying it; with several, a product carrying only some of them stays
-  * @param barcode Products carrying this barcode, exactly
-  * @param updatedAfter Products changed strictly after this instant (RFC 3339): the delta of a synchronization
-  * @param name Products whose name contains these words, in this order, accents and case ignored
-  * @param number Products whose number contains this text, case ignored
-  * @param accountingNumber Products whose accounting account contains this text, case ignored
-  * @param createdBy Products created by this person (user_<uuid>) or this organization key's robot (robot_<uuid>)
-  * @param createdByName Products whose author's name (first name and last name) contains this text, case ignored
-  * @param hasBarcode true: products carrying at least one barcode; false: products carrying none
+  * @param status Articles of one of these statuses (repeat it for several): ACTIVE
+  * @param tag Articles carrying one of these tags (repeat it for several); with tagMode=ALL, every one of them
+  * @param tagMode How the tag filter matches: ANY (the default), an article carrying one of the tags; ALL, an
+  *   article carrying every one of them
+  * @param excludeTag Leaves out the articles carrying every one of these tags (repeat it for several): one tag
+  *   leaves out the articles carrying it; with several, an article carrying only some of them stays
+  * @param barcode Articles carrying this barcode, exactly
+  * @param updatedAfter Articles changed strictly after this instant (RFC 3339): the delta of a synchronization
+  * @param name Articles whose name contains these words, in this order, accents and case ignored
+  * @param number Articles whose number contains this text, case ignored
+  * @param accountingNumber Articles whose accounting account contains this text, case ignored
+  * @param createdBy Articles created by this person (user_<uuid>) or this organization key's robot (robot_<uuid>)
+  * @param createdByName Articles whose author's name (first name and last name) contains this text, case ignored
+  * @param hasBarcode true: articles carrying at least one barcode; false: articles carrying none
   * @param sort name (the default), number, accountingNumber, createdAt or updatedAt; with a leading - for descending
-  *   (-name). Ties are broken by the product's id
+  *   (-name). Ties are broken by the article's id
   */
-final case class GetProductNeighborsParams(
+final case class GetArticleNeighborsParams(
     q: Option[String] = None,
-    status: List[ProductStatus] = Nil,
+    status: List[ArticleStatus] = Nil,
     tag: List[String] = Nil,
-    tagMode: Option[ProductTagMode] = None,
+    tagMode: Option[ArticleTagMode] = None,
     excludeTag: List[String] = Nil,
     barcode: Option[String] = None,
     updatedAfter: Option[String] = None,
@@ -326,7 +372,7 @@ final case class GetProductNeighborsParams(
     createdBy: Option[String] = None,
     createdByName: Option[String] = None,
     hasBarcode: Option[Boolean] = None,
-    sort: Option[ProductSort] = None
+    sort: Option[ArticleSort] = None
 ) {
   private[myle] def toQuery: List[(String, String)] = Request.query("q" -> q, "status" -> status, "tag" -> tag, "tagMode" -> tagMode, "excludeTag" -> excludeTag, "barcode" -> barcode, "updatedAfter" -> updatedAfter, "name" -> name, "number" -> number, "accountingNumber" -> accountingNumber, "createdBy" -> createdBy, "createdByName" -> createdByName, "hasBarcode" -> hasBarcode, "sort" -> sort)
 }
@@ -772,6 +818,96 @@ final case class GetOrderNeighborsParams(
     sort: Option[OrderSort] = None
 ) {
   private[myle] def toQuery: List[(String, String)] = Request.query("status" -> status, "companyId" -> companyId, "issueDateFrom" -> issueDateFrom, "issueDateTo" -> issueDateTo, "deliveryDateFrom" -> deliveryDateFrom, "deliveryDateTo" -> deliveryDateTo, "preparerId" -> preparerId, "delivererId" -> delivererId, "q" -> q, "updatedAfter" -> updatedAfter, "tag" -> tag, "tagMode" -> tagMode, "excludeTag" -> excludeTag, "sort" -> sort)
+}
+
+/** The query parameters of `listDeliveryNotes` (GET /organizations/{id}/delivery-notes).
+  *
+  * @param status Delivery notes of one of these statuses (repeat it for several): WAITING_FOR_INVOICING, INVOICED,
+  *   BILLED_WITH_ORDER
+  * @param companyId Delivery notes of one of these customers (company_<uuid>)
+  * @param deliveryDateFrom Delivery notes dated on or after this day (YYYY-MM-DD)
+  * @param deliveryDateTo Delivery notes dated on or before this day (YYYY-MM-DD)
+  * @param createdAtFrom Delivery notes created on or after this day (YYYY-MM-DD, UTC)
+  * @param createdAtTo Delivery notes created on or before this day (YYYY-MM-DD, UTC)
+  * @param q Text searched in the number and in the customer's name (accents and case ignored)
+  * @param updatedAfter Delivery notes changed strictly after this instant (RFC 3339): the delta of a synchronization
+  * @param tag Delivery notes carrying one of these tags (repeat it for several); with tagMode=ALL, every one of them
+  * @param tagMode How the tag filter matches: ANY (the default), a note carrying one of the tags; ALL, a note
+  *   carrying every one of them
+  * @param excludeTag Leaves out the delivery notes carrying every one of these tags (repeat it for several): one tag
+  *   leaves out the notes carrying it; with several, a note carrying only some of them stays
+  * @param sort -number (the default, the newest first), number, createdAt, updatedAt or deliveryDate; with a leading
+  *   - for descending. Ties are broken by the delivery note's id
+  * @param limit The page size, 50 by default, 200 at most
+  * @param cursor The nextCursor of the previous page
+  * @param includeTotal true: the answer gives totalCount, the number of delivery notes of the whole list with these
+  *   filters (one more count on the server); absent or false: it does not
+  */
+final case class ListDeliveryNotesParams(
+    status: List[DeliveryNoteStatus] = Nil,
+    companyId: List[String] = Nil,
+    deliveryDateFrom: Option[String] = None,
+    deliveryDateTo: Option[String] = None,
+    createdAtFrom: Option[String] = None,
+    createdAtTo: Option[String] = None,
+    q: Option[String] = None,
+    updatedAfter: Option[String] = None,
+    tag: List[String] = Nil,
+    tagMode: Option[DeliveryNoteTagMode] = None,
+    excludeTag: List[String] = Nil,
+    sort: Option[DeliveryNoteSort] = None,
+    limit: Option[Int] = None,
+    cursor: Option[String] = None,
+    includeTotal: Option[Boolean] = None
+) {
+  private[myle] def toQuery: List[(String, String)] = Request.query("status" -> status, "companyId" -> companyId, "deliveryDateFrom" -> deliveryDateFrom, "deliveryDateTo" -> deliveryDateTo, "createdAtFrom" -> createdAtFrom, "createdAtTo" -> createdAtTo, "q" -> q, "updatedAfter" -> updatedAfter, "tag" -> tag, "tagMode" -> tagMode, "excludeTag" -> excludeTag, "sort" -> sort, "limit" -> limit, "cursor" -> cursor, "includeTotal" -> includeTotal)
+}
+
+/** The query parameters of `getDeliveryNoteNeighbors` (GET
+  * /organizations/{id}/delivery-notes/{deliveryNoteId}/neighbors).
+  *
+  * @param status Delivery notes of one of these statuses (repeat it for several): WAITING_FOR_INVOICING, INVOICED,
+  *   BILLED_WITH_ORDER
+  * @param companyId Delivery notes of one of these customers (company_<uuid>)
+  * @param deliveryDateFrom Delivery notes dated on or after this day (YYYY-MM-DD)
+  * @param deliveryDateTo Delivery notes dated on or before this day (YYYY-MM-DD)
+  * @param createdAtFrom Delivery notes created on or after this day (YYYY-MM-DD, UTC)
+  * @param createdAtTo Delivery notes created on or before this day (YYYY-MM-DD, UTC)
+  * @param q Text searched in the number and in the customer's name (accents and case ignored)
+  * @param updatedAfter Delivery notes changed strictly after this instant (RFC 3339): the delta of a synchronization
+  * @param tag Delivery notes carrying one of these tags (repeat it for several); with tagMode=ALL, every one of them
+  * @param tagMode How the tag filter matches: ANY (the default), a note carrying one of the tags; ALL, a note
+  *   carrying every one of them
+  * @param excludeTag Leaves out the delivery notes carrying every one of these tags (repeat it for several): one tag
+  *   leaves out the notes carrying it; with several, a note carrying only some of them stays
+  * @param sort -number (the default, the newest first), number, createdAt, updatedAt or deliveryDate; with a leading
+  *   - for descending. Ties are broken by the delivery note's id
+  */
+final case class GetDeliveryNoteNeighborsParams(
+    status: List[DeliveryNoteStatus] = Nil,
+    companyId: List[String] = Nil,
+    deliveryDateFrom: Option[String] = None,
+    deliveryDateTo: Option[String] = None,
+    createdAtFrom: Option[String] = None,
+    createdAtTo: Option[String] = None,
+    q: Option[String] = None,
+    updatedAfter: Option[String] = None,
+    tag: List[String] = Nil,
+    tagMode: Option[DeliveryNoteTagMode] = None,
+    excludeTag: List[String] = Nil,
+    sort: Option[DeliveryNoteSort] = None
+) {
+  private[myle] def toQuery: List[(String, String)] = Request.query("status" -> status, "companyId" -> companyId, "deliveryDateFrom" -> deliveryDateFrom, "deliveryDateTo" -> deliveryDateTo, "createdAtFrom" -> createdAtFrom, "createdAtTo" -> createdAtTo, "q" -> q, "updatedAfter" -> updatedAfter, "tag" -> tag, "tagMode" -> tagMode, "excludeTag" -> excludeTag, "sort" -> sort)
+}
+
+/** The query parameters of `listDeliveryModes` (GET /organizations/{id}/delivery-modes).
+  *
+  * @param includeInactive true: the retired modes too
+  */
+final case class ListDeliveryModesParams(
+    includeInactive: Option[Boolean] = None
+) {
+  private[myle] def toQuery: List[(String, String)] = Request.query("includeInactive" -> includeInactive)
 }
 
 /** The query parameters of `listIncomingEinvoices` (GET /organizations/{id}/incoming-einvoices).

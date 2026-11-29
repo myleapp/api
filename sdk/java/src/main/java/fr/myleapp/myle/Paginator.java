@@ -22,7 +22,7 @@ import java.util.stream.StreamSupport;
  * for (Company company : org.companies().list(CompanyListParams.builder().q("gaec").build())) {
  *     System.out.println(company.name());
  * }
- * List<Product> first = org.products().list().toList(1000);
+ * List<Article> first = org.articles().list().toList(1000);
  * }</pre>
  *
  * @param <T> the items' type

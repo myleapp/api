@@ -198,7 +198,7 @@ pub struct MockServer {
 }
 
 /// The success fixture of the operation whose path template and method match the request (literal segments win
-/// over parameters: `/products/tags` before `/products/{productId}`).
+/// over parameters: `/articles/tags` before `/articles/{articleId}`).
 pub fn fixture_reply(r: &Received) -> Reply {
     for f in fixtures()["files"].as_array().unwrap() {
         if f["method"] == r.method.as_str() && concrete_path(f) == r.path && r.header("accept") == f["accept"].as_str() {

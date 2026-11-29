@@ -15,11 +15,12 @@ from .errors import ERROR_CLASSES
 from .resources.me import AsyncMe, Me
 from .resources.organization_scope import AsyncOrganizationScope, OrganizationScope
 from .resources.rights import AsyncRights, Rights
-from .resources.search_products import AsyncSearchProducts, SearchProducts
+from .resources.search_articles import AsyncSearchArticles, SearchArticles
 from .resources.search_companies import AsyncSearchCompanies, SearchCompanies
 from .resources.search_invoices import AsyncSearchInvoices, SearchInvoices
 from .resources.search_quotations import AsyncSearchQuotations, SearchQuotations
 from .resources.search_orders import AsyncSearchOrders, SearchOrders
+from .resources.search_delivery_notes import AsyncSearchDeliveryNotes, SearchDeliveryNotes
 
 __all__ = ["AsyncMyle", "Myle"]
 
@@ -50,8 +51,8 @@ class Myle:
 
         with Myle() as myle:  # MYLE_API_KEY
             org = myle.organization("organization_…")
-            for product in org.products.list(status="ACTIVE"):
-                print(product.name)
+            for article in org.articles.list(status="ACTIVE"):
+                print(article.name)
         ```
     """
 
@@ -86,9 +87,9 @@ class Myle:
         """The caller: the signed-in user, or the user an API key acts as (``/me``)."""
         self.rights = Rights(self._client)
         """The rights of the Myle permission model, which members and API keys hold. ``/rights``."""
-        self.products = SearchProducts(self._client)
-        """The organization's catalog: the products and services it sells, with their prices and barcodes.
-        ``/products``.
+        self.articles = SearchArticles(self._client)
+        """The organization's catalog: the articles it sells, goods and services, with their prices and barcodes.
+        ``/articles``.
         """
         self.companies = SearchCompanies(self._client)
         """The organization's customers: businesses, consumers and foreign clients, with their addresses and e-mail
@@ -105,6 +106,10 @@ class Myle:
         self.orders = SearchOrders(self._client)
         """The organization's orders: what its customers order, confirmed, prepared, delivered (with the stock lots
         the goods leave from) and billed. ``/orders``.
+        """
+        self.delivery_notes = SearchDeliveryNotes(self._client)
+        """The organization's delivery notes: the goods handed to a customer, with the lots they left from.
+        ``/delivery-notes``.
         """
 
     @property
@@ -160,8 +165,8 @@ class AsyncMyle:
 
         async with AsyncMyle() as myle:  # MYLE_API_KEY
             org = myle.organization("organization_…")
-            async for product in org.products.list(status="ACTIVE"):
-                print(product.name)
+            async for article in org.articles.list(status="ACTIVE"):
+                print(article.name)
         ```
     """
 
@@ -196,9 +201,9 @@ class AsyncMyle:
         """The caller: the signed-in user, or the user an API key acts as (``/me``)."""
         self.rights = AsyncRights(self._client)
         """The rights of the Myle permission model, which members and API keys hold. ``/rights``."""
-        self.products = AsyncSearchProducts(self._client)
-        """The organization's catalog: the products and services it sells, with their prices and barcodes.
-        ``/products``.
+        self.articles = AsyncSearchArticles(self._client)
+        """The organization's catalog: the articles it sells, goods and services, with their prices and barcodes.
+        ``/articles``.
         """
         self.companies = AsyncSearchCompanies(self._client)
         """The organization's customers: businesses, consumers and foreign clients, with their addresses and e-mail
@@ -215,6 +220,10 @@ class AsyncMyle:
         self.orders = AsyncSearchOrders(self._client)
         """The organization's orders: what its customers order, confirmed, prepared, delivered (with the stock lots
         the goods leave from) and billed. ``/orders``.
+        """
+        self.delivery_notes = AsyncSearchDeliveryNotes(self._client)
+        """The organization's delivery notes: the goods handed to a customer, with the lots they left from.
+        ``/delivery-notes``.
         """
 
     @property

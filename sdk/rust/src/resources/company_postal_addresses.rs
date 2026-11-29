@@ -72,7 +72,7 @@ impl CompanyPostalAddresses {
 
     /// Get a postal address of a company.
     ///
-    /// Returns a postal address of a customer — its headquarters, billing or delivery address —, as the company
+    /// Returns a postal address of a customer (its headquarters, billing or delivery address), as the company
     /// embeds it, with the company's ETag (an address has no version of its own).
     ///
     /// `GET /organizations/{id}/companies/{companyId}/postal-addresses/{postalAddressId} · requires
@@ -159,7 +159,7 @@ impl CompanyPostalAddresses {
 
     /// Change a postal address of a company.
     ///
-    /// Changes a postal address of a customer — its headquarters, billing or delivery address — (a JSON merge
+    /// Changes a postal address of a customer, its headquarters, billing or delivery address (a JSON merge
     /// patch). A new street, postal code or city locates it again for the routes, and the customer's documents in
     /// progress follow it; a label, a SIRET, hours or instructions alone keep its location. Moves the company's
     /// version. With If-Match (the company's ETag), refused (412) if the company changed since it was read.

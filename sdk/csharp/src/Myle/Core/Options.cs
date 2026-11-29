@@ -79,9 +79,9 @@ public sealed class MyleClientOptions
 /// <summary>The options a call takes, after its parameters. Every member is optional.</summary>
 /// <example>
 /// <code>
-/// var product = await org.Products.GetAsync("product_…");
-/// await org.Products.UpdateAsync(product.Id, new ProductUpdateParams { Name = "Foin" },
-///     new RequestOptions { IfMatch = product, Timeout = TimeSpan.FromSeconds(10) });
+/// var article = await org.Articles.GetAsync("article_…");
+/// await org.Articles.UpdateAsync(article.Id, new ArticleUpdateParams { Name = "Foin" },
+///     new RequestOptions { IfMatch = article, Timeout = TimeSpan.FromSeconds(10) });
 /// </code>
 /// </example>
 public sealed class RequestOptions
@@ -155,9 +155,9 @@ public readonly struct IfMatch : IEquatable<IfMatch>
 }
 
 /// <summary>What <see cref="MyleClientOptions.OnDeprecation"/> receives when an operation is answered with an older behavior.</summary>
-/// <param name="OperationId">The operation: <c>listProducts</c>.</param>
+/// <param name="OperationId">The operation: <c>listArticles</c>.</param>
 /// <param name="Method">Its HTTP method.</param>
-/// <param name="Path">Its path template: <c>/organizations/{id}/products</c>.</param>
+/// <param name="Path">Its path template: <c>/organizations/{id}/articles</c>.</param>
 /// <param name="ApiVersion">The <c>Myle-API-Version</c> the client sent.</param>
 /// <param name="Deprecation">The <c>Deprecation</c> header (RFC 9745, <c>@&lt;unix seconds&gt;</c>): when the behavior was superseded.</param>
 /// <param name="Sunset">The <c>Sunset</c> header (RFC 8594, an HTTP date): when the behavior stops being served, if set.</param>

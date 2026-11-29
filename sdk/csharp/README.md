@@ -5,7 +5,7 @@ exception class per error code, auto-pagination with `IAsyncEnumerable<T>`, idem
 `If-Match`, `CancellationToken` everywhere. .NET 8, `HttpClient`, System.Text.Json source generation (trimming
 and native AOT safe), no dependency. Generated from the API's OpenAPI document by `sdk/generator` (Apache-2.0).
 
-SDK version `0.1.1`, built against `Myle-API-Version: 2026-11-21`.
+SDK version `0.2.0`, built against `Myle-API-Version: 2026-11-21`.
 
 ```sh
 dotnet add package Myle
@@ -24,30 +24,30 @@ var me = await client.Me.GetAsync();
 var org = client.Organization("organization_…");
 
 // await foreach follows nextCursor page after page
-await foreach (var product in org.Products.ListAsync(new ProductListParams { Status = [ProductStatus.Active] }))
-    Console.WriteLine($"{product.Number} {product.Name}");
+await foreach (var article in org.Articles.ListAsync(new ArticleListParams { Status = [ArticleStatus.Active] }))
+    Console.WriteLine($"{article.Number} {article.Name}");
 ```
 
 ### Create
 
 ```csharp
-var product = await org.Products.CreateAsync(new ProductCreateParams
+var article = await org.Articles.CreateAsync(new ArticleCreateParams
 {
     Number = "A0012",
     Name = "Foin de prairie",
     VatRate = "5.5",
     UnitPrice = new Money { Amount = "12.50", Currency = "EUR" },
 });
-Console.WriteLine($"{product.Id} {product.ETag}");
+Console.WriteLine($"{article.Id} {article.ETag}");
 ```
 
 ### Update with If-Match
 
 ```csharp
 // A merge patch: a member never assigned is not sent; null clears it.
-var updated = await org.Products.UpdateAsync(product.Id,
-    new ProductUpdateParams { Name = "Foin de luzerne", AccountingNumber = null },
-    new RequestOptions { IfMatch = product }); // 412 CorePreconditionFailedException if it changed since
+var updated = await org.Articles.UpdateAsync(article.Id,
+    new ArticleUpdateParams { Name = "Foin de luzerne", AccountingNumber = null },
+    new RequestOptions { IfMatch = article }); // 412 CorePreconditionFailedException if it changed since
 ```
 
 ### Handle errors
@@ -55,7 +55,7 @@ var updated = await org.Products.UpdateAsync(product.Id,
 ```csharp
 try
 {
-    await org.Products.CreateAsync(new ProductCreateParams { Number = "A0012", Name = "Foin", VatRate = "5.5" });
+    await org.Articles.CreateAsync(new ArticleCreateParams { Number = "A0012", Name = "Foin", VatRate = "5.5" });
 }
 catch (CoreConflictException e)
 {
@@ -90,13 +90,13 @@ var client = new MyleClient(new MyleClientOptions
 });
 ```
 
-Resources follow the API's paths: `client.Organization(id).Products` is `/organizations/{id}/products`,
+Resources follow the API's paths: `client.Organization(id).Articles` is `/organizations/{id}/articles`,
 `client.Me` is `/me`. Every method takes the ids of its path first, then one parameters object
-(`ProductCreateParams`: the body's members and the query parameters, PascalCase), then `RequestOptions`
+(`ArticleCreateParams`: the body's members and the query parameters, PascalCase), then `RequestOptions`
 (`IfMatch`, `IdempotencyKey`, `Timeout`, `MaxRetries`, `Headers`, `AcceptLanguage`), then a
 `CancellationToken`; overloads let you leave out what you do not need (`GetAsync(ct)`). Resources come back as
 records with `ETag` and `LastResponse`; members this SDK does not know yet are kept in `ExtensionData`, and
-enums are open (`ProductStatus` wraps its string: an unknown value arrives as it is, `IsKnown` tells).
+enums are open (`ArticleStatus` wraps its string: an unknown value arrives as it is, `IsKnown` tells).
 
 Merge patches (`UpdateAsync`) take `Optional<T>` members: never assigned, the member is not sent; assigned
 `null`, it is sent as `null` and cleared; assigned a value, it is sent. Values convert implicitly
@@ -110,10 +110,10 @@ A list method returns a `Paginator<T>` (an `IAsyncEnumerable<T>`): `await foreac
 await foreach (var company in org.Companies.ListAsync(new CompanyListParams { Q = "gaec" }, ct))
     Console.WriteLine(company.Name);
 
-var page = await org.Products.ListAsync(new ProductListParams { Limit = 200 }).FirstPageAsync(ct);
+var page = await org.Articles.ListAsync(new ArticleListParams { Limit = 200 }).FirstPageAsync(ct);
 Console.WriteLine($"{page.Data.Count} {page.HasMore}");
 var next = await page.NextPageAsync(ct);
-var firstThousand = await org.Products.ListAsync().ToListAsync(max: 1000, ct);
+var firstThousand = await org.Articles.ListAsync().ToListAsync(max: 1000, ct);
 ```
 
 ## Errors
@@ -157,8 +157,8 @@ network failure is a `MyleConnectionException` (`MyleTimeoutException` for a tim
 | `auth.session.required` | 403 | `AuthSessionRequiredException` |
 | `auth.step-up.required` | 403 | `AuthStepUpRequiredException` |
 | `auth.api-key.limit-reached` | 409 | `AuthApiKeyLimitReachedException` |
-| `products.barcode.duplicate` | 409 | `ProductBarcodeDuplicateException` |
-| `products.barcode.outside-company-prefix` | 422 | `ProductBarcodeOutsideCompanyPrefixException` |
+| `articles.barcode.duplicate` | 409 | `ArticleBarcodeDuplicateException` |
+| `articles.barcode.outside-company-prefix` | 422 | `ArticleBarcodeOutsideCompanyPrefixException` |
 | `crm.company.identifier-required` | 422 | `CrmCompanyIdentifierRequiredException` |
 | `crm.company.invalid-identifier` | 422 | `CrmCompanyInvalidIdentifierException` |
 | `crm.company.invalid-siret` | 422 | `CrmCompanyInvalidSiretException` |
@@ -166,7 +166,7 @@ network failure is a `MyleConnectionException` (`MyleTimeoutException` for a tim
 | `crm.postal-address.referenced` | 409 | `CrmPostalAddressReferencedException` |
 | `billing.invoice.not-a-draft` | 409 | `BillingInvoiceNotADraftException` |
 | `billing.invoice.stripe-imported` | 409 | `BillingInvoiceStripeImportedException` |
-| `billing.invoice.foreign-product` | 422 | `BillingInvoiceForeignProductException` |
+| `billing.invoice.foreign-article` | 422 | `BillingInvoiceForeignArticleException` |
 | `billing.invoice.out-of-scope-reference` | 422 | `BillingInvoiceOutOfScopeReferenceException` |
 | `billing.invoice.partial-credit-note` | 409 | `BillingInvoicePartialCreditNoteException` |
 | `billing.invoice.facturx-unavailable` | 409 | `BillingInvoiceFacturxUnavailableException` |
@@ -195,18 +195,27 @@ network failure is a `MyleConnectionException` (`MyleTimeoutException` for a tim
 | `quotations.quotation.already-invoiced` | 409 | `QuotationQuotationAlreadyInvoicedException` |
 | `quotations.quotation.has-deposits` | 409 | `QuotationQuotationHasDepositsException` |
 | `quotations.quotation.not-editable` | 409 | `QuotationQuotationNotEditableException` |
-| `quotations.quotation.foreign-product` | 422 | `QuotationQuotationForeignProductException` |
+| `quotations.quotation.foreign-article` | 422 | `QuotationQuotationForeignArticleException` |
 | `quotations.quotation.out-of-scope-reference` | 422 | `QuotationQuotationOutOfScopeReferenceException` |
 | `quotations.quotation.recipient-unsubscribed` | — | `QuotationQuotationRecipientUnsubscribedException` |
 | `orders.order.transition-refused` | 409 | `OrderOrderTransitionRefusedException` |
 | `orders.order.not-deletable` | 409 | `OrderOrderNotDeletableException` |
 | `orders.order.not-editable` | 409 | `OrderOrderNotEditableException` |
-| `orders.order.foreign-product` | 422 | `OrderOrderForeignProductException` |
+| `orders.order.foreign-article` | 422 | `OrderOrderForeignArticleException` |
 | `orders.order.out-of-scope-reference` | 422 | `OrderOrderOutOfScopeReferenceException` |
 | `orders.order.already-invoiced` | 409 | `OrderOrderAlreadyInvoicedException` |
 | `orders.order.has-deposits` | 409 | `OrderOrderHasDepositsException` |
 | `orders.order.shop-billed` | 409 | `OrderOrderShopBilledException` |
 | `orders.order.recipient-unsubscribed` | — | `OrderOrderRecipientUnsubscribedException` |
+| `delivery-notes.delivery-note.not-deletable` | 409 | `DeliveryNoteDeliveryNoteNotDeletableException` |
+| `delivery-notes.delivery-note.not-editable` | 409 | `DeliveryNoteDeliveryNoteNotEditableException` |
+| `delivery-notes.delivery-note.foreign-article` | 422 | `DeliveryNoteDeliveryNoteForeignArticleException` |
+| `delivery-notes.delivery-note.out-of-scope-reference` | 422 | `DeliveryNoteDeliveryNoteOutOfScopeReferenceException` |
+| `delivery-notes.delivery-note.already-invoiced` | 409 | `DeliveryNoteDeliveryNoteAlreadyInvoicedException` |
+| `delivery-notes.delivery-note.billed-with-order` | 409 | `DeliveryNoteDeliveryNoteBilledWithOrderException` |
+| `delivery-notes.delivery-note.deposit-draft-pending` | 409 | `DeliveryNoteDeliveryNoteDepositDraftPendingException` |
+| `delivery-notes.delivery-note.recipient-unsubscribed` | — | `DeliveryNoteDeliveryNoteRecipientUnsubscribedException` |
+| `delivery-notes.delivery-note.lot-blocked` | 409 | `DeliveryNoteDeliveryNoteLotBlockedException` |
 | `einvoicing.organization.paid-plan-required` | 402 | `EinvoicingOrganizationPaidPlanRequiredException` |
 | `einvoicing.organization.not-subject` | 409 | `EinvoicingOrganizationNotSubjectException` |
 | `einvoicing.connection.not-connected` | 409 | `EinvoicingConnectionNotConnectedException` |
@@ -267,11 +276,11 @@ is called once per operation and client (a line on the standard error by default
 |---|---|---|
 | `ListAsync()` | `GET /rights` | List the rights |
 
-### `client.Products`
+### `client.Articles`
 
 | Method | HTTP | Summary |
 |---|---|---|
-| `SearchAsync(SearchProductSearchParams)` | `GET /products` | Search the products across organizations |
+| `SearchAsync(SearchArticleSearchParams)` | `GET /articles` | Search the articles across organizations |
 
 ### `client.Companies`
 
@@ -296,6 +305,12 @@ is called once per operation and client (a line on the standard error by default
 | Method | HTTP | Summary |
 |---|---|---|
 | `SearchAsync(SearchOrderSearchParams)` | `GET /orders` | Search the orders across organizations |
+
+### `client.DeliveryNotes`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `SearchAsync(SearchDeliveryNoteSearchParams)` | `GET /delivery-notes` | Search the delivery notes across organizations |
 
 ### `client.Me`
 
@@ -331,26 +346,26 @@ is called once per operation and client (a line on the standard error by default
 | `UpdateAsync(apiKeyId, ApiKeyUpdateParams)` | `PATCH /organizations/{id}/api-keys/{apiKeyId}` | Change one of the organization's API keys |
 | `RotateAsync(apiKeyId)` | `POST /organizations/{id}/api-keys/{apiKeyId}/rotate` | Rotate one of the organization's API keys |
 
-### `client.Organization("organization_…").Products`
+### `client.Organization("organization_…").Articles`
 
 | Method | HTTP | Summary |
 |---|---|---|
-| `ListAsync(ProductListParams)` | `GET /organizations/{id}/products` | List the products |
-| `CreateAsync(ProductCreateParams)` | `POST /organizations/{id}/products` | Create a product |
-| `ListTagsAsync()` | `GET /organizations/{id}/products/tags` | List the products' tags |
-| `GetAsync(productId)` | `GET /organizations/{id}/products/{productId}` | Get a product |
-| `DeleteAsync(productId)` | `DELETE /organizations/{id}/products/{productId}` | Delete a product |
-| `UpdateAsync(productId, ProductUpdateParams)` | `PATCH /organizations/{id}/products/{productId}` | Change a product |
-| `GetNeighborsAsync(productId, ProductGetNeighborsParams)` | `GET /organizations/{id}/products/{productId}/neighbors` | Get a product's neighbors in the list |
+| `ListAsync(ArticleListParams)` | `GET /organizations/{id}/articles` | List the articles |
+| `CreateAsync(ArticleCreateParams)` | `POST /organizations/{id}/articles` | Create an article |
+| `ListTagsAsync()` | `GET /organizations/{id}/articles/tags` | List the articles' tags |
+| `GetAsync(articleId)` | `GET /organizations/{id}/articles/{articleId}` | Get an article |
+| `DeleteAsync(articleId)` | `DELETE /organizations/{id}/articles/{articleId}` | Delete an article |
+| `UpdateAsync(articleId, ArticleUpdateParams)` | `PATCH /organizations/{id}/articles/{articleId}` | Change an article |
+| `GetNeighborsAsync(articleId, ArticleGetNeighborsParams)` | `GET /organizations/{id}/articles/{articleId}/neighbors` | Get an article's neighbors in the list |
 
-### `client.Organization("organization_…").Products.Barcodes`
+### `client.Organization("organization_…").Articles.Barcodes`
 
 | Method | HTTP | Summary |
 |---|---|---|
-| `CreateAsync(productId, ProductBarcodeCreateParams)` | `POST /organizations/{id}/products/{productId}/barcodes` | Add a barcode to a product |
-| `GetAsync(productId, barcodeId)` | `GET /organizations/{id}/products/{productId}/barcodes/{barcodeId}` | Get a barcode of a product |
-| `DeleteAsync(productId, barcodeId)` | `DELETE /organizations/{id}/products/{productId}/barcodes/{barcodeId}` | Remove a barcode from a product |
-| `UpdateAsync(productId, barcodeId, ProductBarcodeUpdateParams)` | `PATCH /organizations/{id}/products/{productId}/barcodes/{barcodeId}` | Change a barcode of a product |
+| `CreateAsync(articleId, ArticleBarcodeCreateParams)` | `POST /organizations/{id}/articles/{articleId}/barcodes` | Add a barcode to an article |
+| `GetAsync(articleId, barcodeId)` | `GET /organizations/{id}/articles/{articleId}/barcodes/{barcodeId}` | Get a barcode of an article |
+| `DeleteAsync(articleId, barcodeId)` | `DELETE /organizations/{id}/articles/{articleId}/barcodes/{barcodeId}` | Remove a barcode from an article |
+| `UpdateAsync(articleId, barcodeId, ArticleBarcodeUpdateParams)` | `PATCH /organizations/{id}/articles/{articleId}/barcodes/{barcodeId}` | Change a barcode of an article |
 
 ### `client.Organization("organization_…").Companies`
 
@@ -520,7 +535,32 @@ is called once per operation and client (a line on the standard error by default
 
 | Method | HTTP | Summary |
 |---|---|---|
+| `ListAsync(DeliveryNoteListParams)` | `GET /organizations/{id}/delivery-notes` | List the delivery notes |
+| `CreateAsync(DeliveryNoteCreateParams)` | `POST /organizations/{id}/delivery-notes` | Create a delivery note |
+| `ListTagsAsync()` | `GET /organizations/{id}/delivery-notes/tags` | List the delivery notes' tags |
+| `BatchInvoiceAsync(DeliveryNoteBatchInvoiceParams)` | `POST /organizations/{id}/delivery-notes/batch-invoice` | Bill several delivery notes: one invoice per customer |
 | `GetAsync(deliveryNoteId)` | `GET /organizations/{id}/delivery-notes/{deliveryNoteId}` | Get a delivery note |
+| `DownloadPdfAsync(deliveryNoteId)` | `GET /organizations/{id}/delivery-notes/{deliveryNoteId}` (`Accept: application/pdf`) | Get a delivery note as a PDF file |
+| `DeleteAsync(deliveryNoteId)` | `DELETE /organizations/{id}/delivery-notes/{deliveryNoteId}` | Delete a delivery note |
+| `UpdateAsync(deliveryNoteId, DeliveryNoteUpdateParams)` | `PATCH /organizations/{id}/delivery-notes/{deliveryNoteId}` | Change a delivery note |
+| `GetNeighborsAsync(deliveryNoteId, DeliveryNoteGetNeighborsParams)` | `GET /organizations/{id}/delivery-notes/{deliveryNoteId}/neighbors` | Get a delivery note's neighbors in the list |
+| `EditAsync(deliveryNoteId, DeliveryNoteEditParams)` | `POST /organizations/{id}/delivery-notes/{deliveryNoteId}/edit` | Change a delivery note's lines, customer, date or description |
+| `GetEditabilityAsync(deliveryNoteId)` | `GET /organizations/{id}/delivery-notes/{deliveryNoteId}/editability` | Tell whether a delivery note can still be changed |
+| `InvoiceAsync(deliveryNoteId)` | `POST /organizations/{id}/delivery-notes/{deliveryNoteId}/invoice` | Bill a delivery note |
+| `SendAsync(deliveryNoteId, DeliveryNoteSendParams)` | `POST /organizations/{id}/delivery-notes/{deliveryNoteId}/send` | Send a delivery note by e-mail |
+
+### `client.Organization("organization_…").DeliveryNotes.StatusHistory`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `ListAsync(deliveryNoteId)` | `GET /organizations/{id}/delivery-notes/{deliveryNoteId}/status-history` | List a delivery note's status history |
+
+### `client.Organization("organization_…").DeliveryModes`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `ListAsync(DeliveryModeListParams)` | `GET /organizations/{id}/delivery-modes` | List the delivery modes |
+| `GetAsync(deliveryModeId)` | `GET /organizations/{id}/delivery-modes/{deliveryModeId}` | Get a delivery mode |
 
 ### `client.Organization("organization_…").Einvoicing`
 

@@ -7,7 +7,7 @@
  *
  * ```ts
  * try {
- *   await org.products.create({ number: 'A0012', name: 'Foin', vatRate: '5.5' });
+ *   await org.articles.create({ number: 'A0012', name: 'Foin', vatRate: '5.5' });
  * } catch (e) {
  *   if (e instanceof CoreConflictError) console.log(`taken: ${e.context.name}`);
  *   else throw e;
@@ -37,13 +37,15 @@ import {
 } from './core/errors.js';
 import type {
   EmptyContext,
+  ArticleBarcodeDuplicateContext,
+  ArticleBarcodeOutsideCompanyPrefixContext,
   AuthApiKeyLimitReachedContext,
   AuthRightMissingContext,
   AuthStepUpRequiredContext,
   BillingInvoiceAlreadyCreditedContext,
   BillingInvoiceAlreadyReinvoicedContext,
   BillingInvoiceCorrectionFixedContext,
-  BillingInvoiceForeignProductContext,
+  BillingInvoiceForeignArticleContext,
   BillingInvoiceNotADraftContext,
   BillingInvoiceNotCorrectableContext,
   BillingInvoiceNotCreditableContext,
@@ -69,12 +71,20 @@ import type {
   CrmCompanyInvalidIdentifierContext,
   CrmCompanyInvalidSiretContext,
   CrmPostalAddressReferencedContext,
+  DeliveryNoteDeliveryNoteAlreadyInvoicedContext,
+  DeliveryNoteDeliveryNoteBilledWithOrderContext,
+  DeliveryNoteDeliveryNoteForeignArticleContext,
+  DeliveryNoteDeliveryNoteLotBlockedContext,
+  DeliveryNoteDeliveryNoteNotDeletableContext,
+  DeliveryNoteDeliveryNoteNotEditableContext,
+  DeliveryNoteDeliveryNoteOutOfScopeReferenceContext,
+  DeliveryNoteDeliveryNoteRecipientUnsubscribedContext,
   EinvoicingEinvoiceNotEligibleContext,
   EinvoicingEinvoiceNotRetryableContext,
   EinvoicingIncomingEinvoiceNotAcceptedContext,
   EinvoicingRoutingAddressNotPublishedContext,
   OrderOrderAlreadyInvoicedContext,
-  OrderOrderForeignProductContext,
+  OrderOrderForeignArticleContext,
   OrderOrderNotDeletableContext,
   OrderOrderNotEditableContext,
   OrderOrderOutOfScopeReferenceContext,
@@ -85,11 +95,9 @@ import type {
   PaymentDebitBelowMinimumContext,
   PaymentDebitNotDebitableContext,
   PaymentDebitQuotaReachedContext,
-  ProductBarcodeDuplicateContext,
-  ProductBarcodeOutsideCompanyPrefixContext,
   QuotationQuotationAlreadyInvoicedContext,
   QuotationQuotationConvertedContext,
-  QuotationQuotationForeignProductContext,
+  QuotationQuotationForeignArticleContext,
   QuotationQuotationNotEditableContext,
   QuotationQuotationNotExtendableContext,
   QuotationQuotationOutOfScopeReferenceContext,
@@ -348,21 +356,21 @@ export class AuthApiKeyLimitReachedError extends ConflictError<'auth.api-key.lim
 }
 
 /**
- * `409 products.barcode.duplicate`: The product already carries this barcode (another product of the organization
+ * `409 articles.barcode.duplicate`: The article already carries this barcode (another article of the organization
  * may carry it too).
  */
-export class ProductBarcodeDuplicateError extends ConflictError<'products.barcode.duplicate', ProductBarcodeDuplicateContext> {
-  static readonly code = 'products.barcode.duplicate';
+export class ArticleBarcodeDuplicateError extends ConflictError<'articles.barcode.duplicate', ArticleBarcodeDuplicateContext> {
+  static readonly code = 'articles.barcode.duplicate';
   static readonly status: number | null = 409;
 }
 
 /**
- * `422 products.barcode.outside-company-prefix`: The organization declared its GS1 company prefix, and this EAN-13
- * does not start with it: register the supplier's barcode on the supplier's product, or use an internal code
+ * `422 articles.barcode.outside-company-prefix`: The organization declared its GS1 company prefix, and this EAN-13
+ * does not start with it: register the supplier's barcode on the supplier's article, or use an internal code
  * (restricted distribution, 200 to 299).
  */
-export class ProductBarcodeOutsideCompanyPrefixError extends UnprocessableEntityError<'products.barcode.outside-company-prefix', ProductBarcodeOutsideCompanyPrefixContext> {
-  static readonly code = 'products.barcode.outside-company-prefix';
+export class ArticleBarcodeOutsideCompanyPrefixError extends UnprocessableEntityError<'articles.barcode.outside-company-prefix', ArticleBarcodeOutsideCompanyPrefixContext> {
+  static readonly code = 'articles.barcode.outside-company-prefix';
   static readonly status: number | null = 422;
 }
 
@@ -427,15 +435,15 @@ export class BillingInvoiceStripeImportedError extends ConflictError<'billing.in
 }
 
 /**
- * `422 billing.invoice.foreign-product`: A line names a product of another organization: nothing was created.
+ * `422 billing.invoice.foreign-article`: A line names an article of another organization: nothing was created.
  */
-export class BillingInvoiceForeignProductError extends UnprocessableEntityError<'billing.invoice.foreign-product', BillingInvoiceForeignProductContext> {
-  static readonly code = 'billing.invoice.foreign-product';
+export class BillingInvoiceForeignArticleError extends UnprocessableEntityError<'billing.invoice.foreign-article', BillingInvoiceForeignArticleContext> {
+  static readonly code = 'billing.invoice.foreign-article';
   static readonly status: number | null = 422;
 }
 
 /**
- * `422 billing.invoice.out-of-scope-reference`: The invoice references a customer or products outside the caller's
+ * `422 billing.invoice.out-of-scope-reference`: The invoice references a customer or articles outside the caller's
  * tag scope: nothing was created.
  */
 export class BillingInvoiceOutOfScopeReferenceError extends UnprocessableEntityError<'billing.invoice.out-of-scope-reference', BillingInvoiceOutOfScopeReferenceContext> {
@@ -633,7 +641,7 @@ export class BillingInvoiceNotCorrectableError extends ConflictError<'billing.in
 
 /**
  * `billing.invoice.not-duplicable`: This invoice is not copied as a new draft: a credit note is never duplicated,
- * and a copy needs its customer and its products within the caller's tag scope, its customer still on file. Nothing
+ * and a copy needs its customer and its articles within the caller's tag scope, its customer still on file. Nothing
  * was created for it.
  * The document names no operation answering it, so its HTTP status is the one received.
  */
@@ -702,15 +710,15 @@ export class QuotationQuotationNotEditableError extends ConflictError<'quotation
 }
 
 /**
- * `422 quotations.quotation.foreign-product`: A line names a product of another organization: nothing was written.
+ * `422 quotations.quotation.foreign-article`: A line names an article of another organization: nothing was written.
  */
-export class QuotationQuotationForeignProductError extends UnprocessableEntityError<'quotations.quotation.foreign-product', QuotationQuotationForeignProductContext> {
-  static readonly code = 'quotations.quotation.foreign-product';
+export class QuotationQuotationForeignArticleError extends UnprocessableEntityError<'quotations.quotation.foreign-article', QuotationQuotationForeignArticleContext> {
+  static readonly code = 'quotations.quotation.foreign-article';
   static readonly status: number | null = 422;
 }
 
 /**
- * `422 quotations.quotation.out-of-scope-reference`: The quotation references a customer or products outside the
+ * `422 quotations.quotation.out-of-scope-reference`: The quotation references a customer or articles outside the
  * caller's tag scope: nothing was written.
  */
 export class QuotationQuotationOutOfScopeReferenceError extends UnprocessableEntityError<'quotations.quotation.out-of-scope-reference', QuotationQuotationOutOfScopeReferenceContext> {
@@ -759,15 +767,15 @@ export class OrderOrderNotEditableError extends ConflictError<'orders.order.not-
 }
 
 /**
- * `422 orders.order.foreign-product`: A line names a product of another organization: nothing was written.
+ * `422 orders.order.foreign-article`: A line names an article of another organization: nothing was written.
  */
-export class OrderOrderForeignProductError extends UnprocessableEntityError<'orders.order.foreign-product', OrderOrderForeignProductContext> {
-  static readonly code = 'orders.order.foreign-product';
+export class OrderOrderForeignArticleError extends UnprocessableEntityError<'orders.order.foreign-article', OrderOrderForeignArticleContext> {
+  static readonly code = 'orders.order.foreign-article';
   static readonly status: number | null = 422;
 }
 
 /**
- * `422 orders.order.out-of-scope-reference`: The order references a customer or products outside the caller's tag
+ * `422 orders.order.out-of-scope-reference`: The order references a customer or articles outside the caller's tag
  * scope: nothing was written.
  */
 export class OrderOrderOutOfScopeReferenceError extends UnprocessableEntityError<'orders.order.out-of-scope-reference', OrderOrderOutOfScopeReferenceContext> {
@@ -812,6 +820,94 @@ export class OrderOrderShopBilledError extends ConflictError<'orders.order.shop-
 export class OrderOrderRecipientUnsubscribedError extends MyleApiError<'orders.order.recipient-unsubscribed', OrderOrderRecipientUnsubscribedContext> {
   static readonly code = 'orders.order.recipient-unsubscribed';
   static readonly status: number | null = null;
+}
+
+/**
+ * `409 delivery-notes.delivery-note.not-deletable`: A billed delivery note is never deleted: its invoice carries a
+ * legal number (credit the invoice instead). Nothing was deleted.
+ */
+export class DeliveryNoteDeliveryNoteNotDeletableError extends ConflictError<'delivery-notes.delivery-note.not-deletable', DeliveryNoteDeliveryNoteNotDeletableContext> {
+  static readonly code = 'delivery-notes.delivery-note.not-deletable';
+  static readonly status: number | null = 409;
+}
+
+/**
+ * `409 delivery-notes.delivery-note.not-editable`: The delivery note has left the organization (mailed, shared by a
+ * link, read online, signed, published to the customer's linked organization), was made from an order, moved stock
+ * or is no longer waiting for its invoice: its lines, customer and description are kept as they are (delete it and
+ * make another one). Nothing was written.
+ */
+export class DeliveryNoteDeliveryNoteNotEditableError extends ConflictError<'delivery-notes.delivery-note.not-editable', DeliveryNoteDeliveryNoteNotEditableContext> {
+  static readonly code = 'delivery-notes.delivery-note.not-editable';
+  static readonly status: number | null = 409;
+}
+
+/**
+ * `422 delivery-notes.delivery-note.foreign-article`: A line names an article of another organization: nothing was
+ * written.
+ */
+export class DeliveryNoteDeliveryNoteForeignArticleError extends UnprocessableEntityError<'delivery-notes.delivery-note.foreign-article', DeliveryNoteDeliveryNoteForeignArticleContext> {
+  static readonly code = 'delivery-notes.delivery-note.foreign-article';
+  static readonly status: number | null = 422;
+}
+
+/**
+ * `422 delivery-notes.delivery-note.out-of-scope-reference`: The delivery note references a customer or articles
+ * outside the caller's tag scope: nothing was written.
+ */
+export class DeliveryNoteDeliveryNoteOutOfScopeReferenceError extends UnprocessableEntityError<'delivery-notes.delivery-note.out-of-scope-reference', DeliveryNoteDeliveryNoteOutOfScopeReferenceContext> {
+  static readonly code = 'delivery-notes.delivery-note.out-of-scope-reference';
+  static readonly status: number | null = 422;
+}
+
+/**
+ * `409 delivery-notes.delivery-note.already-invoiced`: The delivery note is billed already: by another member or
+ * key, by the nightly invoicing, or by the caller's own billing whose invoice was deleted since (the caller's own
+ * billing is otherwise answered again). Nothing was created.
+ */
+export class DeliveryNoteDeliveryNoteAlreadyInvoicedError extends ConflictError<'delivery-notes.delivery-note.already-invoiced', DeliveryNoteDeliveryNoteAlreadyInvoicedContext> {
+  static readonly code = 'delivery-notes.delivery-note.already-invoiced';
+  static readonly status: number | null = 409;
+}
+
+/**
+ * `409 delivery-notes.delivery-note.billed-with-order`: The delivery note's order is billed in several times
+ * (deposit invoices, then a final invoice that settles it): the note is billed with its order, never alone, which
+ * would bill its lines twice. Nothing was created.
+ */
+export class DeliveryNoteDeliveryNoteBilledWithOrderError extends ConflictError<'delivery-notes.delivery-note.billed-with-order', DeliveryNoteDeliveryNoteBilledWithOrderContext> {
+  static readonly code = 'delivery-notes.delivery-note.billed-with-order';
+  static readonly status: number | null = 409;
+}
+
+/**
+ * `409 delivery-notes.delivery-note.deposit-draft-pending`: The delivery note's order is billed in proportion to
+ * its deposits, and one of them is still a draft: validate or delete it first, otherwise this invoice would not
+ * deduct it. Nothing was created.
+ */
+export class DeliveryNoteDeliveryNoteDepositDraftPendingError extends ConflictError<'delivery-notes.delivery-note.deposit-draft-pending', EmptyContext> {
+  static readonly code = 'delivery-notes.delivery-note.deposit-draft-pending';
+  static readonly status: number | null = 409;
+}
+
+/**
+ * `delivery-notes.delivery-note.recipient-unsubscribed`: This address unsubscribed from the organization's e-mails:
+ * the delivery note was not sent to it.
+ * The document names no operation answering it, so its HTTP status is the one received.
+ */
+export class DeliveryNoteDeliveryNoteRecipientUnsubscribedError extends MyleApiError<'delivery-notes.delivery-note.recipient-unsubscribed', DeliveryNoteDeliveryNoteRecipientUnsubscribedContext> {
+  static readonly code = 'delivery-notes.delivery-note.recipient-unsubscribed';
+  static readonly status: number | null = null;
+}
+
+/**
+ * `409 delivery-notes.delivery-note.lot-blocked`: A line takes stock out of a lot that is blocked (by hand, or by a
+ * recall): a blocked lot no longer leaves the stock, on no delivery note. Unblock the lot, or choose another one.
+ * Nothing was written.
+ */
+export class DeliveryNoteDeliveryNoteLotBlockedError extends ConflictError<'delivery-notes.delivery-note.lot-blocked', DeliveryNoteDeliveryNoteLotBlockedContext> {
+  static readonly code = 'delivery-notes.delivery-note.lot-blocked';
+  static readonly status: number | null = 409;
 }
 
 /**
@@ -1070,8 +1166,8 @@ export const ERROR_CLASSES: Readonly<Record<string, ErrorClass>> = {
   'auth.session.required': AuthSessionRequiredError,
   'auth.step-up.required': AuthStepUpRequiredError,
   'auth.api-key.limit-reached': AuthApiKeyLimitReachedError,
-  'products.barcode.duplicate': ProductBarcodeDuplicateError,
-  'products.barcode.outside-company-prefix': ProductBarcodeOutsideCompanyPrefixError,
+  'articles.barcode.duplicate': ArticleBarcodeDuplicateError,
+  'articles.barcode.outside-company-prefix': ArticleBarcodeOutsideCompanyPrefixError,
   'crm.company.identifier-required': CrmCompanyIdentifierRequiredError,
   'crm.company.invalid-identifier': CrmCompanyInvalidIdentifierError,
   'crm.company.invalid-siret': CrmCompanyInvalidSiretError,
@@ -1079,7 +1175,7 @@ export const ERROR_CLASSES: Readonly<Record<string, ErrorClass>> = {
   'crm.postal-address.referenced': CrmPostalAddressReferencedError,
   'billing.invoice.not-a-draft': BillingInvoiceNotADraftError,
   'billing.invoice.stripe-imported': BillingInvoiceStripeImportedError,
-  'billing.invoice.foreign-product': BillingInvoiceForeignProductError,
+  'billing.invoice.foreign-article': BillingInvoiceForeignArticleError,
   'billing.invoice.out-of-scope-reference': BillingInvoiceOutOfScopeReferenceError,
   'billing.invoice.partial-credit-note': BillingInvoicePartialCreditNoteError,
   'billing.invoice.facturx-unavailable': BillingInvoiceFacturxUnavailableError,
@@ -1108,18 +1204,27 @@ export const ERROR_CLASSES: Readonly<Record<string, ErrorClass>> = {
   'quotations.quotation.already-invoiced': QuotationQuotationAlreadyInvoicedError,
   'quotations.quotation.has-deposits': QuotationQuotationHasDepositsError,
   'quotations.quotation.not-editable': QuotationQuotationNotEditableError,
-  'quotations.quotation.foreign-product': QuotationQuotationForeignProductError,
+  'quotations.quotation.foreign-article': QuotationQuotationForeignArticleError,
   'quotations.quotation.out-of-scope-reference': QuotationQuotationOutOfScopeReferenceError,
   'quotations.quotation.recipient-unsubscribed': QuotationQuotationRecipientUnsubscribedError,
   'orders.order.transition-refused': OrderOrderTransitionRefusedError,
   'orders.order.not-deletable': OrderOrderNotDeletableError,
   'orders.order.not-editable': OrderOrderNotEditableError,
-  'orders.order.foreign-product': OrderOrderForeignProductError,
+  'orders.order.foreign-article': OrderOrderForeignArticleError,
   'orders.order.out-of-scope-reference': OrderOrderOutOfScopeReferenceError,
   'orders.order.already-invoiced': OrderOrderAlreadyInvoicedError,
   'orders.order.has-deposits': OrderOrderHasDepositsError,
   'orders.order.shop-billed': OrderOrderShopBilledError,
   'orders.order.recipient-unsubscribed': OrderOrderRecipientUnsubscribedError,
+  'delivery-notes.delivery-note.not-deletable': DeliveryNoteDeliveryNoteNotDeletableError,
+  'delivery-notes.delivery-note.not-editable': DeliveryNoteDeliveryNoteNotEditableError,
+  'delivery-notes.delivery-note.foreign-article': DeliveryNoteDeliveryNoteForeignArticleError,
+  'delivery-notes.delivery-note.out-of-scope-reference': DeliveryNoteDeliveryNoteOutOfScopeReferenceError,
+  'delivery-notes.delivery-note.already-invoiced': DeliveryNoteDeliveryNoteAlreadyInvoicedError,
+  'delivery-notes.delivery-note.billed-with-order': DeliveryNoteDeliveryNoteBilledWithOrderError,
+  'delivery-notes.delivery-note.deposit-draft-pending': DeliveryNoteDeliveryNoteDepositDraftPendingError,
+  'delivery-notes.delivery-note.recipient-unsubscribed': DeliveryNoteDeliveryNoteRecipientUnsubscribedError,
+  'delivery-notes.delivery-note.lot-blocked': DeliveryNoteDeliveryNoteLotBlockedError,
   'einvoicing.organization.paid-plan-required': EinvoicingOrganizationPaidPlanRequiredError,
   'einvoicing.organization.not-subject': EinvoicingOrganizationNotSubjectError,
   'einvoicing.connection.not-connected': EinvoicingConnectionNotConnectedError,
@@ -1179,8 +1284,8 @@ export type MyleErrorCode =
   | 'auth.session.required'
   | 'auth.step-up.required'
   | 'auth.api-key.limit-reached'
-  | 'products.barcode.duplicate'
-  | 'products.barcode.outside-company-prefix'
+  | 'articles.barcode.duplicate'
+  | 'articles.barcode.outside-company-prefix'
   | 'crm.company.identifier-required'
   | 'crm.company.invalid-identifier'
   | 'crm.company.invalid-siret'
@@ -1188,7 +1293,7 @@ export type MyleErrorCode =
   | 'crm.postal-address.referenced'
   | 'billing.invoice.not-a-draft'
   | 'billing.invoice.stripe-imported'
-  | 'billing.invoice.foreign-product'
+  | 'billing.invoice.foreign-article'
   | 'billing.invoice.out-of-scope-reference'
   | 'billing.invoice.partial-credit-note'
   | 'billing.invoice.facturx-unavailable'
@@ -1217,18 +1322,27 @@ export type MyleErrorCode =
   | 'quotations.quotation.already-invoiced'
   | 'quotations.quotation.has-deposits'
   | 'quotations.quotation.not-editable'
-  | 'quotations.quotation.foreign-product'
+  | 'quotations.quotation.foreign-article'
   | 'quotations.quotation.out-of-scope-reference'
   | 'quotations.quotation.recipient-unsubscribed'
   | 'orders.order.transition-refused'
   | 'orders.order.not-deletable'
   | 'orders.order.not-editable'
-  | 'orders.order.foreign-product'
+  | 'orders.order.foreign-article'
   | 'orders.order.out-of-scope-reference'
   | 'orders.order.already-invoiced'
   | 'orders.order.has-deposits'
   | 'orders.order.shop-billed'
   | 'orders.order.recipient-unsubscribed'
+  | 'delivery-notes.delivery-note.not-deletable'
+  | 'delivery-notes.delivery-note.not-editable'
+  | 'delivery-notes.delivery-note.foreign-article'
+  | 'delivery-notes.delivery-note.out-of-scope-reference'
+  | 'delivery-notes.delivery-note.already-invoiced'
+  | 'delivery-notes.delivery-note.billed-with-order'
+  | 'delivery-notes.delivery-note.deposit-draft-pending'
+  | 'delivery-notes.delivery-note.recipient-unsubscribed'
+  | 'delivery-notes.delivery-note.lot-blocked'
   | 'einvoicing.organization.paid-plan-required'
   | 'einvoicing.organization.not-subject'
   | 'einvoicing.connection.not-connected'
@@ -1287,8 +1401,8 @@ export type KnownMyleApiError =
   | AuthSessionRequiredError
   | AuthStepUpRequiredError
   | AuthApiKeyLimitReachedError
-  | ProductBarcodeDuplicateError
-  | ProductBarcodeOutsideCompanyPrefixError
+  | ArticleBarcodeDuplicateError
+  | ArticleBarcodeOutsideCompanyPrefixError
   | CrmCompanyIdentifierRequiredError
   | CrmCompanyInvalidIdentifierError
   | CrmCompanyInvalidSiretError
@@ -1296,7 +1410,7 @@ export type KnownMyleApiError =
   | CrmPostalAddressReferencedError
   | BillingInvoiceNotADraftError
   | BillingInvoiceStripeImportedError
-  | BillingInvoiceForeignProductError
+  | BillingInvoiceForeignArticleError
   | BillingInvoiceOutOfScopeReferenceError
   | BillingInvoicePartialCreditNoteError
   | BillingInvoiceFacturxUnavailableError
@@ -1325,18 +1439,27 @@ export type KnownMyleApiError =
   | QuotationQuotationAlreadyInvoicedError
   | QuotationQuotationHasDepositsError
   | QuotationQuotationNotEditableError
-  | QuotationQuotationForeignProductError
+  | QuotationQuotationForeignArticleError
   | QuotationQuotationOutOfScopeReferenceError
   | QuotationQuotationRecipientUnsubscribedError
   | OrderOrderTransitionRefusedError
   | OrderOrderNotDeletableError
   | OrderOrderNotEditableError
-  | OrderOrderForeignProductError
+  | OrderOrderForeignArticleError
   | OrderOrderOutOfScopeReferenceError
   | OrderOrderAlreadyInvoicedError
   | OrderOrderHasDepositsError
   | OrderOrderShopBilledError
   | OrderOrderRecipientUnsubscribedError
+  | DeliveryNoteDeliveryNoteNotDeletableError
+  | DeliveryNoteDeliveryNoteNotEditableError
+  | DeliveryNoteDeliveryNoteForeignArticleError
+  | DeliveryNoteDeliveryNoteOutOfScopeReferenceError
+  | DeliveryNoteDeliveryNoteAlreadyInvoicedError
+  | DeliveryNoteDeliveryNoteBilledWithOrderError
+  | DeliveryNoteDeliveryNoteDepositDraftPendingError
+  | DeliveryNoteDeliveryNoteRecipientUnsubscribedError
+  | DeliveryNoteDeliveryNoteLotBlockedError
   | EinvoicingOrganizationPaidPlanRequiredError
   | EinvoicingOrganizationNotSubjectError
   | EinvoicingConnectionNotConnectedError

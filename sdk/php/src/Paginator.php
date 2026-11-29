@@ -11,11 +11,11 @@ namespace Myle;
  * `nextCursor` until the last page. Nothing is requested until you iterate or ask for a page.
  *
  * ```php
- * foreach ($org->products->list(status: 'ACTIVE') as $product) {
- *     echo $product->name, "\n";
+ * foreach ($org->articles->list(status: 'ACTIVE') as $article) {
+ *     echo $article->name, "\n";
  * }
- * $page = $org->products->list(limit: 200)->firstPage();   // $page->data, $page->hasMore(), $page->nextPage()
- * $first = $org->products->list()->toArray(max: 1000);
+ * $page = $org->articles->list(limit: 200)->firstPage();   // $page->data, $page->hasMore(), $page->nextPage()
+ * $first = $org->articles->list()->toArray(max: 1000);
  * ```
  *
  * @template T

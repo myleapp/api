@@ -7,7 +7,7 @@ package fr.myleapp.myle;
  *
  * @param operationId the operation: {@code getMe}
  * @param method the HTTP method
- * @param path the path template: {@code /organizations/{id}/products}
+ * @param path the path template: {@code /organizations/{id}/articles}
  * @param apiVersion the {@code Myle-API-Version} the client sent
  * @param deprecation the {@code Deprecation} header (RFC 9745, {@code @<unix seconds>}), or {@code null}
  * @param sunset the {@code Sunset} header (RFC 8594): when the behavior stops being served, or {@code null}

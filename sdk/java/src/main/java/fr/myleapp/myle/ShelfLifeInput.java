@@ -6,8 +6,8 @@ package fr.myleapp.myle;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 
 /**
- * The dates a product's goods carry: useBy (DLC), consumeBefore (DCR), bestBefore (DDM). An absent date is unchanged (a
- * change) or disabled without a delay (a creation). A member of a request body.
+ * The dates an article's goods carry: useBy (DLC), consumeBefore (DCR), bestBefore (DDM). An absent date is unchanged
+ * (a change) or disabled without a delay (a creation). A member of a request body.
  *
  * <pre>{@code
  * ShelfLifeInput value = ShelfLifeInput.builder().build();
@@ -60,7 +60,7 @@ public final class ShelfLifeInput {
         private Builder() {}
 
         /**
-         * One of a product's shelf-life dates. On a creation, an absent member takes its default (disabled, no delay);
+         * One of an article's shelf-life dates. On a creation, an absent member takes its default (disabled, no delay);
          * on a change (merge patch), an absent member is unchanged. {@code null} is sent as {@code null} (an update
          * clears the member).
          *
@@ -73,7 +73,7 @@ public final class ShelfLifeInput {
         }
 
         /**
-         * One of a product's shelf-life dates. On a creation, an absent member takes its default (disabled, no delay);
+         * One of an article's shelf-life dates. On a creation, an absent member takes its default (disabled, no delay);
          * on a change (merge patch), an absent member is unchanged. {@code null} is sent as {@code null} (an update
          * clears the member).
          *
@@ -86,7 +86,7 @@ public final class ShelfLifeInput {
         }
 
         /**
-         * One of a product's shelf-life dates. On a creation, an absent member takes its default (disabled, no delay);
+         * One of an article's shelf-life dates. On a creation, an absent member takes its default (disabled, no delay);
          * on a change (merge patch), an absent member is unchanged. {@code null} is sent as {@code null} (an update
          * clears the member).
          *

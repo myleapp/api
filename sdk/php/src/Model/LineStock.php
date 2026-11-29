@@ -12,7 +12,7 @@ use Myle\MyleObject;
 use Myle\ResponseInfo;
 
 /**
- * A stock of a line's product, and what it can give.
+ * A stock of a line's article, and what it can give.
  *
  * Read-only. `toArray()` gives the JSON as received (unknown members included), `get('member')` any member.
  * `etag()` and `lastResponse()` tell the version and the response it came in.

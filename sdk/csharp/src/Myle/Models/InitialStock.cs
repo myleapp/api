@@ -11,13 +11,13 @@ using System.Text.Json.Nodes;
 namespace Myle;
 
 /// <summary>
-/// The stock created with a product, in the same transaction: the product is not created without it. Requires the
+/// The stock created with an article, in the same transaction: the article is not created without it. Requires the
 /// Stocks module and STOCKS_CREATE, and STOCKLINES_CREATE for a quantity above 0. lot: the lot of that quantity
 /// (declared empty without a quantity); absent or null for none. Sent in a request; a member left null is not sent.
 /// </summary>
 public sealed class InitialStock : IJsonWritable
 {
-    /// <summary>The stock's name; absent or null: the product's name.</summary>
+    /// <summary>The stock's name; absent or null: the article's name.</summary>
     public string? Label { get; init; }
 
     /// <summary>

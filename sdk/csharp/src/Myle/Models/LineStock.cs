@@ -10,7 +10,7 @@ using System.Text.Json.Serialization;
 
 namespace Myle;
 
-/// <summary>A stock of a line's product, and what it can give.</summary>
+/// <summary>A stock of a line's article, and what it can give.</summary>
 public sealed record LineStock : MyleObject
 {
     /// <summary>The stock (stock_&lt;uuid&gt;): send it as a lot's stockId.</summary>

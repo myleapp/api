@@ -11,6 +11,50 @@
 use serde::{Deserialize, Serialize};
 
 crate::transport::string_enum! {
+    /// The values of `ArticleSort`.
+    ArticleSort {
+        /// `name`
+        Name = "name",
+        /// `-name`
+        NameDesc = "-name",
+        /// `number`
+        Number = "number",
+        /// `-number`
+        NumberDesc = "-number",
+        /// `accountingNumber`
+        AccountingNumber = "accountingNumber",
+        /// `-accountingNumber`
+        AccountingNumberDesc = "-accountingNumber",
+        /// `createdAt`
+        CreatedAt = "createdAt",
+        /// `-createdAt`
+        CreatedAtDesc = "-createdAt",
+        /// `updatedAt`
+        UpdatedAt = "updatedAt",
+        /// `-updatedAt`
+        UpdatedAtDesc = "-updatedAt",
+    }
+}
+
+crate::transport::string_enum! {
+    /// The values of `ArticleStatus`.
+    ArticleStatus {
+        /// `ACTIVE`
+        Active = "ACTIVE",
+    }
+}
+
+crate::transport::string_enum! {
+    /// The values of `ArticleTagMode`.
+    ArticleTagMode {
+        /// `ANY`
+        Any = "ANY",
+        /// `ALL`
+        All = "ALL",
+    }
+}
+
+crate::transport::string_enum! {
     /// The values of `BarcodeFormat`.
     BarcodeFormat {
         /// `EAN_13`
@@ -83,6 +127,50 @@ crate::transport::string_enum! {
         Consumer = "CONSUMER",
         /// `FOREIGN`
         Foreign = "FOREIGN",
+    }
+}
+
+crate::transport::string_enum! {
+    /// The values of `DeliveryNoteSort`.
+    DeliveryNoteSort {
+        /// `-number`
+        NumberDesc = "-number",
+        /// `number`
+        Number = "number",
+        /// `-createdAt`
+        CreatedAtDesc = "-createdAt",
+        /// `createdAt`
+        CreatedAt = "createdAt",
+        /// `updatedAt`
+        UpdatedAt = "updatedAt",
+        /// `-updatedAt`
+        UpdatedAtDesc = "-updatedAt",
+        /// `-deliveryDate`
+        DeliveryDateDesc = "-deliveryDate",
+        /// `deliveryDate`
+        DeliveryDate = "deliveryDate",
+    }
+}
+
+crate::transport::string_enum! {
+    /// The values of `DeliveryNoteStatus`.
+    DeliveryNoteStatus {
+        /// `WAITING_FOR_INVOICING`
+        WaitingForInvoicing = "WAITING_FOR_INVOICING",
+        /// `INVOICED`
+        Invoiced = "INVOICED",
+        /// `BILLED_WITH_ORDER`
+        BilledWithOrder = "BILLED_WITH_ORDER",
+    }
+}
+
+crate::transport::string_enum! {
+    /// The values of `DeliveryNoteTagMode`.
+    DeliveryNoteTagMode {
+        /// `ANY`
+        Any = "ANY",
+        /// `ALL`
+        All = "ALL",
     }
 }
 
@@ -301,50 +389,6 @@ crate::transport::string_enum! {
 }
 
 crate::transport::string_enum! {
-    /// The values of `ProductSort`.
-    ProductSort {
-        /// `name`
-        Name = "name",
-        /// `-name`
-        NameDesc = "-name",
-        /// `number`
-        Number = "number",
-        /// `-number`
-        NumberDesc = "-number",
-        /// `accountingNumber`
-        AccountingNumber = "accountingNumber",
-        /// `-accountingNumber`
-        AccountingNumberDesc = "-accountingNumber",
-        /// `createdAt`
-        CreatedAt = "createdAt",
-        /// `-createdAt`
-        CreatedAtDesc = "-createdAt",
-        /// `updatedAt`
-        UpdatedAt = "updatedAt",
-        /// `-updatedAt`
-        UpdatedAtDesc = "-updatedAt",
-    }
-}
-
-crate::transport::string_enum! {
-    /// The values of `ProductStatus`.
-    ProductStatus {
-        /// `ACTIVE`
-        Active = "ACTIVE",
-    }
-}
-
-crate::transport::string_enum! {
-    /// The values of `ProductTagMode`.
-    ProductTagMode {
-        /// `ANY`
-        Any = "ANY",
-        /// `ALL`
-        All = "ALL",
-    }
-}
-
-crate::transport::string_enum! {
     /// The values of `QuotationSort`.
     QuotationSort {
         /// `-number`
@@ -504,6 +548,131 @@ pub struct ApiKey {
     pub extra: serde_json::Map<String, serde_json::Value>,
 }
 
+/// An article of the organization's catalog, goods or a service. unitPrice: its unit price excluding VAT, up to 4
+/// decimals, or null when the catalog gives none; costPrice: its purchase price excluding VAT (set by a supplier
+/// catalog import), or null; createdBy: who created it, a person or an organization key's robot, or null when
+/// that is not known; shelfLife: the dates its goods carry (DLC, DCR, DDM).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct Article {
+    /// The article's id (article_&lt;uuid&gt;)
+    pub id: String,
+    /// Always "article"
+    pub object: String,
+    /// The organization it belongs to (organization_&lt;uuid&gt;)
+    #[serde(rename = "organizationId")]
+    pub organization_id: String,
+    /// The article's reference in the catalog, unique among the organization's articles (A0012)
+    pub number: String,
+    /// The article's name
+    pub name: String,
+    /// ACTIVE. An open enum: tolerate a value you do not know. A deleted article is never returned (404)
+    pub status: ArticleStatus,
+    /// Its unit price excluding VAT, up to 4 decimals, or null when the catalog gives none.
+    #[serde(rename = "unitPrice", default)]
+    pub unit_price: Option<Money>,
+    /// Its purchase price excluding VAT (set by a supplier catalog import), or null.
+    #[serde(rename = "costPrice", default)]
+    pub cost_price: Option<Money>,
+    /// The VAT rate, a decimal string in percent: "20", "5.5"
+    #[serde(rename = "vatRate")]
+    pub vat_rate: String,
+    /// The accounting account sales of this article are booked to (706000…), or null for the default
+    #[serde(rename = "accountingNumber", default)]
+    pub accounting_number: Option<String>,
+    /// The article's barcodes, its main one first
+    pub barcodes: Vec<Barcode>,
+    /// The article's tags, sorted
+    pub tags: Vec<String>,
+    /// When the article was created (RFC 3339, UTC)
+    #[serde(rename = "createdAt")]
+    pub created_at: String,
+    /// When the article last changed (RFC 3339, UTC), its barcodes included
+    #[serde(rename = "updatedAt")]
+    pub updated_at: String,
+    /// Who created it, a person or an organization key's robot, or null when that is not known.
+    #[serde(rename = "createdBy", default)]
+    pub created_by: Option<Author>,
+    /// Where the article comes from, as its labels say (« France », « Bretagne »), in their order
+    pub origins: Vec<String>,
+    /// The dates its goods carry (DLC, DCR, DDM).
+    #[serde(rename = "shelfLife")]
+    pub shelf_life: ShelfLife,
+    /// The weight of one unit, in grams (an integer), or null when not known; a tour's load adds it up
+    #[serde(rename = "weightGrams", default)]
+    pub weight_grams: Option<i32>,
+    /// The volume of one unit, in milliliters (an integer), or null when not known; a tour's load adds it up
+    #[serde(rename = "volumeMilliliters", default)]
+    pub volume_milliliters: Option<i32>,
+    /// The coefficient its unit price was derived from its cost price with (unitPrice = costPrice × coefficient),
+    /// a decimal string ("1.35"), set by a supplier catalog import; null otherwise. Read-only
+    #[serde(rename = "marginCoefficient", default)]
+    pub margin_coefficient: Option<String>,
+    /// The supplier catalog it was imported from, a key of Myle's import profiles (pointp…); null for an article
+    /// created otherwise. Read-only
+    #[serde(rename = "importSupplier", default)]
+    pub import_supplier: Option<String>,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// The detail of this error
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct ArticleBarcodeDuplicateContext {
+    /// The barcode sent
+    pub value: String,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// The detail of this error
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct ArticleBarcodeOutsideCompanyPrefixContext {
+    /// The organization's GS1 company prefix
+    #[serde(rename = "companyPrefix")]
+    pub company_prefix: String,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// An article's place in the article list: previous, the article right before it, and next, the article right
+/// after it; each null at an end of the list, both null when the filters leave the article out of it
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct ArticleNeighbors {
+    /// An article, in short: enough to name it and to fetch it
+    #[serde(default)]
+    pub previous: Option<ArticleSummary>,
+    /// An article, in short: enough to name it and to fetch it
+    #[serde(default)]
+    pub next: Option<ArticleSummary>,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// An article, in short: enough to name it and to fetch it
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct ArticleSummary {
+    /// The article's id (article_&lt;uuid&gt;)
+    pub id: String,
+    /// Always "article"
+    pub object: String,
+    /// The article's reference in the catalog
+    pub number: String,
+    /// The article's name
+    pub name: String,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
 /// The detail of this error
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
@@ -557,7 +726,7 @@ pub struct Author {
     pub extra: serde_json::Map<String, serde_json::Value>,
 }
 
-/// A barcode of a product (EAN-13, GTIN…)
+/// A barcode of an article (EAN-13, GTIN…)
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct Barcode {
@@ -567,7 +736,7 @@ pub struct Barcode {
     pub value: String,
     /// Its symbology: EAN_13, EAN_8, CODE_128 or QR_CODE. An open enum: tolerate a value you do not know
     pub format: BarcodeFormat,
-    /// Whether it is the product's main barcode (at most one is)
+    /// Whether it is the article's main barcode (at most one is)
     #[serde(rename = "isPrimary")]
     pub is_primary: bool,
     /// The members this SDK does not know yet, as received.
@@ -624,10 +793,10 @@ pub struct BillingInvoiceCorrectionFixedContext {
 /// The detail of this error
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
-pub struct BillingInvoiceForeignProductContext {
-    /// The products refused (product_&lt;uuid&gt;), as sent
-    #[serde(rename = "productIds")]
-    pub product_ids: Vec<String>,
+pub struct BillingInvoiceForeignArticleContext {
+    /// The articles refused (article_&lt;uuid&gt;)
+    #[serde(rename = "articleIds")]
+    pub article_ids: Vec<String>,
     /// The members this SDK does not know yet, as received.
     #[serde(flatten)]
     pub extra: serde_json::Map<String, serde_json::Value>,
@@ -671,8 +840,8 @@ pub struct BillingInvoiceNotCreditableContext {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct BillingInvoiceNotDuplicableContext {
-    /// Why: CREDIT_NOTE (a credit note, generated or hand-made), OUT_OF_SCOPE_REFERENCE (its customer or a
-    /// product outside the caller's tag scope), CUSTOMER_NOT_FOUND (its customer is no longer on file)
+    /// Why: CREDIT_NOTE (a credit note, generated or hand-made), OUT_OF_SCOPE_REFERENCE (its customer or an
+    /// article outside the caller's tag scope), CUSTOMER_NOT_FOUND (its customer is no longer on file)
     pub reason: String,
     /// The members this SDK does not know yet, as received.
     #[serde(flatten)]
@@ -719,9 +888,9 @@ pub struct BillingInvoiceNotReinvoiceableContext {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct BillingInvoiceOutOfScopeReferenceContext {
-    /// What is out of scope: company or product
+    /// What is out of scope: company or article
     pub kind: String,
-    /// The ids refused (company_&lt;uuid&gt;, product_&lt;uuid&gt;), as sent
+    /// The ids refused (company_&lt;uuid&gt;, article_&lt;uuid&gt;)
     pub ids: Vec<String>,
     /// The members this SDK does not know yet, as received.
     #[serde(flatten)]
@@ -1200,8 +1369,31 @@ pub struct DeliveryAddressInput {
     pub siret: Option<String>,
 }
 
+/// A delivery mode the organization offers: the label a delivery note carries
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct DeliveryMode {
+    /// The delivery mode's id (deliveryMode_&lt;uuid&gt;)
+    pub id: String,
+    /// Always "deliveryMode"
+    pub object: String,
+    /// Its label, as a delivery note carries it (deliveryMode)
+    pub name: String,
+    /// Its place in the organization's list, from 1
+    pub position: i32,
+    /// false once retired: kept for the notes that carry it, no longer offered
+    pub active: bool,
+    /// When it was created (RFC 3339, UTC)
+    #[serde(rename = "createdAt")]
+    pub created_at: String,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
 /// A delivery note (« bon de livraison »): the goods handed to a customer, with the stock lots they left from.
-/// Read alone for now: the rest of the delivery notes (list, create, send, bill) comes with their own lot
+/// Born WAITING_FOR_INVOICING with its number (there is no draft). subtotal: the lines' quantity × unitPrice,
+/// excluding VAT; vat: their VAT; total: both.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct DeliveryNote {
@@ -1248,6 +1440,134 @@ pub struct DeliveryNote {
     /// When it, its lines or its status last changed (RFC 3339, UTC)
     #[serde(rename = "updatedAt")]
     pub updated_at: String,
+    /// How the goods were delivered: the label of one of the organization's delivery modes, or null
+    #[serde(rename = "deliveryMode", default)]
+    pub delivery_mode: Option<String>,
+    /// The lines' quantity × unitPrice, excluding VAT.
+    pub subtotal: Money,
+    /// Their VAT.
+    pub vat: Money,
+    /// Both.
+    pub total: Money,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// The detail of this error
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct DeliveryNoteDeliveryNoteAlreadyInvoicedContext {
+    /// The invoice that billed it (invoice_&lt;uuid&gt;), or null when none lives any more
+    #[serde(rename = "invoiceId")]
+    pub invoice_id: String,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// The detail of this error
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct DeliveryNoteDeliveryNoteBilledWithOrderContext {
+    /// Its order (order_&lt;uuid&gt;), or null
+    #[serde(rename = "orderId")]
+    pub order_id: String,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// The detail of this error
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct DeliveryNoteDeliveryNoteForeignArticleContext {
+    /// The articles refused (article_&lt;uuid&gt;)
+    #[serde(rename = "articleIds")]
+    pub article_ids: Vec<String>,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// The detail of this error
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct DeliveryNoteDeliveryNoteLotBlockedContext {
+    /// The first lot refused, as the web app shows it
+    pub lot: String,
+    /// Every lot refused
+    pub lots: Vec<String>,
+    /// Their stocks (stock_&lt;uuid&gt;), in the order of lots
+    #[serde(rename = "stockIds")]
+    pub stock_ids: Vec<String>,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// The detail of this error
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct DeliveryNoteDeliveryNoteNotDeletableContext {
+    /// The delivery note's status: INVOICED
+    pub status: String,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// The detail of this error
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct DeliveryNoteDeliveryNoteNotEditableContext {
+    /// Why: NOT_DRAFT (no longer WAITING_FOR_INVOICING), FROM_ORDER, STOCK_MOVED, MAILED, SHARE_LINK,
+    /// PUBLIC_ACCESS, SIGNED, TRANSMITTED
+    pub reason: String,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// The detail of this error
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct DeliveryNoteDeliveryNoteOutOfScopeReferenceContext {
+    /// What is out of scope: company or article
+    pub kind: String,
+    /// The ids refused (company_&lt;uuid&gt;, article_&lt;uuid&gt;)
+    pub ids: Vec<String>,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// The detail of this error
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct DeliveryNoteDeliveryNoteRecipientUnsubscribedContext {
+    /// The address refused (companyEmailAddress_&lt;uuid&gt;)
+    #[serde(rename = "emailAddressId")]
+    pub email_address_id: String,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// Whether a delivery note's lines, customer and description can still be changed: editable, or reason says why
+/// not
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct DeliveryNoteEditability {
+    /// true while it waits for its invoice and has not left the organization (no mail, link, online read,
+    /// signature, publication to the customer's linked organization), was not made from an order and moved no
+    /// stock
+    pub editable: bool,
+    /// Why it cannot, or null: NOT_DRAFT (no longer WAITING_FOR_INVOICING), FROM_ORDER, STOCK_MOVED (delete it
+    /// and make another), MAILED, SHARE_LINK, PUBLIC_ACCESS (read online), SIGNED, TRANSMITTED (published to the
+    /// customer's linked organization). An open list
+    #[serde(default)]
+    pub reason: Option<String>,
     /// The members this SDK does not know yet, as received.
     #[serde(flatten)]
     pub extra: serde_json::Map<String, serde_json::Value>,
@@ -1259,10 +1579,10 @@ pub struct DeliveryNote {
 pub struct DeliveryNoteLine {
     /// The line's position in the delivery note, from 0
     pub index: i32,
-    /// The catalog product it delivers (product_&lt;uuid&gt;), or null
-    #[serde(rename = "productId", default)]
-    pub product_id: Option<String>,
-    /// The product's reference as printed, or null
+    /// The catalog article it delivers (article_&lt;uuid&gt;), or null
+    #[serde(rename = "articleId", default)]
+    pub article_id: Option<String>,
+    /// The article's reference as printed, or null
     #[serde(default)]
     pub number: Option<String>,
     /// The line's label
@@ -1296,6 +1616,116 @@ pub struct DeliveryNoteLine {
     /// The days until the « date de durabilité minimale » (DDM) printed, or null
     #[serde(rename = "bestBeforeDays", default)]
     pub best_before_days: Option<i32>,
+    /// The lot's best-before date (YYYY-MM-DD), or null
+    #[serde(rename = "lotBestBeforeDate", default)]
+    pub lot_best_before_date: Option<String>,
+    /// The accounting account its invoice line is booked to (706000…), or null for the default
+    #[serde(rename = "accountingNumber", default)]
+    pub accounting_number: Option<String>,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// A line of a delivery note. unitPrice: in EUR, excluding VAT. One line is one lot: deliver from several lots
+/// with one line each
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+pub struct DeliveryNoteLineInput {
+    /// The catalog article it delivers (article_&lt;uuid&gt;); absent for a line without an article
+    #[serde(rename = "articleId", default, skip_serializing_if = "Option::is_none")]
+    pub article_id: Option<String>,
+    /// The article's reference as printed
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub number: Option<String>,
+    /// The line's label
+    pub name: String,
+    /// The quantity delivered, a decimal string: "12.5"
+    pub quantity: String,
+    /// In EUR, excluding VAT.
+    #[serde(rename = "unitPrice")]
+    pub unit_price: Money,
+    /// The VAT rate in percent, a decimal string from 0 to 100: "20"
+    #[serde(rename = "vatRate")]
+    pub vat_rate: String,
+    /// The accounting account its invoice line is booked to; absent for the default
+    #[serde(rename = "accountingNumber", default, skip_serializing_if = "Option::is_none")]
+    pub accounting_number: Option<String>,
+    /// The stock the goods leave (stock_&lt;uuid&gt;, one of the organization's stocks of the line's article):
+    /// its stock movement is written; absent, no stock moves
+    #[serde(rename = "stockId", default, skip_serializing_if = "Option::is_none")]
+    pub stock_id: Option<String>,
+    /// The lot's number (traceability code) the goods leave from, in the stock named (a number the stock does not
+    /// know yet is created)
+    #[serde(rename = "lotNumber", default, skip_serializing_if = "Option::is_none")]
+    pub lot_number: Option<String>,
+    /// The lot's best-before date (YYYY-MM-DD)
+    #[serde(rename = "lotBestBeforeDate", default, skip_serializing_if = "Option::is_none")]
+    pub lot_best_before_date: Option<String>,
+    /// Where the goods come from
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub origin: Option<String>,
+    /// The days until the « date limite de consommation » (DLC) to print
+    #[serde(rename = "useByDays", default, skip_serializing_if = "Option::is_none")]
+    pub use_by_days: Option<i32>,
+    /// The days until the « date de consommation recommandée » (DCR) to print
+    #[serde(rename = "consumeBeforeDays", default, skip_serializing_if = "Option::is_none")]
+    pub consume_before_days: Option<i32>,
+    /// The days until the « date de durabilité minimale » (DDM) to print
+    #[serde(rename = "bestBeforeDays", default, skip_serializing_if = "Option::is_none")]
+    pub best_before_days: Option<i32>,
+}
+
+/// A delivery note's place in the list: previous, the note right before it, and next, the one right after it;
+/// each null at an end of the list, both null when the filters leave the note out of it
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct DeliveryNoteNeighbors {
+    /// A delivery note, in short: enough to name it and to fetch it
+    #[serde(default)]
+    pub previous: Option<DeliveryNoteSummary>,
+    /// A delivery note, in short: enough to name it and to fetch it
+    #[serde(default)]
+    pub next: Option<DeliveryNoteSummary>,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// One status a delivery note went through. author: the person or the organization key's robot that set it, or
+/// null when Myle did (its creation, the nightly invoicing)
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct DeliveryNoteStatusChange {
+    /// The status it took (see the delivery note's)
+    pub status: String,
+    /// When it took it (RFC 3339, UTC)
+    #[serde(rename = "changedAt")]
+    pub changed_at: String,
+    /// Who did something: a person (USER) or the robot account of an organization API key (ROBOT), which acts in
+    /// the key's name
+    #[serde(default)]
+    pub author: Option<Author>,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// A delivery note, in short: enough to name it and to fetch it
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct DeliveryNoteSummary {
+    /// The delivery note's id (deliveryNote_&lt;uuid&gt;)
+    pub id: String,
+    /// Always "deliveryNote"
+    pub object: String,
+    /// Its number, or null
+    #[serde(default)]
+    pub number: Option<String>,
+    /// Its status (see the delivery note's)
+    pub status: String,
+    /// The customer's name as the note froze it
+    #[serde(rename = "companyName")]
+    pub company_name: String,
     /// The members this SDK does not know yet, as received.
     #[serde(flatten)]
     pub extra: serde_json::Map<String, serde_json::Value>,
@@ -1846,12 +2276,12 @@ pub struct IncomingEinvoiceSender {
     pub extra: serde_json::Map<String, serde_json::Value>,
 }
 
-/// The stock created with a product, in the same transaction: the product is not created without it. Requires the
-/// Stocks module and STOCKS_CREATE, and STOCKLINES_CREATE for a quantity above 0. lot: the lot of that quantity
-/// (declared empty without a quantity); absent or null for none.
+/// The stock created with an article, in the same transaction: the article is not created without it. Requires
+/// the Stocks module and STOCKS_CREATE, and STOCKLINES_CREATE for a quantity above 0. lot: the lot of that
+/// quantity (declared empty without a quantity); absent or null for none.
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 pub struct InitialStock {
-    /// The stock's name; absent or null: the product's name
+    /// The stock's name; absent or null: the article's name
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub label: Option<String>,
     /// The quantity in stock at once, a decimal string from 0 to 10000000, written as one « Stock initial »
@@ -1863,7 +2293,7 @@ pub struct InitialStock {
     pub lot: Option<InitialStockLot>,
 }
 
-/// A lot of the stock created with a product
+/// A lot of the stock created with an article
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 pub struct InitialStockLot {
     /// The lot's number, as printed on the goods
@@ -2034,10 +2464,10 @@ pub struct InvoiceEligibility {
 pub struct InvoiceLine {
     /// The line's position in the invoice, from 0
     pub index: i32,
-    /// The catalog product it sells (product_&lt;uuid&gt;), or null for a free line
-    #[serde(rename = "productId", default)]
-    pub product_id: Option<String>,
-    /// The product's reference as printed, or null
+    /// The catalog article it sells (article_&lt;uuid&gt;), or null for a free line
+    #[serde(rename = "articleId", default)]
+    pub article_id: Option<String>,
+    /// The article's reference as printed, or null
     #[serde(default)]
     pub number: Option<String>,
     /// The line's label
@@ -2074,10 +2504,10 @@ pub struct InvoiceLine {
 /// A line of a new invoice
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 pub struct InvoiceLineInput {
-    /// The catalog product it sells (product_&lt;uuid&gt;); absent for a free line
-    #[serde(rename = "productId", default, skip_serializing_if = "Option::is_none")]
-    pub product_id: Option<String>,
-    /// The product's reference as printed
+    /// The catalog article it sells (article_&lt;uuid&gt;); absent for a free line
+    #[serde(rename = "articleId", default, skip_serializing_if = "Option::is_none")]
+    pub article_id: Option<String>,
+    /// The article's reference as printed
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub number: Option<String>,
     /// The line's label
@@ -2225,7 +2655,7 @@ pub struct LegalForm {
     pub extra: serde_json::Map<String, serde_json::Value>,
 }
 
-/// A stock of a line's product, and what it can give
+/// A stock of a line's article, and what it can give
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct LineStock {
@@ -2254,14 +2684,14 @@ pub struct LineStockAvailability {
     /// The line's index: a lot's lineIndex
     #[serde(rename = "lineIndex")]
     pub line_index: i32,
-    /// Its product (product_&lt;uuid&gt;), or null
-    #[serde(rename = "productId", default)]
-    pub product_id: Option<String>,
+    /// Its article (article_&lt;uuid&gt;), or null
+    #[serde(rename = "articleId", default)]
+    pub article_id: Option<String>,
     /// Its label
     pub name: String,
     /// The quantity ordered, a decimal string
     pub quantity: String,
-    /// The stocks of its product
+    /// The stocks of its article
     pub stocks: Vec<LineStock>,
     /// The members this SDK does not know yet, as received.
     #[serde(flatten)]
@@ -2523,10 +2953,10 @@ pub struct OrderEligibility {
 pub struct OrderLine {
     /// The line's position in the order, from 0
     pub index: i32,
-    /// The catalog product it orders (product_&lt;uuid&gt;), or null for a line without a product
-    #[serde(rename = "productId", default)]
-    pub product_id: Option<String>,
-    /// The product's reference as printed, or null
+    /// The catalog article it orders (article_&lt;uuid&gt;), or null for a line without an article
+    #[serde(rename = "articleId", default)]
+    pub article_id: Option<String>,
+    /// The article's reference as printed, or null
     #[serde(default)]
     pub number: Option<String>,
     /// The line's label
@@ -2568,10 +2998,10 @@ pub struct OrderLine {
 /// chosen when the goods leave (POST …/deliver, POST …/invoice)
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 pub struct OrderLineInput {
-    /// The catalog product it orders (product_&lt;uuid&gt;)
-    #[serde(rename = "productId")]
-    pub product_id: String,
-    /// The product's reference as printed
+    /// The catalog article it orders (article_&lt;uuid&gt;)
+    #[serde(rename = "articleId")]
+    pub article_id: String,
+    /// The article's reference as printed
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub number: Option<String>,
     /// The line's label
@@ -2608,7 +3038,7 @@ pub struct OrderLotInput {
     #[serde(rename = "lineIndex")]
     pub line_index: i32,
     /// The stock they leave (stock_&lt;uuid&gt;, one of the stocks GET …/stock-availability offers the line: a
-    /// stock of another product is a 422)
+    /// stock of another article is a 422)
     #[serde(rename = "stockId", default, skip_serializing_if = "Option::is_none")]
     pub stock_id: Option<String>,
     /// The lot's number (its traceability code), as GET …/stock-availability gives it
@@ -2662,10 +3092,10 @@ pub struct OrderOrderAlreadyInvoicedContext {
 /// The detail of this error
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
-pub struct OrderOrderForeignProductContext {
-    /// The products refused (product_&lt;uuid&gt;)
-    #[serde(rename = "productIds")]
-    pub product_ids: Vec<String>,
+pub struct OrderOrderForeignArticleContext {
+    /// The articles refused (article_&lt;uuid&gt;)
+    #[serde(rename = "articleIds")]
+    pub article_ids: Vec<String>,
     /// The members this SDK does not know yet, as received.
     #[serde(flatten)]
     pub extra: serde_json::Map<String, serde_json::Value>,
@@ -2698,9 +3128,9 @@ pub struct OrderOrderNotEditableContext {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct OrderOrderOutOfScopeReferenceContext {
-    /// What is out of scope: company or product
+    /// What is out of scope: company or article
     pub kind: String,
-    /// The ids refused (company_&lt;uuid&gt;, product_&lt;uuid&gt;)
+    /// The ids refused (company_&lt;uuid&gt;, article_&lt;uuid&gt;)
     pub ids: Vec<String>,
     /// The members this SDK does not know yet, as received.
     #[serde(flatten)]
@@ -3097,131 +3527,6 @@ pub struct PostalAddressGeocode {
     pub extra: serde_json::Map<String, serde_json::Value>,
 }
 
-/// A product or a service of the organization's catalog. unitPrice: its unit price excluding VAT, up to 4
-/// decimals, or null when the catalog gives none; costPrice: its purchase price excluding VAT (set by a supplier
-/// catalog import), or null; createdBy: who created it, a person or an organization key's robot, or null when
-/// that is not known; shelfLife: the dates its goods carry (DLC, DCR, DDM).
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[non_exhaustive]
-pub struct Product {
-    /// The product's id (product_&lt;uuid&gt;)
-    pub id: String,
-    /// Always "product"
-    pub object: String,
-    /// The organization it belongs to (organization_&lt;uuid&gt;)
-    #[serde(rename = "organizationId")]
-    pub organization_id: String,
-    /// The product's reference in the catalog, unique among the organization's products (A0012)
-    pub number: String,
-    /// The product's name
-    pub name: String,
-    /// ACTIVE. An open enum: tolerate a value you do not know. A deleted product is never returned (404)
-    pub status: ProductStatus,
-    /// Its unit price excluding VAT, up to 4 decimals, or null when the catalog gives none.
-    #[serde(rename = "unitPrice", default)]
-    pub unit_price: Option<Money>,
-    /// Its purchase price excluding VAT (set by a supplier catalog import), or null.
-    #[serde(rename = "costPrice", default)]
-    pub cost_price: Option<Money>,
-    /// The VAT rate, a decimal string in percent: "20", "5.5"
-    #[serde(rename = "vatRate")]
-    pub vat_rate: String,
-    /// The accounting account sales of this product are booked to (706000…), or null for the default
-    #[serde(rename = "accountingNumber", default)]
-    pub accounting_number: Option<String>,
-    /// The product's barcodes, its main one first
-    pub barcodes: Vec<Barcode>,
-    /// The product's tags, sorted
-    pub tags: Vec<String>,
-    /// When the product was created (RFC 3339, UTC)
-    #[serde(rename = "createdAt")]
-    pub created_at: String,
-    /// When the product last changed (RFC 3339, UTC), its barcodes included
-    #[serde(rename = "updatedAt")]
-    pub updated_at: String,
-    /// Who created it, a person or an organization key's robot, or null when that is not known.
-    #[serde(rename = "createdBy", default)]
-    pub created_by: Option<Author>,
-    /// Where the product comes from, as its labels say (« France », « Bretagne »), in their order
-    pub origins: Vec<String>,
-    /// The dates its goods carry (DLC, DCR, DDM).
-    #[serde(rename = "shelfLife")]
-    pub shelf_life: ShelfLife,
-    /// The weight of one unit, in grams (an integer), or null when not known; a tour's load adds it up
-    #[serde(rename = "weightGrams", default)]
-    pub weight_grams: Option<i32>,
-    /// The volume of one unit, in milliliters (an integer), or null when not known; a tour's load adds it up
-    #[serde(rename = "volumeMilliliters", default)]
-    pub volume_milliliters: Option<i32>,
-    /// The coefficient its unit price was derived from its cost price with (unitPrice = costPrice × coefficient),
-    /// a decimal string ("1.35"), set by a supplier catalog import; null otherwise. Read-only
-    #[serde(rename = "marginCoefficient", default)]
-    pub margin_coefficient: Option<String>,
-    /// The supplier catalog it was imported from, a key of Myle's import profiles (pointp…); null for a product
-    /// created otherwise. Read-only
-    #[serde(rename = "importSupplier", default)]
-    pub import_supplier: Option<String>,
-    /// The members this SDK does not know yet, as received.
-    #[serde(flatten)]
-    pub extra: serde_json::Map<String, serde_json::Value>,
-}
-
-/// The detail of this error
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[non_exhaustive]
-pub struct ProductBarcodeDuplicateContext {
-    /// The barcode sent
-    pub value: String,
-    /// The members this SDK does not know yet, as received.
-    #[serde(flatten)]
-    pub extra: serde_json::Map<String, serde_json::Value>,
-}
-
-/// The detail of this error
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[non_exhaustive]
-pub struct ProductBarcodeOutsideCompanyPrefixContext {
-    /// The organization's GS1 company prefix
-    #[serde(rename = "companyPrefix")]
-    pub company_prefix: String,
-    /// The members this SDK does not know yet, as received.
-    #[serde(flatten)]
-    pub extra: serde_json::Map<String, serde_json::Value>,
-}
-
-/// A product's place in the product list: previous, the product right before it, and next, the product right
-/// after it; each null at an end of the list, both null when the filters leave the product out of it
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[non_exhaustive]
-pub struct ProductNeighbors {
-    /// A product, in short: enough to name it and to fetch it
-    #[serde(default)]
-    pub previous: Option<ProductSummary>,
-    /// A product, in short: enough to name it and to fetch it
-    #[serde(default)]
-    pub next: Option<ProductSummary>,
-    /// The members this SDK does not know yet, as received.
-    #[serde(flatten)]
-    pub extra: serde_json::Map<String, serde_json::Value>,
-}
-
-/// A product, in short: enough to name it and to fetch it
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[non_exhaustive]
-pub struct ProductSummary {
-    /// The product's id (product_&lt;uuid&gt;)
-    pub id: String,
-    /// Always "product"
-    pub object: String,
-    /// The product's reference in the catalog
-    pub number: String,
-    /// The product's name
-    pub name: String,
-    /// The members this SDK does not know yet, as received.
-    #[serde(flatten)]
-    pub extra: serde_json::Map<String, serde_json::Value>,
-}
-
 /// Public bodies among the customers of the drafts: validating mails them the original (Chorus Pro)
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
@@ -3369,10 +3674,10 @@ pub struct QuotationEligibility {
 pub struct QuotationLine {
     /// The line's position in the quotation, from 0
     pub index: i32,
-    /// The catalog product it offers (product_&lt;uuid&gt;)
-    #[serde(rename = "productId")]
-    pub product_id: String,
-    /// The product's reference as printed, or null
+    /// The catalog article it offers (article_&lt;uuid&gt;)
+    #[serde(rename = "articleId")]
+    pub article_id: String,
+    /// The article's reference as printed, or null
     #[serde(default)]
     pub number: Option<String>,
     /// The line's label
@@ -3413,10 +3718,10 @@ pub struct QuotationLine {
 /// fixed amount in EUR, excluding VAT (it adds up with discountRate)
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 pub struct QuotationLineInput {
-    /// The catalog product it offers (product_&lt;uuid&gt;): a quotation's lines all name one
-    #[serde(rename = "productId")]
-    pub product_id: String,
-    /// The product's reference as printed
+    /// The catalog article it offers (article_&lt;uuid&gt;): a quotation's lines all name one
+    #[serde(rename = "articleId")]
+    pub article_id: String,
+    /// The article's reference as printed
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub number: Option<String>,
     /// The line's label
@@ -3490,10 +3795,10 @@ pub struct QuotationQuotationConvertedContext {
 /// The detail of this error
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
-pub struct QuotationQuotationForeignProductContext {
-    /// The products refused (product_&lt;uuid&gt;)
-    #[serde(rename = "productIds")]
-    pub product_ids: Vec<String>,
+pub struct QuotationQuotationForeignArticleContext {
+    /// The articles refused (article_&lt;uuid&gt;)
+    #[serde(rename = "articleIds")]
+    pub article_ids: Vec<String>,
     /// The members this SDK does not know yet, as received.
     #[serde(flatten)]
     pub extra: serde_json::Map<String, serde_json::Value>,
@@ -3525,9 +3830,9 @@ pub struct QuotationQuotationNotExtendableContext {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct QuotationQuotationOutOfScopeReferenceContext {
-    /// What is out of scope: company or product
+    /// What is out of scope: company or article
     pub kind: String,
-    /// The ids refused (company_&lt;uuid&gt;, product_&lt;uuid&gt;)
+    /// The ids refused (company_&lt;uuid&gt;, article_&lt;uuid&gt;)
     pub ids: Vec<String>,
     /// The members this SDK does not know yet, as received.
     #[serde(flatten)]
@@ -3858,19 +4163,19 @@ pub struct SepaQuotaLimit {
     pub extra: serde_json::Map<String, serde_json::Value>,
 }
 
-/// The dates a product's goods carry (French food labelling): useBy, the « date limite de consommation » (DLC);
+/// The dates an article's goods carry (French food labelling): useBy, the « date limite de consommation » (DLC);
 /// consumeBefore, the « date de consommation recommandée » (DCR); bestBefore, the « date de durabilité minimale »
 /// (DDM)
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct ShelfLife {
-    /// One of the dates a product's goods carry: whether the documents' lines give it, and its default delay
+    /// One of the dates an article's goods carry: whether the documents' lines give it, and its default delay
     #[serde(rename = "useBy")]
     pub use_by: ShelfLifeDate,
-    /// One of the dates a product's goods carry: whether the documents' lines give it, and its default delay
+    /// One of the dates an article's goods carry: whether the documents' lines give it, and its default delay
     #[serde(rename = "consumeBefore")]
     pub consume_before: ShelfLifeDate,
-    /// One of the dates a product's goods carry: whether the documents' lines give it, and its default delay
+    /// One of the dates an article's goods carry: whether the documents' lines give it, and its default delay
     #[serde(rename = "bestBefore")]
     pub best_before: ShelfLifeDate,
     /// The members this SDK does not know yet, as received.
@@ -3878,11 +4183,11 @@ pub struct ShelfLife {
     pub extra: serde_json::Map<String, serde_json::Value>,
 }
 
-/// One of the dates a product's goods carry: whether the documents' lines give it, and its default delay
+/// One of the dates an article's goods carry: whether the documents' lines give it, and its default delay
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct ShelfLifeDate {
-    /// Whether the lines of a document (quotation, order, delivery note, invoice) for this product carry this
+    /// Whether the lines of a document (quotation, order, delivery note, invoice) for this article carry this
     /// date
     #[serde(rename = "isEnabled")]
     pub is_enabled: bool,
@@ -3895,11 +4200,11 @@ pub struct ShelfLifeDate {
     pub extra: serde_json::Map<String, serde_json::Value>,
 }
 
-/// One of a product's shelf-life dates. On a creation, an absent member takes its default (disabled, no delay);
+/// One of an article's shelf-life dates. On a creation, an absent member takes its default (disabled, no delay);
 /// on a change (merge patch), an absent member is unchanged
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 pub struct ShelfLifeDateInput {
-    /// Whether the lines of a document for this product carry this date
+    /// Whether the lines of a document for this article carry this date
     #[serde(rename = "isEnabled", default, skip_serializing_if = "Option::is_none")]
     pub is_enabled: Option<bool>,
     /// Its default delay in days, an integer from 0: the date a line proposes is the document's date plus this
@@ -3908,19 +4213,19 @@ pub struct ShelfLifeDateInput {
     pub days: Option<i32>,
 }
 
-/// The dates a product's goods carry: useBy (DLC), consumeBefore (DCR), bestBefore (DDM). An absent date is
+/// The dates an article's goods carry: useBy (DLC), consumeBefore (DCR), bestBefore (DDM). An absent date is
 /// unchanged (a change) or disabled without a delay (a creation)
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 pub struct ShelfLifeInput {
-    /// One of a product's shelf-life dates. On a creation, an absent member takes its default (disabled, no
+    /// One of an article's shelf-life dates. On a creation, an absent member takes its default (disabled, no
     /// delay); on a change (merge patch), an absent member is unchanged
     #[serde(rename = "useBy", default, skip_serializing_if = "Option::is_none")]
     pub use_by: Option<ShelfLifeDateInput>,
-    /// One of a product's shelf-life dates. On a creation, an absent member takes its default (disabled, no
+    /// One of an article's shelf-life dates. On a creation, an absent member takes its default (disabled, no
     /// delay); on a change (merge patch), an absent member is unchanged
     #[serde(rename = "consumeBefore", default, skip_serializing_if = "Option::is_none")]
     pub consume_before: Option<ShelfLifeDateInput>,
-    /// One of a product's shelf-life dates. On a creation, an absent member takes its default (disabled, no
+    /// One of an article's shelf-life dates. On a creation, an absent member takes its default (disabled, no
     /// delay); on a change (merge patch), an absent member is unchanged
     #[serde(rename = "bestBefore", default, skip_serializing_if = "Option::is_none")]
     pub best_before: Option<ShelfLifeDateInput>,

@@ -14,9 +14,9 @@ final class SearchOrders private[myle] (core: SyncCore) {
 
   /** Search the orders across organizations.
     *
-    * Returns the orders of every organization the caller may read them in — a member with ORDER_LIST, QUOTATION_LIST or
+    * Returns the orders of every organization the caller may read them in (a member with ORDER_LIST, QUOTATION_LIST or
     * INVOICES_CREATE (a user key: among the organizations it reaches, its rights narrowed; an organization key: its
-    * own), whose plan carries the « Orders » module —, each inside the caller's tag scope there and, where it lacks
+    * own), whose plan carries the « Orders » module), each inside the caller's tag scope there and, where it lacks
     * ORDER_LIST_ALL, among the orders it created, prepares or delivers; deleted ones never. The same filters, sort and
     * pages as an organization's list, plus organizationId; each order says its organizationId.
     *
@@ -45,9 +45,9 @@ final class FutureSearchOrders private[myle] (core: FutureCore) {
 
   /** Search the orders across organizations.
     *
-    * Returns the orders of every organization the caller may read them in — a member with ORDER_LIST, QUOTATION_LIST or
+    * Returns the orders of every organization the caller may read them in (a member with ORDER_LIST, QUOTATION_LIST or
     * INVOICES_CREATE (a user key: among the organizations it reaches, its rights narrowed; an organization key: its
-    * own), whose plan carries the « Orders » module —, each inside the caller's tag scope there and, where it lacks
+    * own), whose plan carries the « Orders » module), each inside the caller's tag scope there and, where it lacks
     * ORDER_LIST_ALL, among the orders it created, prepares or delivers; deleted ones never. The same filters, sort and
     * pages as an organization's list, plus organizationId; each order says its organizationId.
     *

@@ -6,8 +6,8 @@
 from myle import Myle
 
 myle = Myle()  # MYLE_API_KEY
-for product in myle.organization("organization_…").products.list(status="ACTIVE"):
-    print(product.name)
+for article in myle.organization("organization_…").articles.list(status="ACTIVE"):
+    print(article.name)
 ```
 """
 

@@ -50,10 +50,10 @@ export interface ClientOptions {
 
 /** What `onDeprecation` receives. */
 export interface DeprecationNotice {
-  /** The operation answered with an older behavior: `listProducts`. */
+  /** The operation answered with an older behavior: `listArticles`. */
   operationId: string;
   method: string;
-  /** The path template: `/organizations/{id}/products`. */
+  /** The path template: `/organizations/{id}/articles`. */
   path: string;
   /** The `Myle-API-Version` the client sent. */
   apiVersion: string;
@@ -145,7 +145,7 @@ export interface FileDownload {
 export interface RequestSpec {
   operationId: string;
   method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
-  /** The path template, for notices: `/organizations/{id}/products/{productId}`. */
+  /** The path template, for notices: `/organizations/{id}/articles/{articleId}`. */
   pathTemplate: string;
   /** The path, ids encoded. */
   path: string;

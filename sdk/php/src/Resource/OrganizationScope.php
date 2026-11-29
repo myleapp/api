@@ -35,10 +35,10 @@ final class OrganizationScope
     public readonly ApiKeys $apiKeys;
 
     /**
-     * The organization's catalog: the products and services it sells, with their prices and barcodes.
-     * `/organizations/{id}/products`.
+     * The organization's catalog: the articles it sells, goods and services, with their prices and barcodes.
+     * `/organizations/{id}/articles`.
      */
-    public readonly Products $products;
+    public readonly Articles $articles;
 
     /**
      * The organization's customers: businesses, consumers and foreign clients, with their addresses and e-mail
@@ -69,6 +69,12 @@ final class OrganizationScope
      * `/organizations/{id}/delivery-notes`.
      */
     public readonly DeliveryNotes $deliveryNotes;
+
+    /**
+     * The organization's delivery notes: the goods handed to a customer, with the lots they left from.
+     * `/organizations/{id}/delivery-modes`.
+     */
+    public readonly DeliveryModes $deliveryModes;
 
     /**
      * E-invoicing through the organization's approved platform (SuperPDP): its connection and address, a customer's
@@ -102,12 +108,13 @@ final class OrganizationScope
     {
         $this->id = $organizationId;
         $this->apiKeys = new ApiKeys($transport, $organizationId);
-        $this->products = new Products($transport, $organizationId);
+        $this->articles = new Articles($transport, $organizationId);
         $this->companies = new Companies($transport, $organizationId);
         $this->invoices = new Invoices($transport, $organizationId);
         $this->quotations = new Quotations($transport, $organizationId);
         $this->orders = new Orders($transport, $organizationId);
         $this->deliveryNotes = new DeliveryNotes($transport, $organizationId);
+        $this->deliveryModes = new DeliveryModes($transport, $organizationId);
         $this->einvoicing = new EinvoicingResource($transport, $organizationId);
         $this->einvoices = new Einvoices($transport, $organizationId);
         $this->incomingEinvoices = new IncomingEinvoices($transport, $organizationId);

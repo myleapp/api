@@ -54,8 +54,8 @@ final class CompanyPostalAddresses private[myle] (core: SyncCore, organizationId
 
   /** Get a postal address of a company.
     *
-    * Returns a postal address of a customer — its headquarters, billing or delivery address —, as the company embeds
-    * it, with the company's ETag (an address has no version of its own).
+    * Returns a postal address of a customer (its headquarters, billing or delivery address), as the company embeds it,
+    * with the company's ETag (an address has no version of its own).
     *
     * `GET /organizations/{id}/companies/{companyId}/postal-addresses/{postalAddressId} · requires COMPANIES_LIST`
     *
@@ -93,7 +93,7 @@ final class CompanyPostalAddresses private[myle] (core: SyncCore, organizationId
     *
     * @param companyId The company's id (company_<uuid>)
     * @param postalAddressId The postalAddress's id (postalAddress_<uuid>)
-    * @param ifMatch the resource you read, or its etag (`IfMatch(product)`): the call fails with 412 if it changed
+    * @param ifMatch the resource you read, or its etag (`IfMatch(article)`): the call fails with 412 if it changed
     *   since
     * @param options timeout, retries, headers, language of this call
     * @return nothing (The postal address is removed)
@@ -120,10 +120,10 @@ final class CompanyPostalAddresses private[myle] (core: SyncCore, organizationId
 
   /** Change a postal address of a company.
     *
-    * Changes a postal address of a customer — its headquarters, billing or delivery address — (a JSON merge patch). A
-    * new street, postal code or city locates it again for the routes, and the customer's documents in progress follow
-    * it; a label, a SIRET, hours or instructions alone keep its location. Moves the company's version. With If-Match
-    * (the company's ETag), refused (412) if the company changed since it was read.
+    * Changes a postal address of a customer, its headquarters, billing or delivery address (a JSON merge patch). A new
+    * street, postal code or city locates it again for the routes, and the customer's documents in progress follow it; a
+    * label, a SIRET, hours or instructions alone keep its location. Moves the company's version. With If-Match (the
+    * company's ETag), refused (412) if the company changed since it was read.
     *
     * `PATCH /organizations/{id}/companies/{companyId}/postal-addresses/{postalAddressId} · requires COMPANIES_PATCH`
     *
@@ -136,7 +136,7 @@ final class CompanyPostalAddresses private[myle] (core: SyncCore, organizationId
     * @param companyId The company's id (company_<uuid>)
     * @param postalAddressId The postalAddress's id (postalAddress_<uuid>)
     * @param params the body (`UpdatePostalAddress`)
-    * @param ifMatch the resource you read, or its etag (`IfMatch(product)`): the call fails with 412 if it changed
+    * @param ifMatch the resource you read, or its etag (`IfMatch(article)`): the call fails with 412 if it changed
     *   since
     * @param options timeout, retries, headers, language of this call
     * @return the postal address, changed, with its `etag`
@@ -211,8 +211,8 @@ final class FutureCompanyPostalAddresses private[myle] (core: FutureCore, organi
 
   /** Get a postal address of a company.
     *
-    * Returns a postal address of a customer — its headquarters, billing or delivery address —, as the company embeds
-    * it, with the company's ETag (an address has no version of its own).
+    * Returns a postal address of a customer (its headquarters, billing or delivery address), as the company embeds it,
+    * with the company's ETag (an address has no version of its own).
     *
     * `GET /organizations/{id}/companies/{companyId}/postal-addresses/{postalAddressId} · requires COMPANIES_LIST`
     *
@@ -256,7 +256,7 @@ final class FutureCompanyPostalAddresses private[myle] (core: FutureCore, organi
     *
     * @param companyId The company's id (company_<uuid>)
     * @param postalAddressId The postalAddress's id (postalAddress_<uuid>)
-    * @param ifMatch the resource you read, or its etag (`IfMatch(product)`): the call fails with 412 if it changed
+    * @param ifMatch the resource you read, or its etag (`IfMatch(article)`): the call fails with 412 if it changed
     *   since
     * @param options timeout, retries, headers, language of this call
     * @return nothing (The postal address is removed)
@@ -284,10 +284,10 @@ final class FutureCompanyPostalAddresses private[myle] (core: FutureCore, organi
 
   /** Change a postal address of a company.
     *
-    * Changes a postal address of a customer — its headquarters, billing or delivery address — (a JSON merge patch). A
-    * new street, postal code or city locates it again for the routes, and the customer's documents in progress follow
-    * it; a label, a SIRET, hours or instructions alone keep its location. Moves the company's version. With If-Match
-    * (the company's ETag), refused (412) if the company changed since it was read.
+    * Changes a postal address of a customer, its headquarters, billing or delivery address (a JSON merge patch). A new
+    * street, postal code or city locates it again for the routes, and the customer's documents in progress follow it; a
+    * label, a SIRET, hours or instructions alone keep its location. Moves the company's version. With If-Match (the
+    * company's ETag), refused (412) if the company changed since it was read.
     *
     * `PATCH /organizations/{id}/companies/{companyId}/postal-addresses/{postalAddressId} · requires COMPANIES_PATCH`
     *
@@ -301,7 +301,7 @@ final class FutureCompanyPostalAddresses private[myle] (core: FutureCore, organi
     * @param companyId The company's id (company_<uuid>)
     * @param postalAddressId The postalAddress's id (postalAddress_<uuid>)
     * @param params the body (`UpdatePostalAddress`)
-    * @param ifMatch the resource you read, or its etag (`IfMatch(product)`): the call fails with 412 if it changed
+    * @param ifMatch the resource you read, or its etag (`IfMatch(article)`): the call fails with 412 if it changed
     *   since
     * @param options timeout, retries, headers, language of this call
     * @return the postal address, changed, with its `etag`

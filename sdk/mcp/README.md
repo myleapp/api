@@ -69,18 +69,18 @@ Each tool answers JSON: `{etag, data}` for one resource, `{data, nextCursor}` fo
 | `get_me` |  | `GET /me`: Get the signed-in user |
 | `get_organization` |  | `GET /organizations/{id}`: Get an organization |
 | `list_rights` |  | `GET /rights`: List the rights |
-| `list_products` |  | `GET /organizations/{id}/products`: List the products |
-| `create_product` | yes | `POST /organizations/{id}/products`: Create a product |
-| `list_product_tags` |  | `GET /organizations/{id}/products/tags`: List the products' tags |
-| `get_product` |  | `GET /organizations/{id}/products/{productId}`: Get a product |
-| `delete_product` | deletes | `DELETE /organizations/{id}/products/{productId}`: Delete a product |
-| `update_product` | yes | `PATCH /organizations/{id}/products/{productId}`: Change a product |
-| `get_product_neighbors` |  | `GET /organizations/{id}/products/{productId}/neighbors`: Get a product's neighbors in the list |
-| `create_product_barcode` | yes | `POST /organizations/{id}/products/{productId}/barcodes`: Add a barcode to a product |
-| `get_product_barcode` |  | `GET /organizations/{id}/products/{productId}/barcodes/{barcodeId}`: Get a barcode of a product |
-| `delete_product_barcode` | deletes | `DELETE /organizations/{id}/products/{productId}/barcodes/{barcodeId}`: Remove a barcode from a product |
-| `update_product_barcode` | yes | `PATCH /organizations/{id}/products/{productId}/barcodes/{barcodeId}`: Change a barcode of a product |
-| `search_products` |  | `GET /products`: Search the products across organizations |
+| `list_articles` |  | `GET /organizations/{id}/articles`: List the articles |
+| `create_article` | yes | `POST /organizations/{id}/articles`: Create an article |
+| `list_article_tags` |  | `GET /organizations/{id}/articles/tags`: List the articles' tags |
+| `get_article` |  | `GET /organizations/{id}/articles/{articleId}`: Get an article |
+| `delete_article` | deletes | `DELETE /organizations/{id}/articles/{articleId}`: Delete an article |
+| `update_article` | yes | `PATCH /organizations/{id}/articles/{articleId}`: Change an article |
+| `get_article_neighbors` |  | `GET /organizations/{id}/articles/{articleId}/neighbors`: Get an article's neighbors in the list |
+| `create_article_barcode` | yes | `POST /organizations/{id}/articles/{articleId}/barcodes`: Add a barcode to an article |
+| `get_article_barcode` |  | `GET /organizations/{id}/articles/{articleId}/barcodes/{barcodeId}`: Get a barcode of an article |
+| `delete_article_barcode` | deletes | `DELETE /organizations/{id}/articles/{articleId}/barcodes/{barcodeId}`: Remove a barcode from an article |
+| `update_article_barcode` | yes | `PATCH /organizations/{id}/articles/{articleId}/barcodes/{barcodeId}`: Change a barcode of an article |
+| `search_articles` |  | `GET /articles`: Search the articles across organizations |
 | `list_company_tags` |  | `GET /organizations/{id}/companies/tags`: List the companies' tags |
 | `get_company_neighbors` |  | `GET /organizations/{id}/companies/{companyId}/neighbors`: Get a company's neighbors in a list |
 | `create_company_email_address` | yes | `POST /organizations/{id}/companies/{companyId}/email-addresses`: Add an e-mail address to a company |
@@ -171,7 +171,22 @@ Each tool answers JSON: `{etag, data}` for one resource, `{data, nextCursor}` fo
 | `send_order` | yes | `POST /organizations/{id}/orders/{orderId}/send`: Send an order by e-mail |
 | `list_order_status_history` |  | `GET /organizations/{id}/orders/{orderId}/status-history`: List an order's status history |
 | `search_orders` |  | `GET /orders`: Search the orders across organizations |
+| `list_delivery_notes` |  | `GET /organizations/{id}/delivery-notes`: List the delivery notes |
+| `create_delivery_note` | yes | `POST /organizations/{id}/delivery-notes`: Create a delivery note |
+| `list_delivery_note_tags` |  | `GET /organizations/{id}/delivery-notes/tags`: List the delivery notes' tags |
+| `batch_invoice_delivery_notes` | yes | `POST /organizations/{id}/delivery-notes/batch-invoice`: Bill several delivery notes: one invoice per customer |
 | `get_delivery_note` |  | `GET /organizations/{id}/delivery-notes/{deliveryNoteId}`: Get a delivery note |
+| `delete_delivery_note` | deletes | `DELETE /organizations/{id}/delivery-notes/{deliveryNoteId}`: Delete a delivery note |
+| `update_delivery_note` | yes | `PATCH /organizations/{id}/delivery-notes/{deliveryNoteId}`: Change a delivery note |
+| `get_delivery_note_neighbors` |  | `GET /organizations/{id}/delivery-notes/{deliveryNoteId}/neighbors`: Get a delivery note's neighbors in the list |
+| `edit_delivery_note` | yes | `POST /organizations/{id}/delivery-notes/{deliveryNoteId}/edit`: Change a delivery note's lines, customer, date or description |
+| `get_delivery_note_editability` |  | `GET /organizations/{id}/delivery-notes/{deliveryNoteId}/editability`: Tell whether a delivery note can still be changed |
+| `invoice_delivery_note` | yes | `POST /organizations/{id}/delivery-notes/{deliveryNoteId}/invoice`: Bill a delivery note |
+| `send_delivery_note` | yes | `POST /organizations/{id}/delivery-notes/{deliveryNoteId}/send`: Send a delivery note by e-mail |
+| `list_delivery_note_status_history` |  | `GET /organizations/{id}/delivery-notes/{deliveryNoteId}/status-history`: List a delivery note's status history |
+| `search_delivery_notes` |  | `GET /delivery-notes`: Search the delivery notes across organizations |
+| `list_delivery_modes` |  | `GET /organizations/{id}/delivery-modes`: List the delivery modes |
+| `get_delivery_mode` |  | `GET /organizations/{id}/delivery-modes/{deliveryModeId}`: Get a delivery mode |
 | `get_einvoicing` |  | `GET /organizations/{id}/einvoicing`: Get the organization's e-invoicing |
 | `sync_einvoicing` | yes | `POST /organizations/{id}/einvoicing/sync`: Read the verification statuses from SuperPDP |
 | `get_einvoicing_address` |  | `GET /organizations/{id}/einvoicing/address`: Get the organization's electronic address |

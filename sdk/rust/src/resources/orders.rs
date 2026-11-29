@@ -103,10 +103,10 @@ impl Orders {
     ///   of the request are invalid.
     /// - [`Error::CoreIdempotencyKeyReused`](crate::Error::CoreIdempotencyKeyReused): 422
     ///   `core.idempotency-key-reused`. This Idempotency-Key was already used for a request with another body.
-    /// - [`Error::OrderOrderForeignProduct`](crate::Error::OrderOrderForeignProduct): 422
-    ///   `orders.order.foreign-product`. A line names a product of another organization: nothing was written.
+    /// - [`Error::OrderOrderForeignArticle`](crate::Error::OrderOrderForeignArticle): 422
+    ///   `orders.order.foreign-article`. A line names an article of another organization: nothing was written.
     /// - [`Error::OrderOrderOutOfScopeReference`](crate::Error::OrderOrderOutOfScopeReference): 422
-    ///   `orders.order.out-of-scope-reference`. The order references a customer or products outside the caller's
+    ///   `orders.order.out-of-scope-reference`. The order references a customer or articles outside the caller's
     ///   tag scope: nothing was written.
     ///
     /// # Example
@@ -116,7 +116,7 @@ impl Orders {
     /// let myle = myle::Myle::from_env();
     /// let order = myle.organization("organization_…").orders().create()
     ///     .company_id("company_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f")
-    ///     .lines([myle::models::OrderLineInput { product_id: "product_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f".to_string(), name: "name".to_string(), quantity: "20".to_string(), unit_price: myle::models::Money { amount: "12.50".to_string(), currency: "EUR".to_string(), ..Default::default() }, vat_rate: "20".to_string(), ..Default::default() }])
+    ///     .lines([myle::models::OrderLineInput { article_id: "article_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f".to_string(), name: "name".to_string(), quantity: "20".to_string(), unit_price: myle::models::Money { amount: "12.50".to_string(), currency: "EUR".to_string(), ..Default::default() }, vat_rate: "20".to_string(), ..Default::default() }])
     ///     .send()
     ///     .await?;
     /// println!("{} {:?}", order.id, order.etag());
@@ -404,7 +404,7 @@ impl Orders {
     ///
     /// Changes what an order holds, as « Modifier » in the web app: its lines (the whole list: add, change,
     /// remove and reorder them in one write), its customer, its delivery address, its description; an absent
-    /// member is unchanged. Only while it is VALIDATED and has not left the organization — not mailed (the
+    /// member is unchanged. Only while it is VALIDATED and has not left the organization: not mailed (the
     /// creation mails it when the customer has an address marked « Commande »), shared by a link, marked shared,
     /// converted, nor a Boutique order (GET …/editability says; 409 orders.order.not-editable otherwise). An
     /// order made from a quotation keeps its customer (reason FROM_QUOTATION). The write replays the creation:
@@ -447,10 +447,10 @@ impl Orders {
     ///   of the request are invalid.
     /// - [`Error::CoreIdempotencyKeyReused`](crate::Error::CoreIdempotencyKeyReused): 422
     ///   `core.idempotency-key-reused`. This Idempotency-Key was already used for a request with another body.
-    /// - [`Error::OrderOrderForeignProduct`](crate::Error::OrderOrderForeignProduct): 422
-    ///   `orders.order.foreign-product`. A line names a product of another organization: nothing was written.
+    /// - [`Error::OrderOrderForeignArticle`](crate::Error::OrderOrderForeignArticle): 422
+    ///   `orders.order.foreign-article`. A line names an article of another organization: nothing was written.
     /// - [`Error::OrderOrderOutOfScopeReference`](crate::Error::OrderOrderOutOfScopeReference): 422
-    ///   `orders.order.out-of-scope-reference`. The order references a customer or products outside the caller's
+    ///   `orders.order.out-of-scope-reference`. The order references a customer or articles outside the caller's
     ///   tag scope: nothing was written.
     ///
     /// # Example
@@ -508,8 +508,8 @@ impl Orders {
 
     /// Mark an order as handed to its customer.
     ///
-    /// Declares that the customer has the order form — handed over, sent by your own e-mail or shop, by any
-    /// channel —, as « Partager » in the web app: a VALIDATED order becomes SHARED. Nothing is sent (POST …/send
+    /// Declares that the customer has the order form (handed over, sent by your own e-mail or shop, by any
+    /// channel), as « Partager » in the web app: a VALIDATED order becomes SHARED. Nothing is sent (POST …/send
     /// mails it). An order SHARED already is answered as it is. The change is audited. With If-Match, refused
     /// (412) if the order changed since it was read. Send an Idempotency-Key to retry safely.
     ///
@@ -716,9 +716,9 @@ impl Orders {
     ///
     /// Declares several orders handed to their customers, each as POST …/share does: a VALIDATED order becomes
     /// SHARED, SHARED already is answered as it is; nothing is sent. At most 1000 ids, each answered once. The
-    /// answer is one result per id, in the order sent: SUCCEEDED, or FAILED with its error — core.not-found
-    /// (unknown, deleted, outside the caller's tag scope), orders.order.transition-refused —, the others shared
-    /// all the same. Send an Idempotency-Key to retry safely.
+    /// answer is one result per id, in the order sent: SUCCEEDED, or FAILED with its error (core.not-found for
+    /// unknown, deleted, outside the caller's tag scope; orders.order.transition-refused), the others shared all
+    /// the same. Send an Idempotency-Key to retry safely.
     ///
     /// `POST /organizations/{id}/orders/batch-share · requires one of ORDER_PATCH, QUOTATION_PATCH`
     ///
@@ -763,8 +763,8 @@ impl Orders {
     ///
     /// Records the customers' yes on several orders, each as POST …/approve does: a VALIDATED or SHARED order
     /// becomes APPROVED, APPROVED already is answered as it is. At most 1000 ids, each answered once. The answer
-    /// is one result per id, in the order sent: SUCCEEDED, or FAILED with its error — core.not-found,
-    /// orders.order.transition-refused —, the others approved all the same. Send an Idempotency-Key to retry
+    /// is one result per id, in the order sent: SUCCEEDED, or FAILED with its error (core.not-found,
+    /// orders.order.transition-refused), the others approved all the same. Send an Idempotency-Key to retry
     /// safely.
     ///
     /// `POST /organizations/{id}/orders/batch-approve · requires one of ORDER_PATCH, QUOTATION_PATCH`
@@ -808,7 +808,7 @@ impl Orders {
 
     /// List the stocks an order's goods can leave from.
     ///
-    /// For each line of an APPROVED or WAITING_FOR_DELIVERY order, the stocks of its product and, per stock, the
+    /// For each line of an APPROVED or WAITING_FOR_DELIVERY order, the stocks of its article and, per stock, the
     /// lots that can still give goods (after reconciliation: a lot whose goods left without a number is no longer
     /// offered) and what it holds without a lot: what to choose the lots of POST …/deliver and POST …/invoice
     /// from. Another status: 409. All at once: nextCursor is never present.
@@ -856,11 +856,12 @@ impl Orders {
     /// both ways (the order lists it in deliveryNoteIds). lots: the stock lots the goods leave from, each naming
     /// its order line (lineIndex), its stock and lot number, and its quantity; several per line make one line
     /// each on the document, a line without lots is taken as ordered, and the stock movements are written. A
-    /// lot's stock is one of its line's product (another: 422 on its stockId). Without lots, no stock moves. The
-    /// lots of a line add up to at most what it ordered (422). An order with deposit invoices makes a note «
-    /// billed with the order ». A Boutique order ends its stock reservation and, if the shop wants it, charges
-    /// the card at the real amount. The organization is notified. Asking again once delivered: 409. With
-    /// If-Match, refused (412) if the order changed since it was read. Send an Idempotency-Key to retry safely.
+    /// lot's stock is one of its line's article (another: 422 on its stockId). A lot blocked, by hand or by a
+    /// recall, no longer leaves (422, blocked on its lotNumber). Without lots, no stock moves. The lots of a line
+    /// add up to at most what it ordered (422). An order with deposit invoices makes a note « billed with the
+    /// order ». A Boutique order ends its stock reservation and, if the shop wants it, charges the card at the
+    /// real amount. The organization is notified. Asking again once delivered: 409. With If-Match, refused (412)
+    /// if the order changed since it was read. Send an Idempotency-Key to retry safely.
     ///
     /// `POST /organizations/{id}/orders/{orderId}/deliver · requires ORDER_TRANSFORM_TO_DELIVERYFORM`
     ///
@@ -916,13 +917,14 @@ impl Orders {
     /// invoiceIds); the order becomes INVOICED. lots: the stock lots the goods leave from, each naming its order
     /// line (lineIndex), its stock and lot number, and its quantity; several per line make one line each on the
     /// document, a line without lots is taken as ordered, and the stock movements are written. A lot's stock is
-    /// one of its line's product (another: 422 on its stockId). Without lots, no stock moves. On an invoice, a
-    /// line is billed whole: its lots, one or several, add up to exactly what it ordered (422 on their quantity).
-    /// Then, as from the web app, the invoice is sent the way the customer's settings say and booked. The same
-    /// caller asking again gets the same invoice (409 when that invoice was deleted since); billed by someone
-    /// else, 409. An order with deposit invoices is settled by its final invoice (409); a Boutique order paid by
-    /// card is billed at its capture (409). Counts in the plan's invoices per month (402 once reached). Send an
-    /// Idempotency-Key to retry safely.
+    /// one of its line's article (another: 422 on its stockId). A lot blocked, by hand or by a recall, no longer
+    /// leaves (422, blocked on its lotNumber). Without lots, no stock moves. On an invoice, a line is billed
+    /// whole: its lots, one or several, add up to exactly what it ordered (422 on their quantity). Then, as from
+    /// the web app, the invoice is sent the way the customer's settings say and booked. The same caller asking
+    /// again gets the same invoice (409 when that invoice was deleted since); billed by someone else, 409. An
+    /// order with deposit invoices is settled by its final invoice (409); a Boutique order paid by card is billed
+    /// at its capture (409). Counts in the plan's invoices per month (402 once reached). Send an Idempotency-Key
+    /// to retry safely.
     ///
     /// `POST /organizations/{id}/orders/{orderId}/invoice · requires ORDER_TRANSFORM_TO_INVOICE`
     ///
@@ -1800,7 +1802,7 @@ impl EditOrderRequest {
     }
 
     /// Its lines, all of them, at least one, in order (as at the creation). Without
-    /// DELIVERYFORMS_CUSTOMIZE_PRICE, a new line takes its product's catalog price and no discount; a line kept
+    /// DELIVERYFORMS_CUSTOMIZE_PRICE, a new line takes its article's catalog price and no discount; a line kept
     /// as it was keeps its price
     pub fn lines(mut self, value: impl IntoIterator<Item = OrderLineInput>) -> Self {
         self.body.insert("lines".into(), json(value.into_iter().collect::<Vec<OrderLineInput>>()));

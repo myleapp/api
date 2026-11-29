@@ -19,11 +19,11 @@ public sealed record DeliveryNoteLine : MyleObject
     [JsonPropertyName("index")]
     public int Index { get; init; }
 
-    /// <summary>The catalog product it delivers (product_&lt;uuid&gt;), or null.</summary>
-    [JsonPropertyName("productId")]
-    public string? ProductId { get; init; }
+    /// <summary>The catalog article it delivers (article_&lt;uuid&gt;), or null.</summary>
+    [JsonPropertyName("articleId")]
+    public string? ArticleId { get; init; }
 
-    /// <summary>The product's reference as printed, or null.</summary>
+    /// <summary>The article's reference as printed, or null.</summary>
     [JsonPropertyName("number")]
     public string? Number { get; init; }
 
@@ -70,4 +70,12 @@ public sealed record DeliveryNoteLine : MyleObject
     /// <summary>The days until the « date de durabilité minimale » (DDM) printed, or null.</summary>
     [JsonPropertyName("bestBeforeDays")]
     public int? BestBeforeDays { get; init; }
+
+    /// <summary>The lot's best-before date (YYYY-MM-DD), or null.</summary>
+    [JsonPropertyName("lotBestBeforeDate")]
+    public DateOnly? LotBestBeforeDate { get; init; }
+
+    /// <summary>The accounting account its invoice line is booked to (706000…), or null for the default.</summary>
+    [JsonPropertyName("accountingNumber")]
+    public string? AccountingNumber { get; init; }
 }

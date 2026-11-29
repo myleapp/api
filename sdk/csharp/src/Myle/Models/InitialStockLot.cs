@@ -10,7 +10,7 @@ using System.Text.Json.Nodes;
 
 namespace Myle;
 
-/// <summary>A lot of the stock created with a product. Sent in a request; a member left null is not sent.</summary>
+/// <summary>A lot of the stock created with an article. Sent in a request; a member left null is not sent.</summary>
 public sealed class InitialStockLot : IJsonWritable
 {
     /// <summary>The lot's number, as printed on the goods.</summary>

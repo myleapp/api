@@ -522,44 +522,44 @@ public sealed class AuthApiKeyLimitReachedException : ConflictException
 }
 
 /// <summary>
-/// <c>409 products.barcode.duplicate</c>: The product already carries this barcode (another product of the organization
+/// <c>409 articles.barcode.duplicate</c>: The article already carries this barcode (another article of the organization
 /// may carry it too).
 /// </summary>
-public sealed class ProductBarcodeDuplicateException : ConflictException
+public sealed class ArticleBarcodeDuplicateException : ConflictException
 {
     /// <summary>The error code of this class.</summary>
-    public const string ErrorCode = "products.barcode.duplicate";
+    public const string ErrorCode = "articles.barcode.duplicate";
 
     /// <summary>The HTTP status the document gives this code; null when it names none.</summary>
     public static int? ErrorStatus => 409;
 
     /// <summary>An exception from an error answer.</summary>
-    public ProductBarcodeDuplicateException(MyleApiErrorDetails details) : base(details) =>
-        Context = ReadContext(base.Context, MyleJsonContext.Default.ProductBarcodeDuplicateContext);
+    public ArticleBarcodeDuplicateException(MyleApiErrorDetails details) : base(details) =>
+        Context = ReadContext(base.Context, MyleJsonContext.Default.ArticleBarcodeDuplicateContext);
 
     /// <summary>The detail of the error, typed.</summary>
-    public new ProductBarcodeDuplicateContext Context { get; }
+    public new ArticleBarcodeDuplicateContext Context { get; }
 }
 
 /// <summary>
-/// <c>422 products.barcode.outside-company-prefix</c>: The organization declared its GS1 company prefix, and this
-/// EAN-13 does not start with it: register the supplier's barcode on the supplier's product, or use an internal code
+/// <c>422 articles.barcode.outside-company-prefix</c>: The organization declared its GS1 company prefix, and this
+/// EAN-13 does not start with it: register the supplier's barcode on the supplier's article, or use an internal code
 /// (restricted distribution, 200 to 299).
 /// </summary>
-public sealed class ProductBarcodeOutsideCompanyPrefixException : UnprocessableEntityException
+public sealed class ArticleBarcodeOutsideCompanyPrefixException : UnprocessableEntityException
 {
     /// <summary>The error code of this class.</summary>
-    public const string ErrorCode = "products.barcode.outside-company-prefix";
+    public const string ErrorCode = "articles.barcode.outside-company-prefix";
 
     /// <summary>The HTTP status the document gives this code; null when it names none.</summary>
     public static int? ErrorStatus => 422;
 
     /// <summary>An exception from an error answer.</summary>
-    public ProductBarcodeOutsideCompanyPrefixException(MyleApiErrorDetails details) : base(details) =>
-        Context = ReadContext(base.Context, MyleJsonContext.Default.ProductBarcodeOutsideCompanyPrefixContext);
+    public ArticleBarcodeOutsideCompanyPrefixException(MyleApiErrorDetails details) : base(details) =>
+        Context = ReadContext(base.Context, MyleJsonContext.Default.ArticleBarcodeOutsideCompanyPrefixContext);
 
     /// <summary>The detail of the error, typed.</summary>
-    public new ProductBarcodeOutsideCompanyPrefixContext Context { get; }
+    public new ArticleBarcodeOutsideCompanyPrefixContext Context { get; }
 }
 
 /// <summary>
@@ -693,26 +693,26 @@ public sealed class BillingInvoiceStripeImportedException : ConflictException
 }
 
 /// <summary>
-/// <c>422 billing.invoice.foreign-product</c>: A line names a product of another organization: nothing was created.
+/// <c>422 billing.invoice.foreign-article</c>: A line names an article of another organization: nothing was created.
 /// </summary>
-public sealed class BillingInvoiceForeignProductException : UnprocessableEntityException
+public sealed class BillingInvoiceForeignArticleException : UnprocessableEntityException
 {
     /// <summary>The error code of this class.</summary>
-    public const string ErrorCode = "billing.invoice.foreign-product";
+    public const string ErrorCode = "billing.invoice.foreign-article";
 
     /// <summary>The HTTP status the document gives this code; null when it names none.</summary>
     public static int? ErrorStatus => 422;
 
     /// <summary>An exception from an error answer.</summary>
-    public BillingInvoiceForeignProductException(MyleApiErrorDetails details) : base(details) =>
-        Context = ReadContext(base.Context, MyleJsonContext.Default.BillingInvoiceForeignProductContext);
+    public BillingInvoiceForeignArticleException(MyleApiErrorDetails details) : base(details) =>
+        Context = ReadContext(base.Context, MyleJsonContext.Default.BillingInvoiceForeignArticleContext);
 
     /// <summary>The detail of the error, typed.</summary>
-    public new BillingInvoiceForeignProductContext Context { get; }
+    public new BillingInvoiceForeignArticleContext Context { get; }
 }
 
 /// <summary>
-/// <c>422 billing.invoice.out-of-scope-reference</c>: The invoice references a customer or products outside the
+/// <c>422 billing.invoice.out-of-scope-reference</c>: The invoice references a customer or articles outside the
 /// caller's tag scope: nothing was created.
 /// </summary>
 public sealed class BillingInvoiceOutOfScopeReferenceException : UnprocessableEntityException
@@ -1106,7 +1106,7 @@ public sealed class BillingInvoiceNotCorrectableException : ConflictException
 
 /// <summary>
 /// <c>billing.invoice.not-duplicable</c>: This invoice is not copied as a new draft: a credit note is never duplicated,
-/// and a copy needs its customer and its products within the caller's tag scope, its customer still on file. Nothing
+/// and a copy needs its customer and its articles within the caller's tag scope, its customer still on file. Nothing
 /// was created for it.
 /// </summary>
 /// <remarks>
@@ -1250,27 +1250,27 @@ public sealed class QuotationQuotationNotEditableException : ConflictException
 }
 
 /// <summary>
-/// <c>422 quotations.quotation.foreign-product</c>: A line names a product of another organization: nothing was
+/// <c>422 quotations.quotation.foreign-article</c>: A line names an article of another organization: nothing was
 /// written.
 /// </summary>
-public sealed class QuotationQuotationForeignProductException : UnprocessableEntityException
+public sealed class QuotationQuotationForeignArticleException : UnprocessableEntityException
 {
     /// <summary>The error code of this class.</summary>
-    public const string ErrorCode = "quotations.quotation.foreign-product";
+    public const string ErrorCode = "quotations.quotation.foreign-article";
 
     /// <summary>The HTTP status the document gives this code; null when it names none.</summary>
     public static int? ErrorStatus => 422;
 
     /// <summary>An exception from an error answer.</summary>
-    public QuotationQuotationForeignProductException(MyleApiErrorDetails details) : base(details) =>
-        Context = ReadContext(base.Context, MyleJsonContext.Default.QuotationQuotationForeignProductContext);
+    public QuotationQuotationForeignArticleException(MyleApiErrorDetails details) : base(details) =>
+        Context = ReadContext(base.Context, MyleJsonContext.Default.QuotationQuotationForeignArticleContext);
 
     /// <summary>The detail of the error, typed.</summary>
-    public new QuotationQuotationForeignProductContext Context { get; }
+    public new QuotationQuotationForeignArticleContext Context { get; }
 }
 
 /// <summary>
-/// <c>422 quotations.quotation.out-of-scope-reference</c>: The quotation references a customer or products outside the
+/// <c>422 quotations.quotation.out-of-scope-reference</c>: The quotation references a customer or articles outside the
 /// caller's tag scope: nothing was written.
 /// </summary>
 public sealed class QuotationQuotationOutOfScopeReferenceException : UnprocessableEntityException
@@ -1376,26 +1376,26 @@ public sealed class OrderOrderNotEditableException : ConflictException
 }
 
 /// <summary>
-/// <c>422 orders.order.foreign-product</c>: A line names a product of another organization: nothing was written.
+/// <c>422 orders.order.foreign-article</c>: A line names an article of another organization: nothing was written.
 /// </summary>
-public sealed class OrderOrderForeignProductException : UnprocessableEntityException
+public sealed class OrderOrderForeignArticleException : UnprocessableEntityException
 {
     /// <summary>The error code of this class.</summary>
-    public const string ErrorCode = "orders.order.foreign-product";
+    public const string ErrorCode = "orders.order.foreign-article";
 
     /// <summary>The HTTP status the document gives this code; null when it names none.</summary>
     public static int? ErrorStatus => 422;
 
     /// <summary>An exception from an error answer.</summary>
-    public OrderOrderForeignProductException(MyleApiErrorDetails details) : base(details) =>
-        Context = ReadContext(base.Context, MyleJsonContext.Default.OrderOrderForeignProductContext);
+    public OrderOrderForeignArticleException(MyleApiErrorDetails details) : base(details) =>
+        Context = ReadContext(base.Context, MyleJsonContext.Default.OrderOrderForeignArticleContext);
 
     /// <summary>The detail of the error, typed.</summary>
-    public new OrderOrderForeignProductContext Context { get; }
+    public new OrderOrderForeignArticleContext Context { get; }
 }
 
 /// <summary>
-/// <c>422 orders.order.out-of-scope-reference</c>: The order references a customer or products outside the caller's tag
+/// <c>422 orders.order.out-of-scope-reference</c>: The order references a customer or articles outside the caller's tag
 /// scope: nothing was written.
 /// </summary>
 public sealed class OrderOrderOutOfScopeReferenceException : UnprocessableEntityException
@@ -1489,6 +1489,191 @@ public sealed class OrderOrderRecipientUnsubscribedException : MyleApiException
 
     /// <summary>The detail of the error, typed.</summary>
     public new OrderOrderRecipientUnsubscribedContext Context { get; }
+}
+
+/// <summary>
+/// <c>409 delivery-notes.delivery-note.not-deletable</c>: A billed delivery note is never deleted: its invoice carries
+/// a legal number (credit the invoice instead). Nothing was deleted.
+/// </summary>
+public sealed class DeliveryNoteDeliveryNoteNotDeletableException : ConflictException
+{
+    /// <summary>The error code of this class.</summary>
+    public const string ErrorCode = "delivery-notes.delivery-note.not-deletable";
+
+    /// <summary>The HTTP status the document gives this code; null when it names none.</summary>
+    public static int? ErrorStatus => 409;
+
+    /// <summary>An exception from an error answer.</summary>
+    public DeliveryNoteDeliveryNoteNotDeletableException(MyleApiErrorDetails details) : base(details) =>
+        Context = ReadContext(base.Context, MyleJsonContext.Default.DeliveryNoteDeliveryNoteNotDeletableContext);
+
+    /// <summary>The detail of the error, typed.</summary>
+    public new DeliveryNoteDeliveryNoteNotDeletableContext Context { get; }
+}
+
+/// <summary>
+/// <c>409 delivery-notes.delivery-note.not-editable</c>: The delivery note has left the organization (mailed, shared by
+/// a link, read online, signed, published to the customer's linked organization), was made from an order, moved stock
+/// or is no longer waiting for its invoice: its lines, customer and description are kept as they are (delete it and
+/// make another one). Nothing was written.
+/// </summary>
+public sealed class DeliveryNoteDeliveryNoteNotEditableException : ConflictException
+{
+    /// <summary>The error code of this class.</summary>
+    public const string ErrorCode = "delivery-notes.delivery-note.not-editable";
+
+    /// <summary>The HTTP status the document gives this code; null when it names none.</summary>
+    public static int? ErrorStatus => 409;
+
+    /// <summary>An exception from an error answer.</summary>
+    public DeliveryNoteDeliveryNoteNotEditableException(MyleApiErrorDetails details) : base(details) =>
+        Context = ReadContext(base.Context, MyleJsonContext.Default.DeliveryNoteDeliveryNoteNotEditableContext);
+
+    /// <summary>The detail of the error, typed.</summary>
+    public new DeliveryNoteDeliveryNoteNotEditableContext Context { get; }
+}
+
+/// <summary>
+/// <c>422 delivery-notes.delivery-note.foreign-article</c>: A line names an article of another organization: nothing
+/// was written.
+/// </summary>
+public sealed class DeliveryNoteDeliveryNoteForeignArticleException : UnprocessableEntityException
+{
+    /// <summary>The error code of this class.</summary>
+    public const string ErrorCode = "delivery-notes.delivery-note.foreign-article";
+
+    /// <summary>The HTTP status the document gives this code; null when it names none.</summary>
+    public static int? ErrorStatus => 422;
+
+    /// <summary>An exception from an error answer.</summary>
+    public DeliveryNoteDeliveryNoteForeignArticleException(MyleApiErrorDetails details) : base(details) =>
+        Context = ReadContext(base.Context, MyleJsonContext.Default.DeliveryNoteDeliveryNoteForeignArticleContext);
+
+    /// <summary>The detail of the error, typed.</summary>
+    public new DeliveryNoteDeliveryNoteForeignArticleContext Context { get; }
+}
+
+/// <summary>
+/// <c>422 delivery-notes.delivery-note.out-of-scope-reference</c>: The delivery note references a customer or articles
+/// outside the caller's tag scope: nothing was written.
+/// </summary>
+public sealed class DeliveryNoteDeliveryNoteOutOfScopeReferenceException : UnprocessableEntityException
+{
+    /// <summary>The error code of this class.</summary>
+    public const string ErrorCode = "delivery-notes.delivery-note.out-of-scope-reference";
+
+    /// <summary>The HTTP status the document gives this code; null when it names none.</summary>
+    public static int? ErrorStatus => 422;
+
+    /// <summary>An exception from an error answer.</summary>
+    public DeliveryNoteDeliveryNoteOutOfScopeReferenceException(MyleApiErrorDetails details) : base(details) =>
+        Context = ReadContext(base.Context, MyleJsonContext.Default.DeliveryNoteDeliveryNoteOutOfScopeReferenceContext);
+
+    /// <summary>The detail of the error, typed.</summary>
+    public new DeliveryNoteDeliveryNoteOutOfScopeReferenceContext Context { get; }
+}
+
+/// <summary>
+/// <c>409 delivery-notes.delivery-note.already-invoiced</c>: The delivery note is billed already: by another member or
+/// key, by the nightly invoicing, or by the caller's own billing whose invoice was deleted since (the caller's own
+/// billing is otherwise answered again). Nothing was created.
+/// </summary>
+public sealed class DeliveryNoteDeliveryNoteAlreadyInvoicedException : ConflictException
+{
+    /// <summary>The error code of this class.</summary>
+    public const string ErrorCode = "delivery-notes.delivery-note.already-invoiced";
+
+    /// <summary>The HTTP status the document gives this code; null when it names none.</summary>
+    public static int? ErrorStatus => 409;
+
+    /// <summary>An exception from an error answer.</summary>
+    public DeliveryNoteDeliveryNoteAlreadyInvoicedException(MyleApiErrorDetails details) : base(details) =>
+        Context = ReadContext(base.Context, MyleJsonContext.Default.DeliveryNoteDeliveryNoteAlreadyInvoicedContext);
+
+    /// <summary>The detail of the error, typed.</summary>
+    public new DeliveryNoteDeliveryNoteAlreadyInvoicedContext Context { get; }
+}
+
+/// <summary>
+/// <c>409 delivery-notes.delivery-note.billed-with-order</c>: The delivery note's order is billed in several times
+/// (deposit invoices, then a final invoice that settles it): the note is billed with its order, never alone, which
+/// would bill its lines twice. Nothing was created.
+/// </summary>
+public sealed class DeliveryNoteDeliveryNoteBilledWithOrderException : ConflictException
+{
+    /// <summary>The error code of this class.</summary>
+    public const string ErrorCode = "delivery-notes.delivery-note.billed-with-order";
+
+    /// <summary>The HTTP status the document gives this code; null when it names none.</summary>
+    public static int? ErrorStatus => 409;
+
+    /// <summary>An exception from an error answer.</summary>
+    public DeliveryNoteDeliveryNoteBilledWithOrderException(MyleApiErrorDetails details) : base(details) =>
+        Context = ReadContext(base.Context, MyleJsonContext.Default.DeliveryNoteDeliveryNoteBilledWithOrderContext);
+
+    /// <summary>The detail of the error, typed.</summary>
+    public new DeliveryNoteDeliveryNoteBilledWithOrderContext Context { get; }
+}
+
+/// <summary>
+/// <c>409 delivery-notes.delivery-note.deposit-draft-pending</c>: The delivery note's order is billed in proportion to
+/// its deposits, and one of them is still a draft: validate or delete it first, otherwise this invoice would not deduct
+/// it. Nothing was created.
+/// </summary>
+public sealed class DeliveryNoteDeliveryNoteDepositDraftPendingException : ConflictException
+{
+    /// <summary>The error code of this class.</summary>
+    public const string ErrorCode = "delivery-notes.delivery-note.deposit-draft-pending";
+
+    /// <summary>The HTTP status the document gives this code; null when it names none.</summary>
+    public static int? ErrorStatus => 409;
+
+    /// <summary>An exception from an error answer.</summary>
+    public DeliveryNoteDeliveryNoteDepositDraftPendingException(MyleApiErrorDetails details) : base(details) { }
+}
+
+/// <summary>
+/// <c>delivery-notes.delivery-note.recipient-unsubscribed</c>: This address unsubscribed from the organization's
+/// e-mails: the delivery note was not sent to it.
+/// </summary>
+/// <remarks>
+/// The document names no operation answering it, so its HTTP status is the one received.
+/// </remarks>
+public sealed class DeliveryNoteDeliveryNoteRecipientUnsubscribedException : MyleApiException
+{
+    /// <summary>The error code of this class.</summary>
+    public const string ErrorCode = "delivery-notes.delivery-note.recipient-unsubscribed";
+
+    /// <summary>The HTTP status the document gives this code; null when it names none.</summary>
+    public static int? ErrorStatus => null;
+
+    /// <summary>An exception from an error answer.</summary>
+    public DeliveryNoteDeliveryNoteRecipientUnsubscribedException(MyleApiErrorDetails details) : base(details) =>
+        Context = ReadContext(base.Context, MyleJsonContext.Default.DeliveryNoteDeliveryNoteRecipientUnsubscribedContext);
+
+    /// <summary>The detail of the error, typed.</summary>
+    public new DeliveryNoteDeliveryNoteRecipientUnsubscribedContext Context { get; }
+}
+
+/// <summary>
+/// <c>409 delivery-notes.delivery-note.lot-blocked</c>: A line takes stock out of a lot that is blocked (by hand, or by
+/// a recall): a blocked lot no longer leaves the stock, on no delivery note. Unblock the lot, or choose another one.
+/// Nothing was written.
+/// </summary>
+public sealed class DeliveryNoteDeliveryNoteLotBlockedException : ConflictException
+{
+    /// <summary>The error code of this class.</summary>
+    public const string ErrorCode = "delivery-notes.delivery-note.lot-blocked";
+
+    /// <summary>The HTTP status the document gives this code; null when it names none.</summary>
+    public static int? ErrorStatus => 409;
+
+    /// <summary>An exception from an error answer.</summary>
+    public DeliveryNoteDeliveryNoteLotBlockedException(MyleApiErrorDetails details) : base(details) =>
+        Context = ReadContext(base.Context, MyleJsonContext.Default.DeliveryNoteDeliveryNoteLotBlockedContext);
+
+    /// <summary>The detail of the error, typed.</summary>
+    public new DeliveryNoteDeliveryNoteLotBlockedContext Context { get; }
 }
 
 /// <summary>
@@ -1961,8 +2146,8 @@ public static class MyleErrorCatalog
         ["auth.session.required"] = typeof(AuthSessionRequiredException),
         ["auth.step-up.required"] = typeof(AuthStepUpRequiredException),
         ["auth.api-key.limit-reached"] = typeof(AuthApiKeyLimitReachedException),
-        ["products.barcode.duplicate"] = typeof(ProductBarcodeDuplicateException),
-        ["products.barcode.outside-company-prefix"] = typeof(ProductBarcodeOutsideCompanyPrefixException),
+        ["articles.barcode.duplicate"] = typeof(ArticleBarcodeDuplicateException),
+        ["articles.barcode.outside-company-prefix"] = typeof(ArticleBarcodeOutsideCompanyPrefixException),
         ["crm.company.identifier-required"] = typeof(CrmCompanyIdentifierRequiredException),
         ["crm.company.invalid-identifier"] = typeof(CrmCompanyInvalidIdentifierException),
         ["crm.company.invalid-siret"] = typeof(CrmCompanyInvalidSiretException),
@@ -1970,7 +2155,7 @@ public static class MyleErrorCatalog
         ["crm.postal-address.referenced"] = typeof(CrmPostalAddressReferencedException),
         ["billing.invoice.not-a-draft"] = typeof(BillingInvoiceNotADraftException),
         ["billing.invoice.stripe-imported"] = typeof(BillingInvoiceStripeImportedException),
-        ["billing.invoice.foreign-product"] = typeof(BillingInvoiceForeignProductException),
+        ["billing.invoice.foreign-article"] = typeof(BillingInvoiceForeignArticleException),
         ["billing.invoice.out-of-scope-reference"] = typeof(BillingInvoiceOutOfScopeReferenceException),
         ["billing.invoice.partial-credit-note"] = typeof(BillingInvoicePartialCreditNoteException),
         ["billing.invoice.facturx-unavailable"] = typeof(BillingInvoiceFacturxUnavailableException),
@@ -1999,18 +2184,27 @@ public static class MyleErrorCatalog
         ["quotations.quotation.already-invoiced"] = typeof(QuotationQuotationAlreadyInvoicedException),
         ["quotations.quotation.has-deposits"] = typeof(QuotationQuotationHasDepositsException),
         ["quotations.quotation.not-editable"] = typeof(QuotationQuotationNotEditableException),
-        ["quotations.quotation.foreign-product"] = typeof(QuotationQuotationForeignProductException),
+        ["quotations.quotation.foreign-article"] = typeof(QuotationQuotationForeignArticleException),
         ["quotations.quotation.out-of-scope-reference"] = typeof(QuotationQuotationOutOfScopeReferenceException),
         ["quotations.quotation.recipient-unsubscribed"] = typeof(QuotationQuotationRecipientUnsubscribedException),
         ["orders.order.transition-refused"] = typeof(OrderOrderTransitionRefusedException),
         ["orders.order.not-deletable"] = typeof(OrderOrderNotDeletableException),
         ["orders.order.not-editable"] = typeof(OrderOrderNotEditableException),
-        ["orders.order.foreign-product"] = typeof(OrderOrderForeignProductException),
+        ["orders.order.foreign-article"] = typeof(OrderOrderForeignArticleException),
         ["orders.order.out-of-scope-reference"] = typeof(OrderOrderOutOfScopeReferenceException),
         ["orders.order.already-invoiced"] = typeof(OrderOrderAlreadyInvoicedException),
         ["orders.order.has-deposits"] = typeof(OrderOrderHasDepositsException),
         ["orders.order.shop-billed"] = typeof(OrderOrderShopBilledException),
         ["orders.order.recipient-unsubscribed"] = typeof(OrderOrderRecipientUnsubscribedException),
+        ["delivery-notes.delivery-note.not-deletable"] = typeof(DeliveryNoteDeliveryNoteNotDeletableException),
+        ["delivery-notes.delivery-note.not-editable"] = typeof(DeliveryNoteDeliveryNoteNotEditableException),
+        ["delivery-notes.delivery-note.foreign-article"] = typeof(DeliveryNoteDeliveryNoteForeignArticleException),
+        ["delivery-notes.delivery-note.out-of-scope-reference"] = typeof(DeliveryNoteDeliveryNoteOutOfScopeReferenceException),
+        ["delivery-notes.delivery-note.already-invoiced"] = typeof(DeliveryNoteDeliveryNoteAlreadyInvoicedException),
+        ["delivery-notes.delivery-note.billed-with-order"] = typeof(DeliveryNoteDeliveryNoteBilledWithOrderException),
+        ["delivery-notes.delivery-note.deposit-draft-pending"] = typeof(DeliveryNoteDeliveryNoteDepositDraftPendingException),
+        ["delivery-notes.delivery-note.recipient-unsubscribed"] = typeof(DeliveryNoteDeliveryNoteRecipientUnsubscribedException),
+        ["delivery-notes.delivery-note.lot-blocked"] = typeof(DeliveryNoteDeliveryNoteLotBlockedException),
         ["einvoicing.organization.paid-plan-required"] = typeof(EinvoicingOrganizationPaidPlanRequiredException),
         ["einvoicing.organization.not-subject"] = typeof(EinvoicingOrganizationNotSubjectException),
         ["einvoicing.connection.not-connected"] = typeof(EinvoicingConnectionNotConnectedException),
@@ -2070,8 +2264,8 @@ public static class MyleErrorCatalog
         "auth.session.required" => new AuthSessionRequiredException(details),
         "auth.step-up.required" => new AuthStepUpRequiredException(details),
         "auth.api-key.limit-reached" => new AuthApiKeyLimitReachedException(details),
-        "products.barcode.duplicate" => new ProductBarcodeDuplicateException(details),
-        "products.barcode.outside-company-prefix" => new ProductBarcodeOutsideCompanyPrefixException(details),
+        "articles.barcode.duplicate" => new ArticleBarcodeDuplicateException(details),
+        "articles.barcode.outside-company-prefix" => new ArticleBarcodeOutsideCompanyPrefixException(details),
         "crm.company.identifier-required" => new CrmCompanyIdentifierRequiredException(details),
         "crm.company.invalid-identifier" => new CrmCompanyInvalidIdentifierException(details),
         "crm.company.invalid-siret" => new CrmCompanyInvalidSiretException(details),
@@ -2079,7 +2273,7 @@ public static class MyleErrorCatalog
         "crm.postal-address.referenced" => new CrmPostalAddressReferencedException(details),
         "billing.invoice.not-a-draft" => new BillingInvoiceNotADraftException(details),
         "billing.invoice.stripe-imported" => new BillingInvoiceStripeImportedException(details),
-        "billing.invoice.foreign-product" => new BillingInvoiceForeignProductException(details),
+        "billing.invoice.foreign-article" => new BillingInvoiceForeignArticleException(details),
         "billing.invoice.out-of-scope-reference" => new BillingInvoiceOutOfScopeReferenceException(details),
         "billing.invoice.partial-credit-note" => new BillingInvoicePartialCreditNoteException(details),
         "billing.invoice.facturx-unavailable" => new BillingInvoiceFacturxUnavailableException(details),
@@ -2108,18 +2302,27 @@ public static class MyleErrorCatalog
         "quotations.quotation.already-invoiced" => new QuotationQuotationAlreadyInvoicedException(details),
         "quotations.quotation.has-deposits" => new QuotationQuotationHasDepositsException(details),
         "quotations.quotation.not-editable" => new QuotationQuotationNotEditableException(details),
-        "quotations.quotation.foreign-product" => new QuotationQuotationForeignProductException(details),
+        "quotations.quotation.foreign-article" => new QuotationQuotationForeignArticleException(details),
         "quotations.quotation.out-of-scope-reference" => new QuotationQuotationOutOfScopeReferenceException(details),
         "quotations.quotation.recipient-unsubscribed" => new QuotationQuotationRecipientUnsubscribedException(details),
         "orders.order.transition-refused" => new OrderOrderTransitionRefusedException(details),
         "orders.order.not-deletable" => new OrderOrderNotDeletableException(details),
         "orders.order.not-editable" => new OrderOrderNotEditableException(details),
-        "orders.order.foreign-product" => new OrderOrderForeignProductException(details),
+        "orders.order.foreign-article" => new OrderOrderForeignArticleException(details),
         "orders.order.out-of-scope-reference" => new OrderOrderOutOfScopeReferenceException(details),
         "orders.order.already-invoiced" => new OrderOrderAlreadyInvoicedException(details),
         "orders.order.has-deposits" => new OrderOrderHasDepositsException(details),
         "orders.order.shop-billed" => new OrderOrderShopBilledException(details),
         "orders.order.recipient-unsubscribed" => new OrderOrderRecipientUnsubscribedException(details),
+        "delivery-notes.delivery-note.not-deletable" => new DeliveryNoteDeliveryNoteNotDeletableException(details),
+        "delivery-notes.delivery-note.not-editable" => new DeliveryNoteDeliveryNoteNotEditableException(details),
+        "delivery-notes.delivery-note.foreign-article" => new DeliveryNoteDeliveryNoteForeignArticleException(details),
+        "delivery-notes.delivery-note.out-of-scope-reference" => new DeliveryNoteDeliveryNoteOutOfScopeReferenceException(details),
+        "delivery-notes.delivery-note.already-invoiced" => new DeliveryNoteDeliveryNoteAlreadyInvoicedException(details),
+        "delivery-notes.delivery-note.billed-with-order" => new DeliveryNoteDeliveryNoteBilledWithOrderException(details),
+        "delivery-notes.delivery-note.deposit-draft-pending" => new DeliveryNoteDeliveryNoteDepositDraftPendingException(details),
+        "delivery-notes.delivery-note.recipient-unsubscribed" => new DeliveryNoteDeliveryNoteRecipientUnsubscribedException(details),
+        "delivery-notes.delivery-note.lot-blocked" => new DeliveryNoteDeliveryNoteLotBlockedException(details),
         "einvoicing.organization.paid-plan-required" => new EinvoicingOrganizationPaidPlanRequiredException(details),
         "einvoicing.organization.not-subject" => new EinvoicingOrganizationNotSubjectException(details),
         "einvoicing.connection.not-connected" => new EinvoicingConnectionNotConnectedException(details),

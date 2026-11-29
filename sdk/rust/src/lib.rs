@@ -7,20 +7,20 @@
 //! (Apache-2.0).
 //!
 //! ```no_run
-//! use myle::{Myle, ProductStatus};
+//! use myle::{Myle, ArticleStatus};
 //!
 //! # async fn example() -> Result<(), myle::Error> {
 //! let myle = Myle::from_env(); // MYLE_API_KEY; or Myle::new("…")
 //! let org = myle.organization("organization_…");
 //!
-//! let mut products = org.products().list().status(ProductStatus::Active).stream();
-//! while let Some(product) = products.next().await {
-//!     let product = product?;
-//!     println!("{} {}", product.number, product.name);
+//! let mut articles = org.articles().list().status(ArticleStatus::Active).stream();
+//! while let Some(article) = articles.next().await {
+//!     let article = article?;
+//!     println!("{} {}", article.number, article.name);
 //! }
 //!
-//! let product = org.products().create().number("A0012").name("Foin").vat_rate("5.5").send().await?;
-//! org.products().update(&product.id).name("Foin de luzerne").if_match(&product).send().await?;
+//! let article = org.articles().create().number("A0012").name("Foin").vat_rate("5.5").send().await?;
+//! org.articles().update(&article.id).name("Foin de luzerne").if_match(&article).send().await?;
 //! # Ok(()) }
 //! ```
 //!
@@ -47,7 +47,7 @@ pub use futures_core::Stream;
 pub use reqwest::Method;
 
 /// The version of this SDK.
-pub const VERSION: &str = "0.1.1";
+pub const VERSION: &str = "0.2.0";
 
 /// The contract date this SDK was generated against, sent as `Myle-API-Version` by default.
 pub const API_VERSION: &str = "2026-11-21";

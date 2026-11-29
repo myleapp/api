@@ -111,7 +111,7 @@ final class MyApiKeys private[myle] (core: SyncCore) {
     * }}}
     *
     * @param apiKeyId The apiKey's id (apiKey_<uuid>)
-    * @param ifMatch the resource you read, or its etag (`IfMatch(product)`): the call fails with 412 if it changed
+    * @param ifMatch the resource you read, or its etag (`IfMatch(article)`): the call fails with 412 if it changed
     *   since
     * @param options timeout, retries, headers, language of this call
     * @return nothing (The key is revoked)
@@ -144,7 +144,7 @@ final class MyApiKeys private[myle] (core: SyncCore) {
     *
     * @param apiKeyId The apiKey's id (apiKey_<uuid>)
     * @param params the body (`UpdateUserApiKey`)
-    * @param ifMatch the resource you read, or its etag (`IfMatch(product)`): the call fails with 412 if it changed
+    * @param ifMatch the resource you read, or its etag (`IfMatch(article)`): the call fails with 412 if it changed
     *   since
     * @param options timeout, retries, headers, language of this call
     * @return the key, changed, with its `etag`
@@ -312,7 +312,7 @@ final class FutureMyApiKeys private[myle] (core: FutureCore) {
     * }}}
     *
     * @param apiKeyId The apiKey's id (apiKey_<uuid>)
-    * @param ifMatch the resource you read, or its etag (`IfMatch(product)`): the call fails with 412 if it changed
+    * @param ifMatch the resource you read, or its etag (`IfMatch(article)`): the call fails with 412 if it changed
     *   since
     * @param options timeout, retries, headers, language of this call
     * @return nothing (The key is revoked)
@@ -347,7 +347,7 @@ final class FutureMyApiKeys private[myle] (core: FutureCore) {
     *
     * @param apiKeyId The apiKey's id (apiKey_<uuid>)
     * @param params the body (`UpdateUserApiKey`)
-    * @param ifMatch the resource you read, or its etag (`IfMatch(product)`): the call fails with 412 if it changed
+    * @param ifMatch the resource you read, or its etag (`IfMatch(article)`): the call fails with 412 if it changed
     *   since
     * @param options timeout, retries, headers, language of this call
     * @return the key, changed, with its `etag`

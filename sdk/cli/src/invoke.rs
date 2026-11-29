@@ -130,7 +130,7 @@ pub struct CallArgs {
 /// `myle get|post|patch|delete <path>`.
 #[derive(Debug, Args)]
 pub struct RawArgs {
-    /// The path, from the API's root: /organizations/organization_…/products
+    /// The path, from the API's root: /organizations/organization_…/articles
     #[arg(value_name = "PATH")]
     pub path: String,
     /// The number of items of a list's page (GET)

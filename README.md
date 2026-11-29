@@ -24,7 +24,7 @@ before opening a pull request.
 
 ## The `myle` CLI
 
-The Myle API from a terminal, the Stripe CLI's way: `myle login --interactive`, `myle products list`,
+The Myle API from a terminal, the Stripe CLI's way: `myle login --interactive`, `myle articles list`,
 `myle get /me`. Guide: [developers.myleapp.fr/en/guides/cli](https://developers.myleapp.fr/en/guides/cli).
 
 ```sh
@@ -64,7 +64,7 @@ workflow (keyless: the signature is bound to the workflow and the tag, there is 
 provenance attestation for each archive.
 
 ```sh
-VERSION=0.1.0
+VERSION=0.2.0
 cosign verify-blob SHA256SUMS --bundle SHA256SUMS.sigstore.json \
   --certificate-identity "https://github.com/myleapp/api/.github/workflows/release.yml@refs/tags/v$VERSION" \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com

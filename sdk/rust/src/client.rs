@@ -4,11 +4,11 @@
 //! The client: [`Myle`].
 
 use crate::transport::{ClientBuilder, Core, RawRequest};
-use crate::resources::{Me, OrganizationScope, Rights, SearchCompanies, SearchInvoices, SearchOrders, SearchProducts, SearchQuotations};
+use crate::resources::{Me, OrganizationScope, Rights, SearchArticles, SearchCompanies, SearchDeliveryNotes, SearchInvoices, SearchOrders, SearchQuotations};
 
 /// The Myle API client: cheap to clone (it shares its connection pool), safe to share between tasks. Resources
-/// hang off it as they hang off the paths: `myle.organization("organization_…").products()` is
-/// `/organizations/{id}/products`, `myle.me()` is `/me`.
+/// hang off it as they hang off the paths: `myle.organization("organization_…").articles()` is
+/// `/organizations/{id}/articles`, `myle.me()` is `/me`.
 ///
 /// ```no_run
 /// # async fn example() -> Result<(), myle::Error> {
@@ -69,10 +69,10 @@ impl Myle {
         Rights::new(self.core.clone())
     }
 
-    /// `myle.products()`: The organization's catalog: the products and services it sells, with their prices and
-    /// barcodes.
-    pub fn products(&self) -> SearchProducts {
-        SearchProducts::new(self.core.clone())
+    /// `myle.articles()`: The organization's catalog: the articles it sells, goods and services, with their
+    /// prices and barcodes.
+    pub fn articles(&self) -> SearchArticles {
+        SearchArticles::new(self.core.clone())
     }
 
     /// `myle.companies()`: The organization's customers: businesses, consumers and foreign clients, with their
@@ -97,5 +97,11 @@ impl Myle {
     /// the stock lots the goods leave from) and billed.
     pub fn orders(&self) -> SearchOrders {
         SearchOrders::new(self.core.clone())
+    }
+
+    /// `myle.delivery_notes()`: The organization's delivery notes: the goods handed to a customer, with the lots
+    /// they left from.
+    pub fn delivery_notes(&self) -> SearchDeliveryNotes {
+        SearchDeliveryNotes::new(self.core.clone())
     }
 }

@@ -5,10 +5,10 @@ one on [sttp client 4](https://sttp.softwaremill.com), case classes with circe c
 error code in a sealed tree, auto-pagination, idempotent retries, `ETag` / `If-Match`. Scala 3 and 2.13, JDK ≥ 17.
 Generated from the API's OpenAPI document by `sdk/generator` (Apache-2.0).
 
-SDK version `0.1.1`, built against `Myle-API-Version: 2026-11-21`.
+SDK version `0.2.0`, built against `Myle-API-Version: 2026-11-21`.
 
 ```scala
-libraryDependencies += "fr.myleapp" %% "myle-scala" % "0.1.1"
+libraryDependencies += "fr.myleapp" %% "myle-scala" % "0.2.0"
 ```
 
 ## Quick start
@@ -26,31 +26,31 @@ val org = client.organization("organization_…")
 ### List, page after page
 
 ```scala
-for (product <- org.products.list(ListProductsParams(status = List(ProductStatus.Active))))
-  println(s"${product.number} ${product.name}")
+for (article <- org.articles.list(ListArticlesParams(status = List(ArticleStatus.Active))))
+  println(s"${article.number} ${article.name}")
 ```
 
 ### Create
 
 ```scala
-val product = org.products.create(CreateProduct(number = "A0012", name = "Foin de prairie", vatRate = "5.5"))
-println(product.etag) // its version, for IfMatch
+val article = org.articles.create(CreateArticle(number = "A0012", name = "Foin de prairie", vatRate = "5.5"))
+println(article.etag) // its version, for IfMatch
 ```
 
 ### Update with `If-Match`
 
 ```scala
-val updated = org.products.update(
-  product.id,
-  UpdateProduct(name = Patch("Foin de luzerne"), accountingNumber = Patch.Null), // Null clears, Absent leaves
-  ifMatch = IfMatch(product) // or IfMatch(etag): 412 CorePreconditionFailedError if it changed since
+val updated = org.articles.update(
+  article.id,
+  UpdateArticle(name = Patch("Foin de luzerne"), accountingNumber = Patch.Null), // Null clears, Absent leaves
+  ifMatch = IfMatch(article) // or IfMatch(etag): 412 CorePreconditionFailedError if it changed since
 )
 ```
 
 ### Handle errors
 
 ```scala
-try org.products.create(CreateProduct(number = "A0012", name = "Foin", vatRate = "5.5"))
+try org.articles.create(CreateArticle(number = "A0012", name = "Foin", vatRate = "5.5"))
 catch {
   case e: CoreConflictError => println(s"number taken: ${e.context.name}")
   case e: MyleApiError      => println(s"${e.status} ${e.code} ${e.message} ${e.requestId}")
@@ -83,14 +83,14 @@ MyleClient(MyleConfig(
 ))
 ```
 
-Resources follow the API's paths: `client.organization(id).products` is `/organizations/{id}/products`,
+Resources follow the API's paths: `client.organization(id).articles` is `/organizations/{id}/articles`,
 `client.me` is `/me`. A method takes the ids of its path first, then one parameters case class (the body,
-`CreateProduct`, or the query, `ListProductsParams`; camelCase members as on the wire), then
+`CreateArticle`, or the query, `ListArticlesParams`; camelCase members as on the wire), then
 `idempotencyKey` or `ifMatch` where the operation takes them, then `options = RequestOptions(timeout, maxRetries,
 headers, acceptLanguage)`. An optional member is an `Option` (left out when `None`); in a merge patch
 (`Update…`) it is a `Patch`: `Patch.Absent` (the default) is not sent, `Patch.Null` clears, `Patch(v)` sets.
 Resources come back as case classes; `raw` gives the JSON as received, `etag` and `lastResponse` the response.
-Enums are open: `ProductStatus("NEW")` is kept when the API adds a value (`isKnown` is false).
+Enums are open: `ArticleStatus("NEW")` is kept when the API adds a value (`isKnown` is false).
 
 ### The `Future` client
 
@@ -111,10 +111,10 @@ client throws. Both run on sttp's default backends (the JDK `HttpClient`); pass 
 ```scala
 for (company <- org.companies.list(ListCompaniesParams(q = Some("gaec")))) println(company.name) // follows nextCursor
 
-val page = org.products.list(ListProductsParams(limit = Some(200))).firstPage()
-page.data; page.hasMore; page.nextPage() // Option[Page[Product]]
-val first1000 = org.products.list().toList(max = 1000)
-val lazily = org.products.list().lazyList // also .iterator, .pages
+val page = org.articles.list(ListArticlesParams(limit = Some(200))).firstPage()
+page.data; page.hasMore; page.nextPage() // Option[Page[Article]]
+val first1000 = org.articles.list().toList(max = 1000)
+val lazily = org.articles.list().lazyList // also .iterator, .pages
 ```
 
 With the `Future` client: `firstPage()` and `page.nextPage()` answer `Future`s, `toList(max)` and `foreach`
@@ -160,8 +160,8 @@ The tree is sealed. An unknown code falls back on its status class.
 | `auth.session.required` | 403 | `AuthSessionRequiredError` |
 | `auth.step-up.required` | 403 | `AuthStepUpRequiredError` |
 | `auth.api-key.limit-reached` | 409 | `AuthApiKeyLimitReachedError` |
-| `products.barcode.duplicate` | 409 | `ProductBarcodeDuplicateError` |
-| `products.barcode.outside-company-prefix` | 422 | `ProductBarcodeOutsideCompanyPrefixError` |
+| `articles.barcode.duplicate` | 409 | `ArticleBarcodeDuplicateError` |
+| `articles.barcode.outside-company-prefix` | 422 | `ArticleBarcodeOutsideCompanyPrefixError` |
 | `crm.company.identifier-required` | 422 | `CrmCompanyIdentifierRequiredError` |
 | `crm.company.invalid-identifier` | 422 | `CrmCompanyInvalidIdentifierError` |
 | `crm.company.invalid-siret` | 422 | `CrmCompanyInvalidSiretError` |
@@ -169,7 +169,7 @@ The tree is sealed. An unknown code falls back on its status class.
 | `crm.postal-address.referenced` | 409 | `CrmPostalAddressReferencedError` |
 | `billing.invoice.not-a-draft` | 409 | `BillingInvoiceNotADraftError` |
 | `billing.invoice.stripe-imported` | 409 | `BillingInvoiceStripeImportedError` |
-| `billing.invoice.foreign-product` | 422 | `BillingInvoiceForeignProductError` |
+| `billing.invoice.foreign-article` | 422 | `BillingInvoiceForeignArticleError` |
 | `billing.invoice.out-of-scope-reference` | 422 | `BillingInvoiceOutOfScopeReferenceError` |
 | `billing.invoice.partial-credit-note` | 409 | `BillingInvoicePartialCreditNoteError` |
 | `billing.invoice.facturx-unavailable` | 409 | `BillingInvoiceFacturxUnavailableError` |
@@ -198,18 +198,27 @@ The tree is sealed. An unknown code falls back on its status class.
 | `quotations.quotation.already-invoiced` | 409 | `QuotationQuotationAlreadyInvoicedError` |
 | `quotations.quotation.has-deposits` | 409 | `QuotationQuotationHasDepositsError` |
 | `quotations.quotation.not-editable` | 409 | `QuotationQuotationNotEditableError` |
-| `quotations.quotation.foreign-product` | 422 | `QuotationQuotationForeignProductError` |
+| `quotations.quotation.foreign-article` | 422 | `QuotationQuotationForeignArticleError` |
 | `quotations.quotation.out-of-scope-reference` | 422 | `QuotationQuotationOutOfScopeReferenceError` |
 | `quotations.quotation.recipient-unsubscribed` | — | `QuotationQuotationRecipientUnsubscribedError` |
 | `orders.order.transition-refused` | 409 | `OrderOrderTransitionRefusedError` |
 | `orders.order.not-deletable` | 409 | `OrderOrderNotDeletableError` |
 | `orders.order.not-editable` | 409 | `OrderOrderNotEditableError` |
-| `orders.order.foreign-product` | 422 | `OrderOrderForeignProductError` |
+| `orders.order.foreign-article` | 422 | `OrderOrderForeignArticleError` |
 | `orders.order.out-of-scope-reference` | 422 | `OrderOrderOutOfScopeReferenceError` |
 | `orders.order.already-invoiced` | 409 | `OrderOrderAlreadyInvoicedError` |
 | `orders.order.has-deposits` | 409 | `OrderOrderHasDepositsError` |
 | `orders.order.shop-billed` | 409 | `OrderOrderShopBilledError` |
 | `orders.order.recipient-unsubscribed` | — | `OrderOrderRecipientUnsubscribedError` |
+| `delivery-notes.delivery-note.not-deletable` | 409 | `DeliveryNoteDeliveryNoteNotDeletableError` |
+| `delivery-notes.delivery-note.not-editable` | 409 | `DeliveryNoteDeliveryNoteNotEditableError` |
+| `delivery-notes.delivery-note.foreign-article` | 422 | `DeliveryNoteDeliveryNoteForeignArticleError` |
+| `delivery-notes.delivery-note.out-of-scope-reference` | 422 | `DeliveryNoteDeliveryNoteOutOfScopeReferenceError` |
+| `delivery-notes.delivery-note.already-invoiced` | 409 | `DeliveryNoteDeliveryNoteAlreadyInvoicedError` |
+| `delivery-notes.delivery-note.billed-with-order` | 409 | `DeliveryNoteDeliveryNoteBilledWithOrderError` |
+| `delivery-notes.delivery-note.deposit-draft-pending` | 409 | `DeliveryNoteDeliveryNoteDepositDraftPendingError` |
+| `delivery-notes.delivery-note.recipient-unsubscribed` | — | `DeliveryNoteDeliveryNoteRecipientUnsubscribedError` |
+| `delivery-notes.delivery-note.lot-blocked` | 409 | `DeliveryNoteDeliveryNoteLotBlockedError` |
 | `einvoicing.organization.paid-plan-required` | 402 | `EinvoicingOrganizationPaidPlanRequiredError` |
 | `einvoicing.organization.not-subject` | 409 | `EinvoicingOrganizationNotSubjectError` |
 | `einvoicing.connection.not-connected` | 409 | `EinvoicingConnectionNotConnectedError` |
@@ -263,11 +272,11 @@ client (a `System.Logger` warning by default).
 |---|---|---|
 | `list()` | `GET /rights` | List the rights |
 
-### `client.products`
+### `client.articles`
 
 | Method | HTTP | Summary |
 |---|---|---|
-| `search()` | `GET /products` | Search the products across organizations |
+| `search()` | `GET /articles` | Search the articles across organizations |
 
 ### `client.companies`
 
@@ -292,6 +301,12 @@ client (a `System.Logger` warning by default).
 | Method | HTTP | Summary |
 |---|---|---|
 | `search()` | `GET /orders` | Search the orders across organizations |
+
+### `client.deliveryNotes`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `search()` | `GET /delivery-notes` | Search the delivery notes across organizations |
 
 ### `client.me`
 
@@ -327,26 +342,26 @@ client (a `System.Logger` warning by default).
 | `update(apiKeyId)` | `PATCH /organizations/{id}/api-keys/{apiKeyId}` | Change one of the organization's API keys |
 | `rotate(apiKeyId)` | `POST /organizations/{id}/api-keys/{apiKeyId}/rotate` | Rotate one of the organization's API keys |
 
-### `client.organization("organization_…").products`
+### `client.organization("organization_…").articles`
 
 | Method | HTTP | Summary |
 |---|---|---|
-| `list()` | `GET /organizations/{id}/products` | List the products |
-| `create()` | `POST /organizations/{id}/products` | Create a product |
-| `listTags()` | `GET /organizations/{id}/products/tags` | List the products' tags |
-| `get(productId)` | `GET /organizations/{id}/products/{productId}` | Get a product |
-| `delete(productId)` | `DELETE /organizations/{id}/products/{productId}` | Delete a product |
-| `update(productId)` | `PATCH /organizations/{id}/products/{productId}` | Change a product |
-| `getNeighbors(productId)` | `GET /organizations/{id}/products/{productId}/neighbors` | Get a product's neighbors in the list |
+| `list()` | `GET /organizations/{id}/articles` | List the articles |
+| `create()` | `POST /organizations/{id}/articles` | Create an article |
+| `listTags()` | `GET /organizations/{id}/articles/tags` | List the articles' tags |
+| `get(articleId)` | `GET /organizations/{id}/articles/{articleId}` | Get an article |
+| `delete(articleId)` | `DELETE /organizations/{id}/articles/{articleId}` | Delete an article |
+| `update(articleId)` | `PATCH /organizations/{id}/articles/{articleId}` | Change an article |
+| `getNeighbors(articleId)` | `GET /organizations/{id}/articles/{articleId}/neighbors` | Get an article's neighbors in the list |
 
-### `client.organization("organization_…").products.barcodes`
+### `client.organization("organization_…").articles.barcodes`
 
 | Method | HTTP | Summary |
 |---|---|---|
-| `create(productId)` | `POST /organizations/{id}/products/{productId}/barcodes` | Add a barcode to a product |
-| `get(productId, barcodeId)` | `GET /organizations/{id}/products/{productId}/barcodes/{barcodeId}` | Get a barcode of a product |
-| `delete(productId, barcodeId)` | `DELETE /organizations/{id}/products/{productId}/barcodes/{barcodeId}` | Remove a barcode from a product |
-| `update(productId, barcodeId)` | `PATCH /organizations/{id}/products/{productId}/barcodes/{barcodeId}` | Change a barcode of a product |
+| `create(articleId)` | `POST /organizations/{id}/articles/{articleId}/barcodes` | Add a barcode to an article |
+| `get(articleId, barcodeId)` | `GET /organizations/{id}/articles/{articleId}/barcodes/{barcodeId}` | Get a barcode of an article |
+| `delete(articleId, barcodeId)` | `DELETE /organizations/{id}/articles/{articleId}/barcodes/{barcodeId}` | Remove a barcode from an article |
+| `update(articleId, barcodeId)` | `PATCH /organizations/{id}/articles/{articleId}/barcodes/{barcodeId}` | Change a barcode of an article |
 
 ### `client.organization("organization_…").companies`
 
@@ -516,7 +531,32 @@ client (a `System.Logger` warning by default).
 
 | Method | HTTP | Summary |
 |---|---|---|
+| `list()` | `GET /organizations/{id}/delivery-notes` | List the delivery notes |
+| `create()` | `POST /organizations/{id}/delivery-notes` | Create a delivery note |
+| `listTags()` | `GET /organizations/{id}/delivery-notes/tags` | List the delivery notes' tags |
+| `batchInvoice()` | `POST /organizations/{id}/delivery-notes/batch-invoice` | Bill several delivery notes: one invoice per customer |
 | `get(deliveryNoteId)` | `GET /organizations/{id}/delivery-notes/{deliveryNoteId}` | Get a delivery note |
+| `downloadPdf(deliveryNoteId)` | `GET /organizations/{id}/delivery-notes/{deliveryNoteId}` (`Accept: application/pdf`) | Get a delivery note as a PDF file |
+| `delete(deliveryNoteId)` | `DELETE /organizations/{id}/delivery-notes/{deliveryNoteId}` | Delete a delivery note |
+| `update(deliveryNoteId)` | `PATCH /organizations/{id}/delivery-notes/{deliveryNoteId}` | Change a delivery note |
+| `getNeighbors(deliveryNoteId)` | `GET /organizations/{id}/delivery-notes/{deliveryNoteId}/neighbors` | Get a delivery note's neighbors in the list |
+| `edit(deliveryNoteId)` | `POST /organizations/{id}/delivery-notes/{deliveryNoteId}/edit` | Change a delivery note's lines, customer, date or description |
+| `getEditability(deliveryNoteId)` | `GET /organizations/{id}/delivery-notes/{deliveryNoteId}/editability` | Tell whether a delivery note can still be changed |
+| `invoice(deliveryNoteId)` | `POST /organizations/{id}/delivery-notes/{deliveryNoteId}/invoice` | Bill a delivery note |
+| `send(deliveryNoteId)` | `POST /organizations/{id}/delivery-notes/{deliveryNoteId}/send` | Send a delivery note by e-mail |
+
+### `client.organization("organization_…").deliveryNotes.statusHistory`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `list(deliveryNoteId)` | `GET /organizations/{id}/delivery-notes/{deliveryNoteId}/status-history` | List a delivery note's status history |
+
+### `client.organization("organization_…").deliveryModes`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `list()` | `GET /organizations/{id}/delivery-modes` | List the delivery modes |
+| `get(deliveryModeId)` | `GET /organizations/{id}/delivery-modes/{deliveryModeId}` | Get a delivery mode |
 
 ### `client.organization("organization_…").einvoicing`
 

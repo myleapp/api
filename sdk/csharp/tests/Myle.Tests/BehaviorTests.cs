@@ -19,13 +19,13 @@ namespace Myle.Tests;
 public class PaginationTests
 {
     private const string Org = "organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f";
-    private const string ListPath = $"/organizations/{Org}/products";
+    private const string ListPath = $"/organizations/{Org}/articles";
 
     private static readonly Dictionary<string, JsonObject> Pages = new()
     {
-        [""] = new JsonObject { ["data"] = new JsonArray(Fixtures.Product(1), Fixtures.Product(2)), ["nextCursor"] = "c2" },
-        ["c2"] = new JsonObject { ["data"] = new JsonArray(Fixtures.Product(3)), ["nextCursor"] = "c3" },
-        ["c3"] = new JsonObject { ["data"] = new JsonArray(Fixtures.Product(4)) },
+        [""] = new JsonObject { ["data"] = new JsonArray(Fixtures.Article(1), Fixtures.Article(2)), ["nextCursor"] = "c2" },
+        ["c2"] = new JsonObject { ["data"] = new JsonArray(Fixtures.Article(3)), ["nextCursor"] = "c3" },
+        ["c3"] = new JsonObject { ["data"] = new JsonArray(Fixtures.Article(4)) },
     };
 
     private static MockApi Paged() => new MockApi().On((r, _) =>
@@ -36,12 +36,12 @@ public class PaginationTests
     {
         var api = Paged();
         var names = new List<string>();
-        var list = api.Client().Organization(Org).Products.ListAsync(new ProductListParams
+        var list = api.Client().Organization(Org).Articles.ListAsync(new ArticleListParams
         {
-            Status = [ProductStatus.Active],
+            Status = [ArticleStatus.Active],
             Tag = ["bio", "local"],
             UpdatedAfter = new DateTimeOffset(2026, 11, 1, 8, 0, 0, TimeSpan.FromHours(1)),
-            Sort = ProductSort.UpdatedAtDesc,
+            Sort = ArticleSort.UpdatedAtDesc,
         });
         await foreach (var p in list) names.Add(p.Name);
         Assert.Equal(new[] { "P1", "P2", "P3", "P4" }, names);
@@ -59,7 +59,7 @@ public class PaginationTests
     public async Task FirstPage_NextPage_HasMore_ToList()
     {
         var api = Paged();
-        var list = api.Client().Organization(Org).Products.ListAsync(new ProductListParams { Limit = 2 });
+        var list = api.Client().Organization(Org).Articles.ListAsync(new ArticleListParams { Limit = 2 });
         var first = await list.FirstPageAsync();
         Assert.Equal(2, first.Data.Count);
         Assert.True(first.HasMore);
@@ -83,14 +83,14 @@ public class PaginationTests
     {
         var api = Paged();
         var names = new List<string>();
-        await foreach (var p in api.Client().Organization(Org).Products.ListAsync(new ProductListParams { Cursor = "c2" }))
+        await foreach (var p in api.Client().Organization(Org).Articles.ListAsync(new ArticleListParams { Cursor = "c2" }))
             names.Add(p.Name);
         Assert.Equal(new[] { "P3", "P4" }, names);
 
         api = Paged();
-        Assert.Equal(2, (await api.Client().Organization(Org).Products.ListAsync().ToListAsync(max: 2)).Count);
+        Assert.Equal(2, (await api.Client().Organization(Org).Articles.ListAsync().ToListAsync(max: 2)).Count);
         Assert.Single(api.Received);
-        Assert.Empty(await api.Client().Organization(Org).Products.ListAsync().ToListAsync(max: 0));
+        Assert.Empty(await api.Client().Organization(Org).Articles.ListAsync().ToListAsync(max: 0));
         Assert.Single(api.Received);
     }
 
@@ -99,17 +99,17 @@ public class PaginationTests
     {
         var api = new MockApi().On((_, _) => new Reply(200, Body: new { data = new[] { "a", "b" }, nextCursor = "ignored" }));
         var tags = new List<string>();
-        await foreach (var t in api.Client().Organization(Org).Products.ListTagsAsync()) tags.Add(t);
+        await foreach (var t in api.Client().Organization(Org).Articles.ListTagsAsync()) tags.Add(t);
         Assert.Equal(new[] { "a", "b" }, tags);
         Assert.Single(api.Received);
-        Assert.False((await api.Client().Organization(Org).Products.ListTagsAsync().FirstPageAsync()).HasMore);
+        Assert.False((await api.Client().Organization(Org).Articles.ListTagsAsync().FirstPageAsync()).HasMore);
     }
 
     [Fact]
     public async Task Nothing_is_requested_until_iteration_and_cancellation_stops_it()
     {
         var api = Paged();
-        var list = api.Client().Organization(Org).Products.ListAsync();
+        var list = api.Client().Organization(Org).Articles.ListAsync();
         Assert.Empty(api.Received);
         using var cts = new CancellationTokenSource();
         await Assert.ThrowsAnyAsync<OperationCanceledException>(async () =>
@@ -123,23 +123,23 @@ public class PaginationTests
 public class RetryTests
 {
     private const string Org = "organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f";
-    private const string Product = "product_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f";
+    private const string Article = "article_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f";
 
-    private static ProductCreateParams Body() => new() { Number = "A1", Name = "Foin", VatRate = "5.5" };
+    private static ArticleCreateParams Body() => new() { Number = "A1", Name = "Foin", VatRate = "5.5" };
 
     [Fact]
     public async Task One_idempotency_key_per_call_the_same_on_its_retries()
     {
         var api = new MockApi().On((r, attempt) =>
             r.Method == "POST" && attempt == 1 ? new Reply(503, Body: Fixtures.Envelope("core.unavailable")) : null);
-        var created = await api.Client(o => o.MaxRetries = 2).Organization(Org).Products.CreateAsync(Body());
-        Assert.Equal("product", created.Object);
+        var created = await api.Client(o => o.MaxRetries = 2).Organization(Org).Articles.CreateAsync(Body());
+        Assert.Equal("article", created.Object);
         var keys = api.Received.Select(r => r.Header("Idempotency-Key")).ToList();
         Assert.Equal(2, keys.Count);
         Assert.Matches("^[0-9a-f-]{36}$", keys[0]);
         Assert.Equal(keys[0], keys[1]);
         api.On(null);
-        await api.Client().Organization(Org).Products.CreateAsync(Body());
+        await api.Client().Organization(Org).Articles.CreateAsync(Body());
         Assert.NotEqual(keys[0], api.Received[0].Header("Idempotency-Key"));
     }
 
@@ -147,7 +147,7 @@ public class RetryTests
     public async Task A_dropped_connection_is_retried_with_the_same_key_the_caller_can_choose()
     {
         var api = new MockApi().On((r, attempt) => r.Method == "POST" && attempt == 1 ? Reply.Dropped : null);
-        await api.Client(o => o.MaxRetries = 1).Organization(Org).Products
+        await api.Client(o => o.MaxRetries = 1).Organization(Org).Articles
             .CreateAsync(Body(), new RequestOptions { IdempotencyKey = "order-2026-0042" });
         Assert.Equal(new[] { "order-2026-0042", "order-2026-0042" }, api.Received.Select(r => r.Header("Idempotency-Key")));
     }
@@ -156,9 +156,9 @@ public class RetryTests
     public async Task A_replay_is_told_by_LastResponse()
     {
         var api = new MockApi().On((r, _) => r.Method == "POST"
-            ? new Reply(201, new() { ["Myle-Idempotent-Replayed"] = "true", ["ETag"] = "\"7\"" }, Fixtures.Product(9))
+            ? new Reply(201, new() { ["Myle-Idempotent-Replayed"] = "true", ["ETag"] = "\"7\"" }, Fixtures.Article(9))
             : null);
-        var created = await api.Client().Organization(Org).Products.CreateAsync(Body());
+        var created = await api.Client().Organization(Org).Articles.CreateAsync(Body());
         Assert.True(created.LastResponse!.IdempotentReplayed);
         Assert.Equal("\"7\"", created.ETag);
         Assert.Equal(201, created.LastResponse.Status);
@@ -169,12 +169,12 @@ public class RetryTests
     {
         var api = new MockApi().On((_, _) => new Reply(500, Body: Fixtures.Envelope("core.internal-error")));
         await Assert.ThrowsAsync<CoreInternalException>(() =>
-            api.Client(o => o.MaxRetries = 2).Organization(Org).Products.UpdateAsync(Product, new ProductUpdateParams { Name = "x" }));
+            api.Client(o => o.MaxRetries = 2).Organization(Org).Articles.UpdateAsync(Article, new ArticleUpdateParams { Name = "x" }));
         Assert.Single(api.Received);
         // Nor on a dropped connection.
         api.On((_, _) => Reply.Dropped);
         await Assert.ThrowsAsync<MyleConnectionException>(() =>
-            api.Client(o => o.MaxRetries = 2).Organization(Org).Products.UpdateAsync(Product, new ProductUpdateParams { Name = "x" }));
+            api.Client(o => o.MaxRetries = 2).Organization(Org).Articles.UpdateAsync(Article, new ArticleUpdateParams { Name = "x" }));
         Assert.Single(api.Received);
     }
 
@@ -183,7 +183,7 @@ public class RetryTests
     {
         var api = new MockApi().On((_, _) => new Reply(502, Body: Fixtures.Envelope("core.bad-gateway", new { service = "einvoicing" })));
         var e = await Assert.ThrowsAsync<CoreBadGatewayException>(() =>
-            api.Client(o => o.MaxRetries = 1).Organization(Org).Products.GetAsync(Product));
+            api.Client(o => o.MaxRetries = 1).Organization(Org).Articles.GetAsync(Article));
         Assert.Equal("einvoicing", e.Context.Service);
         Assert.IsAssignableFrom<BadGatewayException>(e);
         Assert.Equal(2, api.Received.Count);
@@ -193,13 +193,13 @@ public class RetryTests
     public async Task Idempotency_key_reused_is_not_retried_and_in_use_is_retried_with_the_same_key()
     {
         var api = new MockApi().On((_, _) => new Reply(422, Body: Fixtures.Envelope("core.idempotency-key-reused")));
-        await Assert.ThrowsAsync<CoreIdempotencyKeyReusedException>(() => api.Client().Organization(Org).Products.CreateAsync(Body()));
+        await Assert.ThrowsAsync<CoreIdempotencyKeyReusedException>(() => api.Client().Organization(Org).Articles.CreateAsync(Body()));
         Assert.Single(api.Received);
 
         api.On((_, attempt) => attempt == 1
             ? new Reply(409, new() { ["Retry-After"] = "0" }, Fixtures.Envelope("core.idempotency-key-in-use"))
             : null);
-        await api.Client().Organization(Org).Products.CreateAsync(Body());
+        await api.Client().Organization(Org).Articles.CreateAsync(Body());
         Assert.Equal(2, api.Received.Count);
         Assert.Equal(api.Received[0].Header("Idempotency-Key"), api.Received[1].Header("Idempotency-Key"));
     }
@@ -211,9 +211,9 @@ public class RetryTests
             ? new Reply(429, new() { ["Retry-After"] = "1" }, Fixtures.Envelope("core.rate-limited", new { policy = "write" }))
             : null);
         var watch = Stopwatch.StartNew();
-        var updated = await api.Client().Organization(Org).Products.UpdateAsync(Product, new ProductUpdateParams { Name = "x" });
+        var updated = await api.Client().Organization(Org).Articles.UpdateAsync(Article, new ArticleUpdateParams { Name = "x" });
         Assert.True(watch.ElapsedMilliseconds >= 950, $"waited {watch.ElapsedMilliseconds} ms");
-        Assert.Equal("product", updated.Object);
+        Assert.Equal("article", updated.Object);
         Assert.Equal(2, api.Received.Count);
     }
 
@@ -225,7 +225,7 @@ public class RetryTests
                 Fixtures.Envelope("core.rate-limited", new { policy = "read" }))
             : null);
         var watch = Stopwatch.StartNew();
-        await api.Client().Organization(Org).Products.GetAsync(Product);
+        await api.Client().Organization(Org).Articles.GetAsync(Article);
         Assert.True(watch.ElapsedMilliseconds >= 900, $"waited {watch.ElapsedMilliseconds} ms");
         Assert.Equal(2, api.Received.Count);
     }
@@ -254,7 +254,7 @@ public class RetryTests
         var api = new MockApi().On((_, _) =>
             new Reply(429, new() { ["Retry-After"] = "0" }, Fixtures.Envelope("core.rate-limited", new { policy = "read" })));
         var e = await Assert.ThrowsAsync<CoreRateLimitedException>(() =>
-            api.Client(o => o.MaxRetries = 2).Organization(Org).Products.GetAsync(Product));
+            api.Client(o => o.MaxRetries = 2).Organization(Org).Articles.GetAsync(Article));
         Assert.IsAssignableFrom<RateLimitException>(e);
         Assert.Equal("read", e.Context.Policy);
         Assert.Equal(TimeSpan.Zero, e.RetryAfter);
@@ -266,7 +266,7 @@ public class RetryTests
     {
         var api = new MockApi().On((_, _) =>
             new Reply(429, new() { ["Retry-After"] = "3600" }, Fixtures.Envelope("core.rate-limited", new { policy = "read" })));
-        var e = await Assert.ThrowsAsync<CoreRateLimitedException>(() => api.Client().Organization(Org).Products.GetAsync(Product));
+        var e = await Assert.ThrowsAsync<CoreRateLimitedException>(() => api.Client().Organization(Org).Articles.GetAsync(Article));
         Assert.Equal(TimeSpan.FromHours(1), e.RetryAfter);
         Assert.Single(api.Received);
     }
@@ -276,7 +276,7 @@ public class RetryTests
     {
         var api = new MockApi().On((_, _) => new Reply(503, Body: Fixtures.Envelope("core.unavailable")));
         await Assert.ThrowsAsync<CoreUnavailableException>(() =>
-            api.Client(o => o.MaxRetries = 0).Organization(Org).Products.GetAsync(Product, new RequestOptions { MaxRetries = 1 }));
+            api.Client(o => o.MaxRetries = 0).Organization(Org).Articles.GetAsync(Article, new RequestOptions { MaxRetries = 1 }));
         Assert.Equal(2, api.Received.Count);
     }
 }
@@ -284,28 +284,28 @@ public class RetryTests
 public class ConditionalTests
 {
     private const string Org = "organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f";
-    private const string Product = "product_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f";
-    private const string ProductPath = $"/organizations/{Org}/products/{Product}";
+    private const string Article = "article_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f";
+    private const string ArticlePath = $"/organizations/{Org}/articles/{Article}";
     private const string Current = "\"2\"";
 
     private static MockApi Conditional() => new MockApi().On((r, _) =>
     {
-        if (r.Path != ProductPath) return null;
-        if (r.Method == "GET") return new Reply(200, new() { ["ETag"] = Current }, Fixtures.Product(1));
+        if (r.Path != ArticlePath) return null;
+        if (r.Method == "GET") return new Reply(200, new() { ["ETag"] = Current }, Fixtures.Article(1));
         var ifMatch = r.Header("If-Match");
         if (ifMatch is not null && ifMatch != Current) return new Reply(412, Body: Fixtures.Envelope("core.precondition-failed"));
-        return r.Method == "DELETE" ? new Reply(204) : new Reply(200, new() { ["ETag"] = "\"3\"" }, Fixtures.Product(1));
+        return r.Method == "DELETE" ? new Reply(204) : new Reply(200, new() { ["ETag"] = "\"3\"" }, Fixtures.Article(1));
     });
 
     [Fact]
     public async Task Every_single_resource_carries_its_ETag_and_LastResponse()
     {
         var api = Conditional();
-        var p = await api.Client().Organization(Org).Products.GetAsync(Product);
+        var p = await api.Client().Organization(Org).Articles.GetAsync(Article);
         Assert.Equal(Current, p.ETag);
         Assert.Equal(200, p.LastResponse!.Status);
         Assert.Equal(Fixtures.RequestId, p.LastResponse.RequestId);
-        var json = JsonSerializer.Serialize(p, MyleJsonContext.Default.Product);
+        var json = JsonSerializer.Serialize(p, MyleJsonContext.Default.Article);
         Assert.DoesNotContain("ETag", json, StringComparison.Ordinal);
         Assert.DoesNotContain("LastResponse", json, StringComparison.Ordinal);
     }
@@ -314,19 +314,19 @@ public class ConditionalTests
     public async Task IfMatch_takes_the_resource_or_its_etag_and_a_stale_one_throws_412()
     {
         var api = Conditional();
-        var products = api.Client().Organization(Org).Products;
-        var p = await products.GetAsync(Product);
-        var updated = await products.UpdateAsync(Product, new ProductUpdateParams { Name = "x" }, new RequestOptions { IfMatch = p });
+        var articles = api.Client().Organization(Org).Articles;
+        var p = await articles.GetAsync(Article);
+        var updated = await articles.UpdateAsync(Article, new ArticleUpdateParams { Name = "x" }, new RequestOptions { IfMatch = p });
         Assert.Equal(Current, api.Received[1].Header("If-Match"));
         Assert.Equal("application/merge-patch+json", api.Received[1].ContentType);
         Assert.Equal("\"3\"", updated.ETag);
         var e = await Assert.ThrowsAsync<CorePreconditionFailedException>(() =>
-            products.UpdateAsync(Product, new ProductUpdateParams { Name = "y" }, new RequestOptions { IfMatch = "\"1\"" }));
+            articles.UpdateAsync(Article, new ArticleUpdateParams { Name = "y" }, new RequestOptions { IfMatch = "\"1\"" }));
         Assert.Equal(412, e.Status);
         Assert.IsAssignableFrom<PreconditionFailedException>(e);
         await Assert.ThrowsAsync<CorePreconditionFailedException>(() =>
-            products.DeleteAsync(Product, new RequestOptions { IfMatch = "\"1\"" }));
-        await products.DeleteAsync(Product, new RequestOptions { IfMatch = Current });
+            articles.DeleteAsync(Article, new RequestOptions { IfMatch = "\"1\"" }));
+        await articles.DeleteAsync(Article, new RequestOptions { IfMatch = Current });
         Assert.Equal(Current, api.Received[^1].Header("If-Match"));
     }
 
@@ -335,9 +335,9 @@ public class ConditionalTests
     {
         var api = Conditional();
         await Assert.ThrowsAsync<ArgumentException>(() =>
-            api.Client().Organization(Org).Products.GetAsync(Product, new RequestOptions { IfMatch = Current }));
+            api.Client().Organization(Org).Articles.GetAsync(Article, new RequestOptions { IfMatch = Current }));
         await Assert.ThrowsAsync<ArgumentException>(() =>
-            api.Client().Organization(Org).Products.GetAsync(Product, new RequestOptions { IdempotencyKey = "k" }));
+            api.Client().Organization(Org).Articles.GetAsync(Article, new RequestOptions { IdempotencyKey = "k" }));
         Assert.Empty(api.Received);
     }
 
@@ -345,17 +345,17 @@ public class ConditionalTests
     public async Task A_merge_patch_sends_null_to_clear_and_leaves_out_what_is_not_assigned()
     {
         var api = Conditional();
-        await api.Client().Organization(Org).Products.UpdateAsync(Product,
-            new ProductUpdateParams { AccountingNumber = null, Name = "x", Tags = new[] { "bio" } });
+        await api.Client().Organization(Org).Articles.UpdateAsync(Article,
+            new ArticleUpdateParams { AccountingNumber = null, Name = "x", Tags = new[] { "bio" } });
         Fixtures.AssertJsonEqual(JsonNode.Parse("""{"accountingNumber":null,"name":"x","tags":["bio"]}"""), api.Received[0].Json);
         IReadOnlyList<string>? tags = null;
-        await api.Client().Organization(Org).Products.UpdateAsync(Product,
-            new ProductUpdateParams { Tags = Optional.Of(tags), UnitPrice = new Money { Amount = "3.10", Currency = "EUR" } });
+        await api.Client().Organization(Org).Articles.UpdateAsync(Article,
+            new ArticleUpdateParams { Tags = Optional.Of(tags), UnitPrice = new Money { Amount = "3.10", Currency = "EUR" } });
         Fixtures.AssertJsonEqual(JsonNode.Parse("""{"tags":null,"unitPrice":{"amount":"3.10","currency":"EUR"}}"""), api.Received[1].Json);
-        await api.Client().Organization(Org).Products.UpdateAsync(Product, new ProductUpdateParams());
+        await api.Client().Organization(Org).Articles.UpdateAsync(Article, new ArticleUpdateParams());
         Assert.Equal("{}", api.Received[2].Body);
-        Assert.False(new ProductUpdateParams().Name.IsSet);
-        Assert.True(new ProductUpdateParams { Name = null }.Name.IsSet);
+        Assert.False(new ArticleUpdateParams().Name.IsSet);
+        Assert.True(new ArticleUpdateParams { Name = null }.Name.IsSet);
     }
 
     [Fact]
@@ -382,7 +382,7 @@ public class ConditionalTests
 public class HeadersTests
 {
     private const string Org = "organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f";
-    private const string Product = "product_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f";
+    private const string Article = "article_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f";
 
     [Fact]
     public async Task Version_client_language_authorization_and_extra_headers()
@@ -429,15 +429,15 @@ public class HeadersTests
             ["Deprecation"] = "@1772323200",
             ["Sunset"] = "Tue, 01 Sep 2027 00:00:00 GMT",
             ["Link"] = "<https://developers.myleapp.fr/changelog/2027-03-01>; rel=\"deprecation\"",
-        }, r.Path.EndsWith("/me", StringComparison.Ordinal) ? Fixtures.Example("getMe") : Fixtures.Product(1)));
+        }, r.Path.EndsWith("/me", StringComparison.Ordinal) ? Fixtures.Example("getMe") : Fixtures.Article(1)));
         var client = api.Client(o => o.OnDeprecation = notices.Add);
         await client.Me.GetAsync();
         await client.Me.GetAsync();
-        await client.Organization(Org).Products.GetAsync(Product);
+        await client.Organization(Org).Articles.GetAsync(Article);
         Assert.Equal(2, notices.Count);
         Assert.Equal(new DeprecationNotice("getMe", "GET", "/me", Fixtures.ApiVersion, "@1772323200",
             "Tue, 01 Sep 2027 00:00:00 GMT", "https://developers.myleapp.fr/changelog/2027-03-01"), notices[0]);
-        Assert.Equal("getProduct", notices[1].OperationId);
+        Assert.Equal("getArticle", notices[1].OperationId);
         Assert.Contains("Move to a newer ApiVersion", notices[0].Describe(), StringComparison.Ordinal);
         // Another client notices again.
         await api.Client(o => o.OnDeprecation = notices.Add).Me.GetAsync();
@@ -461,26 +461,26 @@ public class HeadersTests
         Assert.Equal("", gateway.Code);
         Assert.Equal("<html>gateway timeout</html>", gateway.Message);
         Assert.Equal(JsonValueKind.Object, gateway.Context.ValueKind);
-        api.On((_, _) => new Reply(404, Body: Fixtures.Envelope("core.not-found", new { kind = "product", name = Product })));
-        var notFound = await Assert.ThrowsAsync<CoreNotFoundException>(() => api.Client().Organization(Org).Products.GetAsync(Product));
-        Assert.Equal("product", notFound.Context.Kind);
-        Assert.Equal("product", ((MyleApiException)notFound).Context.GetProperty("kind").GetString());
+        api.On((_, _) => new Reply(404, Body: Fixtures.Envelope("core.not-found", new { kind = "article", name = Article })));
+        var notFound = await Assert.ThrowsAsync<CoreNotFoundException>(() => api.Client().Organization(Org).Articles.GetAsync(Article));
+        Assert.Equal("article", notFound.Context.Kind);
+        Assert.Equal("article", ((MyleApiException)notFound).Context.GetProperty("kind").GetString());
     }
 
     [Fact]
     public async Task Unknown_members_and_enum_values_are_kept()
     {
-        var body = Fixtures.Product(1);
+        var body = Fixtures.Article(1);
         body["status"] = "ARCHIVED";
         body["futureMember"] = new JsonObject { ["x"] = 1 };
         body["barcodes"] = new JsonArray(new JsonObject { ["id"] = "barcode_1", ["value"] = "123", ["format"] = "QR", ["isPrimary"] = true });
         var api = new MockApi().On((_, _) => new Reply(200, Body: body));
-        var p = await api.Client().Organization(Org).Products.GetAsync(Product);
+        var p = await api.Client().Organization(Org).Articles.GetAsync(Article);
         Assert.Equal("ARCHIVED", p.Status.Value);
         Assert.False(p.Status.IsKnown);
-        Assert.NotEqual(ProductStatus.Active, p.Status);
-        Assert.True(ProductStatus.Active.IsKnown);
-        Assert.Equal(ProductStatus.Active, (ProductStatus)"ACTIVE");
+        Assert.NotEqual(ArticleStatus.Active, p.Status);
+        Assert.True(ArticleStatus.Active.IsKnown);
+        Assert.Equal(ArticleStatus.Active, (ArticleStatus)"ACTIVE");
         Assert.Equal("QR", p.Barcodes[0].Format.Value);
         Assert.Equal(1, p.ExtensionData!["futureMember"].GetProperty("x").GetInt32());
         Fixtures.AssertJsonEqual(body, Fixtures.ToJson(p));
@@ -490,8 +490,8 @@ public class HeadersTests
     public async Task Records_compare_by_their_members()
     {
         var api = new MockApi();
-        var a = await api.Client().Organization(Org).Products.GetAsync(Product);
-        var b = await api.Client().Organization(Org).Products.GetAsync(Product);
+        var a = await api.Client().Organization(Org).Articles.GetAsync(Article);
+        var b = await api.Client().Organization(Org).Articles.GetAsync(Article);
         Assert.Equal(a.UnitPrice, b.UnitPrice);
         Assert.Equal(a.UnitPrice! with { }, b.UnitPrice);
         Assert.NotEqual(a.UnitPrice, b.UnitPrice! with { Amount = "0" });

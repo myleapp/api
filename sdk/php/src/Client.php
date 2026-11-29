@@ -12,10 +12,11 @@ use Myle\Exception\ErrorClasses;
 use Myle\Resource\Me;
 use Myle\Resource\OrganizationScope;
 use Myle\Resource\Rights;
+use Myle\Resource\SearchArticles;
 use Myle\Resource\SearchCompanies;
+use Myle\Resource\SearchDeliveryNotes;
 use Myle\Resource\SearchInvoices;
 use Myle\Resource\SearchOrders;
-use Myle\Resource\SearchProducts;
 use Myle\Resource\SearchQuotations;
 use Psr\Http\Client\ClientInterface;
 use Psr\Http\Message\RequestFactoryInterface;
@@ -34,8 +35,8 @@ use Psr\Http\Message\StreamFactoryInterface;
  *
  * ```php
  * $client = new Myle\Client();   // MYLE_API_KEY
- * foreach ($client->organization('organization_…')->products->list(status: 'ACTIVE') as $product) {
- *     echo $product->name, "\n";
+ * foreach ($client->organization('organization_…')->articles->list(status: 'ACTIVE') as $article) {
+ *     echo $article->name, "\n";
  * }
  * ```
  */
@@ -47,8 +48,11 @@ final class Client
     /** The rights of the Myle permission model, which members and API keys hold. `/rights`. */
     public readonly Rights $rights;
 
-    /** The organization's catalog: the products and services it sells, with their prices and barcodes. `/products`. */
-    public readonly SearchProducts $products;
+    /**
+     * The organization's catalog: the articles it sells, goods and services, with their prices and barcodes.
+     * `/articles`.
+     */
+    public readonly SearchArticles $articles;
 
     /**
      * The organization's customers: businesses, consumers and foreign clients, with their addresses and e-mail
@@ -73,6 +77,12 @@ final class Client
      * goods leave from) and billed. `/orders`.
      */
     public readonly SearchOrders $orders;
+
+    /**
+     * The organization's delivery notes: the goods handed to a customer, with the lots they left from.
+     * `/delivery-notes`.
+     */
+    public readonly SearchDeliveryNotes $deliveryNotes;
 
     private readonly Transport $transport;
 
@@ -127,11 +137,12 @@ final class Client
         );
         $this->me = new Me($this->transport);
         $this->rights = new Rights($this->transport);
-        $this->products = new SearchProducts($this->transport);
+        $this->articles = new SearchArticles($this->transport);
         $this->companies = new SearchCompanies($this->transport);
         $this->invoices = new SearchInvoices($this->transport);
         $this->quotations = new SearchQuotations($this->transport);
         $this->orders = new SearchOrders($this->transport);
+        $this->deliveryNotes = new SearchDeliveryNotes($this->transport);
     }
 
     /** The `Myle-API-Version` this client sends. */

@@ -27,9 +27,9 @@ final readonly class QuotationLine extends MyleObject
     public function __construct(
         /** The line's position in the quotation, from 0. */
         public int $index,
-        /** The catalog product it offers (product_<uuid>). */
-        public string $productId,
-        /** The product's reference as printed, or null. */
+        /** The catalog article it offers (article_<uuid>). */
+        public string $articleId,
+        /** The article's reference as printed, or null. */
         public ?string $number,
         /** The line's label. */
         public string $name,
@@ -68,7 +68,7 @@ final readonly class QuotationLine extends MyleObject
     {
         return new self(
             index: Json::asInt($data['index'] ?? null),
-            productId: Json::asString($data['productId'] ?? null),
+            articleId: Json::asString($data['articleId'] ?? null),
             number: Json::asStringOrNull($data['number'] ?? null),
             name: Json::asString($data['name'] ?? null),
             description: Json::asStringOrNull($data['description'] ?? null),

@@ -60,19 +60,19 @@ public final class InvoiceLineInput {
         private Builder() {}
 
         /**
-         * The catalog product it sells (product_&lt;uuid&gt;); absent for a free line. {@code null} is sent as {@code
+         * The catalog article it sells (article_&lt;uuid&gt;); absent for a free line. {@code null} is sent as {@code
          * null} (an update clears the member).
          *
-         * @param productId the value
+         * @param articleId the value
          * @return this builder
          */
-        public Builder productId(String productId) {
-            json.set("productId", Json.of(productId));
+        public Builder articleId(String articleId) {
+            json.set("articleId", Json.of(articleId));
             return this;
         }
 
         /**
-         * The product's reference as printed. {@code null} is sent as {@code null} (an update clears the member).
+         * The article's reference as printed. {@code null} is sent as {@code null} (an update clears the member).
          *
          * @param number the value
          * @return this builder

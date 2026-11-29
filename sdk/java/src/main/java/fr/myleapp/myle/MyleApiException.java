@@ -10,16 +10,16 @@ import java.util.Optional;
 /**
  * An error answered by the Myle API.
  *
- * <p>Catch the class of a code ({@code ProductBarcodeDuplicateException}) or of a status ({@code ConflictException}),
+ * <p>Catch the class of a code ({@code ArticleBarcodeDuplicateException}) or of a status ({@code ConflictException}),
  * or branch on {@link #code()}; the class of a code with a detail has a typed {@code context()}. Show
  * {@link #apiMessage()} to a person (French or English, from {@code acceptLanguage}): never parse it. Give
  * {@link #requestId()} to Myle's support.
  *
  * <pre>{@code
  * try {
- *     org.products().barcodes().create("product_…", ProductBarcodeCreateParams.builder()
+ *     org.articles().barcodes().create("article_…", ArticleBarcodeCreateParams.builder()
  *         .value("3017620422003").format(BarcodeFormat.EAN_13).build());
- * } catch (ProductBarcodeDuplicateException e) {
+ * } catch (ArticleBarcodeDuplicateException e) {
  *     System.out.println("already there: " + e.context().value());
  * } catch (MyleApiException e) {
  *     System.out.println(e.status() + " " + e.code() + " " + e.apiMessage() + " " + e.requestId());
@@ -60,7 +60,7 @@ public non-sealed class MyleApiException extends MyleException {
     }
 
     /**
-     * The error code, {@code <module>.<area>.<reason>}: {@code products.barcode.duplicate}. Stable: branch on it.
+     * The error code, {@code <module>.<area>.<reason>}: {@code articles.barcode.duplicate}. Stable: branch on it.
      *
      * @return the code, empty when the answer carried none
      */

@@ -6,12 +6,12 @@ package fr.myleapp.myle;
 import com.fasterxml.jackson.databind.JsonNode;
 
 /**
- * A barcode of a product (EAN-13, GTIN…).
+ * A barcode of an article (EAN-13, GTIN…).
  *
  * @param id The barcode's id (barcode_&lt;uuid&gt;).
  * @param value The barcode, as printed.
  * @param format Its symbology: EAN_13, EAN_8, CODE_128 or QR_CODE. An open enum: tolerate a value you do not know.
- * @param isPrimary Whether it is the product's main barcode (at most one is).
+ * @param isPrimary Whether it is the article's main barcode (at most one is).
  * @param meta the JSON as received, the etag and the response: see {@link MyleObject}
  */
 public record Barcode(
@@ -27,7 +27,7 @@ public record Barcode(
      * @param id The barcode's id (barcode_&lt;uuid&gt;).
      * @param value The barcode, as printed.
      * @param format Its symbology: EAN_13, EAN_8, CODE_128 or QR_CODE. An open enum: tolerate a value you do not know.
-     * @param isPrimary Whether it is the product's main barcode (at most one is).
+     * @param isPrimary Whether it is the article's main barcode (at most one is).
      */
     public Barcode(String id, String value, BarcodeFormat format, boolean isPrimary) {
         this(id, value, format, isPrimary, ResponseMeta.NONE);

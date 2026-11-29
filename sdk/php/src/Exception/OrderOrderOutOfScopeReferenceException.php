@@ -10,7 +10,7 @@ namespace Myle\Exception;
 use Myle\Model\OrderOrderOutOfScopeReferenceContext;
 
 /**
- * `422 orders.order.out-of-scope-reference`: The order references a customer or products outside the caller's tag
+ * `422 orders.order.out-of-scope-reference`: The order references a customer or articles outside the caller's tag
  * scope: nothing was written.
  */
 final class OrderOrderOutOfScopeReferenceException extends UnprocessableEntityException

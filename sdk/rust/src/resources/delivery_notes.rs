@@ -5,10 +5,13 @@
 //! a customer, with the lots they left from.
 
 use reqwest::Method;
+use serde_json::{Map, Value};
 
-use crate::transport::{path, request_options, Core, Request, RequestOptions, Response};
+use crate::pagination::{Lister, Page, Paginator};
+use crate::transport::{json, path, request_options, require_body, set_query, Core, FileDownload, IfMatch, Request, RequestOptions, Response, ResponseInfo};
 use crate::Result;
-use crate::models::DeliveryNote;
+use crate::models::{DeliveryNote, DeliveryNoteEditability, DeliveryNoteLineInput, DeliveryNoteNeighbors, DeliveryNoteSort, DeliveryNoteStatus, DeliveryNoteTagMode, Invoice, ItemResult, ItemResultWithCreatedId};
+use crate::resources::DeliveryNoteStatusHistory;
 
 /// `myle.organization("organization_…").delivery_notes()`: The organization's delivery notes: the goods handed to
 /// a customer, with the lots they left from.
@@ -23,11 +26,211 @@ impl DeliveryNotes {
         Self { core, organization_id }
     }
 
+    /// `myle.organization("organization_…").delivery_notes().status_history()`: the status history.
+    pub fn status_history(&self) -> DeliveryNoteStatusHistory {
+        DeliveryNoteStatusHistory::new(self.core.clone(), self.organization_id.clone())
+    }
+
+    /// List the delivery notes.
+    ///
+    /// Returns the organization's delivery notes the caller can see (its tag scope applies), deleted ones never,
+    /// filtered and sorted, one page at a time. For a synchronization: updatedAfter with the largest updatedAt
+    /// already seen, sort updatedAt.
+    ///
+    /// `GET /organizations/{id}/delivery-notes · requires DELIVERYFORMS_LIST`
+    ///
+    /// Returns a [`ListDeliveryNotesRequest`]: `.send().await` gives one [`Page`](crate::Page) (A page of
+    /// delivery notes), `.stream()` every item as a [`Paginator`](crate::Paginator).
+    ///
+    /// Errors worth acting on:
+    ///
+    /// - [`Error::CoreModuleRequired`](crate::Error::CoreModuleRequired): 402 `core.module-required`. The
+    ///   organization's plan or settings lack the module this operation belongs to.
+    /// - [`Error::AuthRightMissing`](crate::Error::AuthRightMissing): 403 `auth.right.missing`. The caller lacks
+    ///   the right this operation requires in this organization.
+    /// - [`Error::CoreNotFound`](crate::Error::CoreNotFound): 404 `core.not-found`. What the path names does not
+    ///   exist, or the caller cannot see it (the same answer for both).
+    /// - [`Error::CoreValidationFailed`](crate::Error::CoreValidationFailed): 422 `core.validation-failed`. Fields
+    ///   of the request are invalid.
+    ///
+    /// # Example
+    ///
+    /// ```no_run
+    /// # async fn example() -> Result<(), myle::Error> {
+    /// let myle = myle::Myle::from_env();
+    /// let mut stream = myle.organization("organization_…").delivery_notes().list()
+    ///     .status(myle::models::DeliveryNoteStatus::WaitingForInvoicing)
+    ///     .stream();
+    /// while let Some(delivery_note) = stream.next().await {
+    ///     println!("{}", delivery_note?.id);
+    /// }
+    /// # Ok(()) }
+    /// ```
+    pub fn list(&self) -> ListDeliveryNotesRequest {
+        ListDeliveryNotesRequest::new(self.core.clone(), path("/organizations/{id}/delivery-notes", &[("id", self.organization_id.as_str())]))
+    }
+
+    /// Create a delivery note.
+    ///
+    /// Records goods handed to a customer, as from the web app: a delivery note born WAITING_FOR_INVOICING with
+    /// its number (a delivery note has no draft). A line naming a stock (one of the organization's stocks of its
+    /// article, 422 otherwise) and a lot writes the stock movement the goods leave by; a lot blocked, by hand or
+    /// by a recall, no longer leaves (409 delivery-notes.delivery-note.lot-blocked). Without
+    /// DELIVERYFORMS_CUSTOMIZE_PRICE, lines take their catalog price. The organization is notified, its webhooks
+    /// called, the note published to the customer's linked organization if any, and mailed at once to the
+    /// customer's addresses marked « Bon de livraison » (the company's emailAddresses with DELIVERY_NOTE among
+    /// their purposes), as the web app does. Billed later: alone (POST …/invoice), with others (POST
+    /// …/batch-invoice), or by the nightly invoicing as the customer's invoicing period says. Send an
+    /// Idempotency-Key to retry safely.
+    ///
+    /// `POST /organizations/{id}/delivery-notes · requires DELIVERYFORMS_CREATE`
+    ///
+    /// Safe to retry: an `Idempotency-Key` is generated for the call and reused by its retries (give your own
+    /// with `.idempotency_key(…)`).
+    ///
+    /// Returns a [`CreateDeliveryNoteRequest`]: `.send().await` gives a [`Response`](crate::Response) (The new
+    /// delivery note), with its `etag`.
+    ///
+    /// Errors worth acting on:
+    ///
+    /// - [`Error::CoreModuleRequired`](crate::Error::CoreModuleRequired): 402 `core.module-required`. The
+    ///   organization's plan or settings lack the module this operation belongs to.
+    /// - [`Error::CoreSubscriptionRequired`](crate::Error::CoreSubscriptionRequired): 402
+    ///   `core.subscription-required`. The organization has no active paid subscription: it is read-only, it can
+    ///   read and export but not write.
+    /// - [`Error::AuthRightMissing`](crate::Error::AuthRightMissing): 403 `auth.right.missing`. The caller lacks
+    ///   the right this operation requires in this organization.
+    /// - [`Error::CoreNotFound`](crate::Error::CoreNotFound): 404 `core.not-found`. What the path names does not
+    ///   exist, or the caller cannot see it (the same answer for both).
+    /// - [`Error::DeliveryNoteDeliveryNoteLotBlocked`](crate::Error::DeliveryNoteDeliveryNoteLotBlocked): 409
+    ///   `delivery-notes.delivery-note.lot-blocked`. A line takes stock out of a lot that is blocked (by hand, or
+    ///   by a recall): a blocked lot no longer leaves the stock, on no delivery note. Unblock the lot, or choose
+    ///   another one. Nothing was written.
+    /// - [`Error::CoreValidationFailed`](crate::Error::CoreValidationFailed): 422 `core.validation-failed`. Fields
+    ///   of the request are invalid.
+    /// - [`Error::CoreIdempotencyKeyReused`](crate::Error::CoreIdempotencyKeyReused): 422
+    ///   `core.idempotency-key-reused`. This Idempotency-Key was already used for a request with another body.
+    /// - [`Error::DeliveryNoteDeliveryNoteForeignArticle`](crate::Error::DeliveryNoteDeliveryNoteForeignArticle):
+    ///   422 `delivery-notes.delivery-note.foreign-article`. A line names an article of another organization:
+    ///   nothing was written.
+    /// - [`Error::DeliveryNoteDeliveryNoteOutOfScopeReference`](crate::Error::DeliveryNoteDeliveryNoteOutOfScopeReference):
+    ///   422 `delivery-notes.delivery-note.out-of-scope-reference`. The delivery note references a customer or
+    ///   articles outside the caller's tag scope: nothing was written.
+    ///
+    /// # Example
+    ///
+    /// ```no_run
+    /// # async fn example() -> Result<(), myle::Error> {
+    /// let myle = myle::Myle::from_env();
+    /// let delivery_note = myle.organization("organization_…").delivery_notes().create()
+    ///     .company_id("company_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f")
+    ///     .lines([myle::models::DeliveryNoteLineInput { name: "name".to_string(), quantity: "20".to_string(), unit_price: myle::models::Money { amount: "12.50".to_string(), currency: "EUR".to_string(), ..Default::default() }, vat_rate: "20".to_string(), ..Default::default() }])
+    ///     .send()
+    ///     .await?;
+    /// println!("{} {:?}", delivery_note.id, delivery_note.etag());
+    /// # Ok(()) }
+    /// ```
+    pub fn create(&self) -> CreateDeliveryNoteRequest {
+        CreateDeliveryNoteRequest::new(self.core.clone(), path("/organizations/{id}/delivery-notes", &[("id", self.organization_id.as_str())]))
+    }
+
+    /// List the delivery notes' tags.
+    ///
+    /// Returns the tags the organization's delivery notes carry, sorted: the values a tag filter of the list can
+    /// take. For a tag-scoped caller, only the tags of the notes in its scope. All of them at once: nextCursor is
+    /// never present.
+    ///
+    /// `GET /organizations/{id}/delivery-notes/tags · requires DELIVERYFORMS_LIST`
+    ///
+    /// Returns a [`ListDeliveryNoteTagsRequest`]: `.send().await` gives one [`Page`](crate::Page) (The tags,
+    /// sorted), `.stream()` every item as a [`Paginator`](crate::Paginator).
+    ///
+    /// Errors worth acting on:
+    ///
+    /// - [`Error::CoreModuleRequired`](crate::Error::CoreModuleRequired): 402 `core.module-required`. The
+    ///   organization's plan or settings lack the module this operation belongs to.
+    /// - [`Error::AuthRightMissing`](crate::Error::AuthRightMissing): 403 `auth.right.missing`. The caller lacks
+    ///   the right this operation requires in this organization.
+    /// - [`Error::CoreNotFound`](crate::Error::CoreNotFound): 404 `core.not-found`. What the path names does not
+    ///   exist, or the caller cannot see it (the same answer for both).
+    ///
+    /// # Example
+    ///
+    /// ```no_run
+    /// # async fn example() -> Result<(), myle::Error> {
+    /// let myle = myle::Myle::from_env();
+    /// let mut stream = myle.organization("organization_…").delivery_notes().list_tags().stream();
+    /// while let Some(tag) = stream.next().await {
+    ///     println!("{}", tag?);
+    /// }
+    /// # Ok(()) }
+    /// ```
+    pub fn list_tags(&self) -> ListDeliveryNoteTagsRequest {
+        ListDeliveryNoteTagsRequest::new(self.core.clone(), path("/organizations/{id}/delivery-notes/tags", &[("id", self.organization_id.as_str())]))
+    }
+
+    /// Bill several delivery notes: one invoice per customer.
+    ///
+    /// Bills several delivery notes at once, as « Facturer » on the web app's list: one invoice per customer,
+    /// holding its notes' lines, each made as POST …/invoice makes one (VALIDATED, numbered, sent and booked),
+    /// the notes INVOICED. At most 1000 ids, each answered once. The answer is one result per id, in the order
+    /// sent: SUCCEEDED with createdId, the invoice that billed it (shared by the notes of one customer), or
+    /// FAILED with its error (core.not-found for unknown, deleted, outside the caller's tag scope;
+    /// delivery-notes.delivery-note.already-invoiced, .billed-with-order, .deposit-draft-pending;
+    /// core.plan-limit-reached once the plan's invoices of the month ran out on the way, the notes left waiting),
+    /// the others billed all the same. Counts in the plan's invoices per month (402 once reached before any).
+    /// Send an Idempotency-Key to retry safely.
+    ///
+    /// `POST /organizations/{id}/delivery-notes/batch-invoice · requires DELIVERYFORMS_TRANSFORM_TO_INVOICE`
+    ///
+    /// Safe to retry: an `Idempotency-Key` is generated for the call and reused by its retries (give your own
+    /// with `.idempotency_key(…)`).
+    ///
+    /// Returns a [`BatchInvoiceDeliveryNotesRequest`]: `.send().await` gives one [`Page`](crate::Page) (The
+    /// result per delivery note, with the invoice that billed it), `.stream()` every item as a
+    /// [`Paginator`](crate::Paginator).
+    ///
+    /// Errors worth acting on:
+    ///
+    /// - [`Error::CoreModuleRequired`](crate::Error::CoreModuleRequired): 402 `core.module-required`. The
+    ///   organization's plan or settings lack the module this operation belongs to.
+    /// - [`Error::CoreSubscriptionRequired`](crate::Error::CoreSubscriptionRequired): 402
+    ///   `core.subscription-required`. The organization has no active paid subscription: it is read-only, it can
+    ///   read and export but not write.
+    /// - [`Error::CorePlanLimitReached`](crate::Error::CorePlanLimitReached): 402 `core.plan-limit-reached`. The
+    ///   organization's plan allows no more of what this operation creates.
+    /// - [`Error::AuthRightMissing`](crate::Error::AuthRightMissing): 403 `auth.right.missing`. The caller lacks
+    ///   the right this operation requires in this organization.
+    /// - [`Error::CoreNotFound`](crate::Error::CoreNotFound): 404 `core.not-found`. What the path names does not
+    ///   exist, or the caller cannot see it (the same answer for both).
+    /// - [`Error::CoreValidationFailed`](crate::Error::CoreValidationFailed): 422 `core.validation-failed`. Fields
+    ///   of the request are invalid.
+    /// - [`Error::CoreIdempotencyKeyReused`](crate::Error::CoreIdempotencyKeyReused): 422
+    ///   `core.idempotency-key-reused`. This Idempotency-Key was already used for a request with another body.
+    ///
+    /// # Example
+    ///
+    /// ```no_run
+    /// # async fn example() -> Result<(), myle::Error> {
+    /// let myle = myle::Myle::from_env();
+    /// let mut stream = myle.organization("organization_…").delivery_notes().batch_invoice()
+    ///     .ids(["ids"])
+    ///     .stream();
+    /// while let Some(item_result_with_created_id) = stream.next().await {
+    ///     println!("{}", item_result_with_created_id?.id);
+    /// }
+    /// # Ok(()) }
+    /// ```
+    pub fn batch_invoice(&self) -> BatchInvoiceDeliveryNotesRequest {
+        BatchInvoiceDeliveryNotesRequest::new(self.core.clone(), path("/organizations/{id}/delivery-notes/batch-invoice", &[("id", self.organization_id.as_str())]))
+    }
+
     /// Get a delivery note.
     ///
-    /// Returns a delivery note the caller can see — one an order's delivery made (POST
-    /// …/orders/{orderId}/deliver), or any other —; one outside its tag scope, deleted or unknown is a 404. The
-    /// rest of the delivery notes comes with their own lot.
+    /// Returns a delivery note the caller can see; one outside its tag scope, deleted or unknown is a 404. As
+    /// JSON by default; with Accept: application/pdf, its PDF (the delivery note Myle prints and sends).
+    ///
+    /// The file answers have their own method: [`download_pdf`](DeliveryNotes::download_pdf).
     ///
     /// `GET /organizations/{id}/delivery-notes/{deliveryNoteId} · requires DELIVERYFORMS_LIST`
     ///
@@ -57,6 +260,739 @@ impl DeliveryNotes {
     pub fn get(&self, delivery_note_id: impl Into<String>) -> GetDeliveryNoteRequest {
         let delivery_note_id = delivery_note_id.into();
         GetDeliveryNoteRequest::new(self.core.clone(), path("/organizations/{id}/delivery-notes/{deliveryNoteId}", &[("id", self.organization_id.as_str()), ("deliveryNoteId", delivery_note_id.as_str())]))
+    }
+
+    /// Get a delivery note as a PDF file.
+    ///
+    /// Returns a delivery note the caller can see; one outside its tag scope, deleted or unknown is a 404. As
+    /// JSON by default; with Accept: application/pdf, its PDF (the delivery note Myle prints and sends).
+    ///
+    /// Answers the file (`Accept: application/pdf`): its bytes, name and media type, never parsed.
+    ///
+    /// `GET /organizations/{id}/delivery-notes/{deliveryNoteId} · requires DELIVERYFORMS_LIST`
+    ///
+    /// Returns a [`GetDeliveryNotePdfRequest`]: `.send().await` gives a [`FileDownload`](crate::FileDownload)
+    /// (`application/pdf`): `bytes`, `file_name` (from `Content-Disposition`), `content_type`, `.save(path)`.
+    ///
+    /// Errors worth acting on:
+    ///
+    /// - [`Error::CoreModuleRequired`](crate::Error::CoreModuleRequired): 402 `core.module-required`. The
+    ///   organization's plan or settings lack the module this operation belongs to.
+    /// - [`Error::AuthRightMissing`](crate::Error::AuthRightMissing): 403 `auth.right.missing`. The caller lacks
+    ///   the right this operation requires in this organization.
+    /// - [`Error::CoreNotFound`](crate::Error::CoreNotFound): 404 `core.not-found`. What the path names does not
+    ///   exist, or the caller cannot see it (the same answer for both).
+    ///
+    /// # Example
+    ///
+    /// ```no_run
+    /// # async fn example() -> Result<(), Box<dyn std::error::Error>> {
+    /// let myle = myle::Myle::from_env();
+    /// let pdf = myle.organization("organization_…").delivery_notes().download_pdf("deliveryNote_…")
+    ///     .send()
+    ///     .await?;
+    /// pdf.save(pdf.file_name.as_deref().unwrap_or("delivery-note.pdf"))?;
+    /// # Ok(()) }
+    /// ```
+    pub fn download_pdf(&self, delivery_note_id: impl Into<String>) -> GetDeliveryNotePdfRequest {
+        let delivery_note_id = delivery_note_id.into();
+        GetDeliveryNotePdfRequest::new(self.core.clone(), path("/organizations/{id}/delivery-notes/{deliveryNoteId}", &[("id", self.organization_id.as_str()), ("deliveryNoteId", delivery_note_id.as_str())]))
+    }
+
+    /// Delete a delivery note.
+    ///
+    /// Deletes a delivery note, as the web app does: not an INVOICED one (409: credit its invoice). Its stock
+    /// movements are cancelled (the goods are back in stock), the order it was made from goes back to
+    /// WAITING_FOR_DELIVERY and both are unlinked, a copy published at the customer's linked organization is
+    /// reversed. With If-Match, refused (412) if the note changed since it was read.
+    ///
+    /// `DELETE /organizations/{id}/delivery-notes/{deliveryNoteId} · requires DELIVERYFORMS_DELETE`
+    ///
+    /// `.if_match(&resource)` (or its etag): the call fails with 412 if it changed since.
+    ///
+    /// Returns a [`DeleteDeliveryNoteRequest`]: `.send().await` answers nothing but the
+    /// [`ResponseInfo`](crate::ResponseInfo) (The delivery note is deleted).
+    ///
+    /// Errors worth acting on:
+    ///
+    /// - [`Error::CoreModuleRequired`](crate::Error::CoreModuleRequired): 402 `core.module-required`. The
+    ///   organization's plan or settings lack the module this operation belongs to.
+    /// - [`Error::CoreSubscriptionRequired`](crate::Error::CoreSubscriptionRequired): 402
+    ///   `core.subscription-required`. The organization has no active paid subscription: it is read-only, it can
+    ///   read and export but not write.
+    /// - [`Error::AuthRightMissing`](crate::Error::AuthRightMissing): 403 `auth.right.missing`. The caller lacks
+    ///   the right this operation requires in this organization.
+    /// - [`Error::CoreNotFound`](crate::Error::CoreNotFound): 404 `core.not-found`. What the path names does not
+    ///   exist, or the caller cannot see it (the same answer for both).
+    /// - [`Error::DeliveryNoteDeliveryNoteNotDeletable`](crate::Error::DeliveryNoteDeliveryNoteNotDeletable): 409
+    ///   `delivery-notes.delivery-note.not-deletable`. A billed delivery note is never deleted: its invoice carries
+    ///   a legal number (credit the invoice instead). Nothing was deleted.
+    /// - [`Error::CorePreconditionFailed`](crate::Error::CorePreconditionFailed): 412 `core.precondition-failed`.
+    ///   The If-Match sent is stale: the resource has changed since.
+    ///
+    /// # Example
+    ///
+    /// ```no_run
+    /// # async fn example() -> Result<(), myle::Error> {
+    /// let myle = myle::Myle::from_env();
+    /// let delivery_notes = myle.organization("organization_…").delivery_notes();
+    /// let delivery_note = delivery_notes.get("deliveryNote_…").send().await?;
+    /// delivery_notes.delete("deliveryNote_…").if_match(&delivery_note).send().await?;
+    /// # Ok(()) }
+    /// ```
+    pub fn delete(&self, delivery_note_id: impl Into<String>) -> DeleteDeliveryNoteRequest {
+        let delivery_note_id = delivery_note_id.into();
+        DeleteDeliveryNoteRequest::new(self.core.clone(), path("/organizations/{id}/delivery-notes/{deliveryNoteId}", &[("id", self.organization_id.as_str()), ("deliveryNoteId", delivery_note_id.as_str())]))
+    }
+
+    /// Change a delivery note.
+    ///
+    /// Changes the members sent (a JSON merge patch): its date (its order's delivery date follows, and a
+    /// published copy at the customer's linked organization is updated) and its tags, whatever its status, as the
+    /// web app does. Its lines, customer and description: POST …/edit. A patch that changes nothing writes
+    /// nothing. With If-Match, refused (412) if the note changed since it was read.
+    ///
+    /// `PATCH /organizations/{id}/delivery-notes/{deliveryNoteId} · requires DELIVERYFORMS_PATCH`
+    ///
+    /// `.if_match(&resource)` (or its etag): the call fails with 412 if it changed since.
+    ///
+    /// Returns a [`UpdateDeliveryNoteRequest`]: `.send().await` gives a [`Response`](crate::Response) (The
+    /// delivery note, changed), with its `etag`.
+    ///
+    /// Errors worth acting on:
+    ///
+    /// - [`Error::CoreModuleRequired`](crate::Error::CoreModuleRequired): 402 `core.module-required`. The
+    ///   organization's plan or settings lack the module this operation belongs to.
+    /// - [`Error::CoreSubscriptionRequired`](crate::Error::CoreSubscriptionRequired): 402
+    ///   `core.subscription-required`. The organization has no active paid subscription: it is read-only, it can
+    ///   read and export but not write.
+    /// - [`Error::AuthRightMissing`](crate::Error::AuthRightMissing): 403 `auth.right.missing`. The caller lacks
+    ///   the right this operation requires in this organization.
+    /// - [`Error::CoreNotFound`](crate::Error::CoreNotFound): 404 `core.not-found`. What the path names does not
+    ///   exist, or the caller cannot see it (the same answer for both).
+    /// - [`Error::CorePreconditionFailed`](crate::Error::CorePreconditionFailed): 412 `core.precondition-failed`.
+    ///   The If-Match sent is stale: the resource has changed since.
+    /// - [`Error::CoreValidationFailed`](crate::Error::CoreValidationFailed): 422 `core.validation-failed`. Fields
+    ///   of the request are invalid.
+    ///
+    /// # Example
+    ///
+    /// ```no_run
+    /// # async fn example() -> Result<(), myle::Error> {
+    /// let myle = myle::Myle::from_env();
+    /// let delivery_notes = myle.organization("organization_…").delivery_notes();
+    /// let delivery_note = delivery_notes.get("deliveryNote_…").send().await?;
+    /// let updated = delivery_notes.update("deliveryNote_…")
+    ///     .delivery_date("2026-11-21")
+    ///     .if_match(&delivery_note)
+    ///     .send()
+    ///     .await?;
+    /// println!("{:?}", updated.etag());
+    /// # Ok(()) }
+    /// ```
+    pub fn update(&self, delivery_note_id: impl Into<String>) -> UpdateDeliveryNoteRequest {
+        let delivery_note_id = delivery_note_id.into();
+        UpdateDeliveryNoteRequest::new(self.core.clone(), path("/organizations/{id}/delivery-notes/{deliveryNoteId}", &[("id", self.organization_id.as_str()), ("deliveryNoteId", delivery_note_id.as_str())]))
+    }
+
+    /// Get a delivery note's neighbors in the list.
+    ///
+    /// Returns the delivery notes right before and right after this one in the list read with the same filters
+    /// and sort (the list's query parameters, without limit, cursor and includeTotal): next is the first note of
+    /// the page that follows a page ending on this one, previous the one before it in that order. Each is null at
+    /// an end of the list, and both are null when the filters leave the note out of it. The note must be one the
+    /// caller can see (404 otherwise); its tag scope applies to the neighbors too.
+    ///
+    /// `GET /organizations/{id}/delivery-notes/{deliveryNoteId}/neighbors · requires DELIVERYFORMS_LIST`
+    ///
+    /// Returns a [`GetDeliveryNoteNeighborsRequest`]: `.send().await` gives a [`Response`](crate::Response) (The
+    /// delivery note's neighbors).
+    ///
+    /// Errors worth acting on:
+    ///
+    /// - [`Error::CoreModuleRequired`](crate::Error::CoreModuleRequired): 402 `core.module-required`. The
+    ///   organization's plan or settings lack the module this operation belongs to.
+    /// - [`Error::AuthRightMissing`](crate::Error::AuthRightMissing): 403 `auth.right.missing`. The caller lacks
+    ///   the right this operation requires in this organization.
+    /// - [`Error::CoreNotFound`](crate::Error::CoreNotFound): 404 `core.not-found`. What the path names does not
+    ///   exist, or the caller cannot see it (the same answer for both).
+    /// - [`Error::CoreValidationFailed`](crate::Error::CoreValidationFailed): 422 `core.validation-failed`. Fields
+    ///   of the request are invalid.
+    ///
+    /// # Example
+    ///
+    /// ```no_run
+    /// # async fn example() -> Result<(), myle::Error> {
+    /// let myle = myle::Myle::from_env();
+    /// let delivery_note_neighbors = myle.organization("organization_…").delivery_notes().get_neighbors("deliveryNote_…")
+    ///     .send()
+    ///     .await?;
+    /// println!("{:?}", delivery_note_neighbors);
+    /// # Ok(()) }
+    /// ```
+    pub fn get_neighbors(&self, delivery_note_id: impl Into<String>) -> GetDeliveryNoteNeighborsRequest {
+        let delivery_note_id = delivery_note_id.into();
+        GetDeliveryNoteNeighborsRequest::new(self.core.clone(), path("/organizations/{id}/delivery-notes/{deliveryNoteId}/neighbors", &[("id", self.organization_id.as_str()), ("deliveryNoteId", delivery_note_id.as_str())]))
+    }
+
+    /// Change a delivery note's lines, customer, date or description.
+    ///
+    /// Changes what a delivery note holds, as « Modifier » in the web app: its lines (the whole list: add,
+    /// change, remove and reorder them in one write), its customer and address, its date, its description; an
+    /// absent member is unchanged. Only while it waits for its invoice and has not left the organization: not
+    /// mailed (the creation mails it when the customer has an address marked « Bon de livraison »), shared,
+    /// signed, published to the customer's linked organization, not made from an order and having moved no stock
+    /// (GET …/editability says; 409 delivery-notes.delivery-note.not-editable otherwise). The write replays the
+    /// creation: the price customization guard (a line kept as it was keeps its price), the tenant and tag scope
+    /// guards, the stocks and lots of the lines (their movements written), a new customer's name, address and
+    /// legal details. Without lines, the stored lines are kept as they are; for a new customer, a line kept as it
+    /// was at the previous customer's tariff takes the new customer's. A body that changes nothing writes
+    /// nothing. With If-Match, refused (412) if the delivery note changed since it was read. Send an
+    /// Idempotency-Key to retry safely.
+    ///
+    /// `POST /organizations/{id}/delivery-notes/{deliveryNoteId}/edit · requires DELIVERYFORMS_PATCH`
+    ///
+    /// Safe to retry: an `Idempotency-Key` is generated for the call and reused by its retries (give your own
+    /// with `.idempotency_key(…)`).
+    ///
+    /// `.if_match(&resource)` (or its etag): the call fails with 412 if it changed since.
+    ///
+    /// Returns a [`EditDeliveryNoteRequest`]: `.send().await` gives a [`Response`](crate::Response) (The delivery
+    /// note, changed), with its `etag`.
+    ///
+    /// Errors worth acting on:
+    ///
+    /// - [`Error::CoreModuleRequired`](crate::Error::CoreModuleRequired): 402 `core.module-required`. The
+    ///   organization's plan or settings lack the module this operation belongs to.
+    /// - [`Error::CoreSubscriptionRequired`](crate::Error::CoreSubscriptionRequired): 402
+    ///   `core.subscription-required`. The organization has no active paid subscription: it is read-only, it can
+    ///   read and export but not write.
+    /// - [`Error::AuthRightMissing`](crate::Error::AuthRightMissing): 403 `auth.right.missing`. The caller lacks
+    ///   the right this operation requires in this organization.
+    /// - [`Error::CoreNotFound`](crate::Error::CoreNotFound): 404 `core.not-found`. What the path names does not
+    ///   exist, or the caller cannot see it (the same answer for both).
+    /// - [`Error::DeliveryNoteDeliveryNoteNotEditable`](crate::Error::DeliveryNoteDeliveryNoteNotEditable): 409
+    ///   `delivery-notes.delivery-note.not-editable`. The delivery note has left the organization (mailed, shared
+    ///   by a link, read online, signed, published to the customer's linked organization), was made from an order,
+    ///   moved stock or is no longer waiting for its invoice: its lines, customer and description are kept as they
+    ///   are (delete it and make another one). Nothing was written.
+    /// - [`Error::DeliveryNoteDeliveryNoteLotBlocked`](crate::Error::DeliveryNoteDeliveryNoteLotBlocked): 409
+    ///   `delivery-notes.delivery-note.lot-blocked`. A line takes stock out of a lot that is blocked (by hand, or
+    ///   by a recall): a blocked lot no longer leaves the stock, on no delivery note. Unblock the lot, or choose
+    ///   another one. Nothing was written.
+    /// - [`Error::CorePreconditionFailed`](crate::Error::CorePreconditionFailed): 412 `core.precondition-failed`.
+    ///   The If-Match sent is stale: the resource has changed since.
+    /// - [`Error::CoreValidationFailed`](crate::Error::CoreValidationFailed): 422 `core.validation-failed`. Fields
+    ///   of the request are invalid.
+    /// - [`Error::CoreIdempotencyKeyReused`](crate::Error::CoreIdempotencyKeyReused): 422
+    ///   `core.idempotency-key-reused`. This Idempotency-Key was already used for a request with another body.
+    /// - [`Error::DeliveryNoteDeliveryNoteForeignArticle`](crate::Error::DeliveryNoteDeliveryNoteForeignArticle):
+    ///   422 `delivery-notes.delivery-note.foreign-article`. A line names an article of another organization:
+    ///   nothing was written.
+    /// - [`Error::DeliveryNoteDeliveryNoteOutOfScopeReference`](crate::Error::DeliveryNoteDeliveryNoteOutOfScopeReference):
+    ///   422 `delivery-notes.delivery-note.out-of-scope-reference`. The delivery note references a customer or
+    ///   articles outside the caller's tag scope: nothing was written.
+    ///
+    /// # Example
+    ///
+    /// ```no_run
+    /// # async fn example() -> Result<(), myle::Error> {
+    /// let myle = myle::Myle::from_env();
+    /// let delivery_note = myle.organization("organization_…").delivery_notes().edit("deliveryNote_…")
+    ///     .company_id("company_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f")
+    ///     .send()
+    ///     .await?;
+    /// println!("{} {:?}", delivery_note.id, delivery_note.etag());
+    /// # Ok(()) }
+    /// ```
+    pub fn edit(&self, delivery_note_id: impl Into<String>) -> EditDeliveryNoteRequest {
+        let delivery_note_id = delivery_note_id.into();
+        EditDeliveryNoteRequest::new(self.core.clone(), path("/organizations/{id}/delivery-notes/{deliveryNoteId}/edit", &[("id", self.organization_id.as_str()), ("deliveryNoteId", delivery_note_id.as_str())]))
+    }
+
+    /// Tell whether a delivery note can still be changed.
+    ///
+    /// Answers whether POST …/edit can still change the lines, the customer and the description of this delivery
+    /// note: editable while it waits for its invoice and has not left the organization; otherwise the reason. The
+    /// rule POST …/edit replays under the note's lock.
+    ///
+    /// `GET /organizations/{id}/delivery-notes/{deliveryNoteId}/editability · requires DELIVERYFORMS_PATCH`
+    ///
+    /// Returns a [`GetDeliveryNoteEditabilityRequest`]: `.send().await` gives a [`Response`](crate::Response)
+    /// (Whether the delivery note can be changed).
+    ///
+    /// Errors worth acting on:
+    ///
+    /// - [`Error::CoreModuleRequired`](crate::Error::CoreModuleRequired): 402 `core.module-required`. The
+    ///   organization's plan or settings lack the module this operation belongs to.
+    /// - [`Error::AuthRightMissing`](crate::Error::AuthRightMissing): 403 `auth.right.missing`. The caller lacks
+    ///   the right this operation requires in this organization.
+    /// - [`Error::CoreNotFound`](crate::Error::CoreNotFound): 404 `core.not-found`. What the path names does not
+    ///   exist, or the caller cannot see it (the same answer for both).
+    ///
+    /// # Example
+    ///
+    /// ```no_run
+    /// # async fn example() -> Result<(), myle::Error> {
+    /// let myle = myle::Myle::from_env();
+    /// let delivery_note_editability = myle.organization("organization_…").delivery_notes().get_editability("deliveryNote_…")
+    ///     .send()
+    ///     .await?;
+    /// println!("{:?}", delivery_note_editability);
+    /// # Ok(()) }
+    /// ```
+    pub fn get_editability(&self, delivery_note_id: impl Into<String>) -> GetDeliveryNoteEditabilityRequest {
+        let delivery_note_id = delivery_note_id.into();
+        GetDeliveryNoteEditabilityRequest::new(self.core.clone(), path("/organizations/{id}/delivery-notes/{deliveryNoteId}/editability", &[("id", self.organization_id.as_str()), ("deliveryNoteId", delivery_note_id.as_str())]))
+    }
+
+    /// Bill a delivery note.
+    ///
+    /// Turns a WAITING_FOR_INVOICING delivery note into an invoice, as « Facturer » in the web app: a VALIDATED
+    /// invoice at once, with its legal number (the organization's sequence, without gaps) and today's date, its
+    /// lines (and the customer's discount), the note's stock movements and tags, linked both ways (the note lists
+    /// it in invoiceIds); the note becomes INVOICED. Then, as from the web app, the invoice is sent the way the
+    /// customer's settings say and booked. The same caller asking again gets the same invoice (409 when that
+    /// invoice was deleted since); billed by someone else or by the nightly invoicing, 409. A note billed with
+    /// its order (deposits, then a final invoice) is never billed alone (409), nor one whose order has a draft
+    /// deposit (409). Counts in the plan's invoices per month (402 once reached). Send an Idempotency-Key to
+    /// retry safely.
+    ///
+    /// `POST /organizations/{id}/delivery-notes/{deliveryNoteId}/invoice · requires
+    /// DELIVERYFORMS_TRANSFORM_TO_INVOICE`
+    ///
+    /// Safe to retry: an `Idempotency-Key` is generated for the call and reused by its retries (give your own
+    /// with `.idempotency_key(…)`).
+    ///
+    /// Returns a [`InvoiceDeliveryNoteRequest`]: `.send().await` gives a [`Response`](crate::Response) (The
+    /// invoice it made), with its `etag`.
+    ///
+    /// Errors worth acting on:
+    ///
+    /// - [`Error::CoreModuleRequired`](crate::Error::CoreModuleRequired): 402 `core.module-required`. The
+    ///   organization's plan or settings lack the module this operation belongs to.
+    /// - [`Error::CoreSubscriptionRequired`](crate::Error::CoreSubscriptionRequired): 402
+    ///   `core.subscription-required`. The organization has no active paid subscription: it is read-only, it can
+    ///   read and export but not write.
+    /// - [`Error::CorePlanLimitReached`](crate::Error::CorePlanLimitReached): 402 `core.plan-limit-reached`. The
+    ///   organization's plan allows no more of what this operation creates.
+    /// - [`Error::AuthRightMissing`](crate::Error::AuthRightMissing): 403 `auth.right.missing`. The caller lacks
+    ///   the right this operation requires in this organization.
+    /// - [`Error::CoreNotFound`](crate::Error::CoreNotFound): 404 `core.not-found`. What the path names does not
+    ///   exist, or the caller cannot see it (the same answer for both).
+    /// - [`Error::DeliveryNoteDeliveryNoteAlreadyInvoiced`](crate::Error::DeliveryNoteDeliveryNoteAlreadyInvoiced):
+    ///   409 `delivery-notes.delivery-note.already-invoiced`. The delivery note is billed already: by another
+    ///   member or key, by the nightly invoicing, or by the caller's own billing whose invoice was deleted since
+    ///   (the caller's own billing is otherwise answered again). Nothing was created.
+    /// - [`Error::DeliveryNoteDeliveryNoteBilledWithOrder`](crate::Error::DeliveryNoteDeliveryNoteBilledWithOrder):
+    ///   409 `delivery-notes.delivery-note.billed-with-order`. The delivery note's order is billed in several times
+    ///   (deposit invoices, then a final invoice that settles it): the note is billed with its order, never alone,
+    ///   which would bill its lines twice. Nothing was created.
+    /// - [`Error::DeliveryNoteDeliveryNoteDepositDraftPending`](crate::Error::DeliveryNoteDeliveryNoteDepositDraftPending):
+    ///   409 `delivery-notes.delivery-note.deposit-draft-pending`. The delivery note's order is billed in
+    ///   proportion to its deposits, and one of them is still a draft: validate or delete it first, otherwise this
+    ///   invoice would not deduct it. Nothing was created.
+    /// - [`Error::CoreIdempotencyKeyReused`](crate::Error::CoreIdempotencyKeyReused): 422
+    ///   `core.idempotency-key-reused`. This Idempotency-Key was already used for a request with another body.
+    ///
+    /// # Example
+    ///
+    /// ```no_run
+    /// # async fn example() -> Result<(), myle::Error> {
+    /// let myle = myle::Myle::from_env();
+    /// let invoice = myle.organization("organization_…").delivery_notes().invoice("deliveryNote_…")
+    ///     .send()
+    ///     .await?;
+    /// println!("{} {:?}", invoice.id, invoice.etag());
+    /// # Ok(()) }
+    /// ```
+    pub fn invoice(&self, delivery_note_id: impl Into<String>) -> InvoiceDeliveryNoteRequest {
+        let delivery_note_id = delivery_note_id.into();
+        InvoiceDeliveryNoteRequest::new(self.core.clone(), path("/organizations/{id}/delivery-notes/{deliveryNoteId}/invoice", &[("id", self.organization_id.as_str()), ("deliveryNoteId", delivery_note_id.as_str())]))
+    }
+
+    /// Send a delivery note by e-mail.
+    ///
+    /// Sends a delivery note to some of its customer's e-mail addresses, by their ids, as from the web app: the
+    /// PDF attached, with the organization's letter, logged and counted in its monthly e-mail quota. Synchronous:
+    /// the answer is the result per recipient, in the order sent (SUCCEEDED, or FAILED with its error:
+    /// delivery-notes.delivery-note.recipient-unsubscribed for an address that unsubscribed,
+    /// core.plan-limit-reached when the quota ran out on the way, core.internal-error when the mail could not
+    /// go). Refused as a whole, sending nothing: an id that is not one of the customer's addresses (422), a quota
+    /// short of the recipients (402 core.plan-limit-reached, limit emailsPerMonth). Send an Idempotency-Key to
+    /// retry safely: without it, a retry sends again.
+    ///
+    /// `POST /organizations/{id}/delivery-notes/{deliveryNoteId}/send · requires DELIVERYFORMS_SEND_EMAIL`
+    ///
+    /// Safe to retry: an `Idempotency-Key` is generated for the call and reused by its retries (give your own
+    /// with `.idempotency_key(…)`).
+    ///
+    /// Returns a [`SendDeliveryNoteRequest`]: `.send().await` gives one [`Page`](crate::Page) (The result per
+    /// recipient), `.stream()` every item as a [`Paginator`](crate::Paginator).
+    ///
+    /// Errors worth acting on:
+    ///
+    /// - [`Error::CoreModuleRequired`](crate::Error::CoreModuleRequired): 402 `core.module-required`. The
+    ///   organization's plan or settings lack the module this operation belongs to.
+    /// - [`Error::CoreSubscriptionRequired`](crate::Error::CoreSubscriptionRequired): 402
+    ///   `core.subscription-required`. The organization has no active paid subscription: it is read-only, it can
+    ///   read and export but not write.
+    /// - [`Error::CorePlanLimitReached`](crate::Error::CorePlanLimitReached): 402 `core.plan-limit-reached`. The
+    ///   organization's plan allows no more of what this operation creates.
+    /// - [`Error::AuthRightMissing`](crate::Error::AuthRightMissing): 403 `auth.right.missing`. The caller lacks
+    ///   the right this operation requires in this organization.
+    /// - [`Error::CoreNotFound`](crate::Error::CoreNotFound): 404 `core.not-found`. What the path names does not
+    ///   exist, or the caller cannot see it (the same answer for both).
+    /// - [`Error::CoreValidationFailed`](crate::Error::CoreValidationFailed): 422 `core.validation-failed`. Fields
+    ///   of the request are invalid.
+    /// - [`Error::CoreIdempotencyKeyReused`](crate::Error::CoreIdempotencyKeyReused): 422
+    ///   `core.idempotency-key-reused`. This Idempotency-Key was already used for a request with another body.
+    ///
+    /// # Example
+    ///
+    /// ```no_run
+    /// # async fn example() -> Result<(), myle::Error> {
+    /// let myle = myle::Myle::from_env();
+    /// let mut stream = myle.organization("organization_…").delivery_notes().send("deliveryNote_…")
+    ///     .to(["to"])
+    ///     .stream();
+    /// while let Some(item_result) = stream.next().await {
+    ///     println!("{}", item_result?.id);
+    /// }
+    /// # Ok(()) }
+    /// ```
+    pub fn send(&self, delivery_note_id: impl Into<String>) -> SendDeliveryNoteRequest {
+        let delivery_note_id = delivery_note_id.into();
+        SendDeliveryNoteRequest::new(self.core.clone(), path("/organizations/{id}/delivery-notes/{deliveryNoteId}/send", &[("id", self.organization_id.as_str()), ("deliveryNoteId", delivery_note_id.as_str())]))
+    }
+}
+
+/// The request of [`DeliveryNotes::list`]: set its parameters, then `.send().await` (one page) or `.stream()`
+/// (every item).
+#[derive(Debug, Clone)]
+#[must_use = "a request does nothing until you `.send().await` it"]
+pub struct ListDeliveryNotesRequest {
+    core: Core,
+    path: String,
+    query: Vec<(String, String)>,
+    options: RequestOptions,
+}
+
+impl ListDeliveryNotesRequest {
+    fn new(core: Core, path: String) -> Self {
+        Self { core, path, query: Vec::new(), options: RequestOptions::default() }
+    }
+
+    /// Delivery notes of one of these statuses (repeat it for several): WAITING_FOR_INVOICING, INVOICED,
+    /// BILLED_WITH_ORDER Call it once per value to send several.
+    pub fn status(mut self, value: impl Into<DeliveryNoteStatus>) -> Self {
+        self.query.push(("status".into(), value.into().as_str().to_string()));
+        self
+    }
+
+    /// Delivery notes of one of these customers (company_&lt;uuid&gt;) Call it once per value to send several.
+    pub fn company_id(mut self, value: impl Into<String>) -> Self {
+        self.query.push(("companyId".into(), value.into()));
+        self
+    }
+
+    /// Delivery notes dated on or after this day (YYYY-MM-DD)
+    pub fn delivery_date_from(mut self, value: impl Into<String>) -> Self {
+        set_query(&mut self.query, "deliveryDateFrom", value.into());
+        self
+    }
+
+    /// Delivery notes dated on or before this day (YYYY-MM-DD)
+    pub fn delivery_date_to(mut self, value: impl Into<String>) -> Self {
+        set_query(&mut self.query, "deliveryDateTo", value.into());
+        self
+    }
+
+    /// Delivery notes created on or after this day (YYYY-MM-DD, UTC)
+    pub fn created_at_from(mut self, value: impl Into<String>) -> Self {
+        set_query(&mut self.query, "createdAtFrom", value.into());
+        self
+    }
+
+    /// Delivery notes created on or before this day (YYYY-MM-DD, UTC)
+    pub fn created_at_to(mut self, value: impl Into<String>) -> Self {
+        set_query(&mut self.query, "createdAtTo", value.into());
+        self
+    }
+
+    /// Text searched in the number and in the customer's name (accents and case ignored)
+    pub fn q(mut self, value: impl Into<String>) -> Self {
+        set_query(&mut self.query, "q", value.into());
+        self
+    }
+
+    /// Delivery notes changed strictly after this instant (RFC 3339): the delta of a synchronization
+    pub fn updated_after(mut self, value: impl Into<String>) -> Self {
+        set_query(&mut self.query, "updatedAfter", value.into());
+        self
+    }
+
+    /// Delivery notes carrying one of these tags (repeat it for several); with tagMode=ALL, every one of them
+    /// Call it once per value to send several.
+    pub fn tag(mut self, value: impl Into<String>) -> Self {
+        self.query.push(("tag".into(), value.into()));
+        self
+    }
+
+    /// How the tag filter matches: ANY (the default), a note carrying one of the tags; ALL, a note carrying every
+    /// one of them
+    pub fn tag_mode(mut self, value: impl Into<DeliveryNoteTagMode>) -> Self {
+        set_query(&mut self.query, "tagMode", value.into().as_str().to_string());
+        self
+    }
+
+    /// Leaves out the delivery notes carrying every one of these tags (repeat it for several): one tag leaves out
+    /// the notes carrying it; with several, a note carrying only some of them stays Call it once per value to
+    /// send several.
+    pub fn exclude_tag(mut self, value: impl Into<String>) -> Self {
+        self.query.push(("excludeTag".into(), value.into()));
+        self
+    }
+
+    /// -number (the default, the newest first), number, createdAt, updatedAt or deliveryDate; with a leading -
+    /// for descending. Ties are broken by the delivery note's id
+    pub fn sort(mut self, value: impl Into<DeliveryNoteSort>) -> Self {
+        set_query(&mut self.query, "sort", value.into().as_str().to_string());
+        self
+    }
+
+    /// The page size, 50 by default, 200 at most
+    pub fn limit(mut self, value: i32) -> Self {
+        set_query(&mut self.query, "limit", value.to_string());
+        self
+    }
+
+    /// The nextCursor of the previous page
+    pub fn cursor(mut self, value: impl Into<String>) -> Self {
+        set_query(&mut self.query, "cursor", value.into());
+        self
+    }
+
+    /// true: the answer gives totalCount, the number of delivery notes of the whole list with these filters (one
+    /// more count on the server); absent or false: it does not
+    pub fn include_total(mut self, value: bool) -> Self {
+        set_query(&mut self.query, "includeTotal", value.to_string());
+        self
+    }
+
+    request_options!(options);
+
+    fn request(self) -> Result<(Core, Request)> {
+        let mut r = Request::new("listDeliveryNotes", Method::GET, "/organizations/{id}/delivery-notes", self.path);
+        r.query = self.query;
+        r.retry_safe = true;
+        r.options = self.options;
+        Ok((self.core, r))
+    }
+
+    /// Sends the call: the first page (from `cursor` when given).
+    ///
+    /// # Errors
+    ///
+    /// The [`Error`](crate::Error) of the call: the variant of the error code answered, or a network failure.
+    pub async fn send(self) -> Result<Page<DeliveryNote>> {
+        let (core, r) = self.request()?;
+        Lister::new(core, r, true).page(None).await
+    }
+
+    /// Every item, page after page (following `nextCursor`).
+    pub fn stream(self) -> Paginator<DeliveryNote> {
+        Paginator::new(self.request().map(|(core, r)| Lister::new(core, r, true)))
+    }
+}
+
+/// The request of [`DeliveryNotes::create`]: set its parameters, then `.send().await`.
+#[derive(Debug, Clone)]
+#[must_use = "a request does nothing until you `.send().await` it"]
+pub struct CreateDeliveryNoteRequest {
+    core: Core,
+    path: String,
+    body: Map<String, Value>,
+    idempotency_key: Option<String>,
+    options: RequestOptions,
+}
+
+impl CreateDeliveryNoteRequest {
+    fn new(core: Core, path: String) -> Self {
+        Self { core, path, body: Map::new(), idempotency_key: None, options: RequestOptions::default() }
+    }
+
+    /// Required. The customer (company_&lt;uuid&gt;)
+    pub fn company_id(mut self, value: impl Into<String>) -> Self {
+        self.body.insert("companyId".into(), json(value.into()));
+        self
+    }
+
+    /// Its date (YYYY-MM-DD); today (Paris) when absent
+    pub fn delivery_date(mut self, value: impl Into<String>) -> Self {
+        self.body.insert("deliveryDate".into(), json(value.into()));
+        self
+    }
+
+    /// The customer's postal address the goods are delivered to (postalAddress_&lt;uuid&gt;, one of the
+    /// company's); its headquarters when absent
+    pub fn address_id(mut self, value: impl Into<String>) -> Self {
+        self.body.insert("addressId".into(), json(value.into()));
+        self
+    }
+
+    /// A description printed on it
+    pub fn description(mut self, value: impl Into<String>) -> Self {
+        self.body.insert("description".into(), json(value.into()));
+        self
+    }
+
+    /// How the goods are delivered: the label of one of the organization's delivery modes
+    pub fn delivery_mode(mut self, value: impl Into<String>) -> Self {
+        self.body.insert("deliveryMode".into(), json(value.into()));
+        self
+    }
+
+    /// Required. Its lines, at least one, in order
+    pub fn lines(mut self, value: impl IntoIterator<Item = DeliveryNoteLineInput>) -> Self {
+        self.body.insert("lines".into(), json(value.into_iter().collect::<Vec<DeliveryNoteLineInput>>()));
+        self
+    }
+
+    /// Its own tags
+    pub fn tags(mut self, value: impl IntoIterator<Item = impl Into<String>>) -> Self {
+        self.body.insert("tags".into(), json(value.into_iter().map(Into::into).collect::<Vec<String>>()));
+        self
+    }
+
+    /// The `Idempotency-Key` to send; one is generated when not given, and reused by the retries.
+    pub fn idempotency_key(mut self, key: impl Into<String>) -> Self {
+        self.idempotency_key = Some(key.into());
+        self
+    }
+
+    request_options!(options);
+
+    fn request(self) -> Result<(Core, Request)> {
+        require_body("createDeliveryNote", &self.body, &[("companyId", "company_id"), ("lines", "lines")])?;
+        let mut r = Request::new("createDeliveryNote", Method::POST, "/organizations/{id}/delivery-notes", self.path);
+        r.body = Some(Value::Object(self.body));
+        r.content_type = Some("application/json");
+        r.idempotent = true;
+        r.idempotency_key = self.idempotency_key;
+        r.retry_safe = true;
+        r.options = self.options;
+        Ok((self.core, r))
+    }
+
+    /// Sends the call.
+    ///
+    /// # Errors
+    ///
+    /// The [`Error`](crate::Error) of the call: the variant of the error code answered, or a network failure.
+    pub async fn send(self) -> Result<Response<DeliveryNote>> {
+        let (core, r) = self.request()?;
+        core.resource(&r).await
+    }
+}
+
+/// The request of [`DeliveryNotes::list_tags`]: set its parameters, then `.send().await` (one page) or
+/// `.stream()` (every item).
+#[derive(Debug, Clone)]
+#[must_use = "a request does nothing until you `.send().await` it"]
+pub struct ListDeliveryNoteTagsRequest {
+    core: Core,
+    path: String,
+    options: RequestOptions,
+}
+
+impl ListDeliveryNoteTagsRequest {
+    fn new(core: Core, path: String) -> Self {
+        Self { core, path, options: RequestOptions::default() }
+    }
+
+    request_options!(options);
+
+    fn request(self) -> Result<(Core, Request)> {
+        let mut r = Request::new("listDeliveryNoteTags", Method::GET, "/organizations/{id}/delivery-notes/tags", self.path);
+        r.retry_safe = true;
+        r.options = self.options;
+        Ok((self.core, r))
+    }
+
+    /// Sends the call: the first page (from `cursor` when given).
+    ///
+    /// # Errors
+    ///
+    /// The [`Error`](crate::Error) of the call: the variant of the error code answered, or a network failure.
+    pub async fn send(self) -> Result<Page<String>> {
+        let (core, r) = self.request()?;
+        Lister::new(core, r, false).page(None).await
+    }
+
+    /// Every item, page after page (one page: this list has no cursor).
+    pub fn stream(self) -> Paginator<String> {
+        Paginator::new(self.request().map(|(core, r)| Lister::new(core, r, false)))
+    }
+}
+
+/// The request of [`DeliveryNotes::batch_invoice`]: set its parameters, then `.send().await` (one page) or
+/// `.stream()` (every item).
+#[derive(Debug, Clone)]
+#[must_use = "a request does nothing until you `.send().await` it"]
+pub struct BatchInvoiceDeliveryNotesRequest {
+    core: Core,
+    path: String,
+    body: Map<String, Value>,
+    idempotency_key: Option<String>,
+    options: RequestOptions,
+}
+
+impl BatchInvoiceDeliveryNotesRequest {
+    fn new(core: Core, path: String) -> Self {
+        Self { core, path, body: Map::new(), idempotency_key: None, options: RequestOptions::default() }
+    }
+
+    /// Required. Their ids (deliveryNote_&lt;uuid&gt;), at least one; each note is answered once, at its first
+    /// place in the order sent
+    pub fn ids(mut self, value: impl IntoIterator<Item = impl Into<String>>) -> Self {
+        self.body.insert("ids".into(), json(value.into_iter().map(Into::into).collect::<Vec<String>>()));
+        self
+    }
+
+    /// The `Idempotency-Key` to send; one is generated when not given, and reused by the retries.
+    pub fn idempotency_key(mut self, key: impl Into<String>) -> Self {
+        self.idempotency_key = Some(key.into());
+        self
+    }
+
+    request_options!(options);
+
+    fn request(self) -> Result<(Core, Request)> {
+        require_body("batchInvoiceDeliveryNotes", &self.body, &[("ids", "ids")])?;
+        let mut r = Request::new("batchInvoiceDeliveryNotes", Method::POST, "/organizations/{id}/delivery-notes/batch-invoice", self.path);
+        r.body = Some(Value::Object(self.body));
+        r.content_type = Some("application/json");
+        r.idempotent = true;
+        r.idempotency_key = self.idempotency_key;
+        r.retry_safe = true;
+        r.options = self.options;
+        Ok((self.core, r))
+    }
+
+    /// Sends the call: the first page (from `cursor` when given).
+    ///
+    /// # Errors
+    ///
+    /// The [`Error`](crate::Error) of the call: the variant of the error code answered, or a network failure.
+    pub async fn send(self) -> Result<Page<ItemResultWithCreatedId>> {
+        let (core, r) = self.request()?;
+        Lister::new(core, r, false).page(None).await
+    }
+
+    /// Every item, page after page (one page: this list has no cursor).
+    pub fn stream(self) -> Paginator<ItemResultWithCreatedId> {
+        Paginator::new(self.request().map(|(core, r)| Lister::new(core, r, false)))
     }
 }
 
@@ -91,5 +1027,488 @@ impl GetDeliveryNoteRequest {
     pub async fn send(self) -> Result<Response<DeliveryNote>> {
         let (core, r) = self.request()?;
         core.resource(&r).await
+    }
+}
+
+/// The request of [`DeliveryNotes::download_pdf`]: set its parameters, then `.send().await`.
+#[derive(Debug, Clone)]
+#[must_use = "a request does nothing until you `.send().await` it"]
+pub struct GetDeliveryNotePdfRequest {
+    core: Core,
+    path: String,
+    options: RequestOptions,
+}
+
+impl GetDeliveryNotePdfRequest {
+    fn new(core: Core, path: String) -> Self {
+        Self { core, path, options: RequestOptions::default() }
+    }
+
+    request_options!(options);
+
+    fn request(self) -> Result<(Core, Request)> {
+        let mut r = Request::new("getDeliveryNote", Method::GET, "/organizations/{id}/delivery-notes/{deliveryNoteId}", self.path);
+        r.accept = Some("application/pdf");
+        r.retry_safe = true;
+        r.options = self.options;
+        Ok((self.core, r))
+    }
+
+    /// Sends the call.
+    ///
+    /// # Errors
+    ///
+    /// The [`Error`](crate::Error) of the call: the variant of the error code answered, or a network failure.
+    pub async fn send(self) -> Result<FileDownload> {
+        let (core, r) = self.request()?;
+        core.file(&r).await
+    }
+}
+
+/// The request of [`DeliveryNotes::delete`]: set its parameters, then `.send().await`.
+#[derive(Debug, Clone)]
+#[must_use = "a request does nothing until you `.send().await` it"]
+pub struct DeleteDeliveryNoteRequest {
+    core: Core,
+    path: String,
+    if_match: Option<String>,
+    options: RequestOptions,
+}
+
+impl DeleteDeliveryNoteRequest {
+    fn new(core: Core, path: String) -> Self {
+        Self { core, path, if_match: None, options: RequestOptions::default() }
+    }
+
+    /// The version you read (`&resource`, or its etag): the call fails with 412 if it changed since.
+    pub fn if_match(mut self, version: impl IfMatch) -> Self {
+        self.if_match = version.if_match_value();
+        self
+    }
+
+    request_options!(options);
+
+    fn request(self) -> Result<(Core, Request)> {
+        let mut r = Request::new("deleteDeliveryNote", Method::DELETE, "/organizations/{id}/delivery-notes/{deliveryNoteId}", self.path);
+        r.if_match = self.if_match;
+        r.retry_safe = true;
+        r.options = self.options;
+        Ok((self.core, r))
+    }
+
+    /// Sends the call.
+    ///
+    /// # Errors
+    ///
+    /// The [`Error`](crate::Error) of the call: the variant of the error code answered, or a network failure.
+    pub async fn send(self) -> Result<ResponseInfo> {
+        let (core, r) = self.request()?;
+        core.empty(&r).await
+    }
+}
+
+/// The request of [`DeliveryNotes::update`]: set its parameters, then `.send().await`.
+#[derive(Debug, Clone)]
+#[must_use = "a request does nothing until you `.send().await` it"]
+pub struct UpdateDeliveryNoteRequest {
+    core: Core,
+    path: String,
+    body: Map<String, Value>,
+    if_match: Option<String>,
+    options: RequestOptions,
+}
+
+impl UpdateDeliveryNoteRequest {
+    fn new(core: Core, path: String) -> Self {
+        Self { core, path, body: Map::new(), if_match: None, options: RequestOptions::default() }
+    }
+
+    /// Its date (YYYY-MM-DD); its order's delivery date follows
+    pub fn delivery_date(mut self, value: impl Into<String>) -> Self {
+        self.body.insert("deliveryDate".into(), json(value.into()));
+        self
+    }
+
+    /// Clears `deliveryDate` (sends `null`).
+    pub fn clear_delivery_date(mut self) -> Self {
+        self.body.insert("deliveryDate".into(), Value::Null);
+        self
+    }
+
+    /// Its own tags, all of them; null for none
+    pub fn tags(mut self, value: impl IntoIterator<Item = impl Into<String>>) -> Self {
+        self.body.insert("tags".into(), json(value.into_iter().map(Into::into).collect::<Vec<String>>()));
+        self
+    }
+
+    /// Clears `tags` (sends `null`).
+    pub fn clear_tags(mut self) -> Self {
+        self.body.insert("tags".into(), Value::Null);
+        self
+    }
+
+    /// The version you read (`&resource`, or its etag): the call fails with 412 if it changed since.
+    pub fn if_match(mut self, version: impl IfMatch) -> Self {
+        self.if_match = version.if_match_value();
+        self
+    }
+
+    request_options!(options);
+
+    fn request(self) -> Result<(Core, Request)> {
+        let mut r = Request::new("updateDeliveryNote", Method::PATCH, "/organizations/{id}/delivery-notes/{deliveryNoteId}", self.path);
+        r.body = Some(Value::Object(self.body));
+        r.content_type = Some("application/merge-patch+json");
+        r.if_match = self.if_match;
+        r.retry_safe = false;
+        r.options = self.options;
+        Ok((self.core, r))
+    }
+
+    /// Sends the call.
+    ///
+    /// # Errors
+    ///
+    /// The [`Error`](crate::Error) of the call: the variant of the error code answered, or a network failure.
+    pub async fn send(self) -> Result<Response<DeliveryNote>> {
+        let (core, r) = self.request()?;
+        core.resource(&r).await
+    }
+}
+
+/// The request of [`DeliveryNotes::get_neighbors`]: set its parameters, then `.send().await`.
+#[derive(Debug, Clone)]
+#[must_use = "a request does nothing until you `.send().await` it"]
+pub struct GetDeliveryNoteNeighborsRequest {
+    core: Core,
+    path: String,
+    query: Vec<(String, String)>,
+    options: RequestOptions,
+}
+
+impl GetDeliveryNoteNeighborsRequest {
+    fn new(core: Core, path: String) -> Self {
+        Self { core, path, query: Vec::new(), options: RequestOptions::default() }
+    }
+
+    /// Delivery notes of one of these statuses (repeat it for several): WAITING_FOR_INVOICING, INVOICED,
+    /// BILLED_WITH_ORDER Call it once per value to send several.
+    pub fn status(mut self, value: impl Into<DeliveryNoteStatus>) -> Self {
+        self.query.push(("status".into(), value.into().as_str().to_string()));
+        self
+    }
+
+    /// Delivery notes of one of these customers (company_&lt;uuid&gt;) Call it once per value to send several.
+    pub fn company_id(mut self, value: impl Into<String>) -> Self {
+        self.query.push(("companyId".into(), value.into()));
+        self
+    }
+
+    /// Delivery notes dated on or after this day (YYYY-MM-DD)
+    pub fn delivery_date_from(mut self, value: impl Into<String>) -> Self {
+        set_query(&mut self.query, "deliveryDateFrom", value.into());
+        self
+    }
+
+    /// Delivery notes dated on or before this day (YYYY-MM-DD)
+    pub fn delivery_date_to(mut self, value: impl Into<String>) -> Self {
+        set_query(&mut self.query, "deliveryDateTo", value.into());
+        self
+    }
+
+    /// Delivery notes created on or after this day (YYYY-MM-DD, UTC)
+    pub fn created_at_from(mut self, value: impl Into<String>) -> Self {
+        set_query(&mut self.query, "createdAtFrom", value.into());
+        self
+    }
+
+    /// Delivery notes created on or before this day (YYYY-MM-DD, UTC)
+    pub fn created_at_to(mut self, value: impl Into<String>) -> Self {
+        set_query(&mut self.query, "createdAtTo", value.into());
+        self
+    }
+
+    /// Text searched in the number and in the customer's name (accents and case ignored)
+    pub fn q(mut self, value: impl Into<String>) -> Self {
+        set_query(&mut self.query, "q", value.into());
+        self
+    }
+
+    /// Delivery notes changed strictly after this instant (RFC 3339): the delta of a synchronization
+    pub fn updated_after(mut self, value: impl Into<String>) -> Self {
+        set_query(&mut self.query, "updatedAfter", value.into());
+        self
+    }
+
+    /// Delivery notes carrying one of these tags (repeat it for several); with tagMode=ALL, every one of them
+    /// Call it once per value to send several.
+    pub fn tag(mut self, value: impl Into<String>) -> Self {
+        self.query.push(("tag".into(), value.into()));
+        self
+    }
+
+    /// How the tag filter matches: ANY (the default), a note carrying one of the tags; ALL, a note carrying every
+    /// one of them
+    pub fn tag_mode(mut self, value: impl Into<DeliveryNoteTagMode>) -> Self {
+        set_query(&mut self.query, "tagMode", value.into().as_str().to_string());
+        self
+    }
+
+    /// Leaves out the delivery notes carrying every one of these tags (repeat it for several): one tag leaves out
+    /// the notes carrying it; with several, a note carrying only some of them stays Call it once per value to
+    /// send several.
+    pub fn exclude_tag(mut self, value: impl Into<String>) -> Self {
+        self.query.push(("excludeTag".into(), value.into()));
+        self
+    }
+
+    /// -number (the default, the newest first), number, createdAt, updatedAt or deliveryDate; with a leading -
+    /// for descending. Ties are broken by the delivery note's id
+    pub fn sort(mut self, value: impl Into<DeliveryNoteSort>) -> Self {
+        set_query(&mut self.query, "sort", value.into().as_str().to_string());
+        self
+    }
+
+    request_options!(options);
+
+    fn request(self) -> Result<(Core, Request)> {
+        let mut r = Request::new("getDeliveryNoteNeighbors", Method::GET, "/organizations/{id}/delivery-notes/{deliveryNoteId}/neighbors", self.path);
+        r.query = self.query;
+        r.retry_safe = true;
+        r.options = self.options;
+        Ok((self.core, r))
+    }
+
+    /// Sends the call.
+    ///
+    /// # Errors
+    ///
+    /// The [`Error`](crate::Error) of the call: the variant of the error code answered, or a network failure.
+    pub async fn send(self) -> Result<Response<DeliveryNoteNeighbors>> {
+        let (core, r) = self.request()?;
+        core.resource(&r).await
+    }
+}
+
+/// The request of [`DeliveryNotes::edit`]: set its parameters, then `.send().await`.
+#[derive(Debug, Clone)]
+#[must_use = "a request does nothing until you `.send().await` it"]
+pub struct EditDeliveryNoteRequest {
+    core: Core,
+    path: String,
+    body: Map<String, Value>,
+    idempotency_key: Option<String>,
+    if_match: Option<String>,
+    options: RequestOptions,
+}
+
+impl EditDeliveryNoteRequest {
+    fn new(core: Core, path: String) -> Self {
+        Self { core, path, body: Map::new(), idempotency_key: None, if_match: None, options: RequestOptions::default() }
+    }
+
+    /// The customer (company_&lt;uuid&gt;): the note takes the name, address and legal details a creation would
+    /// give it for this customer (its headquarters unless addressId is sent)
+    pub fn company_id(mut self, value: impl Into<String>) -> Self {
+        self.body.insert("companyId".into(), json(value.into()));
+        self
+    }
+
+    /// The customer's postal address the goods are delivered to (postalAddress_&lt;uuid&gt;)
+    pub fn address_id(mut self, value: impl Into<String>) -> Self {
+        self.body.insert("addressId".into(), json(value.into()));
+        self
+    }
+
+    /// Its date (YYYY-MM-DD)
+    pub fn delivery_date(mut self, value: impl Into<String>) -> Self {
+        self.body.insert("deliveryDate".into(), json(value.into()));
+        self
+    }
+
+    /// A description printed on it; null for none
+    pub fn description(mut self, value: impl Into<String>) -> Self {
+        self.body.insert("description".into(), json(value.into()));
+        self
+    }
+
+    /// Its lines, all of them, at least one, in order (as at the creation). Without
+    /// DELIVERYFORMS_CUSTOMIZE_PRICE, a new line takes its article's catalog price; a line kept as it was keeps
+    /// its price
+    pub fn lines(mut self, value: impl IntoIterator<Item = DeliveryNoteLineInput>) -> Self {
+        self.body.insert("lines".into(), json(value.into_iter().collect::<Vec<DeliveryNoteLineInput>>()));
+        self
+    }
+
+    /// The `Idempotency-Key` to send; one is generated when not given, and reused by the retries.
+    pub fn idempotency_key(mut self, key: impl Into<String>) -> Self {
+        self.idempotency_key = Some(key.into());
+        self
+    }
+
+    /// The version you read (`&resource`, or its etag): the call fails with 412 if it changed since.
+    pub fn if_match(mut self, version: impl IfMatch) -> Self {
+        self.if_match = version.if_match_value();
+        self
+    }
+
+    request_options!(options);
+
+    fn request(self) -> Result<(Core, Request)> {
+        let mut r = Request::new("editDeliveryNote", Method::POST, "/organizations/{id}/delivery-notes/{deliveryNoteId}/edit", self.path);
+        r.body = Some(Value::Object(self.body));
+        r.content_type = Some("application/json");
+        r.idempotent = true;
+        r.idempotency_key = self.idempotency_key;
+        r.if_match = self.if_match;
+        r.retry_safe = true;
+        r.options = self.options;
+        Ok((self.core, r))
+    }
+
+    /// Sends the call.
+    ///
+    /// # Errors
+    ///
+    /// The [`Error`](crate::Error) of the call: the variant of the error code answered, or a network failure.
+    pub async fn send(self) -> Result<Response<DeliveryNote>> {
+        let (core, r) = self.request()?;
+        core.resource(&r).await
+    }
+}
+
+/// The request of [`DeliveryNotes::get_editability`]: set its parameters, then `.send().await`.
+#[derive(Debug, Clone)]
+#[must_use = "a request does nothing until you `.send().await` it"]
+pub struct GetDeliveryNoteEditabilityRequest {
+    core: Core,
+    path: String,
+    options: RequestOptions,
+}
+
+impl GetDeliveryNoteEditabilityRequest {
+    fn new(core: Core, path: String) -> Self {
+        Self { core, path, options: RequestOptions::default() }
+    }
+
+    request_options!(options);
+
+    fn request(self) -> Result<(Core, Request)> {
+        let mut r = Request::new("getDeliveryNoteEditability", Method::GET, "/organizations/{id}/delivery-notes/{deliveryNoteId}/editability", self.path);
+        r.retry_safe = true;
+        r.options = self.options;
+        Ok((self.core, r))
+    }
+
+    /// Sends the call.
+    ///
+    /// # Errors
+    ///
+    /// The [`Error`](crate::Error) of the call: the variant of the error code answered, or a network failure.
+    pub async fn send(self) -> Result<Response<DeliveryNoteEditability>> {
+        let (core, r) = self.request()?;
+        core.resource(&r).await
+    }
+}
+
+/// The request of [`DeliveryNotes::invoice`]: set its parameters, then `.send().await`.
+#[derive(Debug, Clone)]
+#[must_use = "a request does nothing until you `.send().await` it"]
+pub struct InvoiceDeliveryNoteRequest {
+    core: Core,
+    path: String,
+    idempotency_key: Option<String>,
+    options: RequestOptions,
+}
+
+impl InvoiceDeliveryNoteRequest {
+    fn new(core: Core, path: String) -> Self {
+        Self { core, path, idempotency_key: None, options: RequestOptions::default() }
+    }
+
+    /// The `Idempotency-Key` to send; one is generated when not given, and reused by the retries.
+    pub fn idempotency_key(mut self, key: impl Into<String>) -> Self {
+        self.idempotency_key = Some(key.into());
+        self
+    }
+
+    request_options!(options);
+
+    fn request(self) -> Result<(Core, Request)> {
+        let mut r = Request::new("invoiceDeliveryNote", Method::POST, "/organizations/{id}/delivery-notes/{deliveryNoteId}/invoice", self.path);
+        r.idempotent = true;
+        r.idempotency_key = self.idempotency_key;
+        r.retry_safe = true;
+        r.options = self.options;
+        Ok((self.core, r))
+    }
+
+    /// Sends the call.
+    ///
+    /// # Errors
+    ///
+    /// The [`Error`](crate::Error) of the call: the variant of the error code answered, or a network failure.
+    pub async fn send(self) -> Result<Response<Invoice>> {
+        let (core, r) = self.request()?;
+        core.resource(&r).await
+    }
+}
+
+/// The request of [`DeliveryNotes::send`]: set its parameters, then `.send().await` (one page) or `.stream()`
+/// (every item).
+#[derive(Debug, Clone)]
+#[must_use = "a request does nothing until you `.send().await` it"]
+pub struct SendDeliveryNoteRequest {
+    core: Core,
+    path: String,
+    body: Map<String, Value>,
+    idempotency_key: Option<String>,
+    options: RequestOptions,
+}
+
+impl SendDeliveryNoteRequest {
+    fn new(core: Core, path: String) -> Self {
+        Self { core, path, body: Map::new(), idempotency_key: None, options: RequestOptions::default() }
+    }
+
+    /// Required. The recipients, at least one: ids of the customer's e-mail addresses
+    pub fn to(mut self, value: impl IntoIterator<Item = impl Into<String>>) -> Self {
+        self.body.insert("to".into(), json(value.into_iter().map(Into::into).collect::<Vec<String>>()));
+        self
+    }
+
+    /// The `Idempotency-Key` to send; one is generated when not given, and reused by the retries.
+    pub fn idempotency_key(mut self, key: impl Into<String>) -> Self {
+        self.idempotency_key = Some(key.into());
+        self
+    }
+
+    request_options!(options);
+
+    fn request(self) -> Result<(Core, Request)> {
+        require_body("sendDeliveryNote", &self.body, &[("to", "to")])?;
+        let mut r = Request::new("sendDeliveryNote", Method::POST, "/organizations/{id}/delivery-notes/{deliveryNoteId}/send", self.path);
+        r.body = Some(Value::Object(self.body));
+        r.content_type = Some("application/json");
+        r.idempotent = true;
+        r.idempotency_key = self.idempotency_key;
+        r.retry_safe = true;
+        r.options = self.options;
+        Ok((self.core, r))
+    }
+
+    /// Sends the call: the first page (from `cursor` when given).
+    ///
+    /// # Errors
+    ///
+    /// The [`Error`](crate::Error) of the call: the variant of the error code answered, or a network failure.
+    pub async fn send(self) -> Result<Page<ItemResult>> {
+        let (core, r) = self.request()?;
+        Lister::new(core, r, false).page(None).await
+    }
+
+    /// Every item, page after page (one page: this list has no cursor).
+    pub fn stream(self) -> Paginator<ItemResult> {
+        Paginator::new(self.request().map(|(core, r)| Lister::new(core, r, false)))
     }
 }

@@ -10,7 +10,7 @@ using System.Text.Json.Serialization;
 
 namespace Myle;
 
-/// <summary>A barcode of a product (EAN-13, GTIN…).</summary>
+/// <summary>A barcode of an article (EAN-13, GTIN…).</summary>
 public sealed record Barcode : MyleObject
 {
     /// <summary>The barcode's id (barcode_&lt;uuid&gt;).</summary>
@@ -27,7 +27,7 @@ public sealed record Barcode : MyleObject
     [JsonPropertyName("format")]
     public BarcodeFormat Format { get; init; }
 
-    /// <summary>Whether it is the product's main barcode (at most one is).</summary>
+    /// <summary>Whether it is the article's main barcode (at most one is).</summary>
     [JsonPropertyName("isPrimary")]
     public bool IsPrimary { get; init; }
 }

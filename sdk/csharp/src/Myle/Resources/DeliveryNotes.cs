@@ -24,6 +24,286 @@ public sealed class DeliveryNotes
     {
         _http = http;
         _organizationId = organizationId;
+        StatusHistory = new DeliveryNoteStatusHistory(http, organizationId);
+    }
+
+    /// <summary><c>/organizations/{id}/delivery-notes/{deliveryNoteId}/status-history</c>.</summary>
+    public DeliveryNoteStatusHistory StatusHistory { get; }
+
+    /// <inheritdoc cref="ListAsync(DeliveryNoteListParams, RequestOptions, CancellationToken)"/>
+    public Paginator<DeliveryNote> ListAsync(CancellationToken cancellationToken = default) =>
+        ListAsync(null, null, cancellationToken);
+
+    /// <inheritdoc cref="ListAsync(DeliveryNoteListParams, RequestOptions, CancellationToken)"/>
+    public Paginator<DeliveryNote> ListAsync(
+        DeliveryNoteListParams? parameters,
+        CancellationToken cancellationToken = default) =>
+        ListAsync(parameters, null, cancellationToken);
+
+    /// <summary>
+    /// List the delivery notes.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// Returns the organization's delivery notes the caller can see (its tag scope applies), deleted ones never,
+    /// filtered and sorted, one page at a time. For a synchronization: updatedAfter with the largest updatedAt already
+    /// seen, sort updatedAt.
+    /// </para>
+    /// <para>
+    /// <c>GET /organizations/{id}/delivery-notes · requires DELIVERYFORMS_LIST</c>
+    /// </para>
+    /// </remarks>
+    /// <param name="parameters">The body's members and the query parameters.</param>
+    /// <param name="options">Per-call options (timeout, retries, headers, <c>IfMatch</c>,
+    /// <c>IdempotencyKey</c>…).</param>
+    /// <param name="cancellationToken">Cancels the call.</param>
+    /// <returns>The items, page after page (A page of delivery notes): <c>await foreach</c>, or
+    /// <c>FirstPageAsync()</c>.</returns>
+    /// <exception cref="CoreModuleRequiredException">402 <c>core.module-required</c>: The organization's plan or
+    /// settings lack the module this operation belongs to.</exception>
+    /// <exception cref="AuthRightMissingException">403 <c>auth.right.missing</c>: The caller lacks the right this
+    /// operation requires in this organization.</exception>
+    /// <exception cref="CoreNotFoundException">404 <c>core.not-found</c>: What the path names does not exist, or the
+    /// caller cannot see it (the same answer for both).</exception>
+    /// <exception cref="CoreValidationFailedException">422 <c>core.validation-failed</c>: Fields of the request are
+    /// invalid.</exception>
+    /// <example>
+    /// <code>
+    /// using var client = new MyleClient(); // MYLE_API_KEY
+    /// await foreach (var deliveryNote in client.Organization("organization_…").DeliveryNotes.ListAsync(new DeliveryNoteListParams { Status = [DeliveryNoteStatus.WaitingForInvoicing] }))
+    ///     Console.WriteLine(deliveryNote.Id);
+    /// </code>
+    /// </example>
+    public Paginator<DeliveryNote> ListAsync(
+        DeliveryNoteListParams? parameters,
+        RequestOptions? options,
+        CancellationToken cancellationToken = default)
+    {
+        var spec = new RequestSpec
+        {
+            OperationId = "listDeliveryNotes",
+            Method = HttpMethod.Get,
+            PathTemplate = "/organizations/{id}/delivery-notes",
+            Path = $"/organizations/{Wire.Segment(_organizationId, "organizationId")}/delivery-notes",
+            Query = parameters,
+            RetrySafe = true,
+            Authenticated = true,
+            Options = options,
+        };
+        return _http.Paginate(spec, MyleJsonContext.Default.PageEnvelopeDeliveryNote, true, cancellationToken);
+    }
+
+    /// <inheritdoc cref="CreateAsync(DeliveryNoteCreateParams, RequestOptions, CancellationToken)"/>
+    public Task<DeliveryNote> CreateAsync(
+        DeliveryNoteCreateParams parameters,
+        CancellationToken cancellationToken = default) =>
+        CreateAsync(parameters, null, cancellationToken);
+
+    /// <summary>
+    /// Create a delivery note.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// Records goods handed to a customer, as from the web app: a delivery note born WAITING_FOR_INVOICING with its
+    /// number (a delivery note has no draft). A line naming a stock (one of the organization's stocks of its article,
+    /// 422 otherwise) and a lot writes the stock movement the goods leave by; a lot blocked, by hand or by a recall, no
+    /// longer leaves (409 delivery-notes.delivery-note.lot-blocked). Without DELIVERYFORMS_CUSTOMIZE_PRICE, lines take
+    /// their catalog price. The organization is notified, its webhooks called, the note published to the customer's
+    /// linked organization if any, and mailed at once to the customer's addresses marked « Bon de livraison » (the
+    /// company's emailAddresses with DELIVERY_NOTE among their purposes), as the web app does. Billed later: alone
+    /// (POST …/invoice), with others (POST …/batch-invoice), or by the nightly invoicing as the customer's invoicing
+    /// period says. Send an Idempotency-Key to retry safely.
+    /// </para>
+    /// <para>
+    /// <c>POST /organizations/{id}/delivery-notes · requires DELIVERYFORMS_CREATE</c>
+    /// </para>
+    /// <para>
+    /// Safe to retry: an <c>Idempotency-Key</c> is generated for the call and reused by its retries (give your own with
+    /// <c>RequestOptions.IdempotencyKey</c>).
+    /// </para>
+    /// </remarks>
+    /// <param name="parameters">The body's members and the query parameters.</param>
+    /// <param name="options">Per-call options (timeout, retries, headers, <c>IfMatch</c>,
+    /// <c>IdempotencyKey</c>…).</param>
+    /// <param name="cancellationToken">Cancels the call.</param>
+    /// <returns>The new delivery note, with its <c>ETag</c>.</returns>
+    /// <exception cref="CoreModuleRequiredException">402 <c>core.module-required</c>: The organization's plan or
+    /// settings lack the module this operation belongs to.</exception>
+    /// <exception cref="CoreSubscriptionRequiredException">402 <c>core.subscription-required</c>: The organization has
+    /// no active paid subscription: it is read-only, it can read and export but not write.</exception>
+    /// <exception cref="AuthRightMissingException">403 <c>auth.right.missing</c>: The caller lacks the right this
+    /// operation requires in this organization.</exception>
+    /// <exception cref="CoreNotFoundException">404 <c>core.not-found</c>: What the path names does not exist, or the
+    /// caller cannot see it (the same answer for both).</exception>
+    /// <exception cref="DeliveryNoteDeliveryNoteLotBlockedException">409
+    /// <c>delivery-notes.delivery-note.lot-blocked</c>: A line takes stock out of a lot that is blocked (by hand, or by
+    /// a recall): a blocked lot no longer leaves the stock, on no delivery note. Unblock the lot, or choose another
+    /// one. Nothing was written.</exception>
+    /// <exception cref="CoreValidationFailedException">422 <c>core.validation-failed</c>: Fields of the request are
+    /// invalid.</exception>
+    /// <exception cref="CoreIdempotencyKeyReusedException">422 <c>core.idempotency-key-reused</c>: This Idempotency-Key
+    /// was already used for a request with another body.</exception>
+    /// <exception cref="DeliveryNoteDeliveryNoteForeignArticleException">422
+    /// <c>delivery-notes.delivery-note.foreign-article</c>: A line names an article of another organization: nothing
+    /// was written.</exception>
+    /// <exception cref="DeliveryNoteDeliveryNoteOutOfScopeReferenceException">422
+    /// <c>delivery-notes.delivery-note.out-of-scope-reference</c>: The delivery note references a customer or articles
+    /// outside the caller's tag scope: nothing was written.</exception>
+    /// <example>
+    /// <code>
+    /// using var client = new MyleClient(); // MYLE_API_KEY
+    /// var deliveryNote = await client.Organization("organization_…").DeliveryNotes.CreateAsync(new DeliveryNoteCreateParams { CompanyId = "company_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", Lines = [new DeliveryNoteLineInput { Name = "name", Quantity = "20", UnitPrice = new Money { Amount = "12.50", Currency = "EUR" }, VatRate = "20" }] });
+    /// Console.WriteLine($"{deliveryNote.Id} {deliveryNote.ETag}");
+    /// </code>
+    /// </example>
+    public Task<DeliveryNote> CreateAsync(
+        DeliveryNoteCreateParams parameters,
+        RequestOptions? options,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(parameters);
+        var spec = new RequestSpec
+        {
+            OperationId = "createDeliveryNote",
+            Method = HttpMethod.Post,
+            PathTemplate = "/organizations/{id}/delivery-notes",
+            Path = $"/organizations/{Wire.Segment(_organizationId, "organizationId")}/delivery-notes",
+            Body = parameters,
+            ContentType = "application/json",
+            Idempotent = true,
+            RetrySafe = true,
+            Authenticated = true,
+            Options = options,
+        };
+        return _http.SendObjectAsync(spec, MyleJsonContext.Default.DeliveryNote, cancellationToken);
+    }
+
+    /// <inheritdoc cref="ListTagsAsync(RequestOptions, CancellationToken)"/>
+    public Paginator<string> ListTagsAsync(CancellationToken cancellationToken = default) =>
+        ListTagsAsync(null, cancellationToken);
+
+    /// <summary>
+    /// List the delivery notes' tags.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// Returns the tags the organization's delivery notes carry, sorted: the values a tag filter of the list can take.
+    /// For a tag-scoped caller, only the tags of the notes in its scope. All of them at once: nextCursor is never
+    /// present.
+    /// </para>
+    /// <para>
+    /// <c>GET /organizations/{id}/delivery-notes/tags · requires DELIVERYFORMS_LIST</c>
+    /// </para>
+    /// </remarks>
+    /// <param name="options">Per-call options (timeout, retries, headers, <c>IfMatch</c>,
+    /// <c>IdempotencyKey</c>…).</param>
+    /// <param name="cancellationToken">Cancels the call.</param>
+    /// <returns>The items, page after page (The tags, sorted): <c>await foreach</c>, or
+    /// <c>FirstPageAsync()</c>.</returns>
+    /// <exception cref="CoreModuleRequiredException">402 <c>core.module-required</c>: The organization's plan or
+    /// settings lack the module this operation belongs to.</exception>
+    /// <exception cref="AuthRightMissingException">403 <c>auth.right.missing</c>: The caller lacks the right this
+    /// operation requires in this organization.</exception>
+    /// <exception cref="CoreNotFoundException">404 <c>core.not-found</c>: What the path names does not exist, or the
+    /// caller cannot see it (the same answer for both).</exception>
+    /// <example>
+    /// <code>
+    /// using var client = new MyleClient(); // MYLE_API_KEY
+    /// await foreach (var tag in client.Organization("organization_…").DeliveryNotes.ListTagsAsync())
+    ///     Console.WriteLine(tag);
+    /// </code>
+    /// </example>
+    public Paginator<string> ListTagsAsync(RequestOptions? options, CancellationToken cancellationToken = default)
+    {
+        var spec = new RequestSpec
+        {
+            OperationId = "listDeliveryNoteTags",
+            Method = HttpMethod.Get,
+            PathTemplate = "/organizations/{id}/delivery-notes/tags",
+            Path = $"/organizations/{Wire.Segment(_organizationId, "organizationId")}/delivery-notes/tags",
+            RetrySafe = true,
+            Authenticated = true,
+            Options = options,
+        };
+        return _http.Paginate(spec, MyleJsonContext.Default.PageEnvelopeString, false, cancellationToken);
+    }
+
+    /// <inheritdoc cref="BatchInvoiceAsync(DeliveryNoteBatchInvoiceParams, RequestOptions, CancellationToken)"/>
+    public Paginator<ItemResultWithCreatedId> BatchInvoiceAsync(
+        DeliveryNoteBatchInvoiceParams parameters,
+        CancellationToken cancellationToken = default) =>
+        BatchInvoiceAsync(parameters, null, cancellationToken);
+
+    /// <summary>
+    /// Bill several delivery notes: one invoice per customer.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// Bills several delivery notes at once, as « Facturer » on the web app's list: one invoice per customer, holding
+    /// its notes' lines, each made as POST …/invoice makes one (VALIDATED, numbered, sent and booked), the notes
+    /// INVOICED. At most 1000 ids, each answered once. The answer is one result per id, in the order sent: SUCCEEDED
+    /// with createdId, the invoice that billed it (shared by the notes of one customer), or FAILED with its error
+    /// (core.not-found for unknown, deleted, outside the caller's tag scope;
+    /// delivery-notes.delivery-note.already-invoiced, .billed-with-order, .deposit-draft-pending;
+    /// core.plan-limit-reached once the plan's invoices of the month ran out on the way, the notes left waiting), the
+    /// others billed all the same. Counts in the plan's invoices per month (402 once reached before any). Send an
+    /// Idempotency-Key to retry safely.
+    /// </para>
+    /// <para>
+    /// <c>POST /organizations/{id}/delivery-notes/batch-invoice · requires DELIVERYFORMS_TRANSFORM_TO_INVOICE</c>
+    /// </para>
+    /// <para>
+    /// Safe to retry: an <c>Idempotency-Key</c> is generated for the call and reused by its retries (give your own with
+    /// <c>RequestOptions.IdempotencyKey</c>).
+    /// </para>
+    /// </remarks>
+    /// <param name="parameters">The body's members and the query parameters.</param>
+    /// <param name="options">Per-call options (timeout, retries, headers, <c>IfMatch</c>,
+    /// <c>IdempotencyKey</c>…).</param>
+    /// <param name="cancellationToken">Cancels the call.</param>
+    /// <returns>The items, page after page (The result per delivery note, with the invoice that billed it): <c>await
+    /// foreach</c>, or <c>FirstPageAsync()</c>.</returns>
+    /// <exception cref="CoreModuleRequiredException">402 <c>core.module-required</c>: The organization's plan or
+    /// settings lack the module this operation belongs to.</exception>
+    /// <exception cref="CoreSubscriptionRequiredException">402 <c>core.subscription-required</c>: The organization has
+    /// no active paid subscription: it is read-only, it can read and export but not write.</exception>
+    /// <exception cref="CorePlanLimitReachedException">402 <c>core.plan-limit-reached</c>: The organization's plan
+    /// allows no more of what this operation creates.</exception>
+    /// <exception cref="AuthRightMissingException">403 <c>auth.right.missing</c>: The caller lacks the right this
+    /// operation requires in this organization.</exception>
+    /// <exception cref="CoreNotFoundException">404 <c>core.not-found</c>: What the path names does not exist, or the
+    /// caller cannot see it (the same answer for both).</exception>
+    /// <exception cref="CoreValidationFailedException">422 <c>core.validation-failed</c>: Fields of the request are
+    /// invalid.</exception>
+    /// <exception cref="CoreIdempotencyKeyReusedException">422 <c>core.idempotency-key-reused</c>: This Idempotency-Key
+    /// was already used for a request with another body.</exception>
+    /// <example>
+    /// <code>
+    /// using var client = new MyleClient(); // MYLE_API_KEY
+    /// await foreach (var itemResultWithCreatedId in client.Organization("organization_…").DeliveryNotes.BatchInvoiceAsync(new DeliveryNoteBatchInvoiceParams { Ids = ["ids"] }))
+    ///     Console.WriteLine(itemResultWithCreatedId.Id);
+    /// </code>
+    /// </example>
+    public Paginator<ItemResultWithCreatedId> BatchInvoiceAsync(
+        DeliveryNoteBatchInvoiceParams parameters,
+        RequestOptions? options,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(parameters);
+        var spec = new RequestSpec
+        {
+            OperationId = "batchInvoiceDeliveryNotes",
+            Method = HttpMethod.Post,
+            PathTemplate = "/organizations/{id}/delivery-notes/batch-invoice",
+            Path = $"/organizations/{Wire.Segment(_organizationId, "organizationId")}/delivery-notes/batch-invoice",
+            Body = parameters,
+            ContentType = "application/json",
+            Idempotent = true,
+            RetrySafe = true,
+            Authenticated = true,
+            Options = options,
+        };
+        return _http.Paginate(spec, MyleJsonContext.Default.PageEnvelopeItemResultWithCreatedId, false, cancellationToken);
     }
 
     /// <inheritdoc cref="GetAsync(string, RequestOptions, CancellationToken)"/>
@@ -34,10 +314,10 @@ public sealed class DeliveryNotes
     /// Get a delivery note.
     /// </summary>
     /// <remarks>
+    /// The file answers have their own method: <c>DownloadPdfAsync</c>.
     /// <para>
-    /// Returns a delivery note the caller can see — one an order's delivery made (POST …/orders/{orderId}/deliver), or
-    /// any other —; one outside its tag scope, deleted or unknown is a 404. The rest of the delivery notes comes with
-    /// their own lot.
+    /// Returns a delivery note the caller can see; one outside its tag scope, deleted or unknown is a 404. As JSON by
+    /// default; with Accept: application/pdf, its PDF (the delivery note Myle prints and sends).
     /// </para>
     /// <para>
     /// <c>GET /organizations/{id}/delivery-notes/{deliveryNoteId} · requires DELIVERYFORMS_LIST</c>
@@ -77,5 +357,594 @@ public sealed class DeliveryNotes
             Options = options,
         };
         return _http.SendObjectAsync(spec, MyleJsonContext.Default.DeliveryNote, cancellationToken);
+    }
+
+    /// <inheritdoc cref="DownloadPdfAsync(string, RequestOptions, CancellationToken)"/>
+    public Task<FileDownload> DownloadPdfAsync(string deliveryNoteId, CancellationToken cancellationToken = default) =>
+        DownloadPdfAsync(deliveryNoteId, null, cancellationToken);
+
+    /// <summary>
+    /// Get a delivery note as a PDF file.
+    /// </summary>
+    /// <remarks>
+    /// Downloads <c>getDeliveryNote</c> as <c>application/pdf</c> (<c>Accept: application/pdf</c>); its errors are
+    /// thrown as for any call.
+    /// <para>
+    /// Returns a delivery note the caller can see; one outside its tag scope, deleted or unknown is a 404. As JSON by
+    /// default; with Accept: application/pdf, its PDF (the delivery note Myle prints and sends).
+    /// </para>
+    /// <para>
+    /// <c>GET /organizations/{id}/delivery-notes/{deliveryNoteId} · requires DELIVERYFORMS_LIST</c>
+    /// </para>
+    /// </remarks>
+    /// <param name="deliveryNoteId">The deliveryNote's id (deliveryNote_&lt;uuid&gt;).</param>
+    /// <param name="options">Per-call options (timeout, retries, headers, <c>IfMatch</c>,
+    /// <c>IdempotencyKey</c>…).</param>
+    /// <param name="cancellationToken">Cancels the call.</param>
+    /// <returns>The file (application/pdf): its bytes, content type and file name, never decoded.</returns>
+    /// <exception cref="CoreModuleRequiredException">402 <c>core.module-required</c>: The organization's plan or
+    /// settings lack the module this operation belongs to.</exception>
+    /// <exception cref="AuthRightMissingException">403 <c>auth.right.missing</c>: The caller lacks the right this
+    /// operation requires in this organization.</exception>
+    /// <exception cref="CoreNotFoundException">404 <c>core.not-found</c>: What the path names does not exist, or the
+    /// caller cannot see it (the same answer for both).</exception>
+    /// <example>
+    /// <code>
+    /// using var client = new MyleClient(); // MYLE_API_KEY
+    /// var file = await client.Organization("organization_…").DeliveryNotes.DownloadPdfAsync("deliveryNote_…");
+    /// await file.SaveAsync(file.FileName ?? "deliveryNote.pdf");
+    /// </code>
+    /// </example>
+    public Task<FileDownload> DownloadPdfAsync(
+        string deliveryNoteId,
+        RequestOptions? options,
+        CancellationToken cancellationToken = default)
+    {
+        var spec = new RequestSpec
+        {
+            OperationId = "getDeliveryNote",
+            Method = HttpMethod.Get,
+            PathTemplate = "/organizations/{id}/delivery-notes/{deliveryNoteId}",
+            Path = $"/organizations/{Wire.Segment(_organizationId, "organizationId")}/delivery-notes/{Wire.Segment(deliveryNoteId, "deliveryNoteId")}",
+            Accept = "application/pdf",
+            RetrySafe = true,
+            Authenticated = true,
+            Options = options,
+        };
+        return _http.SendFileAsync(spec, cancellationToken);
+    }
+
+    /// <inheritdoc cref="DeleteAsync(string, RequestOptions, CancellationToken)"/>
+    public Task DeleteAsync(string deliveryNoteId, CancellationToken cancellationToken = default) =>
+        DeleteAsync(deliveryNoteId, null, cancellationToken);
+
+    /// <summary>
+    /// Delete a delivery note.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// Deletes a delivery note, as the web app does: not an INVOICED one (409: credit its invoice). Its stock movements
+    /// are cancelled (the goods are back in stock), the order it was made from goes back to WAITING_FOR_DELIVERY and
+    /// both are unlinked, a copy published at the customer's linked organization is reversed. With If-Match, refused
+    /// (412) if the note changed since it was read.
+    /// </para>
+    /// <para>
+    /// <c>DELETE /organizations/{id}/delivery-notes/{deliveryNoteId} · requires DELIVERYFORMS_DELETE</c>
+    /// </para>
+    /// <para>
+    /// Pass the resource you read (or its <c>ETag</c>) as <c>RequestOptions.IfMatch</c>: the call fails with 412 if it
+    /// changed since.
+    /// </para>
+    /// </remarks>
+    /// <param name="deliveryNoteId">The deliveryNote's id (deliveryNote_&lt;uuid&gt;).</param>
+    /// <param name="options">Per-call options (timeout, retries, headers, <c>IfMatch</c>,
+    /// <c>IdempotencyKey</c>…).</param>
+    /// <param name="cancellationToken">Cancels the call.</param>
+    /// <returns>Nothing (The delivery note is deleted).</returns>
+    /// <exception cref="CoreModuleRequiredException">402 <c>core.module-required</c>: The organization's plan or
+    /// settings lack the module this operation belongs to.</exception>
+    /// <exception cref="CoreSubscriptionRequiredException">402 <c>core.subscription-required</c>: The organization has
+    /// no active paid subscription: it is read-only, it can read and export but not write.</exception>
+    /// <exception cref="AuthRightMissingException">403 <c>auth.right.missing</c>: The caller lacks the right this
+    /// operation requires in this organization.</exception>
+    /// <exception cref="CoreNotFoundException">404 <c>core.not-found</c>: What the path names does not exist, or the
+    /// caller cannot see it (the same answer for both).</exception>
+    /// <exception cref="DeliveryNoteDeliveryNoteNotDeletableException">409
+    /// <c>delivery-notes.delivery-note.not-deletable</c>: A billed delivery note is never deleted: its invoice carries
+    /// a legal number (credit the invoice instead). Nothing was deleted.</exception>
+    /// <exception cref="CorePreconditionFailedException">412 <c>core.precondition-failed</c>: The If-Match sent is
+    /// stale: the resource has changed since.</exception>
+    /// <example>
+    /// <code>
+    /// using var client = new MyleClient(); // MYLE_API_KEY
+    /// var deliveryNote = await client.Organization("organization_…").DeliveryNotes.GetAsync("deliveryNote_…");
+    /// await client.Organization("organization_…").DeliveryNotes.DeleteAsync("deliveryNote_…", new RequestOptions { IfMatch = deliveryNote });
+    /// </code>
+    /// </example>
+    public Task DeleteAsync(
+        string deliveryNoteId,
+        RequestOptions? options,
+        CancellationToken cancellationToken = default)
+    {
+        var spec = new RequestSpec
+        {
+            OperationId = "deleteDeliveryNote",
+            Method = HttpMethod.Delete,
+            PathTemplate = "/organizations/{id}/delivery-notes/{deliveryNoteId}",
+            Path = $"/organizations/{Wire.Segment(_organizationId, "organizationId")}/delivery-notes/{Wire.Segment(deliveryNoteId, "deliveryNoteId")}",
+            Conditional = true,
+            RetrySafe = true,
+            Authenticated = true,
+            Options = options,
+        };
+        return _http.SendEmptyAsync(spec, cancellationToken);
+    }
+
+    /// <inheritdoc cref="UpdateAsync(string, DeliveryNoteUpdateParams, RequestOptions, CancellationToken)"/>
+    public Task<DeliveryNote> UpdateAsync(string deliveryNoteId, CancellationToken cancellationToken = default) =>
+        UpdateAsync(deliveryNoteId, null, null, cancellationToken);
+
+    /// <inheritdoc cref="UpdateAsync(string, DeliveryNoteUpdateParams, RequestOptions, CancellationToken)"/>
+    public Task<DeliveryNote> UpdateAsync(
+        string deliveryNoteId,
+        DeliveryNoteUpdateParams? parameters,
+        CancellationToken cancellationToken = default) =>
+        UpdateAsync(deliveryNoteId, parameters, null, cancellationToken);
+
+    /// <summary>
+    /// Change a delivery note.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// Changes the members sent (a JSON merge patch): its date (its order's delivery date follows, and a published copy
+    /// at the customer's linked organization is updated) and its tags, whatever its status, as the web app does. Its
+    /// lines, customer and description: POST …/edit. A patch that changes nothing writes nothing. With If-Match,
+    /// refused (412) if the note changed since it was read.
+    /// </para>
+    /// <para>
+    /// <c>PATCH /organizations/{id}/delivery-notes/{deliveryNoteId} · requires DELIVERYFORMS_PATCH</c>
+    /// </para>
+    /// <para>
+    /// Pass the resource you read (or its <c>ETag</c>) as <c>RequestOptions.IfMatch</c>: the call fails with 412 if it
+    /// changed since.
+    /// </para>
+    /// </remarks>
+    /// <param name="deliveryNoteId">The deliveryNote's id (deliveryNote_&lt;uuid&gt;).</param>
+    /// <param name="parameters">The body's members and the query parameters.</param>
+    /// <param name="options">Per-call options (timeout, retries, headers, <c>IfMatch</c>,
+    /// <c>IdempotencyKey</c>…).</param>
+    /// <param name="cancellationToken">Cancels the call.</param>
+    /// <returns>The delivery note, changed, with its <c>ETag</c>.</returns>
+    /// <exception cref="CoreModuleRequiredException">402 <c>core.module-required</c>: The organization's plan or
+    /// settings lack the module this operation belongs to.</exception>
+    /// <exception cref="CoreSubscriptionRequiredException">402 <c>core.subscription-required</c>: The organization has
+    /// no active paid subscription: it is read-only, it can read and export but not write.</exception>
+    /// <exception cref="AuthRightMissingException">403 <c>auth.right.missing</c>: The caller lacks the right this
+    /// operation requires in this organization.</exception>
+    /// <exception cref="CoreNotFoundException">404 <c>core.not-found</c>: What the path names does not exist, or the
+    /// caller cannot see it (the same answer for both).</exception>
+    /// <exception cref="CorePreconditionFailedException">412 <c>core.precondition-failed</c>: The If-Match sent is
+    /// stale: the resource has changed since.</exception>
+    /// <exception cref="CoreValidationFailedException">422 <c>core.validation-failed</c>: Fields of the request are
+    /// invalid.</exception>
+    /// <example>
+    /// <code>
+    /// using var client = new MyleClient(); // MYLE_API_KEY
+    /// var deliveryNote = await client.Organization("organization_…").DeliveryNotes.GetAsync("deliveryNote_…");
+    /// var updated = await client.Organization("organization_…").DeliveryNotes.UpdateAsync("deliveryNote_…", new DeliveryNoteUpdateParams { DeliveryDate = new DateOnly(2026, 11, 21) }, new RequestOptions { IfMatch = deliveryNote });
+    /// Console.WriteLine(updated.ETag);
+    /// </code>
+    /// </example>
+    public Task<DeliveryNote> UpdateAsync(
+        string deliveryNoteId,
+        DeliveryNoteUpdateParams? parameters,
+        RequestOptions? options,
+        CancellationToken cancellationToken = default)
+    {
+        var spec = new RequestSpec
+        {
+            OperationId = "updateDeliveryNote",
+            Method = HttpMethod.Patch,
+            PathTemplate = "/organizations/{id}/delivery-notes/{deliveryNoteId}",
+            Path = $"/organizations/{Wire.Segment(_organizationId, "organizationId")}/delivery-notes/{Wire.Segment(deliveryNoteId, "deliveryNoteId")}",
+            Body = parameters ?? new DeliveryNoteUpdateParams(),
+            ContentType = "application/merge-patch+json",
+            Conditional = true,
+            RetrySafe = false,
+            Authenticated = true,
+            Options = options,
+        };
+        return _http.SendObjectAsync(spec, MyleJsonContext.Default.DeliveryNote, cancellationToken);
+    }
+
+    /// <inheritdoc cref="GetNeighborsAsync(string, DeliveryNoteGetNeighborsParams, RequestOptions, CancellationToken)"/>
+    public Task<DeliveryNoteNeighbors> GetNeighborsAsync(
+        string deliveryNoteId,
+        CancellationToken cancellationToken = default) =>
+        GetNeighborsAsync(deliveryNoteId, null, null, cancellationToken);
+
+    /// <inheritdoc cref="GetNeighborsAsync(string, DeliveryNoteGetNeighborsParams, RequestOptions, CancellationToken)"/>
+    public Task<DeliveryNoteNeighbors> GetNeighborsAsync(
+        string deliveryNoteId,
+        DeliveryNoteGetNeighborsParams? parameters,
+        CancellationToken cancellationToken = default) =>
+        GetNeighborsAsync(deliveryNoteId, parameters, null, cancellationToken);
+
+    /// <summary>
+    /// Get a delivery note's neighbors in the list.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// Returns the delivery notes right before and right after this one in the list read with the same filters and sort
+    /// (the list's query parameters, without limit, cursor and includeTotal): next is the first note of the page that
+    /// follows a page ending on this one, previous the one before it in that order. Each is null at an end of the list,
+    /// and both are null when the filters leave the note out of it. The note must be one the caller can see (404
+    /// otherwise); its tag scope applies to the neighbors too.
+    /// </para>
+    /// <para>
+    /// <c>GET /organizations/{id}/delivery-notes/{deliveryNoteId}/neighbors · requires DELIVERYFORMS_LIST</c>
+    /// </para>
+    /// </remarks>
+    /// <param name="deliveryNoteId">The deliveryNote's id (deliveryNote_&lt;uuid&gt;).</param>
+    /// <param name="parameters">The body's members and the query parameters.</param>
+    /// <param name="options">Per-call options (timeout, retries, headers, <c>IfMatch</c>,
+    /// <c>IdempotencyKey</c>…).</param>
+    /// <param name="cancellationToken">Cancels the call.</param>
+    /// <returns>The delivery note's neighbors.</returns>
+    /// <exception cref="CoreModuleRequiredException">402 <c>core.module-required</c>: The organization's plan or
+    /// settings lack the module this operation belongs to.</exception>
+    /// <exception cref="AuthRightMissingException">403 <c>auth.right.missing</c>: The caller lacks the right this
+    /// operation requires in this organization.</exception>
+    /// <exception cref="CoreNotFoundException">404 <c>core.not-found</c>: What the path names does not exist, or the
+    /// caller cannot see it (the same answer for both).</exception>
+    /// <exception cref="CoreValidationFailedException">422 <c>core.validation-failed</c>: Fields of the request are
+    /// invalid.</exception>
+    /// <example>
+    /// <code>
+    /// using var client = new MyleClient(); // MYLE_API_KEY
+    /// var deliveryNoteNeighbors = await client.Organization("organization_…").DeliveryNotes.GetNeighborsAsync("deliveryNote_…");
+    /// Console.WriteLine(deliveryNoteNeighbors);
+    /// </code>
+    /// </example>
+    public Task<DeliveryNoteNeighbors> GetNeighborsAsync(
+        string deliveryNoteId,
+        DeliveryNoteGetNeighborsParams? parameters,
+        RequestOptions? options,
+        CancellationToken cancellationToken = default)
+    {
+        var spec = new RequestSpec
+        {
+            OperationId = "getDeliveryNoteNeighbors",
+            Method = HttpMethod.Get,
+            PathTemplate = "/organizations/{id}/delivery-notes/{deliveryNoteId}/neighbors",
+            Path = $"/organizations/{Wire.Segment(_organizationId, "organizationId")}/delivery-notes/{Wire.Segment(deliveryNoteId, "deliveryNoteId")}/neighbors",
+            Query = parameters,
+            RetrySafe = true,
+            Authenticated = true,
+            Options = options,
+        };
+        return _http.SendObjectAsync(spec, MyleJsonContext.Default.DeliveryNoteNeighbors, cancellationToken);
+    }
+
+    /// <inheritdoc cref="EditAsync(string, DeliveryNoteEditParams, RequestOptions, CancellationToken)"/>
+    public Task<DeliveryNote> EditAsync(string deliveryNoteId, CancellationToken cancellationToken = default) =>
+        EditAsync(deliveryNoteId, null, null, cancellationToken);
+
+    /// <inheritdoc cref="EditAsync(string, DeliveryNoteEditParams, RequestOptions, CancellationToken)"/>
+    public Task<DeliveryNote> EditAsync(
+        string deliveryNoteId,
+        DeliveryNoteEditParams? parameters,
+        CancellationToken cancellationToken = default) =>
+        EditAsync(deliveryNoteId, parameters, null, cancellationToken);
+
+    /// <summary>
+    /// Change a delivery note's lines, customer, date or description.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// Changes what a delivery note holds, as « Modifier » in the web app: its lines (the whole list: add, change,
+    /// remove and reorder them in one write), its customer and address, its date, its description; an absent member is
+    /// unchanged. Only while it waits for its invoice and has not left the organization: not mailed (the creation mails
+    /// it when the customer has an address marked « Bon de livraison »), shared, signed, published to the customer's
+    /// linked organization, not made from an order and having moved no stock (GET …/editability says; 409
+    /// delivery-notes.delivery-note.not-editable otherwise). The write replays the creation: the price customization
+    /// guard (a line kept as it was keeps its price), the tenant and tag scope guards, the stocks and lots of the lines
+    /// (their movements written), a new customer's name, address and legal details. Without lines, the stored lines are
+    /// kept as they are; for a new customer, a line kept as it was at the previous customer's tariff takes the new
+    /// customer's. A body that changes nothing writes nothing. With If-Match, refused (412) if the delivery note
+    /// changed since it was read. Send an Idempotency-Key to retry safely.
+    /// </para>
+    /// <para>
+    /// <c>POST /organizations/{id}/delivery-notes/{deliveryNoteId}/edit · requires DELIVERYFORMS_PATCH</c>
+    /// </para>
+    /// <para>
+    /// Safe to retry: an <c>Idempotency-Key</c> is generated for the call and reused by its retries (give your own with
+    /// <c>RequestOptions.IdempotencyKey</c>).
+    /// </para>
+    /// <para>
+    /// Pass the resource you read (or its <c>ETag</c>) as <c>RequestOptions.IfMatch</c>: the call fails with 412 if it
+    /// changed since.
+    /// </para>
+    /// </remarks>
+    /// <param name="deliveryNoteId">The deliveryNote's id (deliveryNote_&lt;uuid&gt;).</param>
+    /// <param name="parameters">The body's members and the query parameters.</param>
+    /// <param name="options">Per-call options (timeout, retries, headers, <c>IfMatch</c>,
+    /// <c>IdempotencyKey</c>…).</param>
+    /// <param name="cancellationToken">Cancels the call.</param>
+    /// <returns>The delivery note, changed, with its <c>ETag</c>.</returns>
+    /// <exception cref="CoreModuleRequiredException">402 <c>core.module-required</c>: The organization's plan or
+    /// settings lack the module this operation belongs to.</exception>
+    /// <exception cref="CoreSubscriptionRequiredException">402 <c>core.subscription-required</c>: The organization has
+    /// no active paid subscription: it is read-only, it can read and export but not write.</exception>
+    /// <exception cref="AuthRightMissingException">403 <c>auth.right.missing</c>: The caller lacks the right this
+    /// operation requires in this organization.</exception>
+    /// <exception cref="CoreNotFoundException">404 <c>core.not-found</c>: What the path names does not exist, or the
+    /// caller cannot see it (the same answer for both).</exception>
+    /// <exception cref="DeliveryNoteDeliveryNoteNotEditableException">409
+    /// <c>delivery-notes.delivery-note.not-editable</c>: The delivery note has left the organization (mailed, shared by
+    /// a link, read online, signed, published to the customer's linked organization), was made from an order, moved
+    /// stock or is no longer waiting for its invoice: its lines, customer and description are kept as they are (delete
+    /// it and make another one). Nothing was written.</exception>
+    /// <exception cref="DeliveryNoteDeliveryNoteLotBlockedException">409
+    /// <c>delivery-notes.delivery-note.lot-blocked</c>: A line takes stock out of a lot that is blocked (by hand, or by
+    /// a recall): a blocked lot no longer leaves the stock, on no delivery note. Unblock the lot, or choose another
+    /// one. Nothing was written.</exception>
+    /// <exception cref="CorePreconditionFailedException">412 <c>core.precondition-failed</c>: The If-Match sent is
+    /// stale: the resource has changed since.</exception>
+    /// <exception cref="CoreValidationFailedException">422 <c>core.validation-failed</c>: Fields of the request are
+    /// invalid.</exception>
+    /// <exception cref="CoreIdempotencyKeyReusedException">422 <c>core.idempotency-key-reused</c>: This Idempotency-Key
+    /// was already used for a request with another body.</exception>
+    /// <exception cref="DeliveryNoteDeliveryNoteForeignArticleException">422
+    /// <c>delivery-notes.delivery-note.foreign-article</c>: A line names an article of another organization: nothing
+    /// was written.</exception>
+    /// <exception cref="DeliveryNoteDeliveryNoteOutOfScopeReferenceException">422
+    /// <c>delivery-notes.delivery-note.out-of-scope-reference</c>: The delivery note references a customer or articles
+    /// outside the caller's tag scope: nothing was written.</exception>
+    /// <example>
+    /// <code>
+    /// using var client = new MyleClient(); // MYLE_API_KEY
+    /// var deliveryNote = await client.Organization("organization_…").DeliveryNotes.EditAsync("deliveryNote_…", new DeliveryNoteEditParams { CompanyId = "company_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f" });
+    /// Console.WriteLine($"{deliveryNote.Id} {deliveryNote.ETag}");
+    /// </code>
+    /// </example>
+    public Task<DeliveryNote> EditAsync(
+        string deliveryNoteId,
+        DeliveryNoteEditParams? parameters,
+        RequestOptions? options,
+        CancellationToken cancellationToken = default)
+    {
+        var spec = new RequestSpec
+        {
+            OperationId = "editDeliveryNote",
+            Method = HttpMethod.Post,
+            PathTemplate = "/organizations/{id}/delivery-notes/{deliveryNoteId}/edit",
+            Path = $"/organizations/{Wire.Segment(_organizationId, "organizationId")}/delivery-notes/{Wire.Segment(deliveryNoteId, "deliveryNoteId")}/edit",
+            Body = parameters ?? new DeliveryNoteEditParams(),
+            ContentType = "application/json",
+            Idempotent = true,
+            Conditional = true,
+            RetrySafe = true,
+            Authenticated = true,
+            Options = options,
+        };
+        return _http.SendObjectAsync(spec, MyleJsonContext.Default.DeliveryNote, cancellationToken);
+    }
+
+    /// <inheritdoc cref="GetEditabilityAsync(string, RequestOptions, CancellationToken)"/>
+    public Task<DeliveryNoteEditability> GetEditabilityAsync(
+        string deliveryNoteId,
+        CancellationToken cancellationToken = default) =>
+        GetEditabilityAsync(deliveryNoteId, null, cancellationToken);
+
+    /// <summary>
+    /// Tell whether a delivery note can still be changed.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// Answers whether POST …/edit can still change the lines, the customer and the description of this delivery note:
+    /// editable while it waits for its invoice and has not left the organization; otherwise the reason. The rule POST
+    /// …/edit replays under the note's lock.
+    /// </para>
+    /// <para>
+    /// <c>GET /organizations/{id}/delivery-notes/{deliveryNoteId}/editability · requires DELIVERYFORMS_PATCH</c>
+    /// </para>
+    /// </remarks>
+    /// <param name="deliveryNoteId">The deliveryNote's id (deliveryNote_&lt;uuid&gt;).</param>
+    /// <param name="options">Per-call options (timeout, retries, headers, <c>IfMatch</c>,
+    /// <c>IdempotencyKey</c>…).</param>
+    /// <param name="cancellationToken">Cancels the call.</param>
+    /// <returns>Whether the delivery note can be changed.</returns>
+    /// <exception cref="CoreModuleRequiredException">402 <c>core.module-required</c>: The organization's plan or
+    /// settings lack the module this operation belongs to.</exception>
+    /// <exception cref="AuthRightMissingException">403 <c>auth.right.missing</c>: The caller lacks the right this
+    /// operation requires in this organization.</exception>
+    /// <exception cref="CoreNotFoundException">404 <c>core.not-found</c>: What the path names does not exist, or the
+    /// caller cannot see it (the same answer for both).</exception>
+    /// <example>
+    /// <code>
+    /// using var client = new MyleClient(); // MYLE_API_KEY
+    /// var deliveryNoteEditability = await client.Organization("organization_…").DeliveryNotes.GetEditabilityAsync("deliveryNote_…");
+    /// Console.WriteLine(deliveryNoteEditability);
+    /// </code>
+    /// </example>
+    public Task<DeliveryNoteEditability> GetEditabilityAsync(
+        string deliveryNoteId,
+        RequestOptions? options,
+        CancellationToken cancellationToken = default)
+    {
+        var spec = new RequestSpec
+        {
+            OperationId = "getDeliveryNoteEditability",
+            Method = HttpMethod.Get,
+            PathTemplate = "/organizations/{id}/delivery-notes/{deliveryNoteId}/editability",
+            Path = $"/organizations/{Wire.Segment(_organizationId, "organizationId")}/delivery-notes/{Wire.Segment(deliveryNoteId, "deliveryNoteId")}/editability",
+            RetrySafe = true,
+            Authenticated = true,
+            Options = options,
+        };
+        return _http.SendObjectAsync(spec, MyleJsonContext.Default.DeliveryNoteEditability, cancellationToken);
+    }
+
+    /// <inheritdoc cref="InvoiceAsync(string, RequestOptions, CancellationToken)"/>
+    public Task<Invoice> InvoiceAsync(string deliveryNoteId, CancellationToken cancellationToken = default) =>
+        InvoiceAsync(deliveryNoteId, null, cancellationToken);
+
+    /// <summary>
+    /// Bill a delivery note.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// Turns a WAITING_FOR_INVOICING delivery note into an invoice, as « Facturer » in the web app: a VALIDATED invoice
+    /// at once, with its legal number (the organization's sequence, without gaps) and today's date, its lines (and the
+    /// customer's discount), the note's stock movements and tags, linked both ways (the note lists it in invoiceIds);
+    /// the note becomes INVOICED. Then, as from the web app, the invoice is sent the way the customer's settings say
+    /// and booked. The same caller asking again gets the same invoice (409 when that invoice was deleted since); billed
+    /// by someone else or by the nightly invoicing, 409. A note billed with its order (deposits, then a final invoice)
+    /// is never billed alone (409), nor one whose order has a draft deposit (409). Counts in the plan's invoices per
+    /// month (402 once reached). Send an Idempotency-Key to retry safely.
+    /// </para>
+    /// <para>
+    /// <c>POST /organizations/{id}/delivery-notes/{deliveryNoteId}/invoice · requires
+    /// DELIVERYFORMS_TRANSFORM_TO_INVOICE</c>
+    /// </para>
+    /// <para>
+    /// Safe to retry: an <c>Idempotency-Key</c> is generated for the call and reused by its retries (give your own with
+    /// <c>RequestOptions.IdempotencyKey</c>).
+    /// </para>
+    /// </remarks>
+    /// <param name="deliveryNoteId">The deliveryNote's id (deliveryNote_&lt;uuid&gt;).</param>
+    /// <param name="options">Per-call options (timeout, retries, headers, <c>IfMatch</c>,
+    /// <c>IdempotencyKey</c>…).</param>
+    /// <param name="cancellationToken">Cancels the call.</param>
+    /// <returns>The invoice it made, with its <c>ETag</c>.</returns>
+    /// <exception cref="CoreModuleRequiredException">402 <c>core.module-required</c>: The organization's plan or
+    /// settings lack the module this operation belongs to.</exception>
+    /// <exception cref="CoreSubscriptionRequiredException">402 <c>core.subscription-required</c>: The organization has
+    /// no active paid subscription: it is read-only, it can read and export but not write.</exception>
+    /// <exception cref="CorePlanLimitReachedException">402 <c>core.plan-limit-reached</c>: The organization's plan
+    /// allows no more of what this operation creates.</exception>
+    /// <exception cref="AuthRightMissingException">403 <c>auth.right.missing</c>: The caller lacks the right this
+    /// operation requires in this organization.</exception>
+    /// <exception cref="CoreNotFoundException">404 <c>core.not-found</c>: What the path names does not exist, or the
+    /// caller cannot see it (the same answer for both).</exception>
+    /// <exception cref="DeliveryNoteDeliveryNoteAlreadyInvoicedException">409
+    /// <c>delivery-notes.delivery-note.already-invoiced</c>: The delivery note is billed already: by another member or
+    /// key, by the nightly invoicing, or by the caller's own billing whose invoice was deleted since (the caller's own
+    /// billing is otherwise answered again). Nothing was created.</exception>
+    /// <exception cref="DeliveryNoteDeliveryNoteBilledWithOrderException">409
+    /// <c>delivery-notes.delivery-note.billed-with-order</c>: The delivery note's order is billed in several times
+    /// (deposit invoices, then a final invoice that settles it): the note is billed with its order, never alone, which
+    /// would bill its lines twice. Nothing was created.</exception>
+    /// <exception cref="DeliveryNoteDeliveryNoteDepositDraftPendingException">409
+    /// <c>delivery-notes.delivery-note.deposit-draft-pending</c>: The delivery note's order is billed in proportion to
+    /// its deposits, and one of them is still a draft: validate or delete it first, otherwise this invoice would not
+    /// deduct it. Nothing was created.</exception>
+    /// <exception cref="CoreIdempotencyKeyReusedException">422 <c>core.idempotency-key-reused</c>: This Idempotency-Key
+    /// was already used for a request with another body.</exception>
+    /// <example>
+    /// <code>
+    /// using var client = new MyleClient(); // MYLE_API_KEY
+    /// var invoice = await client.Organization("organization_…").DeliveryNotes.InvoiceAsync("deliveryNote_…");
+    /// Console.WriteLine($"{invoice.Id} {invoice.ETag}");
+    /// </code>
+    /// </example>
+    public Task<Invoice> InvoiceAsync(
+        string deliveryNoteId,
+        RequestOptions? options,
+        CancellationToken cancellationToken = default)
+    {
+        var spec = new RequestSpec
+        {
+            OperationId = "invoiceDeliveryNote",
+            Method = HttpMethod.Post,
+            PathTemplate = "/organizations/{id}/delivery-notes/{deliveryNoteId}/invoice",
+            Path = $"/organizations/{Wire.Segment(_organizationId, "organizationId")}/delivery-notes/{Wire.Segment(deliveryNoteId, "deliveryNoteId")}/invoice",
+            Idempotent = true,
+            RetrySafe = true,
+            Authenticated = true,
+            Options = options,
+        };
+        return _http.SendObjectAsync(spec, MyleJsonContext.Default.Invoice, cancellationToken);
+    }
+
+    /// <inheritdoc cref="SendAsync(string, DeliveryNoteSendParams, RequestOptions, CancellationToken)"/>
+    public Paginator<ItemResult> SendAsync(
+        string deliveryNoteId,
+        DeliveryNoteSendParams parameters,
+        CancellationToken cancellationToken = default) =>
+        SendAsync(deliveryNoteId, parameters, null, cancellationToken);
+
+    /// <summary>
+    /// Send a delivery note by e-mail.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// Sends a delivery note to some of its customer's e-mail addresses, by their ids, as from the web app: the PDF
+    /// attached, with the organization's letter, logged and counted in its monthly e-mail quota. Synchronous: the
+    /// answer is the result per recipient, in the order sent (SUCCEEDED, or FAILED with its error:
+    /// delivery-notes.delivery-note.recipient-unsubscribed for an address that unsubscribed, core.plan-limit-reached
+    /// when the quota ran out on the way, core.internal-error when the mail could not go). Refused as a whole, sending
+    /// nothing: an id that is not one of the customer's addresses (422), a quota short of the recipients (402
+    /// core.plan-limit-reached, limit emailsPerMonth). Send an Idempotency-Key to retry safely: without it, a retry
+    /// sends again.
+    /// </para>
+    /// <para>
+    /// <c>POST /organizations/{id}/delivery-notes/{deliveryNoteId}/send · requires DELIVERYFORMS_SEND_EMAIL</c>
+    /// </para>
+    /// <para>
+    /// Safe to retry: an <c>Idempotency-Key</c> is generated for the call and reused by its retries (give your own with
+    /// <c>RequestOptions.IdempotencyKey</c>).
+    /// </para>
+    /// </remarks>
+    /// <param name="deliveryNoteId">The deliveryNote's id (deliveryNote_&lt;uuid&gt;).</param>
+    /// <param name="parameters">The body's members and the query parameters.</param>
+    /// <param name="options">Per-call options (timeout, retries, headers, <c>IfMatch</c>,
+    /// <c>IdempotencyKey</c>…).</param>
+    /// <param name="cancellationToken">Cancels the call.</param>
+    /// <returns>The items, page after page (The result per recipient): <c>await foreach</c>, or
+    /// <c>FirstPageAsync()</c>.</returns>
+    /// <exception cref="CoreModuleRequiredException">402 <c>core.module-required</c>: The organization's plan or
+    /// settings lack the module this operation belongs to.</exception>
+    /// <exception cref="CoreSubscriptionRequiredException">402 <c>core.subscription-required</c>: The organization has
+    /// no active paid subscription: it is read-only, it can read and export but not write.</exception>
+    /// <exception cref="CorePlanLimitReachedException">402 <c>core.plan-limit-reached</c>: The organization's plan
+    /// allows no more of what this operation creates.</exception>
+    /// <exception cref="AuthRightMissingException">403 <c>auth.right.missing</c>: The caller lacks the right this
+    /// operation requires in this organization.</exception>
+    /// <exception cref="CoreNotFoundException">404 <c>core.not-found</c>: What the path names does not exist, or the
+    /// caller cannot see it (the same answer for both).</exception>
+    /// <exception cref="CoreValidationFailedException">422 <c>core.validation-failed</c>: Fields of the request are
+    /// invalid.</exception>
+    /// <exception cref="CoreIdempotencyKeyReusedException">422 <c>core.idempotency-key-reused</c>: This Idempotency-Key
+    /// was already used for a request with another body.</exception>
+    /// <example>
+    /// <code>
+    /// using var client = new MyleClient(); // MYLE_API_KEY
+    /// await foreach (var itemResult in client.Organization("organization_…").DeliveryNotes.SendAsync("deliveryNote_…", new DeliveryNoteSendParams { To = ["to"] }))
+    ///     Console.WriteLine(itemResult.Id);
+    /// </code>
+    /// </example>
+    public Paginator<ItemResult> SendAsync(
+        string deliveryNoteId,
+        DeliveryNoteSendParams parameters,
+        RequestOptions? options,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(parameters);
+        var spec = new RequestSpec
+        {
+            OperationId = "sendDeliveryNote",
+            Method = HttpMethod.Post,
+            PathTemplate = "/organizations/{id}/delivery-notes/{deliveryNoteId}/send",
+            Path = $"/organizations/{Wire.Segment(_organizationId, "organizationId")}/delivery-notes/{Wire.Segment(deliveryNoteId, "deliveryNoteId")}/send",
+            Body = parameters,
+            ContentType = "application/json",
+            Idempotent = true,
+            RetrySafe = true,
+            Authenticated = true,
+            Options = options,
+        };
+        return _http.Paginate(spec, MyleJsonContext.Default.PageEnvelopeItemResult, false, cancellationToken);
     }
 }

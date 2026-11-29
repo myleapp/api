@@ -5,7 +5,7 @@ serde models, a builder per call, one `Error` variant per error code, auto-pagin
 idempotent retries, `ETag` / `If-Match`. Generated from the API's OpenAPI document by `sdk/generator`
 (Apache-2.0). The `myle` command-line tool is built on it (`../cli`).
 
-SDK version `0.1.1`, built against `Myle-API-Version: 2026-11-21`. Rust ≥ 1.89 (edition 2024), Tokio.
+SDK version `0.2.0`, built against `Myle-API-Version: 2026-11-21`. Rust ≥ 1.89 (edition 2024), Tokio.
 
 ```sh
 cargo add myle
@@ -15,7 +15,7 @@ cargo add tokio --features macros,rt-multi-thread
 ## Quick start
 
 ```rust
-use myle::{Myle, ProductStatus};
+use myle::{Myle, ArticleStatus};
 
 #[tokio::main]
 async fn main() -> Result<(), myle::Error> {
@@ -24,14 +24,14 @@ async fn main() -> Result<(), myle::Error> {
     println!("{} {}", me.first_name, me.last_name);
 
     let org = myle.organization("organization_…");
-    let mut products = org.products().list().status(ProductStatus::Active).stream();
-    while let Some(product) = products.next().await {
-        let product = product?;
-        println!("{} {}", product.number, product.name);
+    let mut articles = org.articles().list().status(ArticleStatus::Active).stream();
+    while let Some(article) = articles.next().await {
+        let article = article?;
+        println!("{} {}", article.number, article.name);
     }
 
-    let product = org.products().create().number("A0012").name("Foin de prairie").vat_rate("5.5").send().await?;
-    org.products().update(&product.id).name("Foin de luzerne").if_match(&product).send().await?;
+    let article = org.articles().create().number("A0012").name("Foin de prairie").vat_rate("5.5").send().await?;
+    org.articles().update(&article.id).name("Foin de luzerne").if_match(&article).send().await?;
     Ok(())
 }
 ```
@@ -50,7 +50,7 @@ let myle = myle::Myle::builder()
     .build()?;
 ```
 
-Resources follow the API's paths: `myle.organization(id).products()` is `/organizations/{id}/products`,
+Resources follow the API's paths: `myle.organization(id).articles()` is `/organizations/{id}/articles`,
 `myle.me()` is `/me`. A method takes the ids of its path, then returns the call's builder: one setter per
 body member and filter in snake_case (`vat_rate`, `updated_after`; required ones are checked before
 sending), `idempotency_key` / `if_match` where the operation takes them, the options (`timeout`,
@@ -59,18 +59,18 @@ merge patch, `clear_<member>()` sends `null` and clears it. Resources come back 
 it dereferences to the struct (snake_case members, unknown ones in `extra`) and carries `etag()` and
 `info()` (status, headers, `request_id()`).
 
-Any other path: `myle.request(Method::GET, "/organizations/…/products").query("limit", "3").send().await?`,
+Any other path: `myle.request(Method::GET, "/organizations/…/articles").query("limit", "3").send().await?`,
 with the same key, headers, idempotency and retries.
 
 ## Lists
 
 ```rust
-let page = org.products().list().limit(100).send().await?;   // one Page: data, next_cursor, has_more()
+let page = org.articles().list().limit(100).send().await?;   // one Page: data, next_cursor, has_more()
 let next = page.next_page().await?;                          // Option<Page>
 
 let mut companies = org.companies().list().q("gaec").stream(); // a Stream following nextCursor
 while let Some(company) = companies.next().await { println!("{}", company?.name); }
-let everything = org.products().list().stream().to_vec(Some(1000)).await?;
+let everything = org.articles().list().stream().to_vec(Some(1000)).await?;
 ```
 
 `Paginator` implements `futures_core::Stream` (re-exported as `myle::Stream`) for `StreamExt` users.
@@ -100,8 +100,8 @@ failure is `Error::Connection` / `Error::Timeout`; a call not sent (no key, a re
 `Error::InvalidRequest`.
 
 ```rust
-match org.products().create().number("A0012").name("Foin").vat_rate("5.5").send().await {
-    Ok(product) => println!("{}", product.id),
+match org.articles().create().number("A0012").name("Foin").vat_rate("5.5").send().await {
+    Ok(article) => println!("{}", article.id),
     Err(myle::Error::CoreConflict(e)) => println!("number taken: {}", e.context.name),
     Err(e) => println!("{:?} {:?} {e} {:?}", e.status(), e.code(), e.request_id()),
 }
@@ -139,8 +139,8 @@ match org.products().create().number("A0012").name("Foin").vat_rate("5.5").send(
 | `auth.session.required` | 403 | `Error::AuthSessionRequired` |
 | `auth.step-up.required` | 403 | `Error::AuthStepUpRequired` |
 | `auth.api-key.limit-reached` | 409 | `Error::AuthApiKeyLimitReached` |
-| `products.barcode.duplicate` | 409 | `Error::ProductBarcodeDuplicate` |
-| `products.barcode.outside-company-prefix` | 422 | `Error::ProductBarcodeOutsideCompanyPrefix` |
+| `articles.barcode.duplicate` | 409 | `Error::ArticleBarcodeDuplicate` |
+| `articles.barcode.outside-company-prefix` | 422 | `Error::ArticleBarcodeOutsideCompanyPrefix` |
 | `crm.company.identifier-required` | 422 | `Error::CrmCompanyIdentifierRequired` |
 | `crm.company.invalid-identifier` | 422 | `Error::CrmCompanyInvalidIdentifier` |
 | `crm.company.invalid-siret` | 422 | `Error::CrmCompanyInvalidSiret` |
@@ -148,7 +148,7 @@ match org.products().create().number("A0012").name("Foin").vat_rate("5.5").send(
 | `crm.postal-address.referenced` | 409 | `Error::CrmPostalAddressReferenced` |
 | `billing.invoice.not-a-draft` | 409 | `Error::BillingInvoiceNotADraft` |
 | `billing.invoice.stripe-imported` | 409 | `Error::BillingInvoiceStripeImported` |
-| `billing.invoice.foreign-product` | 422 | `Error::BillingInvoiceForeignProduct` |
+| `billing.invoice.foreign-article` | 422 | `Error::BillingInvoiceForeignArticle` |
 | `billing.invoice.out-of-scope-reference` | 422 | `Error::BillingInvoiceOutOfScopeReference` |
 | `billing.invoice.partial-credit-note` | 409 | `Error::BillingInvoicePartialCreditNote` |
 | `billing.invoice.facturx-unavailable` | 409 | `Error::BillingInvoiceFacturxUnavailable` |
@@ -177,18 +177,27 @@ match org.products().create().number("A0012").name("Foin").vat_rate("5.5").send(
 | `quotations.quotation.already-invoiced` | 409 | `Error::QuotationQuotationAlreadyInvoiced` |
 | `quotations.quotation.has-deposits` | 409 | `Error::QuotationQuotationHasDeposits` |
 | `quotations.quotation.not-editable` | 409 | `Error::QuotationQuotationNotEditable` |
-| `quotations.quotation.foreign-product` | 422 | `Error::QuotationQuotationForeignProduct` |
+| `quotations.quotation.foreign-article` | 422 | `Error::QuotationQuotationForeignArticle` |
 | `quotations.quotation.out-of-scope-reference` | 422 | `Error::QuotationQuotationOutOfScopeReference` |
 | `quotations.quotation.recipient-unsubscribed` | — | `Error::QuotationQuotationRecipientUnsubscribed` |
 | `orders.order.transition-refused` | 409 | `Error::OrderOrderTransitionRefused` |
 | `orders.order.not-deletable` | 409 | `Error::OrderOrderNotDeletable` |
 | `orders.order.not-editable` | 409 | `Error::OrderOrderNotEditable` |
-| `orders.order.foreign-product` | 422 | `Error::OrderOrderForeignProduct` |
+| `orders.order.foreign-article` | 422 | `Error::OrderOrderForeignArticle` |
 | `orders.order.out-of-scope-reference` | 422 | `Error::OrderOrderOutOfScopeReference` |
 | `orders.order.already-invoiced` | 409 | `Error::OrderOrderAlreadyInvoiced` |
 | `orders.order.has-deposits` | 409 | `Error::OrderOrderHasDeposits` |
 | `orders.order.shop-billed` | 409 | `Error::OrderOrderShopBilled` |
 | `orders.order.recipient-unsubscribed` | — | `Error::OrderOrderRecipientUnsubscribed` |
+| `delivery-notes.delivery-note.not-deletable` | 409 | `Error::DeliveryNoteDeliveryNoteNotDeletable` |
+| `delivery-notes.delivery-note.not-editable` | 409 | `Error::DeliveryNoteDeliveryNoteNotEditable` |
+| `delivery-notes.delivery-note.foreign-article` | 422 | `Error::DeliveryNoteDeliveryNoteForeignArticle` |
+| `delivery-notes.delivery-note.out-of-scope-reference` | 422 | `Error::DeliveryNoteDeliveryNoteOutOfScopeReference` |
+| `delivery-notes.delivery-note.already-invoiced` | 409 | `Error::DeliveryNoteDeliveryNoteAlreadyInvoiced` |
+| `delivery-notes.delivery-note.billed-with-order` | 409 | `Error::DeliveryNoteDeliveryNoteBilledWithOrder` |
+| `delivery-notes.delivery-note.deposit-draft-pending` | 409 | `Error::DeliveryNoteDeliveryNoteDepositDraftPending` |
+| `delivery-notes.delivery-note.recipient-unsubscribed` | — | `Error::DeliveryNoteDeliveryNoteRecipientUnsubscribed` |
+| `delivery-notes.delivery-note.lot-blocked` | 409 | `Error::DeliveryNoteDeliveryNoteLotBlocked` |
 | `einvoicing.organization.paid-plan-required` | 402 | `Error::EinvoicingOrganizationPaidPlanRequired` |
 | `einvoicing.organization.not-subject` | 409 | `Error::EinvoicingOrganizationNotSubject` |
 | `einvoicing.connection.not-connected` | 409 | `Error::EinvoicingConnectionNotConnected` |
@@ -223,7 +232,7 @@ match org.products().create().number("A0012").name("Foin").vat_rate("5.5").send(
 - Retries (`max_retries`, 2 by default): network errors and 5xx when the call is safe to repeat (`GET`, `PUT`,
   `DELETE`, or a write with an idempotency key); 429 always, after `Retry-After` (not above 60 s: the error
   is returned with `retry_after()`); backoff with jitter otherwise.
-- Every single resource comes with its `etag()`. Pass the resource (`&product`), or its etag, to
+- Every single resource comes with its `etag()`. Pass the resource (`&article`), or its etag, to
   `.if_match(…)` on `update` / `delete`: if someone changed it since, the call fails with
   `Error::CorePreconditionFailed` (412) and changes nothing.
 
@@ -250,11 +259,11 @@ RUSTDOCFLAGS=-Dwarnings cargo doc --no-deps -p myle
 |---|---|---|
 | `list()` | `GET /rights` | List the rights |
 
-### `myle.products()`
+### `myle.articles()`
 
 | Method | HTTP | Summary |
 |---|---|---|
-| `search()` | `GET /products` | Search the products across organizations |
+| `search()` | `GET /articles` | Search the articles across organizations |
 
 ### `myle.companies()`
 
@@ -279,6 +288,12 @@ RUSTDOCFLAGS=-Dwarnings cargo doc --no-deps -p myle
 | Method | HTTP | Summary |
 |---|---|---|
 | `search()` | `GET /orders` | Search the orders across organizations |
+
+### `myle.delivery_notes()`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `search()` | `GET /delivery-notes` | Search the delivery notes across organizations |
 
 ### `myle.me()`
 
@@ -314,26 +329,26 @@ RUSTDOCFLAGS=-Dwarnings cargo doc --no-deps -p myle
 | `update(api_key_id)` | `PATCH /organizations/{id}/api-keys/{apiKeyId}` | Change one of the organization's API keys |
 | `rotate(api_key_id)` | `POST /organizations/{id}/api-keys/{apiKeyId}/rotate` | Rotate one of the organization's API keys |
 
-### `myle.organization("organization_…").products()`
+### `myle.organization("organization_…").articles()`
 
 | Method | HTTP | Summary |
 |---|---|---|
-| `list()` | `GET /organizations/{id}/products` | List the products |
-| `create()` | `POST /organizations/{id}/products` | Create a product |
-| `list_tags()` | `GET /organizations/{id}/products/tags` | List the products' tags |
-| `get(product_id)` | `GET /organizations/{id}/products/{productId}` | Get a product |
-| `delete(product_id)` | `DELETE /organizations/{id}/products/{productId}` | Delete a product |
-| `update(product_id)` | `PATCH /organizations/{id}/products/{productId}` | Change a product |
-| `get_neighbors(product_id)` | `GET /organizations/{id}/products/{productId}/neighbors` | Get a product's neighbors in the list |
+| `list()` | `GET /organizations/{id}/articles` | List the articles |
+| `create()` | `POST /organizations/{id}/articles` | Create an article |
+| `list_tags()` | `GET /organizations/{id}/articles/tags` | List the articles' tags |
+| `get(article_id)` | `GET /organizations/{id}/articles/{articleId}` | Get an article |
+| `delete(article_id)` | `DELETE /organizations/{id}/articles/{articleId}` | Delete an article |
+| `update(article_id)` | `PATCH /organizations/{id}/articles/{articleId}` | Change an article |
+| `get_neighbors(article_id)` | `GET /organizations/{id}/articles/{articleId}/neighbors` | Get an article's neighbors in the list |
 
-### `myle.organization("organization_…").products().barcodes()`
+### `myle.organization("organization_…").articles().barcodes()`
 
 | Method | HTTP | Summary |
 |---|---|---|
-| `create(product_id)` | `POST /organizations/{id}/products/{productId}/barcodes` | Add a barcode to a product |
-| `get(product_id, barcode_id)` | `GET /organizations/{id}/products/{productId}/barcodes/{barcodeId}` | Get a barcode of a product |
-| `delete(product_id, barcode_id)` | `DELETE /organizations/{id}/products/{productId}/barcodes/{barcodeId}` | Remove a barcode from a product |
-| `update(product_id, barcode_id)` | `PATCH /organizations/{id}/products/{productId}/barcodes/{barcodeId}` | Change a barcode of a product |
+| `create(article_id)` | `POST /organizations/{id}/articles/{articleId}/barcodes` | Add a barcode to an article |
+| `get(article_id, barcode_id)` | `GET /organizations/{id}/articles/{articleId}/barcodes/{barcodeId}` | Get a barcode of an article |
+| `delete(article_id, barcode_id)` | `DELETE /organizations/{id}/articles/{articleId}/barcodes/{barcodeId}` | Remove a barcode from an article |
+| `update(article_id, barcode_id)` | `PATCH /organizations/{id}/articles/{articleId}/barcodes/{barcodeId}` | Change a barcode of an article |
 
 ### `myle.organization("organization_…").companies()`
 
@@ -503,7 +518,32 @@ RUSTDOCFLAGS=-Dwarnings cargo doc --no-deps -p myle
 
 | Method | HTTP | Summary |
 |---|---|---|
+| `list()` | `GET /organizations/{id}/delivery-notes` | List the delivery notes |
+| `create()` | `POST /organizations/{id}/delivery-notes` | Create a delivery note |
+| `list_tags()` | `GET /organizations/{id}/delivery-notes/tags` | List the delivery notes' tags |
+| `batch_invoice()` | `POST /organizations/{id}/delivery-notes/batch-invoice` | Bill several delivery notes: one invoice per customer |
 | `get(delivery_note_id)` | `GET /organizations/{id}/delivery-notes/{deliveryNoteId}` | Get a delivery note |
+| `download_pdf(delivery_note_id)` | `GET /organizations/{id}/delivery-notes/{deliveryNoteId}` | Get a delivery note as a PDF file |
+| `delete(delivery_note_id)` | `DELETE /organizations/{id}/delivery-notes/{deliveryNoteId}` | Delete a delivery note |
+| `update(delivery_note_id)` | `PATCH /organizations/{id}/delivery-notes/{deliveryNoteId}` | Change a delivery note |
+| `get_neighbors(delivery_note_id)` | `GET /organizations/{id}/delivery-notes/{deliveryNoteId}/neighbors` | Get a delivery note's neighbors in the list |
+| `edit(delivery_note_id)` | `POST /organizations/{id}/delivery-notes/{deliveryNoteId}/edit` | Change a delivery note's lines, customer, date or description |
+| `get_editability(delivery_note_id)` | `GET /organizations/{id}/delivery-notes/{deliveryNoteId}/editability` | Tell whether a delivery note can still be changed |
+| `invoice(delivery_note_id)` | `POST /organizations/{id}/delivery-notes/{deliveryNoteId}/invoice` | Bill a delivery note |
+| `send(delivery_note_id)` | `POST /organizations/{id}/delivery-notes/{deliveryNoteId}/send` | Send a delivery note by e-mail |
+
+### `myle.organization("organization_…").delivery_notes().status_history()`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `list(delivery_note_id)` | `GET /organizations/{id}/delivery-notes/{deliveryNoteId}/status-history` | List a delivery note's status history |
+
+### `myle.organization("organization_…").delivery_modes()`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `list()` | `GET /organizations/{id}/delivery-modes` | List the delivery modes |
+| `get(delivery_mode_id)` | `GET /organizations/{id}/delivery-modes/{deliveryModeId}` | Get a delivery mode |
 
 ### `myle.organization("organization_…").einvoicing()`
 

@@ -11,26 +11,26 @@ using System.Text.Json.Serialization;
 namespace Myle;
 
 /// <summary>
-/// The dates a product's goods carry (French food labelling): useBy, the « date limite de consommation » (DLC);
+/// The dates an article's goods carry (French food labelling): useBy, the « date limite de consommation » (DLC);
 /// consumeBefore, the « date de consommation recommandée » (DCR); bestBefore, the « date de durabilité minimale »
 /// (DDM).
 /// </summary>
 public sealed record ShelfLife : MyleObject
 {
     /// <summary>
-    /// One of the dates a product's goods carry: whether the documents' lines give it, and its default delay.
+    /// One of the dates an article's goods carry: whether the documents' lines give it, and its default delay.
     /// </summary>
     [JsonPropertyName("useBy")]
     public ShelfLifeDate UseBy { get; init; } = null!;
 
     /// <summary>
-    /// One of the dates a product's goods carry: whether the documents' lines give it, and its default delay.
+    /// One of the dates an article's goods carry: whether the documents' lines give it, and its default delay.
     /// </summary>
     [JsonPropertyName("consumeBefore")]
     public ShelfLifeDate ConsumeBefore { get; init; } = null!;
 
     /// <summary>
-    /// One of the dates a product's goods carry: whether the documents' lines give it, and its default delay.
+    /// One of the dates an article's goods carry: whether the documents' lines give it, and its default delay.
     /// </summary>
     [JsonPropertyName("bestBefore")]
     public ShelfLifeDate BestBefore { get; init; } = null!;

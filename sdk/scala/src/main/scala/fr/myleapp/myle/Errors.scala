@@ -7,13 +7,15 @@ import scala.concurrent.duration.FiniteDuration
 import io.circe.Json
 
 import fr.myleapp.myle.models.{
+  ArticleBarcodeDuplicateContext,
+  ArticleBarcodeOutsideCompanyPrefixContext,
   AuthApiKeyLimitReachedContext,
   AuthRightMissingContext,
   AuthStepUpRequiredContext,
   BillingInvoiceAlreadyCreditedContext,
   BillingInvoiceAlreadyReinvoicedContext,
   BillingInvoiceCorrectionFixedContext,
-  BillingInvoiceForeignProductContext,
+  BillingInvoiceForeignArticleContext,
   BillingInvoiceNotADraftContext,
   BillingInvoiceNotCorrectableContext,
   BillingInvoiceNotCreditableContext,
@@ -39,12 +41,20 @@ import fr.myleapp.myle.models.{
   CrmCompanyInvalidIdentifierContext,
   CrmCompanyInvalidSiretContext,
   CrmPostalAddressReferencedContext,
+  DeliveryNoteDeliveryNoteAlreadyInvoicedContext,
+  DeliveryNoteDeliveryNoteBilledWithOrderContext,
+  DeliveryNoteDeliveryNoteForeignArticleContext,
+  DeliveryNoteDeliveryNoteLotBlockedContext,
+  DeliveryNoteDeliveryNoteNotDeletableContext,
+  DeliveryNoteDeliveryNoteNotEditableContext,
+  DeliveryNoteDeliveryNoteOutOfScopeReferenceContext,
+  DeliveryNoteDeliveryNoteRecipientUnsubscribedContext,
   EinvoicingEinvoiceNotEligibleContext,
   EinvoicingEinvoiceNotRetryableContext,
   EinvoicingIncomingEinvoiceNotAcceptedContext,
   EinvoicingRoutingAddressNotPublishedContext,
   OrderOrderAlreadyInvoicedContext,
-  OrderOrderForeignProductContext,
+  OrderOrderForeignArticleContext,
   OrderOrderNotDeletableContext,
   OrderOrderNotEditableContext,
   OrderOrderOutOfScopeReferenceContext,
@@ -55,11 +65,9 @@ import fr.myleapp.myle.models.{
   PaymentDebitBelowMinimumContext,
   PaymentDebitNotDebitableContext,
   PaymentDebitQuotaReachedContext,
-  ProductBarcodeDuplicateContext,
-  ProductBarcodeOutsideCompanyPrefixContext,
   QuotationQuotationAlreadyInvoicedContext,
   QuotationQuotationConvertedContext,
-  QuotationQuotationForeignProductContext,
+  QuotationQuotationForeignArticleContext,
   QuotationQuotationNotEditableContext,
   QuotationQuotationNotExtendableContext,
   QuotationQuotationOutOfScopeReferenceContext,
@@ -74,7 +82,7 @@ import fr.myleapp.myle.models.{
   * @param status
   *   the HTTP status: 404, 409…
   * @param code
-  *   the error code, `<module>.<area>.<reason>` (`products.barcode.duplicate`): stable, branch on it
+  *   the error code, `<module>.<area>.<reason>` (`articles.barcode.duplicate`): stable, branch on it
   * @param rawContext
   *   the detail of the error as received (a JSON object)
   * @param message
@@ -109,7 +117,7 @@ final case class ErrorDetails(
   *     ├── BadRequestError (400), AuthenticationError (401), PaymentRequiredError (402), PermissionDeniedError (403),
   *     │   NotFoundError (404), ConflictError (409), PreconditionFailedError (412), UnprocessableEntityError (422),
   *     │   RateLimitError (429)…
-  *     │   └── one class per error code: CoreNotFoundError, ProductBarcodeDuplicateError…
+  *     │   └── one class per error code: CoreNotFoundError, ArticleBarcodeDuplicateError…
   *     └── InternalServerError (500), BadGatewayError (502), ServiceUnavailableError (503)
   * }}}
   *
@@ -131,9 +139,9 @@ final class MyleTimeoutError(message: String, cause: Throwable) extends MyleConn
   * (French or English, from `acceptLanguage`): never parse it. Give `requestId` to Myle's support.
   *
   * {{{
-  * try org.products.barcodes.create("product_…", CreateBarcode(value = "3017620422003", format = BarcodeFormat.Ean13))
+  * try org.articles.barcodes.create("article_…", CreateBarcode(value = "3017620422003", format = BarcodeFormat.Ean13))
   * catch {
-  *   case e: ProductBarcodeDuplicateError => println("already there: " + e.context.value)
+  *   case e: ArticleBarcodeDuplicateError => println("already there: " + e.context.value)
   *   case e: MyleApiError                 => println(e.getMessage + " " + e.requestId)
   * }
   * }}}
@@ -147,7 +155,7 @@ sealed class MyleApiError(val details: ErrorDetails)
   /** The HTTP status: 404, 409… */
   def status: Int = details.status
 
-  /** The error code, `<module>.<area>.<reason>`: `products.barcode.duplicate`. Stable: branch on it. */
+  /** The error code, `<module>.<area>.<reason>`: `articles.barcode.duplicate`. Stable: branch on it. */
   def code: String = details.code
 
   /** The detail of the error: typed by the code's class (`CoreNotFoundError.context.kind`), else the JSON received. */
@@ -661,30 +669,30 @@ object AuthApiKeyLimitReachedError {
   val Status: Option[Int] = Some(409)
 }
 
-/** `409 products.barcode.duplicate`: The product already carries this barcode (another product of the organization may
+/** `409 articles.barcode.duplicate`: The article already carries this barcode (another article of the organization may
   * carry it too).
   */
-final class ProductBarcodeDuplicateError private[myle] (d: ErrorDetails, override val context: ProductBarcodeDuplicateContext) extends ConflictError(d)
+final class ArticleBarcodeDuplicateError private[myle] (d: ErrorDetails, override val context: ArticleBarcodeDuplicateContext) extends ConflictError(d)
 
-object ProductBarcodeDuplicateError {
+object ArticleBarcodeDuplicateError {
 
   /** The error code of this class. */
-  final val Code = "products.barcode.duplicate"
+  final val Code = "articles.barcode.duplicate"
 
   /** The HTTP status the API answers it with, when the document says. */
   val Status: Option[Int] = Some(409)
 }
 
-/** `422 products.barcode.outside-company-prefix`: The organization declared its GS1 company prefix, and this EAN-13
-  * does not start with it: register the supplier's barcode on the supplier's product, or use an internal code
+/** `422 articles.barcode.outside-company-prefix`: The organization declared its GS1 company prefix, and this EAN-13
+  * does not start with it: register the supplier's barcode on the supplier's article, or use an internal code
   * (restricted distribution, 200 to 299).
   */
-final class ProductBarcodeOutsideCompanyPrefixError private[myle] (d: ErrorDetails, override val context: ProductBarcodeOutsideCompanyPrefixContext) extends UnprocessableEntityError(d)
+final class ArticleBarcodeOutsideCompanyPrefixError private[myle] (d: ErrorDetails, override val context: ArticleBarcodeOutsideCompanyPrefixContext) extends UnprocessableEntityError(d)
 
-object ProductBarcodeOutsideCompanyPrefixError {
+object ArticleBarcodeOutsideCompanyPrefixError {
 
   /** The error code of this class. */
-  final val Code = "products.barcode.outside-company-prefix"
+  final val Code = "articles.barcode.outside-company-prefix"
 
   /** The HTTP status the API answers it with, when the document says. */
   val Status: Option[Int] = Some(422)
@@ -786,19 +794,19 @@ object BillingInvoiceStripeImportedError {
   val Status: Option[Int] = Some(409)
 }
 
-/** `422 billing.invoice.foreign-product`: A line names a product of another organization: nothing was created. */
-final class BillingInvoiceForeignProductError private[myle] (d: ErrorDetails, override val context: BillingInvoiceForeignProductContext) extends UnprocessableEntityError(d)
+/** `422 billing.invoice.foreign-article`: A line names an article of another organization: nothing was created. */
+final class BillingInvoiceForeignArticleError private[myle] (d: ErrorDetails, override val context: BillingInvoiceForeignArticleContext) extends UnprocessableEntityError(d)
 
-object BillingInvoiceForeignProductError {
+object BillingInvoiceForeignArticleError {
 
   /** The error code of this class. */
-  final val Code = "billing.invoice.foreign-product"
+  final val Code = "billing.invoice.foreign-article"
 
   /** The HTTP status the API answers it with, when the document says. */
   val Status: Option[Int] = Some(422)
 }
 
-/** `422 billing.invoice.out-of-scope-reference`: The invoice references a customer or products outside the caller's tag
+/** `422 billing.invoice.out-of-scope-reference`: The invoice references a customer or articles outside the caller's tag
   * scope: nothing was created.
   */
 final class BillingInvoiceOutOfScopeReferenceError private[myle] (d: ErrorDetails, override val context: BillingInvoiceOutOfScopeReferenceContext) extends UnprocessableEntityError(d)
@@ -1117,7 +1125,7 @@ object BillingInvoiceNotCorrectableError {
 }
 
 /** `billing.invoice.not-duplicable`: This invoice is not copied as a new draft: a credit note is never duplicated, and
-  * a copy needs its customer and its products within the caller's tag scope, its customer still on file. Nothing was
+  * a copy needs its customer and its articles within the caller's tag scope, its customer still on file. Nothing was
   * created for it.
   * The document names no operation answering it, so its HTTP status is the one received.
   */
@@ -1223,19 +1231,19 @@ object QuotationQuotationNotEditableError {
   val Status: Option[Int] = Some(409)
 }
 
-/** `422 quotations.quotation.foreign-product`: A line names a product of another organization: nothing was written. */
-final class QuotationQuotationForeignProductError private[myle] (d: ErrorDetails, override val context: QuotationQuotationForeignProductContext) extends UnprocessableEntityError(d)
+/** `422 quotations.quotation.foreign-article`: A line names an article of another organization: nothing was written. */
+final class QuotationQuotationForeignArticleError private[myle] (d: ErrorDetails, override val context: QuotationQuotationForeignArticleContext) extends UnprocessableEntityError(d)
 
-object QuotationQuotationForeignProductError {
+object QuotationQuotationForeignArticleError {
 
   /** The error code of this class. */
-  final val Code = "quotations.quotation.foreign-product"
+  final val Code = "quotations.quotation.foreign-article"
 
   /** The HTTP status the API answers it with, when the document says. */
   val Status: Option[Int] = Some(422)
 }
 
-/** `422 quotations.quotation.out-of-scope-reference`: The quotation references a customer or products outside the
+/** `422 quotations.quotation.out-of-scope-reference`: The quotation references a customer or articles outside the
   * caller's tag scope: nothing was written.
   */
 final class QuotationQuotationOutOfScopeReferenceError private[myle] (d: ErrorDetails, override val context: QuotationQuotationOutOfScopeReferenceContext) extends UnprocessableEntityError(d)
@@ -1309,19 +1317,19 @@ object OrderOrderNotEditableError {
   val Status: Option[Int] = Some(409)
 }
 
-/** `422 orders.order.foreign-product`: A line names a product of another organization: nothing was written. */
-final class OrderOrderForeignProductError private[myle] (d: ErrorDetails, override val context: OrderOrderForeignProductContext) extends UnprocessableEntityError(d)
+/** `422 orders.order.foreign-article`: A line names an article of another organization: nothing was written. */
+final class OrderOrderForeignArticleError private[myle] (d: ErrorDetails, override val context: OrderOrderForeignArticleContext) extends UnprocessableEntityError(d)
 
-object OrderOrderForeignProductError {
+object OrderOrderForeignArticleError {
 
   /** The error code of this class. */
-  final val Code = "orders.order.foreign-product"
+  final val Code = "orders.order.foreign-article"
 
   /** The HTTP status the API answers it with, when the document says. */
   val Status: Option[Int] = Some(422)
 }
 
-/** `422 orders.order.out-of-scope-reference`: The order references a customer or products outside the caller's tag
+/** `422 orders.order.out-of-scope-reference`: The order references a customer or articles outside the caller's tag
   * scope: nothing was written.
   */
 final class OrderOrderOutOfScopeReferenceError private[myle] (d: ErrorDetails, override val context: OrderOrderOutOfScopeReferenceContext) extends UnprocessableEntityError(d)
@@ -1396,6 +1404,141 @@ object OrderOrderRecipientUnsubscribedError {
 
   /** The HTTP status the API answers it with, when the document says. */
   val Status: Option[Int] = None
+}
+
+/** `409 delivery-notes.delivery-note.not-deletable`: A billed delivery note is never deleted: its invoice carries a
+  * legal number (credit the invoice instead). Nothing was deleted.
+  */
+final class DeliveryNoteDeliveryNoteNotDeletableError private[myle] (d: ErrorDetails, override val context: DeliveryNoteDeliveryNoteNotDeletableContext) extends ConflictError(d)
+
+object DeliveryNoteDeliveryNoteNotDeletableError {
+
+  /** The error code of this class. */
+  final val Code = "delivery-notes.delivery-note.not-deletable"
+
+  /** The HTTP status the API answers it with, when the document says. */
+  val Status: Option[Int] = Some(409)
+}
+
+/** `409 delivery-notes.delivery-note.not-editable`: The delivery note has left the organization (mailed, shared by a
+  * link, read online, signed, published to the customer's linked organization), was made from an order, moved stock or
+  * is no longer waiting for its invoice: its lines, customer and description are kept as they are (delete it and make
+  * another one). Nothing was written.
+  */
+final class DeliveryNoteDeliveryNoteNotEditableError private[myle] (d: ErrorDetails, override val context: DeliveryNoteDeliveryNoteNotEditableContext) extends ConflictError(d)
+
+object DeliveryNoteDeliveryNoteNotEditableError {
+
+  /** The error code of this class. */
+  final val Code = "delivery-notes.delivery-note.not-editable"
+
+  /** The HTTP status the API answers it with, when the document says. */
+  val Status: Option[Int] = Some(409)
+}
+
+/** `422 delivery-notes.delivery-note.foreign-article`: A line names an article of another organization: nothing was
+  * written.
+  */
+final class DeliveryNoteDeliveryNoteForeignArticleError private[myle] (d: ErrorDetails, override val context: DeliveryNoteDeliveryNoteForeignArticleContext) extends UnprocessableEntityError(d)
+
+object DeliveryNoteDeliveryNoteForeignArticleError {
+
+  /** The error code of this class. */
+  final val Code = "delivery-notes.delivery-note.foreign-article"
+
+  /** The HTTP status the API answers it with, when the document says. */
+  val Status: Option[Int] = Some(422)
+}
+
+/** `422 delivery-notes.delivery-note.out-of-scope-reference`: The delivery note references a customer or articles
+  * outside the caller's tag scope: nothing was written.
+  */
+final class DeliveryNoteDeliveryNoteOutOfScopeReferenceError private[myle] (d: ErrorDetails, override val context: DeliveryNoteDeliveryNoteOutOfScopeReferenceContext) extends UnprocessableEntityError(d)
+
+object DeliveryNoteDeliveryNoteOutOfScopeReferenceError {
+
+  /** The error code of this class. */
+  final val Code = "delivery-notes.delivery-note.out-of-scope-reference"
+
+  /** The HTTP status the API answers it with, when the document says. */
+  val Status: Option[Int] = Some(422)
+}
+
+/** `409 delivery-notes.delivery-note.already-invoiced`: The delivery note is billed already: by another member or key,
+  * by the nightly invoicing, or by the caller's own billing whose invoice was deleted since (the caller's own billing
+  * is otherwise answered again). Nothing was created.
+  */
+final class DeliveryNoteDeliveryNoteAlreadyInvoicedError private[myle] (d: ErrorDetails, override val context: DeliveryNoteDeliveryNoteAlreadyInvoicedContext) extends ConflictError(d)
+
+object DeliveryNoteDeliveryNoteAlreadyInvoicedError {
+
+  /** The error code of this class. */
+  final val Code = "delivery-notes.delivery-note.already-invoiced"
+
+  /** The HTTP status the API answers it with, when the document says. */
+  val Status: Option[Int] = Some(409)
+}
+
+/** `409 delivery-notes.delivery-note.billed-with-order`: The delivery note's order is billed in several times (deposit
+  * invoices, then a final invoice that settles it): the note is billed with its order, never alone, which would bill
+  * its lines twice. Nothing was created.
+  */
+final class DeliveryNoteDeliveryNoteBilledWithOrderError private[myle] (d: ErrorDetails, override val context: DeliveryNoteDeliveryNoteBilledWithOrderContext) extends ConflictError(d)
+
+object DeliveryNoteDeliveryNoteBilledWithOrderError {
+
+  /** The error code of this class. */
+  final val Code = "delivery-notes.delivery-note.billed-with-order"
+
+  /** The HTTP status the API answers it with, when the document says. */
+  val Status: Option[Int] = Some(409)
+}
+
+/** `409 delivery-notes.delivery-note.deposit-draft-pending`: The delivery note's order is billed in proportion to its
+  * deposits, and one of them is still a draft: validate or delete it first, otherwise this invoice would not deduct it.
+  * Nothing was created.
+  */
+final class DeliveryNoteDeliveryNoteDepositDraftPendingError private[myle] (d: ErrorDetails) extends ConflictError(d) {
+  override def context: Json = d.rawContext
+}
+
+object DeliveryNoteDeliveryNoteDepositDraftPendingError {
+
+  /** The error code of this class. */
+  final val Code = "delivery-notes.delivery-note.deposit-draft-pending"
+
+  /** The HTTP status the API answers it with, when the document says. */
+  val Status: Option[Int] = Some(409)
+}
+
+/** `delivery-notes.delivery-note.recipient-unsubscribed`: This address unsubscribed from the organization's e-mails:
+  * the delivery note was not sent to it.
+  * The document names no operation answering it, so its HTTP status is the one received.
+  */
+final class DeliveryNoteDeliveryNoteRecipientUnsubscribedError private[myle] (d: ErrorDetails, override val context: DeliveryNoteDeliveryNoteRecipientUnsubscribedContext) extends MyleApiError(d)
+
+object DeliveryNoteDeliveryNoteRecipientUnsubscribedError {
+
+  /** The error code of this class. */
+  final val Code = "delivery-notes.delivery-note.recipient-unsubscribed"
+
+  /** The HTTP status the API answers it with, when the document says. */
+  val Status: Option[Int] = None
+}
+
+/** `409 delivery-notes.delivery-note.lot-blocked`: A line takes stock out of a lot that is blocked (by hand, or by a
+  * recall): a blocked lot no longer leaves the stock, on no delivery note. Unblock the lot, or choose another one.
+  * Nothing was written.
+  */
+final class DeliveryNoteDeliveryNoteLotBlockedError private[myle] (d: ErrorDetails, override val context: DeliveryNoteDeliveryNoteLotBlockedContext) extends ConflictError(d)
+
+object DeliveryNoteDeliveryNoteLotBlockedError {
+
+  /** The error code of this class. */
+  final val Code = "delivery-notes.delivery-note.lot-blocked"
+
+  /** The HTTP status the API answers it with, when the document says. */
+  val Status: Option[Int] = Some(409)
 }
 
 /** `402 einvoicing.organization.paid-plan-required`: E-invoicing comes with a paid plan: an organization on a trial or
@@ -1808,8 +1951,8 @@ private[myle] object ErrorCodes {
     case "auth.session.required" => Some(new AuthSessionRequiredError(d))
     case "auth.step-up.required" => d.rawContext.as[AuthStepUpRequiredContext].toOption.map(new AuthStepUpRequiredError(d, _))
     case "auth.api-key.limit-reached" => d.rawContext.as[AuthApiKeyLimitReachedContext].toOption.map(new AuthApiKeyLimitReachedError(d, _))
-    case "products.barcode.duplicate" => d.rawContext.as[ProductBarcodeDuplicateContext].toOption.map(new ProductBarcodeDuplicateError(d, _))
-    case "products.barcode.outside-company-prefix" => d.rawContext.as[ProductBarcodeOutsideCompanyPrefixContext].toOption.map(new ProductBarcodeOutsideCompanyPrefixError(d, _))
+    case "articles.barcode.duplicate" => d.rawContext.as[ArticleBarcodeDuplicateContext].toOption.map(new ArticleBarcodeDuplicateError(d, _))
+    case "articles.barcode.outside-company-prefix" => d.rawContext.as[ArticleBarcodeOutsideCompanyPrefixContext].toOption.map(new ArticleBarcodeOutsideCompanyPrefixError(d, _))
     case "crm.company.identifier-required" => Some(new CrmCompanyIdentifierRequiredError(d))
     case "crm.company.invalid-identifier" => d.rawContext.as[CrmCompanyInvalidIdentifierContext].toOption.map(new CrmCompanyInvalidIdentifierError(d, _))
     case "crm.company.invalid-siret" => d.rawContext.as[CrmCompanyInvalidSiretContext].toOption.map(new CrmCompanyInvalidSiretError(d, _))
@@ -1817,7 +1960,7 @@ private[myle] object ErrorCodes {
     case "crm.postal-address.referenced" => d.rawContext.as[CrmPostalAddressReferencedContext].toOption.map(new CrmPostalAddressReferencedError(d, _))
     case "billing.invoice.not-a-draft" => d.rawContext.as[BillingInvoiceNotADraftContext].toOption.map(new BillingInvoiceNotADraftError(d, _))
     case "billing.invoice.stripe-imported" => Some(new BillingInvoiceStripeImportedError(d))
-    case "billing.invoice.foreign-product" => d.rawContext.as[BillingInvoiceForeignProductContext].toOption.map(new BillingInvoiceForeignProductError(d, _))
+    case "billing.invoice.foreign-article" => d.rawContext.as[BillingInvoiceForeignArticleContext].toOption.map(new BillingInvoiceForeignArticleError(d, _))
     case "billing.invoice.out-of-scope-reference" => d.rawContext.as[BillingInvoiceOutOfScopeReferenceContext].toOption.map(new BillingInvoiceOutOfScopeReferenceError(d, _))
     case "billing.invoice.partial-credit-note" => Some(new BillingInvoicePartialCreditNoteError(d))
     case "billing.invoice.facturx-unavailable" => Some(new BillingInvoiceFacturxUnavailableError(d))
@@ -1846,18 +1989,27 @@ private[myle] object ErrorCodes {
     case "quotations.quotation.already-invoiced" => d.rawContext.as[QuotationQuotationAlreadyInvoicedContext].toOption.map(new QuotationQuotationAlreadyInvoicedError(d, _))
     case "quotations.quotation.has-deposits" => Some(new QuotationQuotationHasDepositsError(d))
     case "quotations.quotation.not-editable" => d.rawContext.as[QuotationQuotationNotEditableContext].toOption.map(new QuotationQuotationNotEditableError(d, _))
-    case "quotations.quotation.foreign-product" => d.rawContext.as[QuotationQuotationForeignProductContext].toOption.map(new QuotationQuotationForeignProductError(d, _))
+    case "quotations.quotation.foreign-article" => d.rawContext.as[QuotationQuotationForeignArticleContext].toOption.map(new QuotationQuotationForeignArticleError(d, _))
     case "quotations.quotation.out-of-scope-reference" => d.rawContext.as[QuotationQuotationOutOfScopeReferenceContext].toOption.map(new QuotationQuotationOutOfScopeReferenceError(d, _))
     case "quotations.quotation.recipient-unsubscribed" => d.rawContext.as[QuotationQuotationRecipientUnsubscribedContext].toOption.map(new QuotationQuotationRecipientUnsubscribedError(d, _))
     case "orders.order.transition-refused" => d.rawContext.as[OrderOrderTransitionRefusedContext].toOption.map(new OrderOrderTransitionRefusedError(d, _))
     case "orders.order.not-deletable" => d.rawContext.as[OrderOrderNotDeletableContext].toOption.map(new OrderOrderNotDeletableError(d, _))
     case "orders.order.not-editable" => d.rawContext.as[OrderOrderNotEditableContext].toOption.map(new OrderOrderNotEditableError(d, _))
-    case "orders.order.foreign-product" => d.rawContext.as[OrderOrderForeignProductContext].toOption.map(new OrderOrderForeignProductError(d, _))
+    case "orders.order.foreign-article" => d.rawContext.as[OrderOrderForeignArticleContext].toOption.map(new OrderOrderForeignArticleError(d, _))
     case "orders.order.out-of-scope-reference" => d.rawContext.as[OrderOrderOutOfScopeReferenceContext].toOption.map(new OrderOrderOutOfScopeReferenceError(d, _))
     case "orders.order.already-invoiced" => d.rawContext.as[OrderOrderAlreadyInvoicedContext].toOption.map(new OrderOrderAlreadyInvoicedError(d, _))
     case "orders.order.has-deposits" => Some(new OrderOrderHasDepositsError(d))
     case "orders.order.shop-billed" => Some(new OrderOrderShopBilledError(d))
     case "orders.order.recipient-unsubscribed" => d.rawContext.as[OrderOrderRecipientUnsubscribedContext].toOption.map(new OrderOrderRecipientUnsubscribedError(d, _))
+    case "delivery-notes.delivery-note.not-deletable" => d.rawContext.as[DeliveryNoteDeliveryNoteNotDeletableContext].toOption.map(new DeliveryNoteDeliveryNoteNotDeletableError(d, _))
+    case "delivery-notes.delivery-note.not-editable" => d.rawContext.as[DeliveryNoteDeliveryNoteNotEditableContext].toOption.map(new DeliveryNoteDeliveryNoteNotEditableError(d, _))
+    case "delivery-notes.delivery-note.foreign-article" => d.rawContext.as[DeliveryNoteDeliveryNoteForeignArticleContext].toOption.map(new DeliveryNoteDeliveryNoteForeignArticleError(d, _))
+    case "delivery-notes.delivery-note.out-of-scope-reference" => d.rawContext.as[DeliveryNoteDeliveryNoteOutOfScopeReferenceContext].toOption.map(new DeliveryNoteDeliveryNoteOutOfScopeReferenceError(d, _))
+    case "delivery-notes.delivery-note.already-invoiced" => d.rawContext.as[DeliveryNoteDeliveryNoteAlreadyInvoicedContext].toOption.map(new DeliveryNoteDeliveryNoteAlreadyInvoicedError(d, _))
+    case "delivery-notes.delivery-note.billed-with-order" => d.rawContext.as[DeliveryNoteDeliveryNoteBilledWithOrderContext].toOption.map(new DeliveryNoteDeliveryNoteBilledWithOrderError(d, _))
+    case "delivery-notes.delivery-note.deposit-draft-pending" => Some(new DeliveryNoteDeliveryNoteDepositDraftPendingError(d))
+    case "delivery-notes.delivery-note.recipient-unsubscribed" => d.rawContext.as[DeliveryNoteDeliveryNoteRecipientUnsubscribedContext].toOption.map(new DeliveryNoteDeliveryNoteRecipientUnsubscribedError(d, _))
+    case "delivery-notes.delivery-note.lot-blocked" => d.rawContext.as[DeliveryNoteDeliveryNoteLotBlockedContext].toOption.map(new DeliveryNoteDeliveryNoteLotBlockedError(d, _))
     case "einvoicing.organization.paid-plan-required" => Some(new EinvoicingOrganizationPaidPlanRequiredError(d))
     case "einvoicing.organization.not-subject" => Some(new EinvoicingOrganizationNotSubjectError(d))
     case "einvoicing.connection.not-connected" => Some(new EinvoicingConnectionNotConnectedError(d))
@@ -1917,8 +2069,8 @@ private[myle] object ErrorCodes {
     "auth.session.required" -> "AuthSessionRequiredError",
     "auth.step-up.required" -> "AuthStepUpRequiredError",
     "auth.api-key.limit-reached" -> "AuthApiKeyLimitReachedError",
-    "products.barcode.duplicate" -> "ProductBarcodeDuplicateError",
-    "products.barcode.outside-company-prefix" -> "ProductBarcodeOutsideCompanyPrefixError",
+    "articles.barcode.duplicate" -> "ArticleBarcodeDuplicateError",
+    "articles.barcode.outside-company-prefix" -> "ArticleBarcodeOutsideCompanyPrefixError",
     "crm.company.identifier-required" -> "CrmCompanyIdentifierRequiredError",
     "crm.company.invalid-identifier" -> "CrmCompanyInvalidIdentifierError",
     "crm.company.invalid-siret" -> "CrmCompanyInvalidSiretError",
@@ -1926,7 +2078,7 @@ private[myle] object ErrorCodes {
     "crm.postal-address.referenced" -> "CrmPostalAddressReferencedError",
     "billing.invoice.not-a-draft" -> "BillingInvoiceNotADraftError",
     "billing.invoice.stripe-imported" -> "BillingInvoiceStripeImportedError",
-    "billing.invoice.foreign-product" -> "BillingInvoiceForeignProductError",
+    "billing.invoice.foreign-article" -> "BillingInvoiceForeignArticleError",
     "billing.invoice.out-of-scope-reference" -> "BillingInvoiceOutOfScopeReferenceError",
     "billing.invoice.partial-credit-note" -> "BillingInvoicePartialCreditNoteError",
     "billing.invoice.facturx-unavailable" -> "BillingInvoiceFacturxUnavailableError",
@@ -1955,18 +2107,27 @@ private[myle] object ErrorCodes {
     "quotations.quotation.already-invoiced" -> "QuotationQuotationAlreadyInvoicedError",
     "quotations.quotation.has-deposits" -> "QuotationQuotationHasDepositsError",
     "quotations.quotation.not-editable" -> "QuotationQuotationNotEditableError",
-    "quotations.quotation.foreign-product" -> "QuotationQuotationForeignProductError",
+    "quotations.quotation.foreign-article" -> "QuotationQuotationForeignArticleError",
     "quotations.quotation.out-of-scope-reference" -> "QuotationQuotationOutOfScopeReferenceError",
     "quotations.quotation.recipient-unsubscribed" -> "QuotationQuotationRecipientUnsubscribedError",
     "orders.order.transition-refused" -> "OrderOrderTransitionRefusedError",
     "orders.order.not-deletable" -> "OrderOrderNotDeletableError",
     "orders.order.not-editable" -> "OrderOrderNotEditableError",
-    "orders.order.foreign-product" -> "OrderOrderForeignProductError",
+    "orders.order.foreign-article" -> "OrderOrderForeignArticleError",
     "orders.order.out-of-scope-reference" -> "OrderOrderOutOfScopeReferenceError",
     "orders.order.already-invoiced" -> "OrderOrderAlreadyInvoicedError",
     "orders.order.has-deposits" -> "OrderOrderHasDepositsError",
     "orders.order.shop-billed" -> "OrderOrderShopBilledError",
     "orders.order.recipient-unsubscribed" -> "OrderOrderRecipientUnsubscribedError",
+    "delivery-notes.delivery-note.not-deletable" -> "DeliveryNoteDeliveryNoteNotDeletableError",
+    "delivery-notes.delivery-note.not-editable" -> "DeliveryNoteDeliveryNoteNotEditableError",
+    "delivery-notes.delivery-note.foreign-article" -> "DeliveryNoteDeliveryNoteForeignArticleError",
+    "delivery-notes.delivery-note.out-of-scope-reference" -> "DeliveryNoteDeliveryNoteOutOfScopeReferenceError",
+    "delivery-notes.delivery-note.already-invoiced" -> "DeliveryNoteDeliveryNoteAlreadyInvoicedError",
+    "delivery-notes.delivery-note.billed-with-order" -> "DeliveryNoteDeliveryNoteBilledWithOrderError",
+    "delivery-notes.delivery-note.deposit-draft-pending" -> "DeliveryNoteDeliveryNoteDepositDraftPendingError",
+    "delivery-notes.delivery-note.recipient-unsubscribed" -> "DeliveryNoteDeliveryNoteRecipientUnsubscribedError",
+    "delivery-notes.delivery-note.lot-blocked" -> "DeliveryNoteDeliveryNoteLotBlockedError",
     "einvoicing.organization.paid-plan-required" -> "EinvoicingOrganizationPaidPlanRequiredError",
     "einvoicing.organization.not-subject" -> "EinvoicingOrganizationNotSubjectError",
     "einvoicing.connection.not-connected" -> "EinvoicingConnectionNotConnectedError",

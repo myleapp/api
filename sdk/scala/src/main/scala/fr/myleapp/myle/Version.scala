@@ -6,7 +6,7 @@ package fr.myleapp.myle
 object Version {
 
   /** The version of this SDK, sent in `Myle-Client` (`sdk-scala/<version>`). */
-  final val sdk = "0.1.1"
+  final val sdk = "0.2.0"
 
   /** The contract date this SDK was generated against, sent as `Myle-API-Version` by default. */
   final val api = "2026-11-21"

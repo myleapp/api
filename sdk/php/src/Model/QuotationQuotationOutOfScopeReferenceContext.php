@@ -23,9 +23,9 @@ final readonly class QuotationQuotationOutOfScopeReferenceContext extends MyleOb
      * @param array<string, mixed> $raw The JSON object as received.
      */
     public function __construct(
-        /** What is out of scope: company or product. */
+        /** What is out of scope: company or article. */
         public string $kind,
-        /** The ids refused (company_<uuid>, product_<uuid>). */
+        /** The ids refused (company_<uuid>, article_<uuid>). */
         public array $ids,
         array $raw = [],
         ?ResponseInfo $lastResponse = null,

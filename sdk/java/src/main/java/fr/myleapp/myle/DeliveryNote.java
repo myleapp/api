@@ -9,8 +9,9 @@ import java.time.OffsetDateTime;
 import java.util.List;
 
 /**
- * A delivery note (« bon de livraison »): the goods handed to a customer, with the stock lots they left from. Read
- * alone for now: the rest of the delivery notes (list, create, send, bill) comes with their own lot.
+ * A delivery note (« bon de livraison »): the goods handed to a customer, with the stock lots they left from. Born
+ * WAITING_FOR_INVOICING with its number (there is no draft). subtotal: the lines' quantity × unitPrice, excluding VAT;
+ * vat: their VAT; total: both.
  *
  * @param id The delivery note's id (deliveryNote_&lt;uuid&gt;).
  * @param object Always "deliveryNote".
@@ -29,6 +30,11 @@ import java.util.List;
  * @param tags Its own tags, sorted.
  * @param createdAt When it was created (RFC 3339, UTC).
  * @param updatedAt When it, its lines or its status last changed (RFC 3339, UTC).
+ * @param deliveryMode How the goods were delivered: the label of one of the organization's delivery modes, or null. Can
+ *     be {@code null}.
+ * @param subtotal The lines' quantity × unitPrice, excluding VAT.
+ * @param vat Their VAT.
+ * @param total Both.
  * @param meta the JSON as received, the etag and the response: see {@link MyleObject}
  */
 public record DeliveryNote(
@@ -48,6 +54,10 @@ public record DeliveryNote(
         List<String> tags,
         OffsetDateTime createdAt,
         OffsetDateTime updatedAt,
+        String deliveryMode,
+        Money subtotal,
+        Money vat,
+        Money total,
         ResponseMeta meta) implements MyleObject {
 
     /**
@@ -70,15 +80,21 @@ public record DeliveryNote(
      * @param tags Its own tags, sorted.
      * @param createdAt When it was created (RFC 3339, UTC).
      * @param updatedAt When it, its lines or its status last changed (RFC 3339, UTC).
+     * @param deliveryMode How the goods were delivered: the label of one of the organization's delivery modes, or null.
+     * @param subtotal The lines' quantity × unitPrice, excluding VAT.
+     * @param vat Their VAT.
+     * @param total Both.
      */
     public DeliveryNote(
             String id, String object, String organizationId, String number, String status, String companyId,
             String companyName, String address, LocalDate deliveryDate, String description,
             List<DeliveryNoteLine> lines, List<String> orderIds, List<String> invoiceIds, List<String> tags,
-            OffsetDateTime createdAt, OffsetDateTime updatedAt) {
+            OffsetDateTime createdAt, OffsetDateTime updatedAt, String deliveryMode, Money subtotal, Money vat,
+            Money total) {
         this(
                 id, object, organizationId, number, status, companyId, companyName, address, deliveryDate, description,
-                lines, orderIds, invoiceIds, tags, createdAt, updatedAt, ResponseMeta.NONE);
+                lines, orderIds, invoiceIds, tags, createdAt, updatedAt, deliveryMode, subtotal, vat, total,
+                ResponseMeta.NONE);
     }
 
     static DeliveryNote fromJson(JsonNode json) {
@@ -103,6 +119,10 @@ public record DeliveryNote(
                 Json.list(json, "tags", Json::stringOf),
                 Json.dateTime(json, "createdAt"),
                 Json.dateTime(json, "updatedAt"),
+                Json.string(json, "deliveryMode"),
+                Json.model(json, "subtotal", Money::fromJson),
+                Json.model(json, "vat", Money::fromJson),
+                Json.model(json, "total", Money::fromJson),
                 meta);
     }
 }
