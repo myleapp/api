@@ -2,4 +2,4 @@
 // Do not edit: change the document or the generator, then run `python3 sdk/generator/generate.py`.
 
 /** The version of this server. */
-export const VERSION = '0.2.0';
+export const VERSION = '0.3.0';

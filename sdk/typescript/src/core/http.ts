@@ -151,6 +151,8 @@ export interface RequestSpec {
   path: string;
   query?: Record<string, unknown> | undefined;
   body?: unknown;
+  /** A `multipart/form-data` body (a file upload, see `upload.ts`): sent as it is, `fetch` sets the `Content-Type`. */
+  form?: FormData | undefined;
   contentType?: string | undefined;
   /** The `Accept` header: `application/json` unless the call asks for a file (`application/pdf`). */
   accept?: string | undefined;
@@ -293,8 +295,10 @@ export class ApiClient {
     if (this.apiKey) headers['Authorization'] = `Bearer ${this.apiKey}`;
     const language = options.acceptLanguage ?? this.acceptLanguage;
     if (language) headers['Accept-Language'] = language;
-    let body: string | undefined;
-    if (spec.body !== undefined) {
+    let body: string | FormData | undefined;
+    if (spec.form !== undefined) {
+      body = spec.form;
+    } else if (spec.body !== undefined) {
       body = JSON.stringify(spec.body);
       headers['Content-Type'] = spec.contentType ?? 'application/json';
     }

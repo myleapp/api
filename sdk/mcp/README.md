@@ -187,6 +187,22 @@ Each tool answers JSON: `{etag, data}` for one resource, `{data, nextCursor}` fo
 | `search_delivery_notes` |  | `GET /delivery-notes`: Search the delivery notes across organizations |
 | `list_delivery_modes` |  | `GET /organizations/{id}/delivery-modes`: List the delivery modes |
 | `get_delivery_mode` |  | `GET /organizations/{id}/delivery-modes/{deliveryModeId}`: Get a delivery mode |
+| `list_journal_notes` |  | `GET /organizations/{id}/journal-notes`: List the journal's notes |
+| `create_journal_note` | yes | `POST /organizations/{id}/journal-notes`: File a note in the journal |
+| `list_pinned_journal_notes` |  | `GET /organizations/{id}/journal-notes/pinned`: List the pinned notes |
+| `list_journal_note_tags` |  | `GET /organizations/{id}/journal-notes/tags`: List the journal's tags |
+| `list_journal_note_activity` |  | `GET /organizations/{id}/journal-notes/activity`: Count the notes per day |
+| `list_journal_read_receipts` |  | `GET /organizations/{id}/journal-notes/read-receipts`: List who has read the journal |
+| `mark_journal_read` | yes | `POST /organizations/{id}/journal-notes/mark-read`: Mark the journal read |
+| `get_journal_note` |  | `GET /organizations/{id}/journal-notes/{journalNoteId}`: Get a journal note |
+| `delete_journal_note` | deletes | `DELETE /organizations/{id}/journal-notes/{journalNoteId}`: Delete a journal note |
+| `update_journal_note` | yes | `PATCH /organizations/{id}/journal-notes/{journalNoteId}`: Edit a journal note |
+| `pin_journal_note` | yes | `POST /organizations/{id}/journal-notes/{journalNoteId}/pin`: Pin a journal note |
+| `unpin_journal_note` | yes | `POST /organizations/{id}/journal-notes/{journalNoteId}/unpin`: Unpin a journal note |
+| `list_journal_note_revisions` |  | `GET /organizations/{id}/journal-notes/{journalNoteId}/revisions`: List a journal note's prior versions |
+| `add_journal_note_reaction` | yes | `PUT /organizations/{id}/journal-notes/{journalNoteId}/reactions/{reactionId}`: React to a journal note |
+| `remove_journal_note_reaction` | deletes | `DELETE /organizations/{id}/journal-notes/{journalNoteId}/reactions/{reactionId}`: Take back a reaction to a journal note |
+| `get_journal_unread_summary` |  | `GET /me/journal/unread-summary`: Count what the caller has not read in the journals |
 | `get_einvoicing` |  | `GET /organizations/{id}/einvoicing`: Get the organization's e-invoicing |
 | `sync_einvoicing` | yes | `POST /organizations/{id}/einvoicing/sync`: Read the verification statuses from SuperPDP |
 | `get_einvoicing_address` |  | `GET /organizations/{id}/einvoicing/address`: Get the organization's electronic address |
@@ -214,5 +230,68 @@ Each tool answers JSON: `{etag, data}` for one resource, `{data, nextCursor}` fo
 | `debit_invoice` | yes | `POST /organizations/{id}/invoices/{invoiceId}/debit`: Debit an invoice by SEPA |
 | `refund_invoice` | yes | `POST /organizations/{id}/invoices/{invoiceId}/refund`: Refund an invoice's Stripe payments |
 | `get_invoice_payment_status` |  | `GET /organizations/{id}/invoices/{invoiceId}/payment-status`: Get an invoice's payment status |
+| `list_chart_accounts` |  | `GET /organizations/{id}/chart-accounts`: List the chart of accounts |
+| `list_chart_account_mappings` |  | `GET /organizations/{id}/chart-account-mappings`: List the account mappings |
+| `list_journal_entries` |  | `GET /organizations/{id}/journal-entries`: List the journal entries |
+| `get_journal_entry` |  | `GET /organizations/{id}/journal-entries/{journalEntryId}`: Get a journal entry |
+| `list_journal_lines` |  | `GET /organizations/{id}/journal-lines`: List the journal lines |
+| `list_fiscal_years` |  | `GET /organizations/{id}/fiscal-years`: List the fiscal years |
+| `get_fiscal_year` |  | `GET /organizations/{id}/fiscal-years/{fiscalYearId}`: Get a fiscal year |
+| `get_trial_balance` |  | `GET /organizations/{id}/reports/trial-balance`: Get the trial balance |
+| `get_general_ledger` |  | `GET /organizations/{id}/reports/general-ledger`: Get the general ledger of an account |
+| `get_financial_statements` |  | `GET /organizations/{id}/reports/financial-statements`: Get the financial statements |
+| `get_vat_return` |  | `GET /organizations/{id}/reports/vat-return`: Get the VAT return |
+| `get_ledger_integrity` |  | `GET /organizations/{id}/reports/ledger-integrity`: Check the ledger's integrity |
+| `list_vat_declarations` |  | `GET /organizations/{id}/vat-declarations`: List a year's VAT declarations |
+| `get_vat_declaration` |  | `GET /organizations/{id}/vat-declarations/{vatDeclarationId}`: Get a VAT declaration |
+| `get_vat_declaration_box_sources` |  | `GET /organizations/{id}/vat-declarations/{vatDeclarationId}/box-sources`: Get the lines behind a box of a VAT declaration |
+| `delete_journal_attachment` | deletes | `DELETE /organizations/{id}/journal-attachments/{journalAttachmentId}`: Cancel an upload |
+| `get_journal_attachment_transcript` |  | `GET /organizations/{id}/journal-attachments/{journalAttachmentId}/transcript`: Read the transcript of a voice note |
+| `request_journal_attachment_transcript` | yes | `POST /organizations/{id}/journal-attachments/{journalAttachmentId}/transcript`: Transcribe a voice note |
+| `rotate_journal_attachment` | yes | `POST /organizations/{id}/journal-attachments/{journalAttachmentId}/rotate`: Rotate a photo of a note |
+| `get_me_chat_unread_summary` |  | `GET /me/chat/unread-summary`: Count what the caller has not read in the discussions |
+| `get_me_chat_inbox` |  | `GET /me/chat/inbox`: Get what is waiting for the caller |
+| `get_me_chat_messages` |  | `GET /me/chat-messages`: Search the messages of all the caller's channels |
+| `get_me_chat_blocked_users` |  | `GET /me/chat/blocked-users`: List the people the caller blocked |
+| `block_chat_user` | yes | `PUT /me/chat/blocked-users/{userId}`: Block a person |
+| `unblock_chat_user` | deletes | `DELETE /me/chat/blocked-users/{userId}`: Unblock a person |
+| `list_chat_channels` |  | `GET /organizations/{id}/chat-channels`: List the organization's channels |
+| `create_chat_channel` | yes | `POST /organizations/{id}/chat-channels`: Create a channel |
+| `get_me_chat_channels` |  | `GET /me/chat-channels`: List the caller's channels |
+| `get_me_chat_channel` |  | `GET /me/chat-channels/{chatChannelId}`: Get a channel |
+| `update_me_chat_channel` | yes | `PATCH /me/chat-channels/{chatChannelId}`: Edit a channel |
+| `archive_chat_channel` | yes | `POST /me/chat-channels/{chatChannelId}/archive`: Archive a channel |
+| `unarchive_chat_channel` | yes | `POST /me/chat-channels/{chatChannelId}/unarchive`: Restore an archived channel |
+| `join_chat_channel` | yes | `POST /me/chat-channels/{chatChannelId}/join`: Join a public channel |
+| `leave_chat_channel` | yes | `POST /me/chat-channels/{chatChannelId}/leave`: Leave a channel |
+| `add_chat_channel_member` | yes | `PUT /me/chat-channels/{chatChannelId}/members/{userId}`: Add a member to a channel |
+| `remove_chat_channel_member` | deletes | `DELETE /me/chat-channels/{chatChannelId}/members/{userId}`: Remove a member from a channel |
+| `set_chat_channel_notification_level` | yes | `PUT /me/chat-channels/{chatChannelId}/notification-level`: Set the notification level of a channel |
+| `mark_chat_channel_read` | yes | `POST /me/chat-channels/{chatChannelId}/mark-read`: Mark a channel read |
+| `list_chat_channel_read_receipts` |  | `GET /me/chat-channels/{chatChannelId}/read-receipts`: List who has read a channel |
+| `list_chat_channel_activity` |  | `GET /me/chat-channels/{chatChannelId}/activity`: Count the messages per day |
+| `list_chat_document_references` |  | `GET /organizations/{id}/chat-document-references`: Search the documents a message may refer to |
+| `list_chat_messages` |  | `GET /me/chat-channels/{chatChannelId}/messages`: List a channel's messages |
+| `create_chat_message` | yes | `POST /me/chat-channels/{chatChannelId}/messages`: Write a message |
+| `get_chat_message` |  | `GET /me/chat-channels/{chatChannelId}/messages/{chatMessageId}`: Get a message |
+| `delete_chat_message` | deletes | `DELETE /me/chat-channels/{chatChannelId}/messages/{chatMessageId}`: Delete a message |
+| `update_chat_message` | yes | `PATCH /me/chat-channels/{chatChannelId}/messages/{chatMessageId}`: Edit a message |
+| `add_chat_message_reaction` | yes | `PUT /me/chat-channels/{chatChannelId}/messages/{chatMessageId}/reactions/{reactionId}`: React to a message |
+| `remove_chat_message_reaction` | deletes | `DELETE /me/chat-channels/{chatChannelId}/messages/{chatMessageId}/reactions/{reactionId}`: Take back a reaction to a message |
+| `report_chat_message` | yes | `POST /me/chat-channels/{chatChannelId}/messages/{chatMessageId}/report`: Report a message |
+| `get_chat_message_link_preview` |  | `GET /me/chat-channels/{chatChannelId}/messages/{chatMessageId}/link-preview`: Get the card of a link in a message |
+| `get_chat_thread` |  | `GET /me/chat-channels/{chatChannelId}/messages/{chatMessageId}/thread`: Get a thread |
+| `follow_chat_thread` | yes | `POST /me/chat-channels/{chatChannelId}/messages/{chatMessageId}/follow-thread`: Follow a thread |
+| `unfollow_chat_thread` | yes | `POST /me/chat-channels/{chatChannelId}/messages/{chatMessageId}/unfollow-thread`: Stop following a thread |
+| `mark_chat_thread_read` | yes | `POST /me/chat-channels/{chatChannelId}/messages/{chatMessageId}/mark-thread-read`: Mark a thread read |
+| `delete_chat_attachment` | deletes | `DELETE /me/chat-channels/{chatChannelId}/attachments/{chatAttachmentId}`: Cancel an upload |
+| `get_chat_attachment_transcript` |  | `GET /me/chat-channels/{chatChannelId}/attachments/{chatAttachmentId}/transcript`: Read the transcript of a voice note |
+| `request_chat_attachment_transcript` | yes | `POST /me/chat-channels/{chatChannelId}/attachments/{chatAttachmentId}/transcript`: Transcribe a voice note |
+| `rotate_chat_attachment` | yes | `POST /me/chat-channels/{chatChannelId}/attachments/{chatAttachmentId}/rotate`: Rotate a photo of a message |
+| `set_me_presence` | yes | `PUT /me/presence`: Declare a device's presence |
+| `get_me_presence_settings` |  | `GET /me/presence/settings`: Get the caller's presence settings |
+| `update_me_presence_settings` | yes | `PATCH /me/presence/settings`: Change the caller's presence settings |
+| `get_organization_presence` |  | `GET /organizations/{id}/presence`: Get who is there in an organization |
+| `signal_chat_typing` | yes | `POST /me/chat-channels/{chatChannelId}/typing`: Say the caller is typing in a channel |
 
 Apache-2.0. Generated by `sdk/generator` from the API's OpenAPI document.

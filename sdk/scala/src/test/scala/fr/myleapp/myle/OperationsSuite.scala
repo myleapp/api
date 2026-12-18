@@ -32,8 +32,13 @@ class OperationsSuite extends munit.FunSuite {
     assertEquals(r.header("myle-api-version"), Some(apiVersion), id)
     assert(r.header("myle-client").exists(_.startsWith("sdk-scala/")), id)
     val expected = at(op, "request", "body").filterNot(_.isNull)
-    assertEquals(r.json, expected, id)
-    if (expected.isDefined) assert(r.header("content-type").isDefined, id)
+    if (at(op, "upload").isDefined) {
+      UploadSuite.assertUpload(r, op)
+      assert(r.header("idempotency-key").isDefined, id)
+    } else {
+      assertEquals(r.json, expected, id)
+      if (expected.isDefined) assert(r.header("content-type").isDefined, id)
+    }
   }
 
   private def checkResult(op: JsonObject, result: Any): Unit = {
@@ -115,7 +120,8 @@ class OperationsSuite extends munit.FunSuite {
   )
 
   test("every error code has its class, extending its status class, under MyleApiError") {
-    val declared = operations.flatMap(op => at(op, "errors").flatMap(_.asArray).get.flatMap(_.asObject))
+    // A code only a file method declares (the FEC's accounting.ledger.incomplete) is declared all the same.
+    val declared = (operations ++ files).flatMap(op => at(op, "errors").flatMap(_.asArray).get.flatMap(_.asObject))
     assertEquals(MyleApiError.knownCodes, errorClasses)
     for ((code, name) <- errorClasses) {
       val cls = Class.forName(s"fr.myleapp.myle.$name")

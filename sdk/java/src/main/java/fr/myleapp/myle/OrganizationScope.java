@@ -22,10 +22,22 @@ public final class OrganizationScope {
     private final Orders orders;
     private final DeliveryNotes deliveryNotes;
     private final DeliveryModes deliveryModes;
+    private final JournalNotes journalNotes;
     private final EinvoicingResource einvoicing;
     private final Einvoices einvoices;
     private final IncomingEinvoices incomingEinvoices;
     private final PaymentsAccountResource paymentsAccount;
+    private final ChartAccounts chartAccounts;
+    private final ChartAccountMappings chartAccountMappings;
+    private final JournalEntries journalEntries;
+    private final JournalLines journalLines;
+    private final FiscalYears fiscalYears;
+    private final Reports reports;
+    private final VatDeclarations vatDeclarations;
+    private final JournalAttachments journalAttachments;
+    private final ChatChannels chatChannels;
+    private final ChatDocumentReferences chatDocumentReferences;
+    private final PresenceResource presence;
 
     OrganizationScope(HttpCore core, String organizationId) {
         this.core = core;
@@ -38,10 +50,22 @@ public final class OrganizationScope {
         this.orders = new Orders(core, organizationId);
         this.deliveryNotes = new DeliveryNotes(core, organizationId);
         this.deliveryModes = new DeliveryModes(core, organizationId);
+        this.journalNotes = new JournalNotes(core, organizationId);
         this.einvoicing = new EinvoicingResource(core, organizationId);
         this.einvoices = new Einvoices(core, organizationId);
         this.incomingEinvoices = new IncomingEinvoices(core, organizationId);
         this.paymentsAccount = new PaymentsAccountResource(core, organizationId);
+        this.chartAccounts = new ChartAccounts(core, organizationId);
+        this.chartAccountMappings = new ChartAccountMappings(core, organizationId);
+        this.journalEntries = new JournalEntries(core, organizationId);
+        this.journalLines = new JournalLines(core, organizationId);
+        this.fiscalYears = new FiscalYears(core, organizationId);
+        this.reports = new Reports(core, organizationId);
+        this.vatDeclarations = new VatDeclarations(core, organizationId);
+        this.journalAttachments = new JournalAttachments(core, organizationId);
+        this.chatChannels = new ChatChannels(core, organizationId);
+        this.chatDocumentReferences = new ChatDocumentReferences(core, organizationId);
+        this.presence = new PresenceResource(core, organizationId);
     }
 
     /**
@@ -134,6 +158,16 @@ public final class OrganizationScope {
     }
 
     /**
+     * The organization's shared logbook: dated notes written or consigned from a chat message, their tags, reactions,
+     * pins, revisions, and who has read the journal. {@code /organizations/{id}/journal-notes}.
+     *
+     * @return the journalNotes
+     */
+    public JournalNotes journalNotes() {
+        return journalNotes;
+    }
+
+    /**
      * E-invoicing through the organization's approved platform (SuperPDP): its connection and address, a customer's
      * routing, the e-invoice of an invoice, and the e-invoices suppliers send. {@code /organizations/{id}/einvoicing}.
      *
@@ -172,6 +206,123 @@ public final class OrganizationScope {
      */
     public PaymentsAccountResource paymentsAccount() {
         return paymentsAccount;
+    }
+
+    /**
+     * The organization's books, read only: the chart of accounts, the journal entries and their lines, the fiscal
+     * years, the trial balance, the general ledger, the financial statements, the VAT return and declarations, the FEC.
+     * {@code /organizations/{id}/chart-accounts}.
+     *
+     * @return the chartAccounts
+     */
+    public ChartAccounts chartAccounts() {
+        return chartAccounts;
+    }
+
+    /**
+     * The organization's books, read only: the chart of accounts, the journal entries and their lines, the fiscal
+     * years, the trial balance, the general ledger, the financial statements, the VAT return and declarations, the FEC.
+     * {@code /organizations/{id}/chart-account-mappings}.
+     *
+     * @return the chartAccountMappings
+     */
+    public ChartAccountMappings chartAccountMappings() {
+        return chartAccountMappings;
+    }
+
+    /**
+     * The organization's books, read only: the chart of accounts, the journal entries and their lines, the fiscal
+     * years, the trial balance, the general ledger, the financial statements, the VAT return and declarations, the FEC.
+     * {@code /organizations/{id}/journal-entries}.
+     *
+     * @return the journalEntries
+     */
+    public JournalEntries journalEntries() {
+        return journalEntries;
+    }
+
+    /**
+     * The organization's books, read only: the chart of accounts, the journal entries and their lines, the fiscal
+     * years, the trial balance, the general ledger, the financial statements, the VAT return and declarations, the FEC.
+     * {@code /organizations/{id}/journal-lines}.
+     *
+     * @return the journalLines
+     */
+    public JournalLines journalLines() {
+        return journalLines;
+    }
+
+    /**
+     * The organization's books, read only: the chart of accounts, the journal entries and their lines, the fiscal
+     * years, the trial balance, the general ledger, the financial statements, the VAT return and declarations, the FEC.
+     * {@code /organizations/{id}/fiscal-years}.
+     *
+     * @return the fiscalYears
+     */
+    public FiscalYears fiscalYears() {
+        return fiscalYears;
+    }
+
+    /**
+     * The organization's books, read only: the chart of accounts, the journal entries and their lines, the fiscal
+     * years, the trial balance, the general ledger, the financial statements, the VAT return and declarations, the FEC.
+     * {@code /organizations/{id}/reports}.
+     *
+     * @return the reports
+     */
+    public Reports reports() {
+        return reports;
+    }
+
+    /**
+     * The organization's books, read only: the chart of accounts, the journal entries and their lines, the fiscal
+     * years, the trial balance, the general ledger, the financial statements, the VAT return and declarations, the FEC.
+     * {@code /organizations/{id}/vat-declarations}.
+     *
+     * @return the vatDeclarations
+     */
+    public VatDeclarations vatDeclarations() {
+        return vatDeclarations;
+    }
+
+    /**
+     * The files of the logbook (« Journal de bord »): uploaded first, then sent with a note; the transcript of a voice
+     * note and the rotation of a photo. {@code /organizations/{id}/journal-attachments}.
+     *
+     * @return the journalAttachments
+     */
+    public JournalAttachments journalAttachments() {
+        return journalAttachments;
+    }
+
+    /**
+     * The organization's discussions: channels and their members, messages, reactions, threads, search, the inbox, the
+     * unread counts and the people the caller blocked. {@code /organizations/{id}/chat-channels}.
+     *
+     * @return the chatChannels
+     */
+    public ChatChannels chatChannels() {
+        return chatChannels;
+    }
+
+    /**
+     * The organization's discussions: channels and their members, messages, reactions, threads, search, the inbox, the
+     * unread counts and the people the caller blocked. {@code /organizations/{id}/chat-document-references}.
+     *
+     * @return the chatDocumentReferences
+     */
+    public ChatDocumentReferences chatDocumentReferences() {
+        return chatDocumentReferences;
+    }
+
+    /**
+     * Who is there: what the caller declares of their devices, whether they show their status, and the presence of an
+     * organization's members. {@code /organizations/{id}/presence}.
+     *
+     * @return the presence
+     */
+    public PresenceResource presence() {
+        return presence;
     }
 
     /**

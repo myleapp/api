@@ -113,9 +113,9 @@ final class Transport
     private function send(Call $call): array
     {
         $headers = $this->headers($call);
-        $body = $call->body === null
+        $body = $call->rawBody ?? ($call->body === null
             ? null
-            : json_encode($call->body, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION);
+            : json_encode($call->body, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION));
         $maxRetries = $call->options->maxRetries ?? $this->maxRetries;
         $timeout = $call->options->timeout ?? $this->timeout;
         $url = $this->baseUrl . $call->path . Encode::query($call->query);
@@ -180,7 +180,7 @@ final class Transport
         if ($language !== null && $language !== '') {
             $headers['Accept-Language'] = $language;
         }
-        if ($call->body !== null) {
+        if ($call->body !== null || $call->rawBody !== null) {
             $headers['Content-Type'] = $call->contentType ?? 'application/json';
         }
         if ($call->idempotent) {

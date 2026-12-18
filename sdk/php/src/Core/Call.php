@@ -17,6 +17,8 @@ final readonly class Call
     /**
      * @param array<string, mixed> $query
      * @param mixed $body The JSON body, already encoded (null: none).
+     * @param string|null $rawBody A body sent as it is (a `multipart/form-data` upload, see `Multipart`), with its
+     *                             `$contentType` (the boundary included); `$body` is then null.
      * @param string|null $accept The `Accept` header when the answer is a file (`application/pdf`).
      */
     public function __construct(
@@ -28,6 +30,7 @@ final readonly class Call
         public mixed $body = null,
         public ?string $contentType = null,
         public ?string $accept = null,
+        public ?string $rawBody = null,
         public bool $idempotent = false,
         public ?string $idempotencyKey = null,
         public MyleObject|string|null $ifMatch = null,

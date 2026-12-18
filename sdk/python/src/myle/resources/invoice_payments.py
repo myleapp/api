@@ -143,14 +143,14 @@ class InvoicePayments:
             print(payment.id, payment.etag)
             ```
         """
-        body = given({"amount": encode(amount, encode_money_param), "method": encode(method), "methodLabel": encode(method_label), "paidAt": encode(paid_at), "reference": encode(reference)})
+        json_body = given({"amount": encode(amount, encode_money_param), "method": encode(method), "methodLabel": encode(method_label), "paidAt": encode(paid_at), "reference": encode(reference)})
         data, info = self._client.request(
             Request(
                 operation_id="createInvoicePayment",
                 method="POST",
                 path_template="/organizations/{id}/invoices/{invoiceId}/payments",
                 path=path("/organizations/{id}/invoices/{invoiceId}/payments", id=self._organization_id, invoiceId=invoice_id),
-                body=body,
+                body=json_body,
                 content_type="application/json",
                 idempotent=True,
                 idempotency_key=idempotency_key,
@@ -373,14 +373,14 @@ class AsyncInvoicePayments:
             print(payment.id, payment.etag)
             ```
         """
-        body = given({"amount": encode(amount, encode_money_param), "method": encode(method), "methodLabel": encode(method_label), "paidAt": encode(paid_at), "reference": encode(reference)})
+        json_body = given({"amount": encode(amount, encode_money_param), "method": encode(method), "methodLabel": encode(method_label), "paidAt": encode(paid_at), "reference": encode(reference)})
         data, info = await self._client.request(
             Request(
                 operation_id="createInvoicePayment",
                 method="POST",
                 path_template="/organizations/{id}/invoices/{invoiceId}/payments",
                 path=path("/organizations/{id}/invoices/{invoiceId}/payments", id=self._organization_id, invoiceId=invoice_id),
-                body=body,
+                body=json_body,
                 content_type="application/json",
                 idempotent=True,
                 idempotency_key=idempotency_key,

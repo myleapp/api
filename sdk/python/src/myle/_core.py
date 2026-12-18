@@ -267,6 +267,10 @@ class Request:
     query: Mapping[str, Any] | None = None
     body: Any = None
     content_type: str | None = None
+    form: Mapping[str, str] | None = None
+    """The text fields of a ``multipart/form-data`` body (a file upload, see ``_upload.py``)."""
+    files: Mapping[str, Any] | None = None
+    """The file parts of that body, as httpx takes them: ``{name: (filename, bytes, media type)}``."""
     accept: str | None = None
     """The ``Accept`` header: ``application/json`` unless the call asks for a file (``application/pdf``)."""
     idempotent: bool = False
@@ -457,7 +461,8 @@ class SyncClient(_BaseClient):
             retries_left = attempt < max_retries
             try:
                 response = self.http.request(
-                    r.method, url, params=params, headers=headers, content=content, timeout=timeout
+                    r.method, url, params=params, headers=headers, content=content, data=r.form, files=r.files,
+                    timeout=timeout,
                 )
             except httpx.TimeoutException as e:
                 if r.retry_safe and retries_left:
@@ -515,7 +520,8 @@ class AsyncClient(_BaseClient):
             retries_left = attempt < max_retries
             try:
                 response = await self.http.request(
-                    r.method, url, params=params, headers=headers, content=content, timeout=timeout
+                    r.method, url, params=params, headers=headers, content=content, data=r.form, files=r.files,
+                    timeout=timeout,
                 )
             except httpx.TimeoutException as e:
                 if r.retry_safe and retries_left:

@@ -27,6 +27,7 @@ from ._core import (
     RequestOptions as RequestOptions,
     ResponseInfo as ResponseInfo,
 )
+from ._upload import FileInput as FileInput
 from ._version import API_VERSION as API_VERSION, VERSION as VERSION
 from .errors import *  # noqa: F403
 from .errors import __all__ as _errors
@@ -40,6 +41,7 @@ __all__ = [
     "AsyncPaginator",
     "DeprecationNotice",
     "FileDownload",
+    "FileInput",
     "IfMatch",
     "Myle",
     "MyleDeprecationWarning",

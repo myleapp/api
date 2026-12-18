@@ -11,10 +11,22 @@ import { Quotations } from './quotations.js';
 import { Orders } from './orders.js';
 import { DeliveryNotes } from './delivery-notes.js';
 import { DeliveryModes } from './delivery-modes.js';
+import { JournalNotes } from './journal-notes.js';
 import { EinvoicingResource } from './einvoicing-resource.js';
 import { Einvoices } from './einvoices.js';
 import { IncomingEinvoices } from './incoming-einvoices.js';
 import { PaymentsAccountResource } from './payments-account-resource.js';
+import { ChartAccounts } from './chart-accounts.js';
+import { ChartAccountMappings } from './chart-account-mappings.js';
+import { JournalEntries } from './journal-entries.js';
+import { JournalLines } from './journal-lines.js';
+import { FiscalYears } from './fiscal-years.js';
+import { Reports } from './reports.js';
+import { VatDeclarations } from './vat-declarations.js';
+import { JournalAttachments } from './journal-attachments.js';
+import { ChatChannels } from './chat-channels.js';
+import { ChatDocumentReferences } from './chat-document-references.js';
+import { PresenceResource } from './presence-resource.js';
 
 /**
  * An organization the caller is a member of (or the one of an organization key): every resource under
@@ -64,6 +76,11 @@ export class OrganizationScope {
    */
   readonly deliveryModes: DeliveryModes;
   /**
+   * The organization's shared logbook: dated notes written or consigned from a chat message, their tags, reactions,
+   * pins, revisions, and who has read the journal. `/organizations/{id}/journal-notes`.
+   */
+  readonly journalNotes: JournalNotes;
+  /**
    * E-invoicing through the organization's approved platform (SuperPDP): its connection and address, a customer's
    * routing, the e-invoice of an invoice, and the e-invoices suppliers send. `/organizations/{id}/einvoicing`.
    */
@@ -84,6 +101,68 @@ export class OrganizationScope {
    * payment status. `/organizations/{id}/payments-account`.
    */
   readonly paymentsAccount: PaymentsAccountResource;
+  /**
+   * The organization's books, read only: the chart of accounts, the journal entries and their lines, the fiscal
+   * years, the trial balance, the general ledger, the financial statements, the VAT return and declarations, the
+   * FEC. `/organizations/{id}/chart-accounts`.
+   */
+  readonly chartAccounts: ChartAccounts;
+  /**
+   * The organization's books, read only: the chart of accounts, the journal entries and their lines, the fiscal
+   * years, the trial balance, the general ledger, the financial statements, the VAT return and declarations, the
+   * FEC. `/organizations/{id}/chart-account-mappings`.
+   */
+  readonly chartAccountMappings: ChartAccountMappings;
+  /**
+   * The organization's books, read only: the chart of accounts, the journal entries and their lines, the fiscal
+   * years, the trial balance, the general ledger, the financial statements, the VAT return and declarations, the
+   * FEC. `/organizations/{id}/journal-entries`.
+   */
+  readonly journalEntries: JournalEntries;
+  /**
+   * The organization's books, read only: the chart of accounts, the journal entries and their lines, the fiscal
+   * years, the trial balance, the general ledger, the financial statements, the VAT return and declarations, the
+   * FEC. `/organizations/{id}/journal-lines`.
+   */
+  readonly journalLines: JournalLines;
+  /**
+   * The organization's books, read only: the chart of accounts, the journal entries and their lines, the fiscal
+   * years, the trial balance, the general ledger, the financial statements, the VAT return and declarations, the
+   * FEC. `/organizations/{id}/fiscal-years`.
+   */
+  readonly fiscalYears: FiscalYears;
+  /**
+   * The organization's books, read only: the chart of accounts, the journal entries and their lines, the fiscal
+   * years, the trial balance, the general ledger, the financial statements, the VAT return and declarations, the
+   * FEC. `/organizations/{id}/reports`.
+   */
+  readonly reports: Reports;
+  /**
+   * The organization's books, read only: the chart of accounts, the journal entries and their lines, the fiscal
+   * years, the trial balance, the general ledger, the financial statements, the VAT return and declarations, the
+   * FEC. `/organizations/{id}/vat-declarations`.
+   */
+  readonly vatDeclarations: VatDeclarations;
+  /**
+   * The files of the logbook (« Journal de bord »): uploaded first, then sent with a note; the transcript of a
+   * voice note and the rotation of a photo. `/organizations/{id}/journal-attachments`.
+   */
+  readonly journalAttachments: JournalAttachments;
+  /**
+   * The organization's discussions: channels and their members, messages, reactions, threads, search, the inbox,
+   * the unread counts and the people the caller blocked. `/organizations/{id}/chat-channels`.
+   */
+  readonly chatChannels: ChatChannels;
+  /**
+   * The organization's discussions: channels and their members, messages, reactions, threads, search, the inbox,
+   * the unread counts and the people the caller blocked. `/organizations/{id}/chat-document-references`.
+   */
+  readonly chatDocumentReferences: ChatDocumentReferences;
+  /**
+   * Who is there: what the caller declares of their devices, whether they show their status, and the presence of an
+   * organization's members. `/organizations/{id}/presence`.
+   */
+  readonly presence: PresenceResource;
 
   /** @internal */
   constructor(
@@ -99,10 +178,22 @@ export class OrganizationScope {
     this.orders = new Orders(client, organizationId);
     this.deliveryNotes = new DeliveryNotes(client, organizationId);
     this.deliveryModes = new DeliveryModes(client, organizationId);
+    this.journalNotes = new JournalNotes(client, organizationId);
     this.einvoicing = new EinvoicingResource(client, organizationId);
     this.einvoices = new Einvoices(client, organizationId);
     this.incomingEinvoices = new IncomingEinvoices(client, organizationId);
     this.paymentsAccount = new PaymentsAccountResource(client, organizationId);
+    this.chartAccounts = new ChartAccounts(client, organizationId);
+    this.chartAccountMappings = new ChartAccountMappings(client, organizationId);
+    this.journalEntries = new JournalEntries(client, organizationId);
+    this.journalLines = new JournalLines(client, organizationId);
+    this.fiscalYears = new FiscalYears(client, organizationId);
+    this.reports = new Reports(client, organizationId);
+    this.vatDeclarations = new VatDeclarations(client, organizationId);
+    this.journalAttachments = new JournalAttachments(client, organizationId);
+    this.chatChannels = new ChatChannels(client, organizationId);
+    this.chatDocumentReferences = new ChatDocumentReferences(client, organizationId);
+    this.presence = new PresenceResource(client, organizationId);
   }
 
   /**

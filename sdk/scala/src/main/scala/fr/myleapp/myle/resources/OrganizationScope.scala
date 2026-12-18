@@ -53,6 +53,11 @@ final class OrganizationScope private[myle] (core: SyncCore, val id: String) {
     */
   lazy val deliveryModes: DeliveryModes = new DeliveryModes(core, organizationId)
 
+  /** The organization's shared logbook: dated notes written or consigned from a chat message, their tags, reactions,
+    * pins, revisions, and who has read the journal. `/organizations/{id}/journal-notes`.
+    */
+  lazy val journalNotes: JournalNotes = new JournalNotes(core, organizationId)
+
   /** E-invoicing through the organization's approved platform (SuperPDP): its connection and address, a customer's
     * routing, the e-invoice of an invoice, and the e-invoices suppliers send. `/organizations/{id}/einvoicing`.
     */
@@ -72,6 +77,68 @@ final class OrganizationScope private[myle] (core: SyncCore, val id: String) {
     * payment status. `/organizations/{id}/payments-account`.
     */
   lazy val paymentsAccount: PaymentsAccountResource = new PaymentsAccountResource(core, organizationId)
+
+  /** The organization's books, read only: the chart of accounts, the journal entries and their lines, the fiscal years,
+    * the trial balance, the general ledger, the financial statements, the VAT return and declarations, the FEC.
+    * `/organizations/{id}/chart-accounts`.
+    */
+  lazy val chartAccounts: ChartAccounts = new ChartAccounts(core, organizationId)
+
+  /** The organization's books, read only: the chart of accounts, the journal entries and their lines, the fiscal years,
+    * the trial balance, the general ledger, the financial statements, the VAT return and declarations, the FEC.
+    * `/organizations/{id}/chart-account-mappings`.
+    */
+  lazy val chartAccountMappings: ChartAccountMappings = new ChartAccountMappings(core, organizationId)
+
+  /** The organization's books, read only: the chart of accounts, the journal entries and their lines, the fiscal years,
+    * the trial balance, the general ledger, the financial statements, the VAT return and declarations, the FEC.
+    * `/organizations/{id}/journal-entries`.
+    */
+  lazy val journalEntries: JournalEntries = new JournalEntries(core, organizationId)
+
+  /** The organization's books, read only: the chart of accounts, the journal entries and their lines, the fiscal years,
+    * the trial balance, the general ledger, the financial statements, the VAT return and declarations, the FEC.
+    * `/organizations/{id}/journal-lines`.
+    */
+  lazy val journalLines: JournalLines = new JournalLines(core, organizationId)
+
+  /** The organization's books, read only: the chart of accounts, the journal entries and their lines, the fiscal years,
+    * the trial balance, the general ledger, the financial statements, the VAT return and declarations, the FEC.
+    * `/organizations/{id}/fiscal-years`.
+    */
+  lazy val fiscalYears: FiscalYears = new FiscalYears(core, organizationId)
+
+  /** The organization's books, read only: the chart of accounts, the journal entries and their lines, the fiscal years,
+    * the trial balance, the general ledger, the financial statements, the VAT return and declarations, the FEC.
+    * `/organizations/{id}/reports`.
+    */
+  lazy val reports: Reports = new Reports(core, organizationId)
+
+  /** The organization's books, read only: the chart of accounts, the journal entries and their lines, the fiscal years,
+    * the trial balance, the general ledger, the financial statements, the VAT return and declarations, the FEC.
+    * `/organizations/{id}/vat-declarations`.
+    */
+  lazy val vatDeclarations: VatDeclarations = new VatDeclarations(core, organizationId)
+
+  /** The files of the logbook (« Journal de bord »): uploaded first, then sent with a note; the transcript of a voice
+    * note and the rotation of a photo. `/organizations/{id}/journal-attachments`.
+    */
+  lazy val journalAttachments: JournalAttachments = new JournalAttachments(core, organizationId)
+
+  /** The organization's discussions: channels and their members, messages, reactions, threads, search, the inbox, the
+    * unread counts and the people the caller blocked. `/organizations/{id}/chat-channels`.
+    */
+  lazy val chatChannels: ChatChannels = new ChatChannels(core, organizationId)
+
+  /** The organization's discussions: channels and their members, messages, reactions, threads, search, the inbox, the
+    * unread counts and the people the caller blocked. `/organizations/{id}/chat-document-references`.
+    */
+  lazy val chatDocumentReferences: ChatDocumentReferences = new ChatDocumentReferences(core, organizationId)
+
+  /** Who is there: what the caller declares of their devices, whether they show their status, and the presence of an
+    * organization's members. `/organizations/{id}/presence`.
+    */
+  lazy val presence: PresenceResource = new PresenceResource(core, organizationId)
 
   /** Get an organization.
     *
@@ -140,6 +207,11 @@ final class FutureOrganizationScope private[myle] (core: FutureCore, val id: Str
     */
   lazy val deliveryModes: FutureDeliveryModes = new FutureDeliveryModes(core, organizationId)
 
+  /** The organization's shared logbook: dated notes written or consigned from a chat message, their tags, reactions,
+    * pins, revisions, and who has read the journal. `/organizations/{id}/journal-notes`.
+    */
+  lazy val journalNotes: FutureJournalNotes = new FutureJournalNotes(core, organizationId)
+
   /** E-invoicing through the organization's approved platform (SuperPDP): its connection and address, a customer's
     * routing, the e-invoice of an invoice, and the e-invoices suppliers send. `/organizations/{id}/einvoicing`.
     */
@@ -159,6 +231,68 @@ final class FutureOrganizationScope private[myle] (core: FutureCore, val id: Str
     * payment status. `/organizations/{id}/payments-account`.
     */
   lazy val paymentsAccount: FuturePaymentsAccountResource = new FuturePaymentsAccountResource(core, organizationId)
+
+  /** The organization's books, read only: the chart of accounts, the journal entries and their lines, the fiscal years,
+    * the trial balance, the general ledger, the financial statements, the VAT return and declarations, the FEC.
+    * `/organizations/{id}/chart-accounts`.
+    */
+  lazy val chartAccounts: FutureChartAccounts = new FutureChartAccounts(core, organizationId)
+
+  /** The organization's books, read only: the chart of accounts, the journal entries and their lines, the fiscal years,
+    * the trial balance, the general ledger, the financial statements, the VAT return and declarations, the FEC.
+    * `/organizations/{id}/chart-account-mappings`.
+    */
+  lazy val chartAccountMappings: FutureChartAccountMappings = new FutureChartAccountMappings(core, organizationId)
+
+  /** The organization's books, read only: the chart of accounts, the journal entries and their lines, the fiscal years,
+    * the trial balance, the general ledger, the financial statements, the VAT return and declarations, the FEC.
+    * `/organizations/{id}/journal-entries`.
+    */
+  lazy val journalEntries: FutureJournalEntries = new FutureJournalEntries(core, organizationId)
+
+  /** The organization's books, read only: the chart of accounts, the journal entries and their lines, the fiscal years,
+    * the trial balance, the general ledger, the financial statements, the VAT return and declarations, the FEC.
+    * `/organizations/{id}/journal-lines`.
+    */
+  lazy val journalLines: FutureJournalLines = new FutureJournalLines(core, organizationId)
+
+  /** The organization's books, read only: the chart of accounts, the journal entries and their lines, the fiscal years,
+    * the trial balance, the general ledger, the financial statements, the VAT return and declarations, the FEC.
+    * `/organizations/{id}/fiscal-years`.
+    */
+  lazy val fiscalYears: FutureFiscalYears = new FutureFiscalYears(core, organizationId)
+
+  /** The organization's books, read only: the chart of accounts, the journal entries and their lines, the fiscal years,
+    * the trial balance, the general ledger, the financial statements, the VAT return and declarations, the FEC.
+    * `/organizations/{id}/reports`.
+    */
+  lazy val reports: FutureReports = new FutureReports(core, organizationId)
+
+  /** The organization's books, read only: the chart of accounts, the journal entries and their lines, the fiscal years,
+    * the trial balance, the general ledger, the financial statements, the VAT return and declarations, the FEC.
+    * `/organizations/{id}/vat-declarations`.
+    */
+  lazy val vatDeclarations: FutureVatDeclarations = new FutureVatDeclarations(core, organizationId)
+
+  /** The files of the logbook (« Journal de bord »): uploaded first, then sent with a note; the transcript of a voice
+    * note and the rotation of a photo. `/organizations/{id}/journal-attachments`.
+    */
+  lazy val journalAttachments: FutureJournalAttachments = new FutureJournalAttachments(core, organizationId)
+
+  /** The organization's discussions: channels and their members, messages, reactions, threads, search, the inbox, the
+    * unread counts and the people the caller blocked. `/organizations/{id}/chat-channels`.
+    */
+  lazy val chatChannels: FutureChatChannels = new FutureChatChannels(core, organizationId)
+
+  /** The organization's discussions: channels and their members, messages, reactions, threads, search, the inbox, the
+    * unread counts and the people the caller blocked. `/organizations/{id}/chat-document-references`.
+    */
+  lazy val chatDocumentReferences: FutureChatDocumentReferences = new FutureChatDocumentReferences(core, organizationId)
+
+  /** Who is there: what the caller declares of their devices, whether they show their status, and the presence of an
+    * organization's members. `/organizations/{id}/presence`.
+    */
+  lazy val presence: FuturePresenceResource = new FuturePresenceResource(core, organizationId)
 
   /** Get an organization.
     *

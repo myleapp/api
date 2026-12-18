@@ -129,14 +129,14 @@ class MyApiKeys:
             print(api_key.name, api_key.etag)
             ```
         """
-        body = given({"name": encode(name), "expiresIn": encode(expires_in), "organizationIds": encode(organization_ids), "rights": encode(rights)})
+        json_body = given({"name": encode(name), "expiresIn": encode(expires_in), "organizationIds": encode(organization_ids), "rights": encode(rights)})
         data, info = self._client.request(
             Request(
                 operation_id="createMyApiKey",
                 method="POST",
                 path_template="/me/api-keys",
                 path=path("/me/api-keys"),
-                body=body,
+                body=json_body,
                 content_type="application/json",
                 idempotent=True,
                 idempotency_key=idempotency_key,
@@ -284,14 +284,14 @@ class MyApiKeys:
             print(updated.etag)
             ```
         """
-        body = given({"name": encode(name), "organizationIds": encode(organization_ids), "rights": encode(rights)})
+        json_body = given({"name": encode(name), "organizationIds": encode(organization_ids), "rights": encode(rights)})
         data, info = self._client.request(
             Request(
                 operation_id="updateMyApiKey",
                 method="PATCH",
                 path_template="/me/api-keys/{apiKeyId}",
                 path=path("/me/api-keys/{apiKeyId}", apiKeyId=api_key_id),
-                body=body,
+                body=json_body,
                 content_type="application/merge-patch+json",
                 if_match=if_match,
                 retry_safe=False,
@@ -454,14 +454,14 @@ class AsyncMyApiKeys:
             print(api_key.name, api_key.etag)
             ```
         """
-        body = given({"name": encode(name), "expiresIn": encode(expires_in), "organizationIds": encode(organization_ids), "rights": encode(rights)})
+        json_body = given({"name": encode(name), "expiresIn": encode(expires_in), "organizationIds": encode(organization_ids), "rights": encode(rights)})
         data, info = await self._client.request(
             Request(
                 operation_id="createMyApiKey",
                 method="POST",
                 path_template="/me/api-keys",
                 path=path("/me/api-keys"),
-                body=body,
+                body=json_body,
                 content_type="application/json",
                 idempotent=True,
                 idempotency_key=idempotency_key,
@@ -609,14 +609,14 @@ class AsyncMyApiKeys:
             print(updated.etag)
             ```
         """
-        body = given({"name": encode(name), "organizationIds": encode(organization_ids), "rights": encode(rights)})
+        json_body = given({"name": encode(name), "organizationIds": encode(organization_ids), "rights": encode(rights)})
         data, info = await self._client.request(
             Request(
                 operation_id="updateMyApiKey",
                 method="PATCH",
                 path_template="/me/api-keys/{apiKeyId}",
                 path=path("/me/api-keys/{apiKeyId}", apiKeyId=api_key_id),
-                body=body,
+                body=json_body,
                 content_type="application/merge-patch+json",
                 if_match=if_match,
                 retry_safe=False,

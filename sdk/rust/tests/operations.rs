@@ -40,7 +40,11 @@ async fn check(id: &str, call: Call) {
     assert_eq!(r.header("authorization"), Some("Bearer test-key"), "{id}");
     assert_eq!(r.header("myle-api-version"), support::fixtures()["apiVersion"].as_str(), "{id}");
     assert!(r.header("myle-client").unwrap().starts_with("sdk-rust/"), "{id}");
-    assert_eq!(r.json(), op["request"]["body"], "{id}: body");
+    if op["upload"].is_null() {
+        assert_eq!(r.json(), op["request"]["body"], "{id}: body");
+    } else {
+        assert_upload(r, &op["upload"], id);
+    }
     let success = &op["success"];
     match op["call"]["kind"].as_str().unwrap() {
         "single" => {
@@ -60,6 +64,71 @@ async fn check(id: &str, call: Call) {
         assert_eq!(e.request_id(), error["body"]["request_id"].as_str(), "{id}: {code}");
         assert_eq!(e.api_error().unwrap().message, error["body"]["error"].as_str().unwrap(), "{id}: {code}");
         assert_eq!(typed_context(&e), Some(error["body"]["context"].clone()), "{id}: {code} → {}", error["class"]);
+    }
+}
+
+/// One part of a `multipart/form-data` body: (name, file name, content type, bytes).
+type Part = (String, Option<String>, Option<String>, Vec<u8>);
+
+/// The parts of a `multipart/form-data` body.
+fn multipart_parts(r: &support::Received) -> Vec<Part> {
+    let content_type = r.header("content-type").expect("a Content-Type");
+    let boundary = content_type.strip_prefix("multipart/form-data; boundary=").expect("multipart/form-data");
+    let delimiter = format!("--{boundary}").into_bytes();
+    let find = |hay: &[u8], needle: &[u8], from: usize| {
+        hay[from..].windows(needle.len()).position(|w| w == needle).map(|p| p + from)
+    };
+    let mut parts = Vec::new();
+    let mut at = find(&r.body, &delimiter, 0).expect("a first boundary");
+    loop {
+        let after = at + delimiter.len();
+        if r.body[after..].starts_with(b"--") {
+            break;
+        }
+        assert!(r.body[after..].starts_with(b"\r\n"), "a CRLF after the boundary");
+        let head_start = after + 2;
+        let head_end = find(&r.body, b"\r\n\r\n", head_start).expect("the end of the part headers");
+        let head = String::from_utf8(r.body[head_start..head_end].to_vec()).unwrap();
+        let next = find(&r.body, &[b"\r\n".as_slice(), &delimiter].concat(), head_end + 4).expect("the next boundary");
+        let content = r.body[head_end + 4..next].to_vec();
+        let (mut name, mut file_name, mut part_type) = (String::new(), None, None);
+        for line in head.split("\r\n") {
+            if let Some(rest) = line.strip_prefix("Content-Disposition: form-data; ") {
+                for piece in rest.split("; ") {
+                    if let Some(v) = piece.strip_prefix("name=\"") {
+                        name = v.trim_end_matches('"').to_string();
+                    } else if let Some(v) = piece.strip_prefix("filename=\"") {
+                        file_name = Some(v.trim_end_matches('"').to_string());
+                    }
+                }
+            } else if let Some(v) = line.strip_prefix("Content-Type: ") {
+                part_type = Some(v.to_string());
+            }
+        }
+        parts.push((name, file_name, part_type, content));
+        at = next + 2;
+    }
+    parts
+}
+
+fn assert_upload(r: &support::Received, upload: &Value, id: &str) {
+    assert!(r.header("content-type").unwrap().starts_with("multipart/form-data; boundary="), "{id}");
+    let parts = multipart_parts(r);
+    let file_field = upload["fileField"].as_str().unwrap();
+    let file = parts.iter().find(|p| p.0 == file_field).unwrap_or_else(|| panic!("{id}: no {file_field} part"));
+    assert_eq!(file.3, support::base64_decode(upload["base64"].as_str().unwrap()), "{id}: the file bytes");
+    assert_eq!(file.1.as_deref(), upload["filename"].as_str(), "{id}: the file name");
+    assert_eq!(file.2.as_deref(), Some("application/octet-stream"), "{id}: the file media type");
+    let fields = upload["fields"].as_object().unwrap();
+    assert_eq!(parts.len(), fields.len() + 1, "{id}: parts");
+    for (name, value) in fields {
+        let part = parts.iter().find(|p| &p.0 == name).unwrap_or_else(|| panic!("{id}: no {name} part"));
+        let text = match value {
+            Value::String(s) => s.clone(),
+            other => other.to_string(),
+        };
+        assert_eq!(String::from_utf8(part.3.clone()).unwrap(), text, "{id}: {name}");
+        assert!(part.1.is_none(), "{id}: {name} is a text part");
     }
 }
 
@@ -157,6 +226,8 @@ fn typed_context(e: &Error) -> Option<Value> {
         Error::BillingInvoiceCorrectionFixed(e) => Some(serde_json::to_value(&e.context).unwrap()),
         Error::BillingInvoiceNotCorrectable(e) => Some(serde_json::to_value(&e.context).unwrap()),
         Error::BillingInvoiceNotDuplicable(e) => Some(serde_json::to_value(&e.context).unwrap()),
+        Error::BillingInvoiceReinvoiceSkipped(e) => Some(serde_json::to_value(&e.context).unwrap()),
+        Error::BillingInvoiceReinvoiceConflict(e) => Some(serde_json::to_value(&e.context).unwrap()),
         Error::QuotationQuotationTransitionRefused(e) => Some(serde_json::to_value(&e.context).unwrap()),
         Error::QuotationQuotationNotExtendable(e) => Some(serde_json::to_value(&e.context).unwrap()),
         Error::QuotationQuotationConverted(e) => Some(serde_json::to_value(&e.context).unwrap()),
@@ -184,6 +255,55 @@ fn typed_context(e: &Error) -> Option<Value> {
         Error::DeliveryNoteDeliveryNoteDepositDraftPending(e) => Some(serde_json::to_value(&e.context).unwrap()),
         Error::DeliveryNoteDeliveryNoteRecipientUnsubscribed(e) => Some(serde_json::to_value(&e.context).unwrap()),
         Error::DeliveryNoteDeliveryNoteLotBlocked(e) => Some(serde_json::to_value(&e.context).unwrap()),
+        Error::JournalJournalNoteNotAuthor(e) => Some(serde_json::to_value(&e.context).unwrap()),
+        Error::JournalJournalNoteEmpty(e) => Some(serde_json::to_value(&e.context).unwrap()),
+        Error::JournalJournalNoteSourceDeleted(e) => Some(serde_json::to_value(&e.context).unwrap()),
+        Error::JournalJournalNoteSourceEphemeral(e) => Some(serde_json::to_value(&e.context).unwrap()),
+        Error::JournalJournalNoteTooManyTags(e) => Some(serde_json::to_value(&e.context).unwrap()),
+        Error::JournalReactionInvalidEmoji(e) => Some(serde_json::to_value(&e.context).unwrap()),
+        Error::JournalAttachmentTypeNotAllowed(e) => Some(serde_json::to_value(&e.context).unwrap()),
+        Error::JournalAttachmentFileTooLarge(e) => Some(serde_json::to_value(&e.context).unwrap()),
+        Error::JournalAttachmentStorageQuotaExceeded(e) => Some(serde_json::to_value(&e.context).unwrap()),
+        Error::JournalAttachmentDemoReadOnly(e) => Some(serde_json::to_value(&e.context).unwrap()),
+        Error::JournalAttachmentNotAudio(e) => Some(serde_json::to_value(&e.context).unwrap()),
+        Error::JournalAttachmentExpired(e) => Some(serde_json::to_value(&e.context).unwrap()),
+        Error::JournalAttachmentNoTranscript(e) => Some(serde_json::to_value(&e.context).unwrap()),
+        Error::JournalAttachmentNotNoteAuthor(e) => Some(serde_json::to_value(&e.context).unwrap()),
+        Error::JournalAttachmentNotRotatable(e) => Some(serde_json::to_value(&e.context).unwrap()),
+        Error::JournalAttachmentImageTooLarge(e) => Some(serde_json::to_value(&e.context).unwrap()),
+        Error::JournalAttachmentSharedDemoAsset(e) => Some(serde_json::to_value(&e.context).unwrap()),
+        Error::JournalAttachmentChanged(e) => Some(serde_json::to_value(&e.context).unwrap()),
+        Error::ChatChannelAccessRequired(e) => Some(serde_json::to_value(&e.context).unwrap()),
+        Error::ChatChannelJoinRequired(e) => Some(serde_json::to_value(&e.context).unwrap()),
+        Error::ChatChannelAdminRequired(e) => Some(serde_json::to_value(&e.context).unwrap()),
+        Error::ChatChannelDefaultChannel(e) => Some(serde_json::to_value(&e.context).unwrap()),
+        Error::ChatChannelNameTaken(e) => Some(serde_json::to_value(&e.context).unwrap()),
+        Error::ChatChannelArchived(e) => Some(serde_json::to_value(&e.context).unwrap()),
+        Error::ChatMessageNotSender(e) => Some(serde_json::to_value(&e.context).unwrap()),
+        Error::ChatMessageSystemMessage(e) => Some(serde_json::to_value(&e.context).unwrap()),
+        Error::ChatMessageDeleted(e) => Some(serde_json::to_value(&e.context).unwrap()),
+        Error::ChatMessageEditWindowExpired(e) => Some(serde_json::to_value(&e.context).unwrap()),
+        Error::ChatMessageEmpty(e) => Some(serde_json::to_value(&e.context).unwrap()),
+        Error::ChatMessageConsignedInJournal(e) => Some(serde_json::to_value(&e.context).unwrap()),
+        Error::ChatMessageOwnMessage(e) => Some(serde_json::to_value(&e.context).unwrap()),
+        Error::ChatReactionInvalidEmoji(e) => Some(serde_json::to_value(&e.context).unwrap()),
+        Error::ChatBlockSelf(e) => Some(serde_json::to_value(&e.context).unwrap()),
+        Error::ChatAttachmentTypeNotAllowed(e) => Some(serde_json::to_value(&e.context).unwrap()),
+        Error::ChatAttachmentFileTooLarge(e) => Some(serde_json::to_value(&e.context).unwrap()),
+        Error::ChatAttachmentStorageQuotaExceeded(e) => Some(serde_json::to_value(&e.context).unwrap()),
+        Error::ChatAttachmentDemoReadOnly(e) => Some(serde_json::to_value(&e.context).unwrap()),
+        Error::ChatAttachmentNotAudio(e) => Some(serde_json::to_value(&e.context).unwrap()),
+        Error::ChatAttachmentExpired(e) => Some(serde_json::to_value(&e.context).unwrap()),
+        Error::ChatAttachmentNoTranscript(e) => Some(serde_json::to_value(&e.context).unwrap()),
+        Error::ChatAttachmentNotSender(e) => Some(serde_json::to_value(&e.context).unwrap()),
+        Error::ChatAttachmentNotRotatable(e) => Some(serde_json::to_value(&e.context).unwrap()),
+        Error::ChatAttachmentImageTooLarge(e) => Some(serde_json::to_value(&e.context).unwrap()),
+        Error::ChatAttachmentSharedDemoAsset(e) => Some(serde_json::to_value(&e.context).unwrap()),
+        Error::ChatAttachmentChanged(e) => Some(serde_json::to_value(&e.context).unwrap()),
+        Error::AccountingLedgerTagScoped(e) => Some(serde_json::to_value(&e.context).unwrap()),
+        Error::AccountingLedgerIncomplete(e) => Some(serde_json::to_value(&e.context).unwrap()),
+        Error::AccountingReportPeriodSpansFiscalYears(e) => Some(serde_json::to_value(&e.context).unwrap()),
+        Error::AccountingReportTooLarge(e) => Some(serde_json::to_value(&e.context).unwrap()),
         Error::EinvoicingOrganizationPaidPlanRequired(e) => Some(serde_json::to_value(&e.context).unwrap()),
         Error::EinvoicingOrganizationNotSubject(e) => Some(serde_json::to_value(&e.context).unwrap()),
         Error::EinvoicingConnectionNotConnected(e) => Some(serde_json::to_value(&e.context).unwrap()),
@@ -278,6 +398,8 @@ async fn every_error_code_is_its_variant() {
         (409, r#"{"code": "billing.invoice.correction-fixed", "context": {"reason": "reason"}, "error": "The invoice this credit note corrects can no longer be changed. Nothing was written.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
         (409, r#"{"code": "billing.invoice.not-correctable", "context": {"invoiceId": "invoice_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f"}, "error": "This credit note cannot correct that invoice: it corrects an issued invoice of the same customer, dated no later than the credit note, not cancelled already, and one the caller can see (GET …/correctable-invoices lists them). Nothing was written.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
         (503, r#"{"code": "billing.invoice.not-duplicable", "context": {"reason": "reason"}, "error": "This invoice is not copied as a new draft: a credit note is never duplicated, and a copy needs its customer and its articles within the caller's tag scope, its customer still on file. Nothing was created for it.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
+        (503, r#"{"code": "billing.invoice.reinvoice-skipped", "context": {"reason": "reason", "creditNoteAmount": {"amount": "12.50", "currency": "EUR"}, "invoiceAmount": {"amount": "12.50", "currency": "EUR"}}, "error": "This invoice is left out of the batch re-billing (POST …/batch-reinvoice): nothing was created for it, the rest of the batch went through. Its preview (…/batch-reinvoice-preview) counts these by reason.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
+        (503, r#"{"code": "billing.invoice.reinvoice-conflict", "context": {}, "error": "The batch re-billing was refused whole and nothing was written: an invoice it issued would not have equalled its credit note, or the credit notes changed while it ran. Read the preview again, then retry.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
         (409, r#"{"code": "quotations.quotation.transition-refused", "context": {"status": "status", "to": "to"}, "error": "The quotation's status does not lead to the one asked: a quotation is shared while VALIDATED, approved while SHARED, ordered or billed while APPROVED, and cancelled unless it was converted (ORDERED, INVOICED). Nothing was written.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
         (409, r#"{"code": "quotations.quotation.not-extendable", "context": {"status": "status"}, "error": "Only a quotation still waiting for its customer's answer (VALIDATED, SHARED) or EXPIRED gets a new validity date: an approved, cancelled or converted one has had its answer. Nothing was written.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
         (409, r#"{"code": "quotations.quotation.converted", "context": {"kind": "kind", "id": "order_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f"}, "error": "The quotation was converted and the order or the invoice it made still lives: delete that one first (its deletion takes the quotation back to APPROVED). Nothing was deleted.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
@@ -305,6 +427,55 @@ async fn every_error_code_is_its_variant() {
         (409, r#"{"code": "delivery-notes.delivery-note.deposit-draft-pending", "context": {}, "error": "The delivery note's order is billed in proportion to its deposits, and one of them is still a draft: validate or delete it first, otherwise this invoice would not deduct it. Nothing was created.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
         (503, r#"{"code": "delivery-notes.delivery-note.recipient-unsubscribed", "context": {"emailAddressId": "companyEmailAddress_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f"}, "error": "This address unsubscribed from the organization's e-mails: the delivery note was not sent to it.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
         (409, r#"{"code": "delivery-notes.delivery-note.lot-blocked", "context": {"lot": "lot", "lots": ["lots"], "stockIds": ["stockIds"]}, "error": "A line takes stock out of a lot that is blocked (by hand, or by a recall): a blocked lot no longer leaves the stock, on no delivery note. Unblock the lot, or choose another one. Nothing was written.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
+        (403, r#"{"code": "journal.journal-note.not-author", "context": {}, "error": "A journal note is edited and deleted by its author, by the member who consigned it, and, for a deletion, by a member who manages the organization's roles. Nothing was written.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
+        (422, r#"{"code": "journal.journal-note.empty", "context": {}, "error": "A journal note carries something: text, a file, or the chat message it consigns. Nothing was written.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
+        (409, r#"{"code": "journal.journal-note.source-deleted", "context": {"chatMessageId": "chatMessage_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f"}, "error": "The chat message to consign was deleted: it is no longer a message a journal note can point at.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
+        (409, r#"{"code": "journal.journal-note.source-ephemeral", "context": {"chatMessageId": "chatMessage_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f"}, "error": "The chat message to consign carries a file that expires: a note points at its message instead of copying it, so the file would vanish from the journal on its deadline, against the sender's choice. Nothing was written.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
+        (422, r#"{"code": "journal.journal-note.too-many-tags", "context": {"max": 1}, "error": "A journal note carries at most ten hashtags, those of its body and those added. Nothing was written.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
+        (422, r#"{"code": "journal.reaction.invalid-emoji", "context": {}, "error": "A reaction is one emoji of sixteen characters at most; the path named something else.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
+        (415, r#"{"code": "journal.attachment.type-not-allowed", "context": {"contentType": "contentType"}, "error": "The file's type is not one the logbook keeps (documents, images, audio, video; a demo organization takes images and audio only). Nothing was stored.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
+        (413, r#"{"code": "journal.attachment.file-too-large", "context": {"maxBytes": 1, "contentType": "contentType"}, "error": "The file is larger than its type allows (25 MB; 20 MB for a video). Nothing was stored.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
+        (413, r#"{"code": "journal.attachment.storage-quota-exceeded", "context": {"quotaBytes": 1}, "error": "The organization's storage for attachments, shared by the discussions and the logbook, would be exceeded. Nothing was stored.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
+        (403, r#"{"code": "journal.attachment.demo-read-only", "context": {}, "error": "A demo organization does not transcribe: nothing was done.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
+        (422, r#"{"code": "journal.attachment.not-audio", "context": {"contentType": "contentType"}, "error": "Only an audio file is transcribed.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
+        (410, r#"{"code": "journal.attachment.expired", "context": {}, "error": "The attachment was ephemeral and its file has been deleted: there is nothing left to transcribe or rotate.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
+        (404, r#"{"code": "journal.attachment.no-transcript", "context": {"journalAttachmentId": "journalAttachment_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f"}, "error": "Nobody has asked for this attachment's transcript yet (POST …/transcript starts it).", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
+        (403, r#"{"code": "journal.attachment.not-note-author", "context": {}, "error": "Only the author of the note, the member who filed it, or a member who manages roles may rotate its photo. Nothing was changed.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
+        (415, r#"{"code": "journal.attachment.not-rotatable", "context": {"contentType": "contentType"}, "error": "Only a JPEG, PNG or WebP image can be rotated. Nothing was changed.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
+        (413, r#"{"code": "journal.attachment.image-too-large", "context": {}, "error": "The image is too large to be rotated (its decoded size is bounded). Nothing was changed.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
+        (409, r#"{"code": "journal.attachment.shared-demo-asset", "context": {}, "error": "This photo is shared by every demo organization: it is never rewritten. Nothing was changed.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
+        (409, r#"{"code": "journal.attachment.changed", "context": {}, "error": "The attachment changed while it was rotated (deleted, expired or rotated by someone else). Nothing was changed.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
+        (403, r#"{"code": "chat.channel.access-required", "context": {}, "error": "The caller lost the right to use the discussions in the channel's organization: its channels are closed to them until it is given back.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
+        (403, r#"{"code": "chat.channel.join-required", "context": {}, "error": "This gesture needs the caller to be a member of the channel, and they are not. A public channel is joined first.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
+        (403, r#"{"code": "chat.channel.admin-required", "context": {}, "error": "This gesture is for the channel's administrators (and, on a public channel, for the members who manage the organization's channels). Nothing was changed.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
+        (409, r#"{"code": "chat.channel.default-channel", "context": {}, "error": "The organization's default channel keeps its identity: it is neither archived, left nor emptied. Nothing was changed.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
+        (409, r#"{"code": "chat.channel.name-taken", "context": {}, "error": "A live channel of the organization already bears this name. Nothing was written.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
+        (409, r#"{"code": "chat.channel.archived", "context": {}, "error": "The channel is archived: nothing is written in it until it is restored. Nothing was changed.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
+        (403, r#"{"code": "chat.message.not-sender", "context": {}, "error": "A message is edited by its sender alone, and deleted by its sender or by a channel administrator. Nothing was changed.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
+        (409, r#"{"code": "chat.message.system-message", "context": {}, "error": "A service line (« a rejoint le canal ») tells who joined or left: it is neither edited, deleted nor opened as a thread. Nothing was changed.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
+        (409, r#"{"code": "chat.message.deleted", "context": {}, "error": "The message was deleted: it is not edited any more. Nothing was changed.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
+        (409, r#"{"code": "chat.message.edit-window-expired", "context": {"minutes": 1}, "error": "A message is edited during the fifteen minutes that follow it; this one is older. Nothing was changed.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
+        (422, r#"{"code": "chat.message.empty", "context": {}, "error": "A message carries something: text, or a file the sender already uploaded and may link. Nothing was written.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
+        (409, r#"{"code": "chat.message.consigned-in-journal", "context": {"journalNoteId": "journalNote_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f"}, "error": "A journal note consigns this message, and holds its files: delete the note first. Nothing was deleted.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
+        (422, r#"{"code": "chat.message.own-message", "context": {}, "error": "One does not report one's own message. Nothing was recorded.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
+        (422, r#"{"code": "chat.reaction.invalid-emoji", "context": {}, "error": "A reaction is one emoji of sixteen characters at most; the path named something else.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
+        (422, r#"{"code": "chat.block.self", "context": {}, "error": "One does not block oneself. Nothing was recorded.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
+        (415, r#"{"code": "chat.attachment.type-not-allowed", "context": {"contentType": "contentType"}, "error": "The file's type is not one the discussions keep (documents, images, audio, video; a demo organization takes images and audio only). Nothing was stored.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
+        (413, r#"{"code": "chat.attachment.file-too-large", "context": {"maxBytes": 1, "contentType": "contentType"}, "error": "The file is larger than its type allows (25 MB; 20 MB for a video). Nothing was stored.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
+        (413, r#"{"code": "chat.attachment.storage-quota-exceeded", "context": {"quotaBytes": 1}, "error": "The organization's storage for attachments, shared by the discussions and the logbook, would be exceeded. Nothing was stored.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
+        (403, r#"{"code": "chat.attachment.demo-read-only", "context": {}, "error": "A demo organization does not transcribe: nothing was done.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
+        (422, r#"{"code": "chat.attachment.not-audio", "context": {"contentType": "contentType"}, "error": "Only an audio file is transcribed.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
+        (410, r#"{"code": "chat.attachment.expired", "context": {}, "error": "The attachment was ephemeral and its file has been deleted: there is nothing left to transcribe or rotate.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
+        (404, r#"{"code": "chat.attachment.no-transcript", "context": {"chatAttachmentId": "chatAttachment_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f"}, "error": "Nobody has asked for this attachment's transcript yet (POST …/transcript starts it).", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
+        (403, r#"{"code": "chat.attachment.not-sender", "context": {}, "error": "Only the sender of the message, or an administrator of the channel, may rotate its photo. Nothing was changed.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
+        (415, r#"{"code": "chat.attachment.not-rotatable", "context": {"contentType": "contentType"}, "error": "Only a JPEG, PNG or WebP image can be rotated. Nothing was changed.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
+        (413, r#"{"code": "chat.attachment.image-too-large", "context": {}, "error": "The image is too large to be rotated (its decoded size is bounded). Nothing was changed.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
+        (409, r#"{"code": "chat.attachment.shared-demo-asset", "context": {}, "error": "This photo is shared by every demo organization: it is never rewritten. Nothing was changed.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
+        (409, r#"{"code": "chat.attachment.changed", "context": {}, "error": "The attachment changed while it was rotated (deleted, expired or rotated by someone else). Nothing was changed.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
+        (403, r#"{"code": "accounting.ledger.tag-scoped", "context": {"categories": ["categories"]}, "error": "The caller's tag scope restricts what it sees (a member's, a role's or an organization key's), and the ledger is not tagged: its entries carry every customer and every invoice. Such a caller never reads the ledger's lines or amounts; the chart of accounts, its mappings, the fiscal years and the integrity check stay open to it.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
+        (409, r#"{"code": "accounting.ledger.incomplete", "context": {"pending": 1, "missing": 1}, "error": "Documents of the period have no entry in the ledger, so the file would leave them out: pending ones (a validated invoice, a payment of such an invoice, an accepted incoming e-invoice) Myle books on its next start; missing ones nothing books any more (dated in a closed fiscal year, a payment of an invoice already booked, an approved expense). The Stripe payout fees are not counted. To take the file as it is anyway, send allowIncomplete=true.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
+        (422, r#"{"code": "accounting.report.period-spans-fiscal-years", "context": {"fiscalYearIds": ["fiscalYearIds"]}, "error": "The period meets more than one fiscal year. A report summing the ledger reads one fiscal year at a time: across a closing it would count the balances twice (the closed year's movements and the opening entries carrying them), and a FEC would number two entries alike. Ask for each fiscal year, or a period inside one.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
+        (422, r#"{"code": "accounting.report.too-large", "context": {"limit": 1, "count": 1}, "error": "The report would hold more than this operation answers at once: ask for a shorter period.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
         (402, r#"{"code": "einvoicing.organization.paid-plan-required", "context": {}, "error": "E-invoicing comes with a paid plan: an organization on a trial or without a paid subscription cannot connect to the e-invoicing platform, nor submit invoices unless it connected before. Nothing was done.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
         (409, r#"{"code": "einvoicing.organization.not-subject", "context": {}, "error": "The organization is declared an individual or a foreign company: it is outside the mandatory e-invoicing reform, and has nothing to connect.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
         (409, r#"{"code": "einvoicing.connection.not-connected", "context": {}, "error": "The organization is not connected to the e-invoicing platform: connect it first (POST …/einvoicing/connect, with a signed-in session).", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
@@ -1671,6 +1842,166 @@ async fn get_delivery_mode() {
     check("getDeliveryMode", |m| Box::pin(call_get_delivery_mode(m))).await;
 }
 
+async fn call_list_journal_notes(myle: Myle) -> Answer {
+    let page = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").journal_notes().list().send().await?;
+    Ok((serde_json::to_value(&page.data).unwrap(), None))
+}
+
+#[tokio::test]
+async fn list_journal_notes() {
+    check("listJournalNotes", |m| Box::pin(call_list_journal_notes(m))).await;
+}
+
+async fn call_create_journal_note(myle: Myle) -> Answer {
+    let resource = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").journal_notes().create().send().await?;
+    Ok((serde_json::to_value(&*resource).unwrap(), resource.etag().map(String::from)))
+}
+
+#[tokio::test]
+async fn create_journal_note() {
+    check("createJournalNote", |m| Box::pin(call_create_journal_note(m))).await;
+}
+
+async fn call_list_pinned_journal_notes(myle: Myle) -> Answer {
+    let page = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").journal_notes().list_pinned().send().await?;
+    Ok((serde_json::to_value(&page.data).unwrap(), None))
+}
+
+#[tokio::test]
+async fn list_pinned_journal_notes() {
+    check("listPinnedJournalNotes", |m| Box::pin(call_list_pinned_journal_notes(m))).await;
+}
+
+async fn call_list_journal_note_tags(myle: Myle) -> Answer {
+    let page = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").journal_notes().list_tags().send().await?;
+    Ok((serde_json::to_value(&page.data).unwrap(), None))
+}
+
+#[tokio::test]
+async fn list_journal_note_tags() {
+    check("listJournalNoteTags", |m| Box::pin(call_list_journal_note_tags(m))).await;
+}
+
+async fn call_list_journal_note_activity(myle: Myle) -> Answer {
+    let page = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").journal_notes().list_activity().send().await?;
+    Ok((serde_json::to_value(&page.data).unwrap(), None))
+}
+
+#[tokio::test]
+async fn list_journal_note_activity() {
+    check("listJournalNoteActivity", |m| Box::pin(call_list_journal_note_activity(m))).await;
+}
+
+async fn call_list_journal_read_receipts(myle: Myle) -> Answer {
+    let page = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").journal_notes().list_journal_read_receipts().send().await?;
+    Ok((serde_json::to_value(&page.data).unwrap(), None))
+}
+
+#[tokio::test]
+async fn list_journal_read_receipts() {
+    check("listJournalReadReceipts", |m| Box::pin(call_list_journal_read_receipts(m))).await;
+}
+
+async fn call_mark_journal_read(myle: Myle) -> Answer {
+    let resource = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").journal_notes().mark_journal_read().send().await?;
+    Ok((serde_json::to_value(&*resource).unwrap(), resource.etag().map(String::from)))
+}
+
+#[tokio::test]
+async fn mark_journal_read() {
+    check("markJournalRead", |m| Box::pin(call_mark_journal_read(m))).await;
+}
+
+async fn call_get_journal_note(myle: Myle) -> Answer {
+    let resource = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").journal_notes().get("journalNote_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").send().await?;
+    Ok((serde_json::to_value(&*resource).unwrap(), resource.etag().map(String::from)))
+}
+
+#[tokio::test]
+async fn get_journal_note() {
+    check("getJournalNote", |m| Box::pin(call_get_journal_note(m))).await;
+}
+
+async fn call_delete_journal_note(myle: Myle) -> Answer {
+    myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").journal_notes().delete("journalNote_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").send().await?;
+    Ok((Value::Null, None))
+}
+
+#[tokio::test]
+async fn delete_journal_note() {
+    check("deleteJournalNote", |m| Box::pin(call_delete_journal_note(m))).await;
+}
+
+async fn call_update_journal_note(myle: Myle) -> Answer {
+    let resource = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").journal_notes().update("journalNote_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").send().await?;
+    Ok((serde_json::to_value(&*resource).unwrap(), resource.etag().map(String::from)))
+}
+
+#[tokio::test]
+async fn update_journal_note() {
+    check("updateJournalNote", |m| Box::pin(call_update_journal_note(m))).await;
+}
+
+async fn call_pin_journal_note(myle: Myle) -> Answer {
+    let resource = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").journal_notes().pin("journalNote_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").send().await?;
+    Ok((serde_json::to_value(&*resource).unwrap(), resource.etag().map(String::from)))
+}
+
+#[tokio::test]
+async fn pin_journal_note() {
+    check("pinJournalNote", |m| Box::pin(call_pin_journal_note(m))).await;
+}
+
+async fn call_unpin_journal_note(myle: Myle) -> Answer {
+    let resource = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").journal_notes().unpin("journalNote_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").send().await?;
+    Ok((serde_json::to_value(&*resource).unwrap(), resource.etag().map(String::from)))
+}
+
+#[tokio::test]
+async fn unpin_journal_note() {
+    check("unpinJournalNote", |m| Box::pin(call_unpin_journal_note(m))).await;
+}
+
+async fn call_list_journal_note_revisions(myle: Myle) -> Answer {
+    let page = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").journal_notes().revisions().list("journalNote_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").send().await?;
+    Ok((serde_json::to_value(&page.data).unwrap(), None))
+}
+
+#[tokio::test]
+async fn list_journal_note_revisions() {
+    check("listJournalNoteRevisions", |m| Box::pin(call_list_journal_note_revisions(m))).await;
+}
+
+async fn call_add_journal_note_reaction(myle: Myle) -> Answer {
+    let resource = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").journal_notes().reactions().add("journalNote_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", "reactionId").send().await?;
+    Ok((serde_json::to_value(&*resource).unwrap(), resource.etag().map(String::from)))
+}
+
+#[tokio::test]
+async fn add_journal_note_reaction() {
+    check("addJournalNoteReaction", |m| Box::pin(call_add_journal_note_reaction(m))).await;
+}
+
+async fn call_remove_journal_note_reaction(myle: Myle) -> Answer {
+    let resource = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").journal_notes().reactions().remove("journalNote_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", "reactionId").send().await?;
+    Ok((serde_json::to_value(&*resource).unwrap(), resource.etag().map(String::from)))
+}
+
+#[tokio::test]
+async fn remove_journal_note_reaction() {
+    check("removeJournalNoteReaction", |m| Box::pin(call_remove_journal_note_reaction(m))).await;
+}
+
+async fn call_get_journal_unread_summary(myle: Myle) -> Answer {
+    let resource = myle.me().journal().get_unread_summary().send().await?;
+    Ok((serde_json::to_value(&*resource).unwrap(), resource.etag().map(String::from)))
+}
+
+#[tokio::test]
+async fn get_journal_unread_summary() {
+    check("getJournalUnreadSummary", |m| Box::pin(call_get_journal_unread_summary(m))).await;
+}
+
 async fn call_get_einvoicing(myle: Myle) -> Answer {
     let resource = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").einvoicing().get().send().await?;
     Ok((serde_json::to_value(&*resource).unwrap(), resource.etag().map(String::from)))
@@ -1981,6 +2312,656 @@ async fn get_invoice_payment_status() {
     check("getInvoicePaymentStatus", |m| Box::pin(call_get_invoice_payment_status(m))).await;
 }
 
+async fn call_list_chart_accounts(myle: Myle) -> Answer {
+    let page = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").chart_accounts().list().send().await?;
+    Ok((serde_json::to_value(&page.data).unwrap(), None))
+}
+
+#[tokio::test]
+async fn list_chart_accounts() {
+    check("listChartAccounts", |m| Box::pin(call_list_chart_accounts(m))).await;
+}
+
+async fn call_list_chart_account_mappings(myle: Myle) -> Answer {
+    let page = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").chart_account_mappings().list().send().await?;
+    Ok((serde_json::to_value(&page.data).unwrap(), None))
+}
+
+#[tokio::test]
+async fn list_chart_account_mappings() {
+    check("listChartAccountMappings", |m| Box::pin(call_list_chart_account_mappings(m))).await;
+}
+
+async fn call_list_journal_entries(myle: Myle) -> Answer {
+    let page = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").journal_entries().list().send().await?;
+    Ok((serde_json::to_value(&page.data).unwrap(), None))
+}
+
+#[tokio::test]
+async fn list_journal_entries() {
+    check("listJournalEntries", |m| Box::pin(call_list_journal_entries(m))).await;
+}
+
+async fn call_get_journal_entry(myle: Myle) -> Answer {
+    let resource = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").journal_entries().get("journalEntry_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").send().await?;
+    Ok((serde_json::to_value(&*resource).unwrap(), resource.etag().map(String::from)))
+}
+
+#[tokio::test]
+async fn get_journal_entry() {
+    check("getJournalEntry", |m| Box::pin(call_get_journal_entry(m))).await;
+}
+
+async fn call_list_journal_lines(myle: Myle) -> Answer {
+    let page = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").journal_lines().list().send().await?;
+    Ok((serde_json::to_value(&page.data).unwrap(), None))
+}
+
+#[tokio::test]
+async fn list_journal_lines() {
+    check("listJournalLines", |m| Box::pin(call_list_journal_lines(m))).await;
+}
+
+async fn call_list_fiscal_years(myle: Myle) -> Answer {
+    let page = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").fiscal_years().list().send().await?;
+    Ok((serde_json::to_value(&page.data).unwrap(), None))
+}
+
+#[tokio::test]
+async fn list_fiscal_years() {
+    check("listFiscalYears", |m| Box::pin(call_list_fiscal_years(m))).await;
+}
+
+async fn call_get_fiscal_year(myle: Myle) -> Answer {
+    let resource = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").fiscal_years().get("fiscalYear_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").send().await?;
+    Ok((serde_json::to_value(&*resource).unwrap(), resource.etag().map(String::from)))
+}
+
+#[tokio::test]
+async fn get_fiscal_year() {
+    check("getFiscalYear", |m| Box::pin(call_get_fiscal_year(m))).await;
+}
+
+async fn call_get_trial_balance(myle: Myle) -> Answer {
+    let resource = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").reports().get_trial_balance().send().await?;
+    Ok((serde_json::to_value(&*resource).unwrap(), resource.etag().map(String::from)))
+}
+
+#[tokio::test]
+async fn get_trial_balance() {
+    check("getTrialBalance", |m| Box::pin(call_get_trial_balance(m))).await;
+}
+
+async fn call_get_general_ledger(myle: Myle) -> Answer {
+    let resource = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").reports().get_general_ledger().account_number("accountNumber").send().await?;
+    Ok((serde_json::to_value(&*resource).unwrap(), resource.etag().map(String::from)))
+}
+
+#[tokio::test]
+async fn get_general_ledger() {
+    check("getGeneralLedger", |m| Box::pin(call_get_general_ledger(m))).await;
+}
+
+async fn call_get_financial_statements(myle: Myle) -> Answer {
+    let resource = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").reports().get_financial_statements().send().await?;
+    Ok((serde_json::to_value(&*resource).unwrap(), resource.etag().map(String::from)))
+}
+
+#[tokio::test]
+async fn get_financial_statements() {
+    check("getFinancialStatements", |m| Box::pin(call_get_financial_statements(m))).await;
+}
+
+async fn call_get_vat_return(myle: Myle) -> Answer {
+    let resource = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").reports().get_vat_return().send().await?;
+    Ok((serde_json::to_value(&*resource).unwrap(), resource.etag().map(String::from)))
+}
+
+#[tokio::test]
+async fn get_vat_return() {
+    check("getVatReturn", |m| Box::pin(call_get_vat_return(m))).await;
+}
+
+async fn call_get_ledger_integrity(myle: Myle) -> Answer {
+    let resource = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").reports().get_ledger_integrity().send().await?;
+    Ok((serde_json::to_value(&*resource).unwrap(), resource.etag().map(String::from)))
+}
+
+#[tokio::test]
+async fn get_ledger_integrity() {
+    check("getLedgerIntegrity", |m| Box::pin(call_get_ledger_integrity(m))).await;
+}
+
+async fn call_list_vat_declarations(myle: Myle) -> Answer {
+    let page = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").vat_declarations().list().send().await?;
+    Ok((serde_json::to_value(&page.data).unwrap(), None))
+}
+
+#[tokio::test]
+async fn list_vat_declarations() {
+    check("listVatDeclarations", |m| Box::pin(call_list_vat_declarations(m))).await;
+}
+
+async fn call_get_vat_declaration(myle: Myle) -> Answer {
+    let resource = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").vat_declarations().get("vatDeclaration_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").send().await?;
+    Ok((serde_json::to_value(&*resource).unwrap(), resource.etag().map(String::from)))
+}
+
+#[tokio::test]
+async fn get_vat_declaration() {
+    check("getVatDeclaration", |m| Box::pin(call_get_vat_declaration(m))).await;
+}
+
+async fn call_get_vat_declaration_box_sources(myle: Myle) -> Answer {
+    let resource = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").vat_declarations().get_box_sources("vatDeclaration_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").box_id("boxId").send().await?;
+    Ok((serde_json::to_value(&*resource).unwrap(), resource.etag().map(String::from)))
+}
+
+#[tokio::test]
+async fn get_vat_declaration_box_sources() {
+    check("getVatDeclarationBoxSources", |m| Box::pin(call_get_vat_declaration_box_sources(m))).await;
+}
+
+async fn call_upload_journal_attachment(myle: Myle) -> Answer {
+    let resource = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").journal_attachments().upload().file(myle::FileUpload::from_bytes(support::base64_decode("AAH+/015bGUgdXBsb2FkDQotLW15bGUtYm91bmRhcnktbG9va2FsaWtlDQqAgSBlbmQK"))).filename("notes.bin").ttl_seconds(1).send().await?;
+    Ok((serde_json::to_value(&*resource).unwrap(), resource.etag().map(String::from)))
+}
+
+#[tokio::test]
+async fn upload_journal_attachment() {
+    check("uploadJournalAttachment", |m| Box::pin(call_upload_journal_attachment(m))).await;
+}
+
+async fn call_delete_journal_attachment(myle: Myle) -> Answer {
+    myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").journal_attachments().delete("journalAttachment_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").send().await?;
+    Ok((Value::Null, None))
+}
+
+#[tokio::test]
+async fn delete_journal_attachment() {
+    check("deleteJournalAttachment", |m| Box::pin(call_delete_journal_attachment(m))).await;
+}
+
+async fn call_get_journal_attachment_transcript(myle: Myle) -> Answer {
+    let resource = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").journal_attachments().get_transcript("journalAttachment_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").send().await?;
+    Ok((serde_json::to_value(&*resource).unwrap(), resource.etag().map(String::from)))
+}
+
+#[tokio::test]
+async fn get_journal_attachment_transcript() {
+    check("getJournalAttachmentTranscript", |m| Box::pin(call_get_journal_attachment_transcript(m))).await;
+}
+
+async fn call_request_journal_attachment_transcript(myle: Myle) -> Answer {
+    let resource = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").journal_attachments().request_transcript("journalAttachment_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").send().await?;
+    Ok((serde_json::to_value(&*resource).unwrap(), resource.etag().map(String::from)))
+}
+
+#[tokio::test]
+async fn request_journal_attachment_transcript() {
+    check("requestJournalAttachmentTranscript", |m| Box::pin(call_request_journal_attachment_transcript(m))).await;
+}
+
+async fn call_rotate_journal_attachment(myle: Myle) -> Answer {
+    let resource = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").journal_attachments().rotate("journalAttachment_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").quarter_turns(1).send().await?;
+    Ok((serde_json::to_value(&*resource).unwrap(), resource.etag().map(String::from)))
+}
+
+#[tokio::test]
+async fn rotate_journal_attachment() {
+    check("rotateJournalAttachment", |m| Box::pin(call_rotate_journal_attachment(m))).await;
+}
+
+async fn call_get_me_chat_unread_summary(myle: Myle) -> Answer {
+    let resource = myle.me().chat().get_me_unread_summary().send().await?;
+    Ok((serde_json::to_value(&*resource).unwrap(), resource.etag().map(String::from)))
+}
+
+#[tokio::test]
+async fn get_me_chat_unread_summary() {
+    check("getMeChatUnreadSummary", |m| Box::pin(call_get_me_chat_unread_summary(m))).await;
+}
+
+async fn call_get_me_chat_inbox(myle: Myle) -> Answer {
+    let resource = myle.me().chat().get_me_inbox().send().await?;
+    Ok((serde_json::to_value(&*resource).unwrap(), resource.etag().map(String::from)))
+}
+
+#[tokio::test]
+async fn get_me_chat_inbox() {
+    check("getMeChatInbox", |m| Box::pin(call_get_me_chat_inbox(m))).await;
+}
+
+async fn call_get_me_chat_messages(myle: Myle) -> Answer {
+    let page = myle.me().chat_messages().get_me().q("q").send().await?;
+    Ok((serde_json::to_value(&page.data).unwrap(), None))
+}
+
+#[tokio::test]
+async fn get_me_chat_messages() {
+    check("getMeChatMessages", |m| Box::pin(call_get_me_chat_messages(m))).await;
+}
+
+async fn call_get_me_chat_blocked_users(myle: Myle) -> Answer {
+    let page = myle.me().chat().blocked_users().get_me().send().await?;
+    Ok((serde_json::to_value(&page.data).unwrap(), None))
+}
+
+#[tokio::test]
+async fn get_me_chat_blocked_users() {
+    check("getMeChatBlockedUsers", |m| Box::pin(call_get_me_chat_blocked_users(m))).await;
+}
+
+async fn call_block_chat_user(myle: Myle) -> Answer {
+    myle.me().chat().blocked_users().block_chat_user("user_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").send().await?;
+    Ok((Value::Null, None))
+}
+
+#[tokio::test]
+async fn block_chat_user() {
+    check("blockChatUser", |m| Box::pin(call_block_chat_user(m))).await;
+}
+
+async fn call_unblock_chat_user(myle: Myle) -> Answer {
+    myle.me().chat().blocked_users().unblock_chat_user("user_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").send().await?;
+    Ok((Value::Null, None))
+}
+
+#[tokio::test]
+async fn unblock_chat_user() {
+    check("unblockChatUser", |m| Box::pin(call_unblock_chat_user(m))).await;
+}
+
+async fn call_list_chat_channels(myle: Myle) -> Answer {
+    let page = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").chat_channels().list().send().await?;
+    Ok((serde_json::to_value(&page.data).unwrap(), None))
+}
+
+#[tokio::test]
+async fn list_chat_channels() {
+    check("listChatChannels", |m| Box::pin(call_list_chat_channels(m))).await;
+}
+
+async fn call_create_chat_channel(myle: Myle) -> Answer {
+    let resource = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").chat_channels().create().name("name").visibility("visibility").send().await?;
+    Ok((serde_json::to_value(&*resource).unwrap(), resource.etag().map(String::from)))
+}
+
+#[tokio::test]
+async fn create_chat_channel() {
+    check("createChatChannel", |m| Box::pin(call_create_chat_channel(m))).await;
+}
+
+async fn call_get_me_chat_channels(myle: Myle) -> Answer {
+    let page = myle.me().chat_channels().get_me().send().await?;
+    Ok((serde_json::to_value(&page.data).unwrap(), None))
+}
+
+#[tokio::test]
+async fn get_me_chat_channels() {
+    check("getMeChatChannels", |m| Box::pin(call_get_me_chat_channels(m))).await;
+}
+
+async fn call_get_me_chat_channel(myle: Myle) -> Answer {
+    let resource = myle.me().chat_channels().get_me_chat_channel("chatChannel_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").send().await?;
+    Ok((serde_json::to_value(&*resource).unwrap(), resource.etag().map(String::from)))
+}
+
+#[tokio::test]
+async fn get_me_chat_channel() {
+    check("getMeChatChannel", |m| Box::pin(call_get_me_chat_channel(m))).await;
+}
+
+async fn call_update_me_chat_channel(myle: Myle) -> Answer {
+    let resource = myle.me().chat_channels().update_me("chatChannel_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").send().await?;
+    Ok((serde_json::to_value(&*resource).unwrap(), resource.etag().map(String::from)))
+}
+
+#[tokio::test]
+async fn update_me_chat_channel() {
+    check("updateMeChatChannel", |m| Box::pin(call_update_me_chat_channel(m))).await;
+}
+
+async fn call_archive_chat_channel(myle: Myle) -> Answer {
+    let resource = myle.me().chat_channels().archive("chatChannel_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").send().await?;
+    Ok((serde_json::to_value(&*resource).unwrap(), resource.etag().map(String::from)))
+}
+
+#[tokio::test]
+async fn archive_chat_channel() {
+    check("archiveChatChannel", |m| Box::pin(call_archive_chat_channel(m))).await;
+}
+
+async fn call_unarchive_chat_channel(myle: Myle) -> Answer {
+    let resource = myle.me().chat_channels().unarchive("chatChannel_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").send().await?;
+    Ok((serde_json::to_value(&*resource).unwrap(), resource.etag().map(String::from)))
+}
+
+#[tokio::test]
+async fn unarchive_chat_channel() {
+    check("unarchiveChatChannel", |m| Box::pin(call_unarchive_chat_channel(m))).await;
+}
+
+async fn call_join_chat_channel(myle: Myle) -> Answer {
+    let resource = myle.me().chat_channels().join("chatChannel_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").send().await?;
+    Ok((serde_json::to_value(&*resource).unwrap(), resource.etag().map(String::from)))
+}
+
+#[tokio::test]
+async fn join_chat_channel() {
+    check("joinChatChannel", |m| Box::pin(call_join_chat_channel(m))).await;
+}
+
+async fn call_leave_chat_channel(myle: Myle) -> Answer {
+    myle.me().chat_channels().leave("chatChannel_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").send().await?;
+    Ok((Value::Null, None))
+}
+
+#[tokio::test]
+async fn leave_chat_channel() {
+    check("leaveChatChannel", |m| Box::pin(call_leave_chat_channel(m))).await;
+}
+
+async fn call_add_chat_channel_member(myle: Myle) -> Answer {
+    myle.me().chat_channels().members().add("chatChannel_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", "user_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").send().await?;
+    Ok((Value::Null, None))
+}
+
+#[tokio::test]
+async fn add_chat_channel_member() {
+    check("addChatChannelMember", |m| Box::pin(call_add_chat_channel_member(m))).await;
+}
+
+async fn call_remove_chat_channel_member(myle: Myle) -> Answer {
+    myle.me().chat_channels().members().remove("chatChannel_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", "user_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").send().await?;
+    Ok((Value::Null, None))
+}
+
+#[tokio::test]
+async fn remove_chat_channel_member() {
+    check("removeChatChannelMember", |m| Box::pin(call_remove_chat_channel_member(m))).await;
+}
+
+async fn call_set_chat_channel_notification_level(myle: Myle) -> Answer {
+    let resource = myle.me().chat_channels().set_notification_level("chatChannel_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").level("level").send().await?;
+    Ok((serde_json::to_value(&*resource).unwrap(), resource.etag().map(String::from)))
+}
+
+#[tokio::test]
+async fn set_chat_channel_notification_level() {
+    check("setChatChannelNotificationLevel", |m| Box::pin(call_set_chat_channel_notification_level(m))).await;
+}
+
+async fn call_mark_chat_channel_read(myle: Myle) -> Answer {
+    myle.me().chat_channels().mark_read("chatChannel_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").send().await?;
+    Ok((Value::Null, None))
+}
+
+#[tokio::test]
+async fn mark_chat_channel_read() {
+    check("markChatChannelRead", |m| Box::pin(call_mark_chat_channel_read(m))).await;
+}
+
+async fn call_list_chat_channel_read_receipts(myle: Myle) -> Answer {
+    let page = myle.me().chat_channels().read_receipts().list("chatChannel_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").send().await?;
+    Ok((serde_json::to_value(&page.data).unwrap(), None))
+}
+
+#[tokio::test]
+async fn list_chat_channel_read_receipts() {
+    check("listChatChannelReadReceipts", |m| Box::pin(call_list_chat_channel_read_receipts(m))).await;
+}
+
+async fn call_list_chat_channel_activity(myle: Myle) -> Answer {
+    let page = myle.me().chat_channels().activity().list("chatChannel_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").send().await?;
+    Ok((serde_json::to_value(&page.data).unwrap(), None))
+}
+
+#[tokio::test]
+async fn list_chat_channel_activity() {
+    check("listChatChannelActivity", |m| Box::pin(call_list_chat_channel_activity(m))).await;
+}
+
+async fn call_list_chat_document_references(myle: Myle) -> Answer {
+    let page = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").chat_document_references().list().q("q").send().await?;
+    Ok((serde_json::to_value(&page.data).unwrap(), None))
+}
+
+#[tokio::test]
+async fn list_chat_document_references() {
+    check("listChatDocumentReferences", |m| Box::pin(call_list_chat_document_references(m))).await;
+}
+
+async fn call_list_chat_messages(myle: Myle) -> Answer {
+    let resource = myle.me().chat_channels().messages().list_chat("chatChannel_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").send().await?;
+    Ok((serde_json::to_value(&*resource).unwrap(), resource.etag().map(String::from)))
+}
+
+#[tokio::test]
+async fn list_chat_messages() {
+    check("listChatMessages", |m| Box::pin(call_list_chat_messages(m))).await;
+}
+
+async fn call_create_chat_message(myle: Myle) -> Answer {
+    let resource = myle.me().chat_channels().messages().create_chat("chatChannel_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").send().await?;
+    Ok((serde_json::to_value(&*resource).unwrap(), resource.etag().map(String::from)))
+}
+
+#[tokio::test]
+async fn create_chat_message() {
+    check("createChatMessage", |m| Box::pin(call_create_chat_message(m))).await;
+}
+
+async fn call_get_chat_message(myle: Myle) -> Answer {
+    let resource = myle.me().chat_channels().messages().get_chat("chatChannel_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", "chatMessage_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").send().await?;
+    Ok((serde_json::to_value(&*resource).unwrap(), resource.etag().map(String::from)))
+}
+
+#[tokio::test]
+async fn get_chat_message() {
+    check("getChatMessage", |m| Box::pin(call_get_chat_message(m))).await;
+}
+
+async fn call_delete_chat_message(myle: Myle) -> Answer {
+    let resource = myle.me().chat_channels().messages().delete_chat("chatChannel_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", "chatMessage_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").send().await?;
+    Ok((serde_json::to_value(&*resource).unwrap(), resource.etag().map(String::from)))
+}
+
+#[tokio::test]
+async fn delete_chat_message() {
+    check("deleteChatMessage", |m| Box::pin(call_delete_chat_message(m))).await;
+}
+
+async fn call_update_chat_message(myle: Myle) -> Answer {
+    let resource = myle.me().chat_channels().messages().update_chat("chatChannel_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", "chatMessage_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").body("body").send().await?;
+    Ok((serde_json::to_value(&*resource).unwrap(), resource.etag().map(String::from)))
+}
+
+#[tokio::test]
+async fn update_chat_message() {
+    check("updateChatMessage", |m| Box::pin(call_update_chat_message(m))).await;
+}
+
+async fn call_add_chat_message_reaction(myle: Myle) -> Answer {
+    let resource = myle.me().chat_channels().messages().reactions().add_chat_message("chatChannel_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", "chatMessage_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", "reactionId").send().await?;
+    Ok((serde_json::to_value(&*resource).unwrap(), resource.etag().map(String::from)))
+}
+
+#[tokio::test]
+async fn add_chat_message_reaction() {
+    check("addChatMessageReaction", |m| Box::pin(call_add_chat_message_reaction(m))).await;
+}
+
+async fn call_remove_chat_message_reaction(myle: Myle) -> Answer {
+    let resource = myle.me().chat_channels().messages().reactions().remove_chat_message("chatChannel_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", "chatMessage_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", "reactionId").send().await?;
+    Ok((serde_json::to_value(&*resource).unwrap(), resource.etag().map(String::from)))
+}
+
+#[tokio::test]
+async fn remove_chat_message_reaction() {
+    check("removeChatMessageReaction", |m| Box::pin(call_remove_chat_message_reaction(m))).await;
+}
+
+async fn call_report_chat_message(myle: Myle) -> Answer {
+    myle.me().chat_channels().messages().report_chat("chatChannel_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", "chatMessage_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").reason("reason").send().await?;
+    Ok((Value::Null, None))
+}
+
+#[tokio::test]
+async fn report_chat_message() {
+    check("reportChatMessage", |m| Box::pin(call_report_chat_message(m))).await;
+}
+
+async fn call_get_chat_message_link_preview(myle: Myle) -> Answer {
+    let resource = myle.me().chat_channels().messages().get_chat_link_preview("chatChannel_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", "chatMessage_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").url("url").send().await?;
+    Ok((serde_json::to_value(&*resource).unwrap(), resource.etag().map(String::from)))
+}
+
+#[tokio::test]
+async fn get_chat_message_link_preview() {
+    check("getChatMessageLinkPreview", |m| Box::pin(call_get_chat_message_link_preview(m))).await;
+}
+
+async fn call_get_chat_thread(myle: Myle) -> Answer {
+    let resource = myle.me().chat_channels().messages().get_chat_thread("chatChannel_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", "chatMessage_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").send().await?;
+    Ok((serde_json::to_value(&*resource).unwrap(), resource.etag().map(String::from)))
+}
+
+#[tokio::test]
+async fn get_chat_thread() {
+    check("getChatThread", |m| Box::pin(call_get_chat_thread(m))).await;
+}
+
+async fn call_follow_chat_thread(myle: Myle) -> Answer {
+    myle.me().chat_channels().messages().follow_chat_thread("chatChannel_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", "chatMessage_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").send().await?;
+    Ok((Value::Null, None))
+}
+
+#[tokio::test]
+async fn follow_chat_thread() {
+    check("followChatThread", |m| Box::pin(call_follow_chat_thread(m))).await;
+}
+
+async fn call_unfollow_chat_thread(myle: Myle) -> Answer {
+    myle.me().chat_channels().messages().unfollow_chat_thread("chatChannel_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", "chatMessage_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").send().await?;
+    Ok((Value::Null, None))
+}
+
+#[tokio::test]
+async fn unfollow_chat_thread() {
+    check("unfollowChatThread", |m| Box::pin(call_unfollow_chat_thread(m))).await;
+}
+
+async fn call_mark_chat_thread_read(myle: Myle) -> Answer {
+    myle.me().chat_channels().messages().mark_chat_thread_read("chatChannel_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", "chatMessage_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").send().await?;
+    Ok((Value::Null, None))
+}
+
+#[tokio::test]
+async fn mark_chat_thread_read() {
+    check("markChatThreadRead", |m| Box::pin(call_mark_chat_thread_read(m))).await;
+}
+
+async fn call_upload_chat_attachment(myle: Myle) -> Answer {
+    let resource = myle.me().chat_channels().attachments().upload_chat("chatChannel_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").file(myle::FileUpload::from_bytes(support::base64_decode("AAH+/015bGUgdXBsb2FkDQotLW15bGUtYm91bmRhcnktbG9va2FsaWtlDQqAgSBlbmQK"))).filename("notes.bin").ttl_seconds(1).send().await?;
+    Ok((serde_json::to_value(&*resource).unwrap(), resource.etag().map(String::from)))
+}
+
+#[tokio::test]
+async fn upload_chat_attachment() {
+    check("uploadChatAttachment", |m| Box::pin(call_upload_chat_attachment(m))).await;
+}
+
+async fn call_delete_chat_attachment(myle: Myle) -> Answer {
+    myle.me().chat_channels().attachments().delete_chat("chatChannel_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", "chatAttachment_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").send().await?;
+    Ok((Value::Null, None))
+}
+
+#[tokio::test]
+async fn delete_chat_attachment() {
+    check("deleteChatAttachment", |m| Box::pin(call_delete_chat_attachment(m))).await;
+}
+
+async fn call_get_chat_attachment_transcript(myle: Myle) -> Answer {
+    let resource = myle.me().chat_channels().attachments().get_chat_transcript("chatChannel_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", "chatAttachment_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").send().await?;
+    Ok((serde_json::to_value(&*resource).unwrap(), resource.etag().map(String::from)))
+}
+
+#[tokio::test]
+async fn get_chat_attachment_transcript() {
+    check("getChatAttachmentTranscript", |m| Box::pin(call_get_chat_attachment_transcript(m))).await;
+}
+
+async fn call_request_chat_attachment_transcript(myle: Myle) -> Answer {
+    let resource = myle.me().chat_channels().attachments().request_chat_transcript("chatChannel_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", "chatAttachment_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").send().await?;
+    Ok((serde_json::to_value(&*resource).unwrap(), resource.etag().map(String::from)))
+}
+
+#[tokio::test]
+async fn request_chat_attachment_transcript() {
+    check("requestChatAttachmentTranscript", |m| Box::pin(call_request_chat_attachment_transcript(m))).await;
+}
+
+async fn call_rotate_chat_attachment(myle: Myle) -> Answer {
+    let resource = myle.me().chat_channels().attachments().rotate_chat("chatChannel_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", "chatAttachment_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").quarter_turns(1).send().await?;
+    Ok((serde_json::to_value(&*resource).unwrap(), resource.etag().map(String::from)))
+}
+
+#[tokio::test]
+async fn rotate_chat_attachment() {
+    check("rotateChatAttachment", |m| Box::pin(call_rotate_chat_attachment(m))).await;
+}
+
+async fn call_set_me_presence(myle: Myle) -> Answer {
+    myle.me().presence().set_me().state("state").device_key("deviceKey").send().await?;
+    Ok((Value::Null, None))
+}
+
+#[tokio::test]
+async fn set_me_presence() {
+    check("setMePresence", |m| Box::pin(call_set_me_presence(m))).await;
+}
+
+async fn call_get_me_presence_settings(myle: Myle) -> Answer {
+    let resource = myle.me().presence().get_me_settings().send().await?;
+    Ok((serde_json::to_value(&*resource).unwrap(), resource.etag().map(String::from)))
+}
+
+#[tokio::test]
+async fn get_me_presence_settings() {
+    check("getMePresenceSettings", |m| Box::pin(call_get_me_presence_settings(m))).await;
+}
+
+async fn call_update_me_presence_settings(myle: Myle) -> Answer {
+    let resource = myle.me().presence().update_me_settings().send().await?;
+    Ok((serde_json::to_value(&*resource).unwrap(), resource.etag().map(String::from)))
+}
+
+#[tokio::test]
+async fn update_me_presence_settings() {
+    check("updateMePresenceSettings", |m| Box::pin(call_update_me_presence_settings(m))).await;
+}
+
+async fn call_get_organization_presence(myle: Myle) -> Answer {
+    let resource = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").presence().get_organization().send().await?;
+    Ok((serde_json::to_value(&*resource).unwrap(), resource.etag().map(String::from)))
+}
+
+#[tokio::test]
+async fn get_organization_presence() {
+    check("getOrganizationPresence", |m| Box::pin(call_get_organization_presence(m))).await;
+}
+
+async fn call_signal_chat_typing(myle: Myle) -> Answer {
+    myle.me().chat_channels().signal_chat_typing("chatChannel_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").send().await?;
+    Ok((Value::Null, None))
+}
+
+#[tokio::test]
+async fn signal_chat_typing() {
+    check("signalChatTyping", |m| Box::pin(call_signal_chat_typing(m))).await;
+}
+
 async fn call_get_invoice_pdf(myle: Myle) -> myle::Result<myle::FileDownload> {
     myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").invoices().download_pdf("invoice_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").format(myle::models::InvoiceFormat::Facturx).send().await
 }
@@ -2033,4 +3014,31 @@ async fn call_get_incoming_einvoice_xml(myle: Myle) -> myle::Result<myle::FileDo
 #[tokio::test]
 async fn get_incoming_einvoice_xml() {
     check_file("getIncomingEinvoiceXml", |m| Box::pin(call_get_incoming_einvoice_xml(m))).await;
+}
+
+async fn call_get_financial_statements_pdf(myle: Myle) -> myle::Result<myle::FileDownload> {
+    myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").reports().download_pdf().sector(myle::models::ReportSector::General).send().await
+}
+
+#[tokio::test]
+async fn get_financial_statements_pdf() {
+    check_file("getFinancialStatementsPdf", |m| Box::pin(call_get_financial_statements_pdf(m))).await;
+}
+
+async fn call_get_fec(myle: Myle) -> myle::Result<myle::FileDownload> {
+    myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").reports().get_fec().send().await
+}
+
+#[tokio::test]
+async fn get_fec() {
+    check_file("getFec", |m| Box::pin(call_get_fec(m))).await;
+}
+
+async fn call_get_invoice_accounting_export(myle: Myle) -> myle::Result<myle::FileDownload> {
+    myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").reports().get_invoice_accounting_export().export_format(myle::models::ReportExportFormat::Ciel).issue_date_from("2026-11-21").issue_date_to("2026-11-21").send().await
+}
+
+#[tokio::test]
+async fn get_invoice_accounting_export() {
+    check_file("getInvoiceAccountingExport", |m| Box::pin(call_get_invoice_accounting_export(m))).await;
 }

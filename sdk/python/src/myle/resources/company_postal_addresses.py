@@ -94,14 +94,14 @@ class CompanyPostalAddresses:
             print(postal_address.id, postal_address.etag)
             ```
         """
-        body = given({"label": encode(label), "recipientLine": encode(recipient_line), "line1": encode(line1), "postalCode": encode(postal_code), "city": encode(city), "siret": encode(siret), "deliveryInstructions": encode(delivery_instructions), "openingHours": encode_list(opening_hours, encode_opening_hours_day_param)})
+        json_body = given({"label": encode(label), "recipientLine": encode(recipient_line), "line1": encode(line1), "postalCode": encode(postal_code), "city": encode(city), "siret": encode(siret), "deliveryInstructions": encode(delivery_instructions), "openingHours": encode_list(opening_hours, encode_opening_hours_day_param)})
         data, info = self._client.request(
             Request(
                 operation_id="createCompanyPostalAddress",
                 method="POST",
                 path_template="/organizations/{id}/companies/{companyId}/postal-addresses",
                 path=path("/organizations/{id}/companies/{companyId}/postal-addresses", id=self._organization_id, companyId=company_id),
-                body=body,
+                body=json_body,
                 content_type="application/json",
                 idempotent=True,
                 idempotency_key=idempotency_key,
@@ -271,14 +271,14 @@ class CompanyPostalAddresses:
             print(updated.etag)
             ```
         """
-        body = given({"label": encode(label), "recipientLine": encode(recipient_line), "line1": encode(line1), "postalCode": encode(postal_code), "city": encode(city), "siret": encode(siret), "deliveryInstructions": encode(delivery_instructions), "openingHours": encode_list(opening_hours, encode_opening_hours_day_param)})
+        json_body = given({"label": encode(label), "recipientLine": encode(recipient_line), "line1": encode(line1), "postalCode": encode(postal_code), "city": encode(city), "siret": encode(siret), "deliveryInstructions": encode(delivery_instructions), "openingHours": encode_list(opening_hours, encode_opening_hours_day_param)})
         data, info = self._client.request(
             Request(
                 operation_id="updateCompanyPostalAddress",
                 method="PATCH",
                 path_template="/organizations/{id}/companies/{companyId}/postal-addresses/{postalAddressId}",
                 path=path("/organizations/{id}/companies/{companyId}/postal-addresses/{postalAddressId}", id=self._organization_id, companyId=company_id, postalAddressId=postal_address_id),
-                body=body,
+                body=json_body,
                 content_type="application/merge-patch+json",
                 if_match=if_match,
                 retry_safe=False,
@@ -352,14 +352,14 @@ class AsyncCompanyPostalAddresses:
             print(postal_address.id, postal_address.etag)
             ```
         """
-        body = given({"label": encode(label), "recipientLine": encode(recipient_line), "line1": encode(line1), "postalCode": encode(postal_code), "city": encode(city), "siret": encode(siret), "deliveryInstructions": encode(delivery_instructions), "openingHours": encode_list(opening_hours, encode_opening_hours_day_param)})
+        json_body = given({"label": encode(label), "recipientLine": encode(recipient_line), "line1": encode(line1), "postalCode": encode(postal_code), "city": encode(city), "siret": encode(siret), "deliveryInstructions": encode(delivery_instructions), "openingHours": encode_list(opening_hours, encode_opening_hours_day_param)})
         data, info = await self._client.request(
             Request(
                 operation_id="createCompanyPostalAddress",
                 method="POST",
                 path_template="/organizations/{id}/companies/{companyId}/postal-addresses",
                 path=path("/organizations/{id}/companies/{companyId}/postal-addresses", id=self._organization_id, companyId=company_id),
-                body=body,
+                body=json_body,
                 content_type="application/json",
                 idempotent=True,
                 idempotency_key=idempotency_key,
@@ -529,14 +529,14 @@ class AsyncCompanyPostalAddresses:
             print(updated.etag)
             ```
         """
-        body = given({"label": encode(label), "recipientLine": encode(recipient_line), "line1": encode(line1), "postalCode": encode(postal_code), "city": encode(city), "siret": encode(siret), "deliveryInstructions": encode(delivery_instructions), "openingHours": encode_list(opening_hours, encode_opening_hours_day_param)})
+        json_body = given({"label": encode(label), "recipientLine": encode(recipient_line), "line1": encode(line1), "postalCode": encode(postal_code), "city": encode(city), "siret": encode(siret), "deliveryInstructions": encode(delivery_instructions), "openingHours": encode_list(opening_hours, encode_opening_hours_day_param)})
         data, info = await self._client.request(
             Request(
                 operation_id="updateCompanyPostalAddress",
                 method="PATCH",
                 path_template="/organizations/{id}/companies/{companyId}/postal-addresses/{postalAddressId}",
                 path=path("/organizations/{id}/companies/{companyId}/postal-addresses/{postalAddressId}", id=self._organization_id, companyId=company_id, postalAddressId=postal_address_id),
-                body=body,
+                body=json_body,
                 content_type="application/merge-patch+json",
                 if_match=if_match,
                 retry_safe=False,

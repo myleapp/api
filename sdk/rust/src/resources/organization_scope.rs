@@ -8,7 +8,7 @@ use reqwest::Method;
 use crate::transport::{path, request_options, Core, Request, RequestOptions, Response};
 use crate::Result;
 use crate::models::Organization;
-use crate::resources::{ApiKeys, Articles, Companies, DeliveryModes, DeliveryNotes, Einvoices, EinvoicingResource, IncomingEinvoices, Invoices, Orders, PaymentsAccountResource, Quotations};
+use crate::resources::{ApiKeys, Articles, ChartAccountMappings, ChartAccounts, ChatChannels, ChatDocumentReferences, Companies, DeliveryModes, DeliveryNotes, Einvoices, EinvoicingResource, FiscalYears, IncomingEinvoices, Invoices, JournalAttachments, JournalEntries, JournalLines, JournalNotes, Orders, PaymentsAccountResource, PresenceResource, Quotations, Reports, VatDeclarations};
 
 /// `myle.organization("organization_…")`: one organization and what it holds.
 #[derive(Debug, Clone)]
@@ -74,6 +74,11 @@ impl OrganizationScope {
         DeliveryModes::new(self.core.clone(), self.organization_id.clone())
     }
 
+    /// `myle.organization("organization_…").journal_notes()`: the journal notes.
+    pub fn journal_notes(&self) -> JournalNotes {
+        JournalNotes::new(self.core.clone(), self.organization_id.clone())
+    }
+
     /// `myle.organization("organization_…").einvoicing()`: the einvoicing.
     pub fn einvoicing(&self) -> EinvoicingResource {
         EinvoicingResource::new(self.core.clone(), self.organization_id.clone())
@@ -92,6 +97,63 @@ impl OrganizationScope {
     /// `myle.organization("organization_…").payments_account()`: the payments account.
     pub fn payments_account(&self) -> PaymentsAccountResource {
         PaymentsAccountResource::new(self.core.clone(), self.organization_id.clone())
+    }
+
+    /// `myle.organization("organization_…").chart_accounts()`: the chart accounts.
+    pub fn chart_accounts(&self) -> ChartAccounts {
+        ChartAccounts::new(self.core.clone(), self.organization_id.clone())
+    }
+
+    /// `myle.organization("organization_…").chart_account_mappings()`: the chart account mappings.
+    pub fn chart_account_mappings(&self) -> ChartAccountMappings {
+        ChartAccountMappings::new(self.core.clone(), self.organization_id.clone())
+    }
+
+    /// `myle.organization("organization_…").journal_entries()`: the journal entries.
+    pub fn journal_entries(&self) -> JournalEntries {
+        JournalEntries::new(self.core.clone(), self.organization_id.clone())
+    }
+
+    /// `myle.organization("organization_…").journal_lines()`: the journal lines.
+    pub fn journal_lines(&self) -> JournalLines {
+        JournalLines::new(self.core.clone(), self.organization_id.clone())
+    }
+
+    /// `myle.organization("organization_…").fiscal_years()`: the fiscal years.
+    pub fn fiscal_years(&self) -> FiscalYears {
+        FiscalYears::new(self.core.clone(), self.organization_id.clone())
+    }
+
+    /// `myle.organization("organization_…").reports()`: the reports.
+    pub fn reports(&self) -> Reports {
+        Reports::new(self.core.clone(), self.organization_id.clone())
+    }
+
+    /// `myle.organization("organization_…").vat_declarations()`: the vat declarations.
+    pub fn vat_declarations(&self) -> VatDeclarations {
+        VatDeclarations::new(self.core.clone(), self.organization_id.clone())
+    }
+
+    /// `myle.organization("organization_…").journal_attachments()`: The files of the logbook (« Journal de bord
+    /// »): uploaded first, then sent with a note; the transcript of a voice note and the rotation of a photo.
+    pub fn journal_attachments(&self) -> JournalAttachments {
+        JournalAttachments::new(self.core.clone(), self.organization_id.clone())
+    }
+
+    /// `myle.organization("organization_…").chat_channels()`: the chat channels.
+    pub fn chat_channels(&self) -> ChatChannels {
+        ChatChannels::new(self.core.clone(), self.organization_id.clone())
+    }
+
+    /// `myle.organization("organization_…").chat_document_references()`: the chat document references.
+    pub fn chat_document_references(&self) -> ChatDocumentReferences {
+        ChatDocumentReferences::new(self.core.clone(), self.organization_id.clone())
+    }
+
+    /// `myle.organization("organization_…").presence()`: Who is there: what the caller declares of their devices,
+    /// whether they show their status, and the presence of an organization's members.
+    pub fn presence(&self) -> PresenceResource {
+        PresenceResource::new(self.core.clone(), self.organization_id.clone())
     }
 
     /// Get an organization.

@@ -14,7 +14,7 @@ import scala.concurrent.duration._
 import scala.util.{Failure, Success, Try}
 
 import io.circe.{Decoder, Json}
-import sttp.client4.{asByteArrayAlways, basicRequest, Backend, DuplicateHeaderBehavior, Response, SttpClientException, SyncBackend}
+import sttp.client4.{asByteArrayAlways, basicRequest, multipart, Backend, DuplicateHeaderBehavior, Response, SttpClientException, SyncBackend}
 import sttp.model.{Header, Method, Uri}
 
 /** The settings of a client. Every member has a default: `MyleConfig()` reads the key from `MYLE_API_KEY`.
@@ -59,6 +59,7 @@ private[myle] final case class Request(
     path: String,
     query: List[(String, String)] = Nil,
     body: Option[Json] = None,
+    multipart: Option[MultipartBody] = None,
     contentType: Option[String] = None,
     accept: Option[String] = None,
     idempotent: Boolean = false,
@@ -127,7 +128,15 @@ private[myle] abstract class Core(config: MyleConfig) {
     val timeout = options.timeout.getOrElse(config.timeout)
     val uri = Uri.unsafeParse(baseUrl + r.path).addParams(r.query: _*)
     val base = basicRequest.method(Method.unsafeApply(r.method), uri).response(asByteArrayAlways)
-    val withBody = r.body.fold(base)(b => base.body(b.noSpaces.getBytes(StandardCharsets.UTF_8)))
+    val withBody = r.multipart match {
+      case Some(m) =>
+        // A file upload: sttp writes the boundary and the Content-Type of the multipart body itself.
+        val file = multipart(m.fileField, m.file.bytes)
+          .fileName(m.fileName)
+          .contentType(m.file.contentType.getOrElse("application/octet-stream"))
+        base.multipartBody(m.fields.map { case (k, v) => multipart(k, v) } :+ file)
+      case None => r.body.fold(base)(b => base.body(b.noSpaces.getBytes(StandardCharsets.UTF_8)))
+    }
     val request = headers.result().foldLeft(withBody) { case (req, (k, v)) => req.header(Header(k, v), DuplicateHeaderBehavior.Replace) }
     Prepared(request.readTimeout(timeout), options.maxRetries.getOrElse(config.maxRetries), timeout)
   }

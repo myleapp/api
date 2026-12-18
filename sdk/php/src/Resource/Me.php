@@ -30,11 +30,46 @@ final class Me
     public readonly MyApiKeys $apiKeys;
 
     /**
+     * The organization's shared logbook: dated notes written or consigned from a chat message, their tags, reactions,
+     * pins, revisions, and who has read the journal. `/me/journal`.
+     */
+    public readonly MyJournal $journal;
+
+    /**
+     * The organization's discussions: channels and their members, messages, reactions, threads, search, the inbox, the
+     * unread counts and the people the caller blocked. `/me/chat`.
+     */
+    public readonly MyChat $chat;
+
+    /**
+     * The organization's discussions: channels and their members, messages, reactions, threads, search, the inbox, the
+     * unread counts and the people the caller blocked. `/me/chat-messages`.
+     */
+    public readonly MyChatMessages $chatMessages;
+
+    /**
+     * The organization's discussions: channels and their members, messages, reactions, threads, search, the inbox, the
+     * unread counts and the people the caller blocked. `/me/chat-channels`.
+     */
+    public readonly MyChatChannels $chatChannels;
+
+    /**
+     * Who is there: what the caller declares of their devices, whether they show their status, and the presence of an
+     * organization's members. `/me/presence`.
+     */
+    public readonly MyPresence $presence;
+
+    /**
      * @internal Reached from the client: `$client->me`.
      */
     public function __construct(private readonly Transport $transport)
     {
         $this->apiKeys = new MyApiKeys($transport);
+        $this->journal = new MyJournal($transport);
+        $this->chat = new MyChat($transport);
+        $this->chatMessages = new MyChatMessages($transport);
+        $this->chatChannels = new MyChatChannels($transport);
+        $this->presence = new MyPresence($transport);
     }
 
     /**

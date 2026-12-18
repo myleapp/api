@@ -116,7 +116,12 @@ class OperationsTest {
         if (m.getParameterCount() == args.size() + 2) {
             Class<?> paramsClass = m.getParameterTypes()[args.size()];
             JsonNode params = call.get("params");
-            args.add(build(paramsClass, params == null || params.isNull() ? MockApi.MAPPER.createObjectNode() : params));
+            JsonNode upload = op.get("upload");
+            if (upload != null) {
+                args.add(UploadTest.params(paramsClass, upload));
+            } else {
+                args.add(build(paramsClass, params == null || params.isNull() ? MockApi.MAPPER.createObjectNode() : params));
+            }
         }
         args.add(RequestOptions.none());
         Object result = invoke(m, resource, args.toArray());
@@ -259,7 +264,10 @@ class OperationsTest {
         assertEquals(MockApi.FIXTURES.get("apiVersion").asText(), r.header("Myle-API-Version"));
         assertEquals("sdk-java/" + MyleClient.VERSION, r.header("Myle-Client"));
         JsonNode body = op.get("request").get("body");
-        if (body == null || body.isNull()) {
+        if (op.has("upload")) {
+            UploadTest.assertUpload(r, op.get("upload"));
+            assertNotNull(r.header("Idempotency-Key"));
+        } else if (body == null || body.isNull()) {
             assertNull(r.json(), "no body");
             assertNull(r.header("Content-Type"));
         } else {
@@ -386,7 +394,9 @@ class OperationsTest {
             assertEquals(e.getKey(), cls.getField("CODE").get(null));
             Integer status = Arrays.stream(cls.getFields()).anyMatch(f -> f.getName().equals("STATUS"))
                     ? (Integer) cls.getField("STATUS").get(null) : null;
-            Class<?> parent = status == null ? MyleApiException.class : StatusExceptions.classOf(status);
+            // A status without a class of its own (410) extends MyleApiException.
+            Class<?> byStatus = status == null ? null : StatusExceptions.classOf(status);
+            Class<?> parent = byStatus == null ? MyleApiException.class : byStatus;
             assertNotNull(parent, cls.getSimpleName());
             if (status == null) {
                 assertSame(MyleApiException.class, cls.getSuperclass(), cls.getSimpleName());

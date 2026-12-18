@@ -36,6 +36,100 @@ internal static class OperationCalls
             },
             ["updateMyApiKey"] = async c => await c.Me.ApiKeys.UpdateAsync("apiKey_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", new MyApiKeyUpdateParams()),
             ["rotateMyApiKey"] = async c => await c.Me.ApiKeys.RotateAsync("apiKey_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f"),
+            ["getJournalUnreadSummary"] = async c => await c.Me.Journal.GetUnreadSummaryAsync(),
+            ["getMeChatUnreadSummary"] = async c => await c.Me.Chat.GetMeUnreadSummaryAsync(),
+            ["getMeChatInbox"] = async c => await c.Me.Chat.GetMeInboxAsync(),
+            ["getMeChatBlockedUsers"] = async c => await c.Me.Chat.BlockedUsers.GetMeAsync().FirstPageAsync(),
+            ["blockChatUser"] = async c =>
+            {
+                await c.Me.Chat.BlockedUsers.BlockChatUserAsync("user_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f");
+                return null;
+            },
+            ["unblockChatUser"] = async c =>
+            {
+                await c.Me.Chat.BlockedUsers.UnblockChatUserAsync("user_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f");
+                return null;
+            },
+            ["getMeChatMessages"] = async c => await c.Me.ChatMessages.GetMeAsync(new MyChatMessageGetMeParams { Q = "q" }).FirstPageAsync(),
+            ["getMeChatChannels"] = async c => await c.Me.ChatChannels.GetMeAsync().FirstPageAsync(),
+            ["getMeChatChannel"] = async c => await c.Me.ChatChannels.GetMeChatChannelAsync("chatChannel_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f"),
+            ["updateMeChatChannel"] = async c => await c.Me.ChatChannels.UpdateMeAsync("chatChannel_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", new MyChatChannelUpdateMeParams()),
+            ["archiveChatChannel"] = async c => await c.Me.ChatChannels.ArchiveAsync("chatChannel_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f"),
+            ["unarchiveChatChannel"] = async c => await c.Me.ChatChannels.UnarchiveAsync("chatChannel_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f"),
+            ["joinChatChannel"] = async c => await c.Me.ChatChannels.JoinAsync("chatChannel_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f"),
+            ["leaveChatChannel"] = async c =>
+            {
+                await c.Me.ChatChannels.LeaveAsync("chatChannel_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f");
+                return null;
+            },
+            ["setChatChannelNotificationLevel"] = async c => await c.Me.ChatChannels.SetNotificationLevelAsync("chatChannel_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", new MyChatChannelSetNotificationLevelParams { Level = "level" }),
+            ["markChatChannelRead"] = async c =>
+            {
+                await c.Me.ChatChannels.MarkReadAsync("chatChannel_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", new MyChatChannelMarkReadParams());
+                return null;
+            },
+            ["signalChatTyping"] = async c =>
+            {
+                await c.Me.ChatChannels.SignalChatTypingAsync("chatChannel_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f");
+                return null;
+            },
+            ["addChatChannelMember"] = async c =>
+            {
+                await c.Me.ChatChannels.Members.AddAsync("chatChannel_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", "user_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f");
+                return null;
+            },
+            ["removeChatChannelMember"] = async c =>
+            {
+                await c.Me.ChatChannels.Members.RemoveAsync("chatChannel_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", "user_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f");
+                return null;
+            },
+            ["listChatChannelReadReceipts"] = async c => await c.Me.ChatChannels.ReadReceipts.ListAsync("chatChannel_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").FirstPageAsync(),
+            ["listChatChannelActivity"] = async c => await c.Me.ChatChannels.Activity.ListAsync("chatChannel_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").FirstPageAsync(),
+            ["listChatMessages"] = async c => await c.Me.ChatChannels.Messages.ListChatAsync("chatChannel_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f"),
+            ["createChatMessage"] = async c => await c.Me.ChatChannels.Messages.CreateChatAsync("chatChannel_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", new MyChatChannelMessageCreateChatParams()),
+            ["getChatMessage"] = async c => await c.Me.ChatChannels.Messages.GetChatAsync("chatChannel_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", "chatMessage_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f"),
+            ["deleteChatMessage"] = async c => await c.Me.ChatChannels.Messages.DeleteChatAsync("chatChannel_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", "chatMessage_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f"),
+            ["updateChatMessage"] = async c => await c.Me.ChatChannels.Messages.UpdateChatAsync("chatChannel_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", "chatMessage_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", new MyChatChannelMessageUpdateChatParams { Body = "body" }),
+            ["reportChatMessage"] = async c =>
+            {
+                await c.Me.ChatChannels.Messages.ReportChatAsync("chatChannel_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", "chatMessage_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", new MyChatChannelMessageReportChatParams { Reason = "reason" });
+                return null;
+            },
+            ["getChatMessageLinkPreview"] = async c => await c.Me.ChatChannels.Messages.GetChatLinkPreviewAsync("chatChannel_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", "chatMessage_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", new MyChatChannelMessageGetChatLinkPreviewParams { Url = "url" }),
+            ["getChatThread"] = async c => await c.Me.ChatChannels.Messages.GetChatThreadAsync("chatChannel_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", "chatMessage_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f"),
+            ["followChatThread"] = async c =>
+            {
+                await c.Me.ChatChannels.Messages.FollowChatThreadAsync("chatChannel_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", "chatMessage_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f");
+                return null;
+            },
+            ["unfollowChatThread"] = async c =>
+            {
+                await c.Me.ChatChannels.Messages.UnfollowChatThreadAsync("chatChannel_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", "chatMessage_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f");
+                return null;
+            },
+            ["markChatThreadRead"] = async c =>
+            {
+                await c.Me.ChatChannels.Messages.MarkChatThreadReadAsync("chatChannel_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", "chatMessage_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", new MyChatChannelMessageMarkChatThreadReadParams());
+                return null;
+            },
+            ["addChatMessageReaction"] = async c => await c.Me.ChatChannels.Messages.Reactions.AddChatMessageAsync("chatChannel_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", "chatMessage_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", "reactionId"),
+            ["removeChatMessageReaction"] = async c => await c.Me.ChatChannels.Messages.Reactions.RemoveChatMessageAsync("chatChannel_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", "chatMessage_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", "reactionId"),
+            ["uploadChatAttachment"] = async c => await c.Me.ChatChannels.Attachments.UploadChatAsync("chatChannel_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", new MyChatChannelAttachmentUploadChatParams { File = FileUpload.FromBytes(Convert.FromBase64String("AAH+/015bGUgdXBsb2FkDQotLW15bGUtYm91bmRhcnktbG9va2FsaWtlDQqAgSBlbmQK")), Filename = "notes.bin", TtlSeconds = 1 }),
+            ["deleteChatAttachment"] = async c =>
+            {
+                await c.Me.ChatChannels.Attachments.DeleteChatAsync("chatChannel_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", "chatAttachment_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f");
+                return null;
+            },
+            ["getChatAttachmentTranscript"] = async c => await c.Me.ChatChannels.Attachments.GetChatTranscriptAsync("chatChannel_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", "chatAttachment_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f"),
+            ["requestChatAttachmentTranscript"] = async c => await c.Me.ChatChannels.Attachments.RequestChatTranscriptAsync("chatChannel_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", "chatAttachment_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f"),
+            ["rotateChatAttachment"] = async c => await c.Me.ChatChannels.Attachments.RotateChatAsync("chatChannel_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", "chatAttachment_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", new MyChatChannelAttachmentRotateChatParams { QuarterTurns = 1 }),
+            ["setMePresence"] = async c =>
+            {
+                await c.Me.Presence.SetMeAsync(new MyPresenceSetMeParams { State = "state", DeviceKey = "deviceKey" });
+                return null;
+            },
+            ["getMePresenceSettings"] = async c => await c.Me.Presence.GetMeSettingsAsync(),
+            ["updateMePresenceSettings"] = async c => await c.Me.Presence.UpdateMeSettingsAsync(new MyPresenceUpdateMeSettingsParams()),
             ["getOrganization"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").GetAsync(),
             ["listApiKeys"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").ApiKeys.ListAsync().FirstPageAsync(),
             ["createApiKey"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").ApiKeys.CreateAsync(new ApiKeyCreateParams { Name = "name" }),
@@ -209,6 +303,25 @@ internal static class OperationCalls
             ["listDeliveryNoteStatusHistory"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").DeliveryNotes.StatusHistory.ListAsync("deliveryNote_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").FirstPageAsync(),
             ["listDeliveryModes"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").DeliveryModes.ListAsync().FirstPageAsync(),
             ["getDeliveryMode"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").DeliveryModes.GetAsync("deliveryMode_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f"),
+            ["listJournalNotes"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").JournalNotes.ListAsync().FirstPageAsync(),
+            ["createJournalNote"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").JournalNotes.CreateAsync(new JournalNoteCreateParams()),
+            ["listPinnedJournalNotes"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").JournalNotes.ListPinnedAsync().FirstPageAsync(),
+            ["listJournalNoteTags"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").JournalNotes.ListTagsAsync().FirstPageAsync(),
+            ["listJournalNoteActivity"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").JournalNotes.ListActivityAsync().FirstPageAsync(),
+            ["listJournalReadReceipts"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").JournalNotes.ListJournalReadReceiptsAsync().FirstPageAsync(),
+            ["markJournalRead"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").JournalNotes.MarkJournalReadAsync(new JournalNoteMarkJournalReadParams()),
+            ["getJournalNote"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").JournalNotes.GetAsync("journalNote_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f"),
+            ["deleteJournalNote"] = async c =>
+            {
+                await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").JournalNotes.DeleteAsync("journalNote_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f");
+                return null;
+            },
+            ["updateJournalNote"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").JournalNotes.UpdateAsync("journalNote_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", new JournalNoteUpdateParams()),
+            ["pinJournalNote"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").JournalNotes.PinAsync("journalNote_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f"),
+            ["unpinJournalNote"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").JournalNotes.UnpinAsync("journalNote_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f"),
+            ["listJournalNoteRevisions"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").JournalNotes.Revisions.ListAsync("journalNote_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").FirstPageAsync(),
+            ["addJournalNoteReaction"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").JournalNotes.Reactions.AddAsync("journalNote_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", "reactionId"),
+            ["removeJournalNoteReaction"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").JournalNotes.Reactions.RemoveAsync("journalNote_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", "reactionId"),
             ["getEinvoicing"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").Einvoicing.GetAsync(),
             ["connectEinvoicing"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").Einvoicing.ConnectAsync(),
             ["disconnectEinvoicing"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").Einvoicing.DisconnectAsync(),
@@ -230,6 +343,42 @@ internal static class OperationCalls
             ["replaceOnlinePaymentSetting"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").PaymentsAccount.ReplaceOnlinePaymentSettingAsync(new PaymentsAccountResourceReplaceOnlinePaymentSettingParams { IsEnabled = true }),
             ["listSepaFees"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").PaymentsAccount.ListSepaFeesAsync().FirstPageAsync(),
             ["getSepaQuota"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").PaymentsAccount.GetSepaQuotaAsync(),
+            ["listChartAccounts"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").ChartAccounts.ListAsync().FirstPageAsync(),
+            ["listChartAccountMappings"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").ChartAccountMappings.ListAsync().FirstPageAsync(),
+            ["listJournalEntries"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").JournalEntries.ListAsync().FirstPageAsync(),
+            ["getJournalEntry"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").JournalEntries.GetAsync("journalEntry_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f"),
+            ["listJournalLines"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").JournalLines.ListAsync().FirstPageAsync(),
+            ["listFiscalYears"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").FiscalYears.ListAsync().FirstPageAsync(),
+            ["getFiscalYear"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").FiscalYears.GetAsync("fiscalYear_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f"),
+            ["getTrialBalance"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").Reports.GetTrialBalanceAsync(),
+            ["getGeneralLedger"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").Reports.GetGeneralLedgerAsync(new ReportGetGeneralLedgerParams { AccountNumber = "accountNumber" }),
+            ["getFinancialStatements"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").Reports.GetFinancialStatementsAsync(),
+            ["getVatReturn"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").Reports.GetVatReturnAsync(),
+            ["getLedgerIntegrity"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").Reports.GetLedgerIntegrityAsync(),
+            ["listVatDeclarations"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").VatDeclarations.ListAsync().FirstPageAsync(),
+            ["getVatDeclaration"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").VatDeclarations.GetAsync("vatDeclaration_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f"),
+            ["getVatDeclarationBoxSources"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").VatDeclarations.GetBoxSourcesAsync("vatDeclaration_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", new VatDeclarationGetBoxSourcesParams { BoxId = "boxId" }),
+            ["uploadJournalAttachment"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").JournalAttachments.UploadAsync(new JournalAttachmentUploadParams { File = FileUpload.FromBytes(Convert.FromBase64String("AAH+/015bGUgdXBsb2FkDQotLW15bGUtYm91bmRhcnktbG9va2FsaWtlDQqAgSBlbmQK")), Filename = "notes.bin", TtlSeconds = 1 }),
+            ["deleteJournalAttachment"] = async c =>
+            {
+                await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").JournalAttachments.DeleteAsync("journalAttachment_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f");
+                return null;
+            },
+            ["getJournalAttachmentTranscript"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").JournalAttachments.GetTranscriptAsync("journalAttachment_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f"),
+            ["requestJournalAttachmentTranscript"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").JournalAttachments.RequestTranscriptAsync("journalAttachment_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f"),
+            ["rotateJournalAttachment"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").JournalAttachments.RotateAsync("journalAttachment_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", new JournalAttachmentRotateParams { QuarterTurns = 1 }),
+            ["listChatChannels"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").ChatChannels.ListAsync().FirstPageAsync(),
+            ["createChatChannel"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").ChatChannels.CreateAsync(new ChatChannelCreateParams { Name = "name", Visibility = "visibility" }),
+            ["listChatDocumentReferences"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").ChatDocumentReferences.ListAsync(new ChatDocumentReferenceListParams { Q = "q" }).FirstPageAsync(),
+            ["getOrganizationPresence"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").Presence.GetOrganizationAsync(),
+        };
+
+    /// <summary>Upload operation id → the call, with the file to send (the fixture's other members).</summary>
+    public static readonly IReadOnlyDictionary<string, Func<MyleClient, FileUpload, Task<object?>>> Uploads =
+        new Dictionary<string, Func<MyleClient, FileUpload, Task<object?>>>
+        {
+            ["uploadChatAttachment"] = async (c, file) => await c.Me.ChatChannels.Attachments.UploadChatAsync("chatChannel_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", new MyChatChannelAttachmentUploadChatParams { File = file, Filename = "notes.bin", TtlSeconds = 1 }),
+            ["uploadJournalAttachment"] = async (c, file) => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").JournalAttachments.UploadAsync(new JournalAttachmentUploadParams { File = file, Filename = "notes.bin", TtlSeconds = 1 }),
         };
 
     /// <summary>File method id (the fixture's <c>id</c>: getInvoicePdf) → the download, with the fixture's parameters.</summary>
@@ -242,5 +391,8 @@ internal static class OperationCalls
             ["getDeliveryNotePdf"] = c => c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").DeliveryNotes.DownloadPdfAsync("deliveryNote_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f"),
             ["getIncomingEinvoicePdf"] = c => c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").IncomingEinvoices.DownloadPdfAsync("incomingEinvoice_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f"),
             ["getIncomingEinvoiceXml"] = c => c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").IncomingEinvoices.DownloadXmlAsync("incomingEinvoice_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f"),
+            ["getFinancialStatementsPdf"] = c => c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").Reports.DownloadPdfAsync(new GetFinancialStatementsPdfParams { Sector = ReportSector.General }),
+            ["getFec"] = c => c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").Reports.GetFecAsync(),
+            ["getInvoiceAccountingExport"] = c => c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").Reports.GetInvoiceAccountingExportAsync(new GetInvoiceAccountingExportParams { ExportFormat = ReportExportFormat.Ciel, IssueDateFrom = new DateOnly(2026, 11, 21), IssueDateTo = new DateOnly(2026, 11, 21) }),
         };
 }

@@ -42,7 +42,12 @@ public class OperationsTests
         Assert.Matches(new Regex(@"^sdk-csharp/[0-9A-Za-z.+-]+$"), received.Header("Myle-Client")!);
         Assert.Equal("application/json", received.Header("Accept"));
         var body = op["request"]!["body"];
-        if (body is not null)
+        if (op["upload"] is JsonObject upload)
+        {
+            UploadTests.AssertUpload(received, upload);
+            Assert.NotNull(received.Header("Idempotency-Key"));
+        }
+        else if (body is not null)
         {
             Fixtures.AssertJsonEqual(body, received.Json);
         }
@@ -167,7 +172,7 @@ public class OperationsTests
             Assert.Equal(code, type.GetField("ErrorCode")!.GetValue(null));
             Assert.Equal(type, MyleErrorCatalog.ExceptionTypes[code]);
             var status = (int?)type.GetProperty("ErrorStatus")!.GetValue(null);
-            Assert.Equal(status is null ? typeof(MyleApiException) : statusClasses[status.Value], type.BaseType);
+            Assert.Equal(status is null ? typeof(MyleApiException) : statusClasses.GetValueOrDefault(status.Value, typeof(MyleApiException)), type.BaseType);
             Assert.True(typeof(MyleApiException).IsAssignableFrom(type));
             Assert.True(typeof(MyleException).IsAssignableFrom(type));
         }

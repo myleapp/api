@@ -82,14 +82,14 @@ class ArticleBarcodes:
             print(barcode.id, barcode.etag)
             ```
         """
-        body = given({"value": encode(value), "format": encode(format), "isPrimary": encode(is_primary)})
+        json_body = given({"value": encode(value), "format": encode(format), "isPrimary": encode(is_primary)})
         data, info = self._client.request(
             Request(
                 operation_id="createArticleBarcode",
                 method="POST",
                 path_template="/organizations/{id}/articles/{articleId}/barcodes",
                 path=path("/organizations/{id}/articles/{articleId}/barcodes", id=self._organization_id, articleId=article_id),
-                body=body,
+                body=json_body,
                 content_type="application/json",
                 idempotent=True,
                 idempotency_key=idempotency_key,
@@ -239,14 +239,14 @@ class ArticleBarcodes:
             print(updated.etag)
             ```
         """
-        body = given({"isPrimary": encode(is_primary)})
+        json_body = given({"isPrimary": encode(is_primary)})
         data, info = self._client.request(
             Request(
                 operation_id="updateArticleBarcode",
                 method="PATCH",
                 path_template="/organizations/{id}/articles/{articleId}/barcodes/{barcodeId}",
                 path=path("/organizations/{id}/articles/{articleId}/barcodes/{barcodeId}", id=self._organization_id, articleId=article_id, barcodeId=barcode_id),
-                body=body,
+                body=json_body,
                 content_type="application/merge-patch+json",
                 if_match=if_match,
                 retry_safe=False,
@@ -313,14 +313,14 @@ class AsyncArticleBarcodes:
             print(barcode.id, barcode.etag)
             ```
         """
-        body = given({"value": encode(value), "format": encode(format), "isPrimary": encode(is_primary)})
+        json_body = given({"value": encode(value), "format": encode(format), "isPrimary": encode(is_primary)})
         data, info = await self._client.request(
             Request(
                 operation_id="createArticleBarcode",
                 method="POST",
                 path_template="/organizations/{id}/articles/{articleId}/barcodes",
                 path=path("/organizations/{id}/articles/{articleId}/barcodes", id=self._organization_id, articleId=article_id),
-                body=body,
+                body=json_body,
                 content_type="application/json",
                 idempotent=True,
                 idempotency_key=idempotency_key,
@@ -470,14 +470,14 @@ class AsyncArticleBarcodes:
             print(updated.etag)
             ```
         """
-        body = given({"isPrimary": encode(is_primary)})
+        json_body = given({"isPrimary": encode(is_primary)})
         data, info = await self._client.request(
             Request(
                 operation_id="updateArticleBarcode",
                 method="PATCH",
                 path_template="/organizations/{id}/articles/{articleId}/barcodes/{barcodeId}",
                 path=path("/organizations/{id}/articles/{articleId}/barcodes/{barcodeId}", id=self._organization_id, articleId=article_id, barcodeId=barcode_id),
-                body=body,
+                body=json_body,
                 content_type="application/merge-patch+json",
                 if_match=if_match,
                 retry_safe=False,

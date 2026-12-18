@@ -196,14 +196,14 @@ class Articles:
             print(article.name, article.etag)
             ```
         """
-        body = given({"number": encode(number), "name": encode(name), "unitPrice": encode(unit_price, encode_money_param), "vatRate": encode(vat_rate), "accountingNumber": encode(accounting_number), "tags": encode(tags), "initialStock": encode(initial_stock, encode_initial_stock_param), "origins": encode(origins), "shelfLife": encode(shelf_life, encode_shelf_life_param), "weightGrams": encode(weight_grams), "volumeMilliliters": encode(volume_milliliters)})
+        json_body = given({"number": encode(number), "name": encode(name), "unitPrice": encode(unit_price, encode_money_param), "vatRate": encode(vat_rate), "accountingNumber": encode(accounting_number), "tags": encode(tags), "initialStock": encode(initial_stock, encode_initial_stock_param), "origins": encode(origins), "shelfLife": encode(shelf_life, encode_shelf_life_param), "weightGrams": encode(weight_grams), "volumeMilliliters": encode(volume_milliliters)})
         data, info = self._client.request(
             Request(
                 operation_id="createArticle",
                 method="POST",
                 path_template="/organizations/{id}/articles",
                 path=path("/organizations/{id}/articles", id=self._organization_id),
-                body=body,
+                body=json_body,
                 content_type="application/json",
                 idempotent=True,
                 idempotency_key=idempotency_key,
@@ -410,14 +410,14 @@ class Articles:
             print(updated.etag)
             ```
         """
-        body = given({"number": encode(number), "name": encode(name), "unitPrice": encode(unit_price, encode_money_param), "vatRate": encode(vat_rate), "accountingNumber": encode(accounting_number), "tags": encode(tags), "origins": encode(origins), "shelfLife": encode(shelf_life, encode_shelf_life_param), "weightGrams": encode(weight_grams), "volumeMilliliters": encode(volume_milliliters)})
+        json_body = given({"number": encode(number), "name": encode(name), "unitPrice": encode(unit_price, encode_money_param), "vatRate": encode(vat_rate), "accountingNumber": encode(accounting_number), "tags": encode(tags), "origins": encode(origins), "shelfLife": encode(shelf_life, encode_shelf_life_param), "weightGrams": encode(weight_grams), "volumeMilliliters": encode(volume_milliliters)})
         data, info = self._client.request(
             Request(
                 operation_id="updateArticle",
                 method="PATCH",
                 path_template="/organizations/{id}/articles/{articleId}",
                 path=path("/organizations/{id}/articles/{articleId}", id=self._organization_id, articleId=article_id),
-                body=body,
+                body=json_body,
                 content_type="application/merge-patch+json",
                 if_match=if_match,
                 retry_safe=False,
@@ -662,14 +662,14 @@ class AsyncArticles:
             print(article.name, article.etag)
             ```
         """
-        body = given({"number": encode(number), "name": encode(name), "unitPrice": encode(unit_price, encode_money_param), "vatRate": encode(vat_rate), "accountingNumber": encode(accounting_number), "tags": encode(tags), "initialStock": encode(initial_stock, encode_initial_stock_param), "origins": encode(origins), "shelfLife": encode(shelf_life, encode_shelf_life_param), "weightGrams": encode(weight_grams), "volumeMilliliters": encode(volume_milliliters)})
+        json_body = given({"number": encode(number), "name": encode(name), "unitPrice": encode(unit_price, encode_money_param), "vatRate": encode(vat_rate), "accountingNumber": encode(accounting_number), "tags": encode(tags), "initialStock": encode(initial_stock, encode_initial_stock_param), "origins": encode(origins), "shelfLife": encode(shelf_life, encode_shelf_life_param), "weightGrams": encode(weight_grams), "volumeMilliliters": encode(volume_milliliters)})
         data, info = await self._client.request(
             Request(
                 operation_id="createArticle",
                 method="POST",
                 path_template="/organizations/{id}/articles",
                 path=path("/organizations/{id}/articles", id=self._organization_id),
-                body=body,
+                body=json_body,
                 content_type="application/json",
                 idempotent=True,
                 idempotency_key=idempotency_key,
@@ -876,14 +876,14 @@ class AsyncArticles:
             print(updated.etag)
             ```
         """
-        body = given({"number": encode(number), "name": encode(name), "unitPrice": encode(unit_price, encode_money_param), "vatRate": encode(vat_rate), "accountingNumber": encode(accounting_number), "tags": encode(tags), "origins": encode(origins), "shelfLife": encode(shelf_life, encode_shelf_life_param), "weightGrams": encode(weight_grams), "volumeMilliliters": encode(volume_milliliters)})
+        json_body = given({"number": encode(number), "name": encode(name), "unitPrice": encode(unit_price, encode_money_param), "vatRate": encode(vat_rate), "accountingNumber": encode(accounting_number), "tags": encode(tags), "origins": encode(origins), "shelfLife": encode(shelf_life, encode_shelf_life_param), "weightGrams": encode(weight_grams), "volumeMilliliters": encode(volume_milliliters)})
         data, info = await self._client.request(
             Request(
                 operation_id="updateArticle",
                 method="PATCH",
                 path_template="/organizations/{id}/articles/{articleId}",
                 path=path("/organizations/{id}/articles/{articleId}", id=self._organization_id, articleId=article_id),
-                body=body,
+                body=json_body,
                 content_type="application/merge-patch+json",
                 if_match=if_match,
                 retry_safe=False,

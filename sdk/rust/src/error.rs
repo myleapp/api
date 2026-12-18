@@ -30,7 +30,7 @@ use std::time::Duration;
 use serde::de::DeserializeOwned;
 
 use crate::api_error::{ApiError, ErrorMeta, TransportError};
-use crate::models::{ArticleBarcodeDuplicateContext, ArticleBarcodeOutsideCompanyPrefixContext, AuthApiKeyLimitReachedContext, AuthRightMissingContext, AuthStepUpRequiredContext, BillingInvoiceAlreadyCreditedContext, BillingInvoiceAlreadyReinvoicedContext, BillingInvoiceCorrectionFixedContext, BillingInvoiceForeignArticleContext, BillingInvoiceNotADraftContext, BillingInvoiceNotCorrectableContext, BillingInvoiceNotCreditableContext, BillingInvoiceNotDuplicableContext, BillingInvoiceNotEditableContext, BillingInvoiceNotPayableContext, BillingInvoiceNotReinvoiceableContext, BillingInvoiceOutOfScopeReferenceContext, BillingInvoiceRecipientUnsubscribedContext, BillingInvoiceTransitionRefusedContext, BillingPaymentNotRemovableContext, CoreApiVersionUnsupportedContext, CoreBadGatewayContext, CoreConflictContext, CoreModuleRequiredContext, CoreNotAcceptableContext, CoreNotFoundContext, CorePayloadTooLargeContext, CorePlanLimitReachedContext, CoreRateLimitedContext, CoreValidationFailedContext, CrmCompanyAccountingNumberTakenContext, CrmCompanyInvalidIdentifierContext, CrmCompanyInvalidSiretContext, CrmPostalAddressReferencedContext, DeliveryNoteDeliveryNoteAlreadyInvoicedContext, DeliveryNoteDeliveryNoteBilledWithOrderContext, DeliveryNoteDeliveryNoteForeignArticleContext, DeliveryNoteDeliveryNoteLotBlockedContext, DeliveryNoteDeliveryNoteNotDeletableContext, DeliveryNoteDeliveryNoteNotEditableContext, DeliveryNoteDeliveryNoteOutOfScopeReferenceContext, DeliveryNoteDeliveryNoteRecipientUnsubscribedContext, EinvoicingEinvoiceNotEligibleContext, EinvoicingEinvoiceNotRetryableContext, EinvoicingIncomingEinvoiceNotAcceptedContext, EinvoicingRoutingAddressNotPublishedContext, OrderOrderAlreadyInvoicedContext, OrderOrderForeignArticleContext, OrderOrderNotDeletableContext, OrderOrderNotEditableContext, OrderOrderOutOfScopeReferenceContext, OrderOrderRecipientUnsubscribedContext, OrderOrderTransitionRefusedContext, PaymentCollectionPausedContext, PaymentDebitAboveMaximumContext, PaymentDebitBelowMinimumContext, PaymentDebitNotDebitableContext, PaymentDebitQuotaReachedContext, QuotationQuotationAlreadyInvoicedContext, QuotationQuotationConvertedContext, QuotationQuotationForeignArticleContext, QuotationQuotationNotEditableContext, QuotationQuotationNotExtendableContext, QuotationQuotationOutOfScopeReferenceContext, QuotationQuotationRecipientUnsubscribedContext, QuotationQuotationTransitionRefusedContext};
+use crate::models::{AccountingLedgerIncompleteContext, AccountingLedgerTagScopedContext, AccountingReportPeriodSpansFiscalYearsContext, AccountingReportTooLargeContext, ArticleBarcodeDuplicateContext, ArticleBarcodeOutsideCompanyPrefixContext, AuthApiKeyLimitReachedContext, AuthRightMissingContext, AuthStepUpRequiredContext, BillingInvoiceAlreadyCreditedContext, BillingInvoiceAlreadyReinvoicedContext, BillingInvoiceCorrectionFixedContext, BillingInvoiceForeignArticleContext, BillingInvoiceNotADraftContext, BillingInvoiceNotCorrectableContext, BillingInvoiceNotCreditableContext, BillingInvoiceNotDuplicableContext, BillingInvoiceNotEditableContext, BillingInvoiceNotPayableContext, BillingInvoiceNotReinvoiceableContext, BillingInvoiceOutOfScopeReferenceContext, BillingInvoiceRecipientUnsubscribedContext, BillingInvoiceReinvoiceSkippedContext, BillingInvoiceTransitionRefusedContext, BillingPaymentNotRemovableContext, ChatAttachmentFileTooLargeContext, ChatAttachmentNoTranscriptContext, ChatAttachmentNotAudioContext, ChatAttachmentNotRotatableContext, ChatAttachmentStorageQuotaExceededContext, ChatAttachmentTypeNotAllowedContext, ChatMessageConsignedInJournalContext, ChatMessageEditWindowExpiredContext, CoreApiVersionUnsupportedContext, CoreBadGatewayContext, CoreConflictContext, CoreModuleRequiredContext, CoreNotAcceptableContext, CoreNotFoundContext, CorePayloadTooLargeContext, CorePlanLimitReachedContext, CoreRateLimitedContext, CoreValidationFailedContext, CrmCompanyAccountingNumberTakenContext, CrmCompanyInvalidIdentifierContext, CrmCompanyInvalidSiretContext, CrmPostalAddressReferencedContext, DeliveryNoteDeliveryNoteAlreadyInvoicedContext, DeliveryNoteDeliveryNoteBilledWithOrderContext, DeliveryNoteDeliveryNoteForeignArticleContext, DeliveryNoteDeliveryNoteLotBlockedContext, DeliveryNoteDeliveryNoteNotDeletableContext, DeliveryNoteDeliveryNoteNotEditableContext, DeliveryNoteDeliveryNoteOutOfScopeReferenceContext, DeliveryNoteDeliveryNoteRecipientUnsubscribedContext, EinvoicingEinvoiceNotEligibleContext, EinvoicingEinvoiceNotRetryableContext, EinvoicingIncomingEinvoiceNotAcceptedContext, EinvoicingRoutingAddressNotPublishedContext, JournalAttachmentFileTooLargeContext, JournalAttachmentNoTranscriptContext, JournalAttachmentNotAudioContext, JournalAttachmentNotRotatableContext, JournalAttachmentStorageQuotaExceededContext, JournalAttachmentTypeNotAllowedContext, JournalJournalNoteSourceDeletedContext, JournalJournalNoteSourceEphemeralContext, JournalJournalNoteTooManyTagsContext, OrderOrderAlreadyInvoicedContext, OrderOrderForeignArticleContext, OrderOrderNotDeletableContext, OrderOrderNotEditableContext, OrderOrderOutOfScopeReferenceContext, OrderOrderRecipientUnsubscribedContext, OrderOrderTransitionRefusedContext, PaymentCollectionPausedContext, PaymentDebitAboveMaximumContext, PaymentDebitBelowMinimumContext, PaymentDebitNotDebitableContext, PaymentDebitQuotaReachedContext, QuotationQuotationAlreadyInvoicedContext, QuotationQuotationConvertedContext, QuotationQuotationForeignArticleContext, QuotationQuotationNotEditableContext, QuotationQuotationNotExtendableContext, QuotationQuotationOutOfScopeReferenceContext, QuotationQuotationRecipientUnsubscribedContext, QuotationQuotationTransitionRefusedContext};
 
 /// A `Result` whose error is the SDK's [`Error`].
 pub type Result<T, E = Error> = std::result::Result<T, E>;
@@ -221,6 +221,16 @@ pub enum Error {
     /// still on file. Nothing was created for it.
     /// The document names no operation answering it: its status is the one received.
     BillingInvoiceNotDuplicable(Box<ApiError<BillingInvoiceNotDuplicableContext>>),
+    /// `billing.invoice.reinvoice-skipped`: This invoice is left out of the batch re-billing (POST
+    /// …/batch-reinvoice): nothing was created for it, the rest of the batch went through. Its preview
+    /// (…/batch-reinvoice-preview) counts these by reason.
+    /// The document names no operation answering it: its status is the one received.
+    BillingInvoiceReinvoiceSkipped(Box<ApiError<BillingInvoiceReinvoiceSkippedContext>>),
+    /// `billing.invoice.reinvoice-conflict`: The batch re-billing was refused whole and nothing was written: an
+    /// invoice it issued would not have equalled its credit note, or the credit notes changed while it ran. Read
+    /// the preview again, then retry.
+    /// The document names no operation answering it: its status is the one received.
+    BillingInvoiceReinvoiceConflict(Box<ApiError>),
     /// `409 quotations.quotation.transition-refused`: The quotation's status does not lead to the one asked: a
     /// quotation is shared while VALIDATED, approved while SHARED, ordered or billed while APPROVED, and
     /// cancelled unless it was converted (ORDERED, INVOICED). Nothing was written.
@@ -322,6 +332,154 @@ pub enum Error {
     /// or by a recall): a blocked lot no longer leaves the stock, on no delivery note. Unblock the lot, or choose
     /// another one. Nothing was written.
     DeliveryNoteDeliveryNoteLotBlocked(Box<ApiError<DeliveryNoteDeliveryNoteLotBlockedContext>>),
+    /// `403 journal.journal-note.not-author`: A journal note is edited and deleted by its author, by the member
+    /// who consigned it, and, for a deletion, by a member who manages the organization's roles. Nothing was
+    /// written.
+    JournalJournalNoteNotAuthor(Box<ApiError>),
+    /// `422 journal.journal-note.empty`: A journal note carries something: text, a file, or the chat message it
+    /// consigns. Nothing was written.
+    JournalJournalNoteEmpty(Box<ApiError>),
+    /// `409 journal.journal-note.source-deleted`: The chat message to consign was deleted: it is no longer a
+    /// message a journal note can point at.
+    JournalJournalNoteSourceDeleted(Box<ApiError<JournalJournalNoteSourceDeletedContext>>),
+    /// `409 journal.journal-note.source-ephemeral`: The chat message to consign carries a file that expires: a
+    /// note points at its message instead of copying it, so the file would vanish from the journal on its
+    /// deadline, against the sender's choice. Nothing was written.
+    JournalJournalNoteSourceEphemeral(Box<ApiError<JournalJournalNoteSourceEphemeralContext>>),
+    /// `422 journal.journal-note.too-many-tags`: A journal note carries at most ten hashtags, those of its body
+    /// and those added. Nothing was written.
+    JournalJournalNoteTooManyTags(Box<ApiError<JournalJournalNoteTooManyTagsContext>>),
+    /// `422 journal.reaction.invalid-emoji`: A reaction is one emoji of sixteen characters at most; the path
+    /// named something else.
+    JournalReactionInvalidEmoji(Box<ApiError>),
+    /// `415 journal.attachment.type-not-allowed`: The file's type is not one the logbook keeps (documents,
+    /// images, audio, video; a demo organization takes images and audio only). Nothing was stored.
+    JournalAttachmentTypeNotAllowed(Box<ApiError<JournalAttachmentTypeNotAllowedContext>>),
+    /// `413 journal.attachment.file-too-large`: The file is larger than its type allows (25 MB; 20 MB for a
+    /// video). Nothing was stored.
+    JournalAttachmentFileTooLarge(Box<ApiError<JournalAttachmentFileTooLargeContext>>),
+    /// `413 journal.attachment.storage-quota-exceeded`: The organization's storage for attachments, shared by the
+    /// discussions and the logbook, would be exceeded. Nothing was stored.
+    JournalAttachmentStorageQuotaExceeded(Box<ApiError<JournalAttachmentStorageQuotaExceededContext>>),
+    /// `403 journal.attachment.demo-read-only`: A demo organization does not transcribe: nothing was done.
+    JournalAttachmentDemoReadOnly(Box<ApiError>),
+    /// `422 journal.attachment.not-audio`: Only an audio file is transcribed.
+    JournalAttachmentNotAudio(Box<ApiError<JournalAttachmentNotAudioContext>>),
+    /// `410 journal.attachment.expired`: The attachment was ephemeral and its file has been deleted: there is
+    /// nothing left to transcribe or rotate.
+    JournalAttachmentExpired(Box<ApiError>),
+    /// `404 journal.attachment.no-transcript`: Nobody has asked for this attachment's transcript yet (POST
+    /// …/transcript starts it).
+    JournalAttachmentNoTranscript(Box<ApiError<JournalAttachmentNoTranscriptContext>>),
+    /// `403 journal.attachment.not-note-author`: Only the author of the note, the member who filed it, or a
+    /// member who manages roles may rotate its photo. Nothing was changed.
+    JournalAttachmentNotNoteAuthor(Box<ApiError>),
+    /// `415 journal.attachment.not-rotatable`: Only a JPEG, PNG or WebP image can be rotated. Nothing was
+    /// changed.
+    JournalAttachmentNotRotatable(Box<ApiError<JournalAttachmentNotRotatableContext>>),
+    /// `413 journal.attachment.image-too-large`: The image is too large to be rotated (its decoded size is
+    /// bounded). Nothing was changed.
+    JournalAttachmentImageTooLarge(Box<ApiError>),
+    /// `409 journal.attachment.shared-demo-asset`: This photo is shared by every demo organization: it is never
+    /// rewritten. Nothing was changed.
+    JournalAttachmentSharedDemoAsset(Box<ApiError>),
+    /// `409 journal.attachment.changed`: The attachment changed while it was rotated (deleted, expired or rotated
+    /// by someone else). Nothing was changed.
+    JournalAttachmentChanged(Box<ApiError>),
+    /// `403 chat.channel.access-required`: The caller lost the right to use the discussions in the channel's
+    /// organization: its channels are closed to them until it is given back.
+    ChatChannelAccessRequired(Box<ApiError>),
+    /// `403 chat.channel.join-required`: This gesture needs the caller to be a member of the channel, and they
+    /// are not. A public channel is joined first.
+    ChatChannelJoinRequired(Box<ApiError>),
+    /// `403 chat.channel.admin-required`: This gesture is for the channel's administrators (and, on a public
+    /// channel, for the members who manage the organization's channels). Nothing was changed.
+    ChatChannelAdminRequired(Box<ApiError>),
+    /// `409 chat.channel.default-channel`: The organization's default channel keeps its identity: it is neither
+    /// archived, left nor emptied. Nothing was changed.
+    ChatChannelDefaultChannel(Box<ApiError>),
+    /// `409 chat.channel.name-taken`: A live channel of the organization already bears this name. Nothing was
+    /// written.
+    ChatChannelNameTaken(Box<ApiError>),
+    /// `409 chat.channel.archived`: The channel is archived: nothing is written in it until it is restored.
+    /// Nothing was changed.
+    ChatChannelArchived(Box<ApiError>),
+    /// `403 chat.message.not-sender`: A message is edited by its sender alone, and deleted by its sender or by a
+    /// channel administrator. Nothing was changed.
+    ChatMessageNotSender(Box<ApiError>),
+    /// `409 chat.message.system-message`: A service line (« a rejoint le canal ») tells who joined or left: it is
+    /// neither edited, deleted nor opened as a thread. Nothing was changed.
+    ChatMessageSystemMessage(Box<ApiError>),
+    /// `409 chat.message.deleted`: The message was deleted: it is not edited any more. Nothing was changed.
+    ChatMessageDeleted(Box<ApiError>),
+    /// `409 chat.message.edit-window-expired`: A message is edited during the fifteen minutes that follow it;
+    /// this one is older. Nothing was changed.
+    ChatMessageEditWindowExpired(Box<ApiError<ChatMessageEditWindowExpiredContext>>),
+    /// `422 chat.message.empty`: A message carries something: text, or a file the sender already uploaded and may
+    /// link. Nothing was written.
+    ChatMessageEmpty(Box<ApiError>),
+    /// `409 chat.message.consigned-in-journal`: A journal note consigns this message, and holds its files: delete
+    /// the note first. Nothing was deleted.
+    ChatMessageConsignedInJournal(Box<ApiError<ChatMessageConsignedInJournalContext>>),
+    /// `422 chat.message.own-message`: One does not report one's own message. Nothing was recorded.
+    ChatMessageOwnMessage(Box<ApiError>),
+    /// `422 chat.reaction.invalid-emoji`: A reaction is one emoji of sixteen characters at most; the path named
+    /// something else.
+    ChatReactionInvalidEmoji(Box<ApiError>),
+    /// `422 chat.block.self`: One does not block oneself. Nothing was recorded.
+    ChatBlockSelf(Box<ApiError>),
+    /// `415 chat.attachment.type-not-allowed`: The file's type is not one the discussions keep (documents,
+    /// images, audio, video; a demo organization takes images and audio only). Nothing was stored.
+    ChatAttachmentTypeNotAllowed(Box<ApiError<ChatAttachmentTypeNotAllowedContext>>),
+    /// `413 chat.attachment.file-too-large`: The file is larger than its type allows (25 MB; 20 MB for a video).
+    /// Nothing was stored.
+    ChatAttachmentFileTooLarge(Box<ApiError<ChatAttachmentFileTooLargeContext>>),
+    /// `413 chat.attachment.storage-quota-exceeded`: The organization's storage for attachments, shared by the
+    /// discussions and the logbook, would be exceeded. Nothing was stored.
+    ChatAttachmentStorageQuotaExceeded(Box<ApiError<ChatAttachmentStorageQuotaExceededContext>>),
+    /// `403 chat.attachment.demo-read-only`: A demo organization does not transcribe: nothing was done.
+    ChatAttachmentDemoReadOnly(Box<ApiError>),
+    /// `422 chat.attachment.not-audio`: Only an audio file is transcribed.
+    ChatAttachmentNotAudio(Box<ApiError<ChatAttachmentNotAudioContext>>),
+    /// `410 chat.attachment.expired`: The attachment was ephemeral and its file has been deleted: there is
+    /// nothing left to transcribe or rotate.
+    ChatAttachmentExpired(Box<ApiError>),
+    /// `404 chat.attachment.no-transcript`: Nobody has asked for this attachment's transcript yet (POST
+    /// …/transcript starts it).
+    ChatAttachmentNoTranscript(Box<ApiError<ChatAttachmentNoTranscriptContext>>),
+    /// `403 chat.attachment.not-sender`: Only the sender of the message, or an administrator of the channel, may
+    /// rotate its photo. Nothing was changed.
+    ChatAttachmentNotSender(Box<ApiError>),
+    /// `415 chat.attachment.not-rotatable`: Only a JPEG, PNG or WebP image can be rotated. Nothing was changed.
+    ChatAttachmentNotRotatable(Box<ApiError<ChatAttachmentNotRotatableContext>>),
+    /// `413 chat.attachment.image-too-large`: The image is too large to be rotated (its decoded size is bounded).
+    /// Nothing was changed.
+    ChatAttachmentImageTooLarge(Box<ApiError>),
+    /// `409 chat.attachment.shared-demo-asset`: This photo is shared by every demo organization: it is never
+    /// rewritten. Nothing was changed.
+    ChatAttachmentSharedDemoAsset(Box<ApiError>),
+    /// `409 chat.attachment.changed`: The attachment changed while it was rotated (deleted, expired or rotated by
+    /// someone else). Nothing was changed.
+    ChatAttachmentChanged(Box<ApiError>),
+    /// `403 accounting.ledger.tag-scoped`: The caller's tag scope restricts what it sees (a member's, a role's or
+    /// an organization key's), and the ledger is not tagged: its entries carry every customer and every invoice.
+    /// Such a caller never reads the ledger's lines or amounts; the chart of accounts, its mappings, the fiscal
+    /// years and the integrity check stay open to it.
+    AccountingLedgerTagScoped(Box<ApiError<AccountingLedgerTagScopedContext>>),
+    /// `409 accounting.ledger.incomplete`: Documents of the period have no entry in the ledger, so the file would
+    /// leave them out: pending ones (a validated invoice, a payment of such an invoice, an accepted incoming
+    /// e-invoice) Myle books on its next start; missing ones nothing books any more (dated in a closed fiscal
+    /// year, a payment of an invoice already booked, an approved expense). The Stripe payout fees are not
+    /// counted. To take the file as it is anyway, send allowIncomplete=true.
+    AccountingLedgerIncomplete(Box<ApiError<AccountingLedgerIncompleteContext>>),
+    /// `422 accounting.report.period-spans-fiscal-years`: The period meets more than one fiscal year. A report
+    /// summing the ledger reads one fiscal year at a time: across a closing it would count the balances twice
+    /// (the closed year's movements and the opening entries carrying them), and a FEC would number two entries
+    /// alike. Ask for each fiscal year, or a period inside one.
+    AccountingReportPeriodSpansFiscalYears(Box<ApiError<AccountingReportPeriodSpansFiscalYearsContext>>),
+    /// `422 accounting.report.too-large`: The report would hold more than this operation answers at once: ask for
+    /// a shorter period.
+    AccountingReportTooLarge(Box<ApiError<AccountingReportTooLargeContext>>),
     /// `402 einvoicing.organization.paid-plan-required`: E-invoicing comes with a paid plan: an organization on a
     /// trial or without a paid subscription cannot connect to the e-invoicing platform, nor submit invoices
     /// unless it connected before. Nothing was done.
@@ -495,6 +653,8 @@ impl Error {
             "billing.invoice.correction-fixed" => typed(meta, Error::BillingInvoiceCorrectionFixed),
             "billing.invoice.not-correctable" => typed(meta, Error::BillingInvoiceNotCorrectable),
             "billing.invoice.not-duplicable" => typed(meta, Error::BillingInvoiceNotDuplicable),
+            "billing.invoice.reinvoice-skipped" => typed(meta, Error::BillingInvoiceReinvoiceSkipped),
+            "billing.invoice.reinvoice-conflict" => Error::BillingInvoiceReinvoiceConflict(Box::new(raw(meta))),
             "quotations.quotation.transition-refused" => typed(meta, Error::QuotationQuotationTransitionRefused),
             "quotations.quotation.not-extendable" => typed(meta, Error::QuotationQuotationNotExtendable),
             "quotations.quotation.converted" => typed(meta, Error::QuotationQuotationConverted),
@@ -522,6 +682,55 @@ impl Error {
             "delivery-notes.delivery-note.deposit-draft-pending" => Error::DeliveryNoteDeliveryNoteDepositDraftPending(Box::new(raw(meta))),
             "delivery-notes.delivery-note.recipient-unsubscribed" => typed(meta, Error::DeliveryNoteDeliveryNoteRecipientUnsubscribed),
             "delivery-notes.delivery-note.lot-blocked" => typed(meta, Error::DeliveryNoteDeliveryNoteLotBlocked),
+            "journal.journal-note.not-author" => Error::JournalJournalNoteNotAuthor(Box::new(raw(meta))),
+            "journal.journal-note.empty" => Error::JournalJournalNoteEmpty(Box::new(raw(meta))),
+            "journal.journal-note.source-deleted" => typed(meta, Error::JournalJournalNoteSourceDeleted),
+            "journal.journal-note.source-ephemeral" => typed(meta, Error::JournalJournalNoteSourceEphemeral),
+            "journal.journal-note.too-many-tags" => typed(meta, Error::JournalJournalNoteTooManyTags),
+            "journal.reaction.invalid-emoji" => Error::JournalReactionInvalidEmoji(Box::new(raw(meta))),
+            "journal.attachment.type-not-allowed" => typed(meta, Error::JournalAttachmentTypeNotAllowed),
+            "journal.attachment.file-too-large" => typed(meta, Error::JournalAttachmentFileTooLarge),
+            "journal.attachment.storage-quota-exceeded" => typed(meta, Error::JournalAttachmentStorageQuotaExceeded),
+            "journal.attachment.demo-read-only" => Error::JournalAttachmentDemoReadOnly(Box::new(raw(meta))),
+            "journal.attachment.not-audio" => typed(meta, Error::JournalAttachmentNotAudio),
+            "journal.attachment.expired" => Error::JournalAttachmentExpired(Box::new(raw(meta))),
+            "journal.attachment.no-transcript" => typed(meta, Error::JournalAttachmentNoTranscript),
+            "journal.attachment.not-note-author" => Error::JournalAttachmentNotNoteAuthor(Box::new(raw(meta))),
+            "journal.attachment.not-rotatable" => typed(meta, Error::JournalAttachmentNotRotatable),
+            "journal.attachment.image-too-large" => Error::JournalAttachmentImageTooLarge(Box::new(raw(meta))),
+            "journal.attachment.shared-demo-asset" => Error::JournalAttachmentSharedDemoAsset(Box::new(raw(meta))),
+            "journal.attachment.changed" => Error::JournalAttachmentChanged(Box::new(raw(meta))),
+            "chat.channel.access-required" => Error::ChatChannelAccessRequired(Box::new(raw(meta))),
+            "chat.channel.join-required" => Error::ChatChannelJoinRequired(Box::new(raw(meta))),
+            "chat.channel.admin-required" => Error::ChatChannelAdminRequired(Box::new(raw(meta))),
+            "chat.channel.default-channel" => Error::ChatChannelDefaultChannel(Box::new(raw(meta))),
+            "chat.channel.name-taken" => Error::ChatChannelNameTaken(Box::new(raw(meta))),
+            "chat.channel.archived" => Error::ChatChannelArchived(Box::new(raw(meta))),
+            "chat.message.not-sender" => Error::ChatMessageNotSender(Box::new(raw(meta))),
+            "chat.message.system-message" => Error::ChatMessageSystemMessage(Box::new(raw(meta))),
+            "chat.message.deleted" => Error::ChatMessageDeleted(Box::new(raw(meta))),
+            "chat.message.edit-window-expired" => typed(meta, Error::ChatMessageEditWindowExpired),
+            "chat.message.empty" => Error::ChatMessageEmpty(Box::new(raw(meta))),
+            "chat.message.consigned-in-journal" => typed(meta, Error::ChatMessageConsignedInJournal),
+            "chat.message.own-message" => Error::ChatMessageOwnMessage(Box::new(raw(meta))),
+            "chat.reaction.invalid-emoji" => Error::ChatReactionInvalidEmoji(Box::new(raw(meta))),
+            "chat.block.self" => Error::ChatBlockSelf(Box::new(raw(meta))),
+            "chat.attachment.type-not-allowed" => typed(meta, Error::ChatAttachmentTypeNotAllowed),
+            "chat.attachment.file-too-large" => typed(meta, Error::ChatAttachmentFileTooLarge),
+            "chat.attachment.storage-quota-exceeded" => typed(meta, Error::ChatAttachmentStorageQuotaExceeded),
+            "chat.attachment.demo-read-only" => Error::ChatAttachmentDemoReadOnly(Box::new(raw(meta))),
+            "chat.attachment.not-audio" => typed(meta, Error::ChatAttachmentNotAudio),
+            "chat.attachment.expired" => Error::ChatAttachmentExpired(Box::new(raw(meta))),
+            "chat.attachment.no-transcript" => typed(meta, Error::ChatAttachmentNoTranscript),
+            "chat.attachment.not-sender" => Error::ChatAttachmentNotSender(Box::new(raw(meta))),
+            "chat.attachment.not-rotatable" => typed(meta, Error::ChatAttachmentNotRotatable),
+            "chat.attachment.image-too-large" => Error::ChatAttachmentImageTooLarge(Box::new(raw(meta))),
+            "chat.attachment.shared-demo-asset" => Error::ChatAttachmentSharedDemoAsset(Box::new(raw(meta))),
+            "chat.attachment.changed" => Error::ChatAttachmentChanged(Box::new(raw(meta))),
+            "accounting.ledger.tag-scoped" => typed(meta, Error::AccountingLedgerTagScoped),
+            "accounting.ledger.incomplete" => typed(meta, Error::AccountingLedgerIncomplete),
+            "accounting.report.period-spans-fiscal-years" => typed(meta, Error::AccountingReportPeriodSpansFiscalYears),
+            "accounting.report.too-large" => typed(meta, Error::AccountingReportTooLarge),
             "einvoicing.organization.paid-plan-required" => Error::EinvoicingOrganizationPaidPlanRequired(Box::new(raw(meta))),
             "einvoicing.organization.not-subject" => Error::EinvoicingOrganizationNotSubject(Box::new(raw(meta))),
             "einvoicing.connection.not-connected" => Error::EinvoicingConnectionNotConnected(Box::new(raw(meta))),
@@ -616,6 +825,8 @@ impl Error {
             Error::BillingInvoiceCorrectionFixed(e) => Some(&e.meta),
             Error::BillingInvoiceNotCorrectable(e) => Some(&e.meta),
             Error::BillingInvoiceNotDuplicable(e) => Some(&e.meta),
+            Error::BillingInvoiceReinvoiceSkipped(e) => Some(&e.meta),
+            Error::BillingInvoiceReinvoiceConflict(e) => Some(&e.meta),
             Error::QuotationQuotationTransitionRefused(e) => Some(&e.meta),
             Error::QuotationQuotationNotExtendable(e) => Some(&e.meta),
             Error::QuotationQuotationConverted(e) => Some(&e.meta),
@@ -643,6 +854,55 @@ impl Error {
             Error::DeliveryNoteDeliveryNoteDepositDraftPending(e) => Some(&e.meta),
             Error::DeliveryNoteDeliveryNoteRecipientUnsubscribed(e) => Some(&e.meta),
             Error::DeliveryNoteDeliveryNoteLotBlocked(e) => Some(&e.meta),
+            Error::JournalJournalNoteNotAuthor(e) => Some(&e.meta),
+            Error::JournalJournalNoteEmpty(e) => Some(&e.meta),
+            Error::JournalJournalNoteSourceDeleted(e) => Some(&e.meta),
+            Error::JournalJournalNoteSourceEphemeral(e) => Some(&e.meta),
+            Error::JournalJournalNoteTooManyTags(e) => Some(&e.meta),
+            Error::JournalReactionInvalidEmoji(e) => Some(&e.meta),
+            Error::JournalAttachmentTypeNotAllowed(e) => Some(&e.meta),
+            Error::JournalAttachmentFileTooLarge(e) => Some(&e.meta),
+            Error::JournalAttachmentStorageQuotaExceeded(e) => Some(&e.meta),
+            Error::JournalAttachmentDemoReadOnly(e) => Some(&e.meta),
+            Error::JournalAttachmentNotAudio(e) => Some(&e.meta),
+            Error::JournalAttachmentExpired(e) => Some(&e.meta),
+            Error::JournalAttachmentNoTranscript(e) => Some(&e.meta),
+            Error::JournalAttachmentNotNoteAuthor(e) => Some(&e.meta),
+            Error::JournalAttachmentNotRotatable(e) => Some(&e.meta),
+            Error::JournalAttachmentImageTooLarge(e) => Some(&e.meta),
+            Error::JournalAttachmentSharedDemoAsset(e) => Some(&e.meta),
+            Error::JournalAttachmentChanged(e) => Some(&e.meta),
+            Error::ChatChannelAccessRequired(e) => Some(&e.meta),
+            Error::ChatChannelJoinRequired(e) => Some(&e.meta),
+            Error::ChatChannelAdminRequired(e) => Some(&e.meta),
+            Error::ChatChannelDefaultChannel(e) => Some(&e.meta),
+            Error::ChatChannelNameTaken(e) => Some(&e.meta),
+            Error::ChatChannelArchived(e) => Some(&e.meta),
+            Error::ChatMessageNotSender(e) => Some(&e.meta),
+            Error::ChatMessageSystemMessage(e) => Some(&e.meta),
+            Error::ChatMessageDeleted(e) => Some(&e.meta),
+            Error::ChatMessageEditWindowExpired(e) => Some(&e.meta),
+            Error::ChatMessageEmpty(e) => Some(&e.meta),
+            Error::ChatMessageConsignedInJournal(e) => Some(&e.meta),
+            Error::ChatMessageOwnMessage(e) => Some(&e.meta),
+            Error::ChatReactionInvalidEmoji(e) => Some(&e.meta),
+            Error::ChatBlockSelf(e) => Some(&e.meta),
+            Error::ChatAttachmentTypeNotAllowed(e) => Some(&e.meta),
+            Error::ChatAttachmentFileTooLarge(e) => Some(&e.meta),
+            Error::ChatAttachmentStorageQuotaExceeded(e) => Some(&e.meta),
+            Error::ChatAttachmentDemoReadOnly(e) => Some(&e.meta),
+            Error::ChatAttachmentNotAudio(e) => Some(&e.meta),
+            Error::ChatAttachmentExpired(e) => Some(&e.meta),
+            Error::ChatAttachmentNoTranscript(e) => Some(&e.meta),
+            Error::ChatAttachmentNotSender(e) => Some(&e.meta),
+            Error::ChatAttachmentNotRotatable(e) => Some(&e.meta),
+            Error::ChatAttachmentImageTooLarge(e) => Some(&e.meta),
+            Error::ChatAttachmentSharedDemoAsset(e) => Some(&e.meta),
+            Error::ChatAttachmentChanged(e) => Some(&e.meta),
+            Error::AccountingLedgerTagScoped(e) => Some(&e.meta),
+            Error::AccountingLedgerIncomplete(e) => Some(&e.meta),
+            Error::AccountingReportPeriodSpansFiscalYears(e) => Some(&e.meta),
+            Error::AccountingReportTooLarge(e) => Some(&e.meta),
             Error::EinvoicingOrganizationPaidPlanRequired(e) => Some(&e.meta),
             Error::EinvoicingOrganizationNotSubject(e) => Some(&e.meta),
             Error::EinvoicingConnectionNotConnected(e) => Some(&e.meta),

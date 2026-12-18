@@ -194,14 +194,14 @@ class DeliveryNotes:
             print(delivery_note.id, delivery_note.etag)
             ```
         """
-        body = given({"companyId": encode(company_id), "deliveryDate": encode(delivery_date), "addressId": encode(address_id), "description": encode(description), "deliveryMode": encode(delivery_mode), "lines": encode_list(lines, encode_delivery_note_line_param), "tags": encode(tags)})
+        json_body = given({"companyId": encode(company_id), "deliveryDate": encode(delivery_date), "addressId": encode(address_id), "description": encode(description), "deliveryMode": encode(delivery_mode), "lines": encode_list(lines, encode_delivery_note_line_param), "tags": encode(tags)})
         data, info = self._client.request(
             Request(
                 operation_id="createDeliveryNote",
                 method="POST",
                 path_template="/organizations/{id}/delivery-notes",
                 path=path("/organizations/{id}/delivery-notes", id=self._organization_id),
-                body=body,
+                body=json_body,
                 content_type="application/json",
                 idempotent=True,
                 idempotency_key=idempotency_key,
@@ -305,7 +305,7 @@ class DeliveryNotes:
                 print(item_result_with_created_id.id)
             ```
         """
-        body = given({"ids": encode(ids)})
+        json_body = given({"ids": encode(ids)})
 
         def fetch(page_cursor: str | None) -> tuple[Any, ResponseInfo]:
             return self._client.request(
@@ -315,7 +315,7 @@ class DeliveryNotes:
                     path_template="/organizations/{id}/delivery-notes/batch-invoice",
                     path=path("/organizations/{id}/delivery-notes/batch-invoice", id=self._organization_id),
                     query={} if page_cursor is None else {"cursor": page_cursor},
-                    body=body,
+                    body=json_body,
                     content_type="application/json",
                     idempotent=True,
                     idempotency_key=idempotency_key,
@@ -511,14 +511,14 @@ class DeliveryNotes:
             print(updated.etag)
             ```
         """
-        body = given({"deliveryDate": encode(delivery_date), "tags": encode(tags)})
+        json_body = given({"deliveryDate": encode(delivery_date), "tags": encode(tags)})
         data, info = self._client.request(
             Request(
                 operation_id="updateDeliveryNote",
                 method="PATCH",
                 path_template="/organizations/{id}/delivery-notes/{deliveryNoteId}",
                 path=path("/organizations/{id}/delivery-notes/{deliveryNoteId}", id=self._organization_id, deliveryNoteId=delivery_note_id),
-                body=body,
+                body=json_body,
                 content_type="application/merge-patch+json",
                 if_match=if_match,
                 retry_safe=False,
@@ -668,14 +668,14 @@ class DeliveryNotes:
             print(delivery_note.id, delivery_note.etag)
             ```
         """
-        body = given({"companyId": encode(company_id), "addressId": encode(address_id), "deliveryDate": encode(delivery_date), "description": encode(description), "lines": encode_list(lines, encode_delivery_note_line_param)})
+        json_body = given({"companyId": encode(company_id), "addressId": encode(address_id), "deliveryDate": encode(delivery_date), "description": encode(description), "lines": encode_list(lines, encode_delivery_note_line_param)})
         data, info = self._client.request(
             Request(
                 operation_id="editDeliveryNote",
                 method="POST",
                 path_template="/organizations/{id}/delivery-notes/{deliveryNoteId}/edit",
                 path=path("/organizations/{id}/delivery-notes/{deliveryNoteId}/edit", id=self._organization_id, deliveryNoteId=delivery_note_id),
-                body=body,
+                body=json_body,
                 content_type="application/json",
                 idempotent=True,
                 idempotency_key=idempotency_key,
@@ -844,7 +844,7 @@ class DeliveryNotes:
                 print(item_result.id)
             ```
         """
-        body = given({"to": encode(to)})
+        json_body = given({"to": encode(to)})
 
         def fetch(page_cursor: str | None) -> tuple[Any, ResponseInfo]:
             return self._client.request(
@@ -854,7 +854,7 @@ class DeliveryNotes:
                     path_template="/organizations/{id}/delivery-notes/{deliveryNoteId}/send",
                     path=path("/organizations/{id}/delivery-notes/{deliveryNoteId}/send", id=self._organization_id, deliveryNoteId=delivery_note_id),
                     query={} if page_cursor is None else {"cursor": page_cursor},
-                    body=body,
+                    body=json_body,
                     content_type="application/json",
                     idempotent=True,
                     idempotency_key=idempotency_key,
@@ -1019,14 +1019,14 @@ class AsyncDeliveryNotes:
             print(delivery_note.id, delivery_note.etag)
             ```
         """
-        body = given({"companyId": encode(company_id), "deliveryDate": encode(delivery_date), "addressId": encode(address_id), "description": encode(description), "deliveryMode": encode(delivery_mode), "lines": encode_list(lines, encode_delivery_note_line_param), "tags": encode(tags)})
+        json_body = given({"companyId": encode(company_id), "deliveryDate": encode(delivery_date), "addressId": encode(address_id), "description": encode(description), "deliveryMode": encode(delivery_mode), "lines": encode_list(lines, encode_delivery_note_line_param), "tags": encode(tags)})
         data, info = await self._client.request(
             Request(
                 operation_id="createDeliveryNote",
                 method="POST",
                 path_template="/organizations/{id}/delivery-notes",
                 path=path("/organizations/{id}/delivery-notes", id=self._organization_id),
-                body=body,
+                body=json_body,
                 content_type="application/json",
                 idempotent=True,
                 idempotency_key=idempotency_key,
@@ -1130,7 +1130,7 @@ class AsyncDeliveryNotes:
                 print(item_result_with_created_id.id)
             ```
         """
-        body = given({"ids": encode(ids)})
+        json_body = given({"ids": encode(ids)})
 
         async def fetch(page_cursor: str | None) -> tuple[Any, ResponseInfo]:
             return await self._client.request(
@@ -1140,7 +1140,7 @@ class AsyncDeliveryNotes:
                     path_template="/organizations/{id}/delivery-notes/batch-invoice",
                     path=path("/organizations/{id}/delivery-notes/batch-invoice", id=self._organization_id),
                     query={} if page_cursor is None else {"cursor": page_cursor},
-                    body=body,
+                    body=json_body,
                     content_type="application/json",
                     idempotent=True,
                     idempotency_key=idempotency_key,
@@ -1336,14 +1336,14 @@ class AsyncDeliveryNotes:
             print(updated.etag)
             ```
         """
-        body = given({"deliveryDate": encode(delivery_date), "tags": encode(tags)})
+        json_body = given({"deliveryDate": encode(delivery_date), "tags": encode(tags)})
         data, info = await self._client.request(
             Request(
                 operation_id="updateDeliveryNote",
                 method="PATCH",
                 path_template="/organizations/{id}/delivery-notes/{deliveryNoteId}",
                 path=path("/organizations/{id}/delivery-notes/{deliveryNoteId}", id=self._organization_id, deliveryNoteId=delivery_note_id),
-                body=body,
+                body=json_body,
                 content_type="application/merge-patch+json",
                 if_match=if_match,
                 retry_safe=False,
@@ -1493,14 +1493,14 @@ class AsyncDeliveryNotes:
             print(delivery_note.id, delivery_note.etag)
             ```
         """
-        body = given({"companyId": encode(company_id), "addressId": encode(address_id), "deliveryDate": encode(delivery_date), "description": encode(description), "lines": encode_list(lines, encode_delivery_note_line_param)})
+        json_body = given({"companyId": encode(company_id), "addressId": encode(address_id), "deliveryDate": encode(delivery_date), "description": encode(description), "lines": encode_list(lines, encode_delivery_note_line_param)})
         data, info = await self._client.request(
             Request(
                 operation_id="editDeliveryNote",
                 method="POST",
                 path_template="/organizations/{id}/delivery-notes/{deliveryNoteId}/edit",
                 path=path("/organizations/{id}/delivery-notes/{deliveryNoteId}/edit", id=self._organization_id, deliveryNoteId=delivery_note_id),
-                body=body,
+                body=json_body,
                 content_type="application/json",
                 idempotent=True,
                 idempotency_key=idempotency_key,
@@ -1669,7 +1669,7 @@ class AsyncDeliveryNotes:
                 print(item_result.id)
             ```
         """
-        body = given({"to": encode(to)})
+        json_body = given({"to": encode(to)})
 
         async def fetch(page_cursor: str | None) -> tuple[Any, ResponseInfo]:
             return await self._client.request(
@@ -1679,7 +1679,7 @@ class AsyncDeliveryNotes:
                     path_template="/organizations/{id}/delivery-notes/{deliveryNoteId}/send",
                     path=path("/organizations/{id}/delivery-notes/{deliveryNoteId}/send", id=self._organization_id, deliveryNoteId=delivery_note_id),
                     query={} if page_cursor is None else {"cursor": page_cursor},
-                    body=body,
+                    body=json_body,
                     content_type="application/json",
                     idempotent=True,
                     idempotency_key=idempotency_key,

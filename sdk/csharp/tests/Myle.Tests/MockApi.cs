@@ -16,7 +16,7 @@ namespace Myle.Tests;
 
 /// <summary>A request the mock received, read before the client disposed it.</summary>
 public sealed record Received(string Method, string Path, IReadOnlyList<KeyValuePair<string, string>> Query,
-    Dictionary<string, string> Headers, string? ContentType, string? Body)
+    Dictionary<string, string> Headers, string? ContentType, string? Body, byte[]? Bytes = null)
 {
     public string? Header(string name) => Headers.TryGetValue(name, out var v) ? v : null;
 
@@ -78,13 +78,15 @@ public sealed class MockApi : HttpMessageHandler
         foreach (var (name, values) in request.Headers) headers[name] = string.Join(", ", values);
         string? body = null;
         string? contentType = null;
+        byte[]? bytes = null;
         if (request.Content is not null)
         {
-            body = await request.Content.ReadAsStringAsync(cancellationToken);
+            bytes = await request.Content.ReadAsByteArrayAsync(cancellationToken);
+            body = Encoding.UTF8.GetString(bytes);
             contentType = request.Content.Headers.ContentType?.ToString();
         }
         var uri = request.RequestUri!;
-        var received = new Received(request.Method.Method, uri.AbsolutePath, ParseQuery(uri.Query), headers, contentType, body);
+        var received = new Received(request.Method.Method, uri.AbsolutePath, ParseQuery(uri.Query), headers, contentType, body, bytes);
         int attempt;
         Handler? handler;
         lock (_gate)
@@ -101,7 +103,7 @@ public sealed class MockApi : HttpMessageHandler
             await Task.Delay(Timeout.Infinite, cancellationToken);
         }
         var response = new HttpResponseMessage((HttpStatusCode)reply.Status) { RequestMessage = request };
-        var bytes = reply.Raw ?? (reply.Body switch
+        var replyBytes = reply.Raw ?? (reply.Body switch
         {
             null => Array.Empty<byte>(),
             JsonNode node => Encoding.UTF8.GetBytes(node.ToJsonString()),
@@ -109,7 +111,7 @@ public sealed class MockApi : HttpMessageHandler
             string s => Encoding.UTF8.GetBytes(s),
             var o => JsonSerializer.SerializeToUtf8Bytes(o),
         });
-        response.Content = new ByteArrayContent(bytes);
+        response.Content = new ByteArrayContent(replyBytes);
         var all = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["Myle-Request-Id"] = Fixtures.RequestId };
         if (reply.Body is not null) all["Content-Type"] = "application/json";
         foreach (var (k, v) in reply.Headers ?? new()) all[k] = v;

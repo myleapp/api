@@ -14,6 +14,31 @@ final class Me private[myle] (core: SyncCore) {
     */
   lazy val apiKeys: MyApiKeys = new MyApiKeys(core)
 
+  /** The organization's shared logbook: dated notes written or consigned from a chat message, their tags, reactions,
+    * pins, revisions, and who has read the journal. `/me/journal`.
+    */
+  lazy val journal: MyJournal = new MyJournal(core)
+
+  /** The organization's discussions: channels and their members, messages, reactions, threads, search, the inbox, the
+    * unread counts and the people the caller blocked. `/me/chat`.
+    */
+  lazy val chat: MyChat = new MyChat(core)
+
+  /** The organization's discussions: channels and their members, messages, reactions, threads, search, the inbox, the
+    * unread counts and the people the caller blocked. `/me/chat-messages`.
+    */
+  lazy val chatMessages: MyChatMessages = new MyChatMessages(core)
+
+  /** The organization's discussions: channels and their members, messages, reactions, threads, search, the inbox, the
+    * unread counts and the people the caller blocked. `/me/chat-channels`.
+    */
+  lazy val chatChannels: MyChatChannels = new MyChatChannels(core)
+
+  /** Who is there: what the caller declares of their devices, whether they show their status, and the presence of an
+    * organization's members. `/me/presence`.
+    */
+  lazy val presence: MyPresence = new MyPresence(core)
+
   /** Get the signed-in user.
     *
     * Returns the user the credential belongs to: the signed-in person for a session or a user key; for an organization
@@ -41,6 +66,31 @@ final class FutureMe private[myle] (core: FutureCore) {
     * rights. Managed with a signed-in session only. `/me/api-keys`.
     */
   lazy val apiKeys: FutureMyApiKeys = new FutureMyApiKeys(core)
+
+  /** The organization's shared logbook: dated notes written or consigned from a chat message, their tags, reactions,
+    * pins, revisions, and who has read the journal. `/me/journal`.
+    */
+  lazy val journal: FutureMyJournal = new FutureMyJournal(core)
+
+  /** The organization's discussions: channels and their members, messages, reactions, threads, search, the inbox, the
+    * unread counts and the people the caller blocked. `/me/chat`.
+    */
+  lazy val chat: FutureMyChat = new FutureMyChat(core)
+
+  /** The organization's discussions: channels and their members, messages, reactions, threads, search, the inbox, the
+    * unread counts and the people the caller blocked. `/me/chat-messages`.
+    */
+  lazy val chatMessages: FutureMyChatMessages = new FutureMyChatMessages(core)
+
+  /** The organization's discussions: channels and their members, messages, reactions, threads, search, the inbox, the
+    * unread counts and the people the caller blocked. `/me/chat-channels`.
+    */
+  lazy val chatChannels: FutureMyChatChannels = new FutureMyChatChannels(core)
+
+  /** Who is there: what the caller declares of their devices, whether they show their status, and the presence of an
+    * organization's members. `/me/presence`.
+    */
+  lazy val presence: FutureMyPresence = new FutureMyPresence(core)
 
   /** Get the signed-in user.
     *

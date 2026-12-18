@@ -89,14 +89,14 @@ class CompanySepaMandate:
             print(sepa_mandate_invitation)
             ```
         """
-        body = given({"sendEmail": encode(send_email), "email": encode(email), "message": encode(message)})
+        json_body = given({"sendEmail": encode(send_email), "email": encode(email), "message": encode(message)})
         data, info = self._client.request(
             Request(
                 operation_id="createSepaMandateInvitation",
                 method="POST",
                 path_template="/organizations/{id}/companies/{companyId}/sepa-mandate/invitation",
                 path=path("/organizations/{id}/companies/{companyId}/sepa-mandate/invitation", id=self._organization_id, companyId=company_id),
-                body=body,
+                body=json_body,
                 content_type="application/json",
                 idempotent=True,
                 idempotency_key=idempotency_key,
@@ -229,14 +229,14 @@ class AsyncCompanySepaMandate:
             print(sepa_mandate_invitation)
             ```
         """
-        body = given({"sendEmail": encode(send_email), "email": encode(email), "message": encode(message)})
+        json_body = given({"sendEmail": encode(send_email), "email": encode(email), "message": encode(message)})
         data, info = await self._client.request(
             Request(
                 operation_id="createSepaMandateInvitation",
                 method="POST",
                 path_template="/organizations/{id}/companies/{companyId}/sepa-mandate/invitation",
                 path=path("/organizations/{id}/companies/{companyId}/sepa-mandate/invitation", id=self._organization_id, companyId=company_id),
-                body=body,
+                body=json_body,
                 content_type="application/json",
                 idempotent=True,
                 idempotency_key=idempotency_key,

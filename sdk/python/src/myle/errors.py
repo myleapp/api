@@ -38,6 +38,10 @@ from ._exceptions import (
     UnsupportedMediaTypeError,
 )
 from .models import (
+    AccountingLedgerIncompleteContext,
+    AccountingLedgerTagScopedContext,
+    AccountingReportPeriodSpansFiscalYearsContext,
+    AccountingReportTooLargeContext,
     ArticleBarcodeDuplicateContext,
     ArticleBarcodeOutsideCompanyPrefixContext,
     AuthApiKeyLimitReachedContext,
@@ -56,8 +60,17 @@ from .models import (
     BillingInvoiceNotReinvoiceableContext,
     BillingInvoiceOutOfScopeReferenceContext,
     BillingInvoiceRecipientUnsubscribedContext,
+    BillingInvoiceReinvoiceSkippedContext,
     BillingInvoiceTransitionRefusedContext,
     BillingPaymentNotRemovableContext,
+    ChatAttachmentFileTooLargeContext,
+    ChatAttachmentNoTranscriptContext,
+    ChatAttachmentNotAudioContext,
+    ChatAttachmentNotRotatableContext,
+    ChatAttachmentStorageQuotaExceededContext,
+    ChatAttachmentTypeNotAllowedContext,
+    ChatMessageConsignedInJournalContext,
+    ChatMessageEditWindowExpiredContext,
     CoreApiVersionUnsupportedContext,
     CoreBadGatewayContext,
     CoreConflictContext,
@@ -84,6 +97,15 @@ from .models import (
     EinvoicingEinvoiceNotRetryableContext,
     EinvoicingIncomingEinvoiceNotAcceptedContext,
     EinvoicingRoutingAddressNotPublishedContext,
+    JournalAttachmentFileTooLargeContext,
+    JournalAttachmentNoTranscriptContext,
+    JournalAttachmentNotAudioContext,
+    JournalAttachmentNotRotatableContext,
+    JournalAttachmentStorageQuotaExceededContext,
+    JournalAttachmentTypeNotAllowedContext,
+    JournalJournalNoteSourceDeletedContext,
+    JournalJournalNoteSourceEphemeralContext,
+    JournalJournalNoteTooManyTagsContext,
     OrderOrderAlreadyInvoicedContext,
     OrderOrderForeignArticleContext,
     OrderOrderNotDeletableContext,
@@ -107,6 +129,10 @@ from .models import (
 )
 
 __all__ = [
+    "AccountingLedgerIncompleteError",
+    "AccountingLedgerTagScopedError",
+    "AccountingReportPeriodSpansFiscalYearsError",
+    "AccountingReportTooLargeError",
     "ArticleBarcodeDuplicateError",
     "ArticleBarcodeOutsideCompanyPrefixError",
     "AuthApiKeyLimitReachedError",
@@ -144,10 +170,39 @@ __all__ = [
     "BillingInvoiceOutOfScopeReferenceError",
     "BillingInvoicePartialCreditNoteError",
     "BillingInvoiceRecipientUnsubscribedError",
+    "BillingInvoiceReinvoiceConflictError",
+    "BillingInvoiceReinvoiceSkippedError",
     "BillingInvoiceStripeImportedError",
     "BillingInvoiceTransitionRefusedError",
     "BillingPaymentNotRemovableError",
     "BillingPaymentStripeCollectedError",
+    "ChatAttachmentChangedError",
+    "ChatAttachmentDemoReadOnlyError",
+    "ChatAttachmentExpiredError",
+    "ChatAttachmentFileTooLargeError",
+    "ChatAttachmentImageTooLargeError",
+    "ChatAttachmentNoTranscriptError",
+    "ChatAttachmentNotAudioError",
+    "ChatAttachmentNotRotatableError",
+    "ChatAttachmentNotSenderError",
+    "ChatAttachmentSharedDemoAssetError",
+    "ChatAttachmentStorageQuotaExceededError",
+    "ChatAttachmentTypeNotAllowedError",
+    "ChatBlockSelfError",
+    "ChatChannelAccessRequiredError",
+    "ChatChannelAdminRequiredError",
+    "ChatChannelArchivedError",
+    "ChatChannelDefaultChannelError",
+    "ChatChannelJoinRequiredError",
+    "ChatChannelNameTakenError",
+    "ChatMessageConsignedInJournalError",
+    "ChatMessageDeletedError",
+    "ChatMessageEditWindowExpiredError",
+    "ChatMessageEmptyError",
+    "ChatMessageNotSenderError",
+    "ChatMessageOwnMessageError",
+    "ChatMessageSystemMessageError",
+    "ChatReactionInvalidEmojiError",
     "ConflictError",
     "CoreApiVersionUnsupportedError",
     "CoreBadGatewayError",
@@ -194,6 +249,24 @@ __all__ = [
     "EinvoicingOrganizationPaidPlanRequiredError",
     "EinvoicingRoutingAddressNotPublishedError",
     "InternalServerError",
+    "JournalAttachmentChangedError",
+    "JournalAttachmentDemoReadOnlyError",
+    "JournalAttachmentExpiredError",
+    "JournalAttachmentFileTooLargeError",
+    "JournalAttachmentImageTooLargeError",
+    "JournalAttachmentNoTranscriptError",
+    "JournalAttachmentNotAudioError",
+    "JournalAttachmentNotNoteAuthorError",
+    "JournalAttachmentNotRotatableError",
+    "JournalAttachmentSharedDemoAssetError",
+    "JournalAttachmentStorageQuotaExceededError",
+    "JournalAttachmentTypeNotAllowedError",
+    "JournalJournalNoteEmptyError",
+    "JournalJournalNoteNotAuthorError",
+    "JournalJournalNoteSourceDeletedError",
+    "JournalJournalNoteSourceEphemeralError",
+    "JournalJournalNoteTooManyTagsError",
+    "JournalReactionInvalidEmojiError",
     "MethodNotAllowedError",
     "MyleApiError",
     "MyleConnectionError",
@@ -871,6 +944,31 @@ class BillingInvoiceNotDuplicableError(MyleApiError):
     context: BillingInvoiceNotDuplicableContext
 
 
+class BillingInvoiceReinvoiceSkippedError(MyleApiError):
+    """``billing.invoice.reinvoice-skipped``: This invoice is left out of the batch re-billing (POST
+    …/batch-reinvoice): nothing was created for it, the rest of the batch went through. Its preview
+    (…/batch-reinvoice-preview) counts these by reason.
+    The document names no operation answering it, so its HTTP status is the one received.
+    """
+
+    CODE: ClassVar[str | None] = "billing.invoice.reinvoice-skipped"
+    STATUS: ClassVar[int | None] = None
+    _context_type: ClassVar[Any] = BillingInvoiceReinvoiceSkippedContext
+    context: BillingInvoiceReinvoiceSkippedContext
+
+
+class BillingInvoiceReinvoiceConflictError(MyleApiError):
+    """``billing.invoice.reinvoice-conflict``: The batch re-billing was refused whole and nothing was written: an
+    invoice it issued would not have equalled its credit note, or the credit notes changed while it ran. Read
+    the preview again, then retry.
+    The document names no operation answering it, so its HTTP status is the one received.
+    """
+
+    CODE: ClassVar[str | None] = "billing.invoice.reinvoice-conflict"
+    STATUS: ClassVar[int | None] = None
+    context: dict[str, Any]
+
+
 class QuotationQuotationTransitionRefusedError(ConflictError):
     """``409 quotations.quotation.transition-refused``: The quotation's status does not lead to the one asked: a
     quotation is shared while VALIDATED, approved while SHARED, ordered or billed while APPROVED, and cancelled
@@ -1180,6 +1278,510 @@ class DeliveryNoteDeliveryNoteLotBlockedError(ConflictError):
     STATUS: ClassVar[int | None] = 409
     _context_type: ClassVar[Any] = DeliveryNoteDeliveryNoteLotBlockedContext
     context: DeliveryNoteDeliveryNoteLotBlockedContext
+
+
+class JournalJournalNoteNotAuthorError(PermissionDeniedError):
+    """``403 journal.journal-note.not-author``: A journal note is edited and deleted by its author, by the member
+    who consigned it, and, for a deletion, by a member who manages the organization's roles. Nothing was
+    written.
+    """
+
+    CODE: ClassVar[str | None] = "journal.journal-note.not-author"
+    STATUS: ClassVar[int | None] = 403
+    context: dict[str, Any]
+
+
+class JournalJournalNoteEmptyError(UnprocessableEntityError):
+    """``422 journal.journal-note.empty``: A journal note carries something: text, a file, or the chat message it
+    consigns. Nothing was written.
+    """
+
+    CODE: ClassVar[str | None] = "journal.journal-note.empty"
+    STATUS: ClassVar[int | None] = 422
+    context: dict[str, Any]
+
+
+class JournalJournalNoteSourceDeletedError(ConflictError):
+    """``409 journal.journal-note.source-deleted``: The chat message to consign was deleted: it is no longer a
+    message a journal note can point at.
+    """
+
+    CODE: ClassVar[str | None] = "journal.journal-note.source-deleted"
+    STATUS: ClassVar[int | None] = 409
+    _context_type: ClassVar[Any] = JournalJournalNoteSourceDeletedContext
+    context: JournalJournalNoteSourceDeletedContext
+
+
+class JournalJournalNoteSourceEphemeralError(ConflictError):
+    """``409 journal.journal-note.source-ephemeral``: The chat message to consign carries a file that expires: a
+    note points at its message instead of copying it, so the file would vanish from the journal on its deadline,
+    against the sender's choice. Nothing was written.
+    """
+
+    CODE: ClassVar[str | None] = "journal.journal-note.source-ephemeral"
+    STATUS: ClassVar[int | None] = 409
+    _context_type: ClassVar[Any] = JournalJournalNoteSourceEphemeralContext
+    context: JournalJournalNoteSourceEphemeralContext
+
+
+class JournalJournalNoteTooManyTagsError(UnprocessableEntityError):
+    """``422 journal.journal-note.too-many-tags``: A journal note carries at most ten hashtags, those of its body
+    and those added. Nothing was written.
+    """
+
+    CODE: ClassVar[str | None] = "journal.journal-note.too-many-tags"
+    STATUS: ClassVar[int | None] = 422
+    _context_type: ClassVar[Any] = JournalJournalNoteTooManyTagsContext
+    context: JournalJournalNoteTooManyTagsContext
+
+
+class JournalReactionInvalidEmojiError(UnprocessableEntityError):
+    """``422 journal.reaction.invalid-emoji``: A reaction is one emoji of sixteen characters at most; the path
+    named something else.
+    """
+
+    CODE: ClassVar[str | None] = "journal.reaction.invalid-emoji"
+    STATUS: ClassVar[int | None] = 422
+    context: dict[str, Any]
+
+
+class JournalAttachmentTypeNotAllowedError(UnsupportedMediaTypeError):
+    """``415 journal.attachment.type-not-allowed``: The file's type is not one the logbook keeps (documents,
+    images, audio, video; a demo organization takes images and audio only). Nothing was stored.
+    """
+
+    CODE: ClassVar[str | None] = "journal.attachment.type-not-allowed"
+    STATUS: ClassVar[int | None] = 415
+    _context_type: ClassVar[Any] = JournalAttachmentTypeNotAllowedContext
+    context: JournalAttachmentTypeNotAllowedContext
+
+
+class JournalAttachmentFileTooLargeError(PayloadTooLargeError):
+    """``413 journal.attachment.file-too-large``: The file is larger than its type allows (25 MB; 20 MB for a
+    video). Nothing was stored.
+    """
+
+    CODE: ClassVar[str | None] = "journal.attachment.file-too-large"
+    STATUS: ClassVar[int | None] = 413
+    _context_type: ClassVar[Any] = JournalAttachmentFileTooLargeContext
+    context: JournalAttachmentFileTooLargeContext
+
+
+class JournalAttachmentStorageQuotaExceededError(PayloadTooLargeError):
+    """``413 journal.attachment.storage-quota-exceeded``: The organization's storage for attachments, shared by the
+    discussions and the logbook, would be exceeded. Nothing was stored.
+    """
+
+    CODE: ClassVar[str | None] = "journal.attachment.storage-quota-exceeded"
+    STATUS: ClassVar[int | None] = 413
+    _context_type: ClassVar[Any] = JournalAttachmentStorageQuotaExceededContext
+    context: JournalAttachmentStorageQuotaExceededContext
+
+
+class JournalAttachmentDemoReadOnlyError(PermissionDeniedError):
+    """``403 journal.attachment.demo-read-only``: A demo organization does not transcribe: nothing was done."""
+
+    CODE: ClassVar[str | None] = "journal.attachment.demo-read-only"
+    STATUS: ClassVar[int | None] = 403
+    context: dict[str, Any]
+
+
+class JournalAttachmentNotAudioError(UnprocessableEntityError):
+    """``422 journal.attachment.not-audio``: Only an audio file is transcribed."""
+
+    CODE: ClassVar[str | None] = "journal.attachment.not-audio"
+    STATUS: ClassVar[int | None] = 422
+    _context_type: ClassVar[Any] = JournalAttachmentNotAudioContext
+    context: JournalAttachmentNotAudioContext
+
+
+class JournalAttachmentExpiredError(MyleApiError):
+    """``410 journal.attachment.expired``: The attachment was ephemeral and its file has been deleted: there is
+    nothing left to transcribe or rotate.
+    """
+
+    CODE: ClassVar[str | None] = "journal.attachment.expired"
+    STATUS: ClassVar[int | None] = 410
+    context: dict[str, Any]
+
+
+class JournalAttachmentNoTranscriptError(NotFoundError):
+    """``404 journal.attachment.no-transcript``: Nobody has asked for this attachment's transcript yet (POST
+    …/transcript starts it).
+    """
+
+    CODE: ClassVar[str | None] = "journal.attachment.no-transcript"
+    STATUS: ClassVar[int | None] = 404
+    _context_type: ClassVar[Any] = JournalAttachmentNoTranscriptContext
+    context: JournalAttachmentNoTranscriptContext
+
+
+class JournalAttachmentNotNoteAuthorError(PermissionDeniedError):
+    """``403 journal.attachment.not-note-author``: Only the author of the note, the member who filed it, or a
+    member who manages roles may rotate its photo. Nothing was changed.
+    """
+
+    CODE: ClassVar[str | None] = "journal.attachment.not-note-author"
+    STATUS: ClassVar[int | None] = 403
+    context: dict[str, Any]
+
+
+class JournalAttachmentNotRotatableError(UnsupportedMediaTypeError):
+    """``415 journal.attachment.not-rotatable``: Only a JPEG, PNG or WebP image can be rotated. Nothing was
+    changed.
+    """
+
+    CODE: ClassVar[str | None] = "journal.attachment.not-rotatable"
+    STATUS: ClassVar[int | None] = 415
+    _context_type: ClassVar[Any] = JournalAttachmentNotRotatableContext
+    context: JournalAttachmentNotRotatableContext
+
+
+class JournalAttachmentImageTooLargeError(PayloadTooLargeError):
+    """``413 journal.attachment.image-too-large``: The image is too large to be rotated (its decoded size is
+    bounded). Nothing was changed.
+    """
+
+    CODE: ClassVar[str | None] = "journal.attachment.image-too-large"
+    STATUS: ClassVar[int | None] = 413
+    context: dict[str, Any]
+
+
+class JournalAttachmentSharedDemoAssetError(ConflictError):
+    """``409 journal.attachment.shared-demo-asset``: This photo is shared by every demo organization: it is never
+    rewritten. Nothing was changed.
+    """
+
+    CODE: ClassVar[str | None] = "journal.attachment.shared-demo-asset"
+    STATUS: ClassVar[int | None] = 409
+    context: dict[str, Any]
+
+
+class JournalAttachmentChangedError(ConflictError):
+    """``409 journal.attachment.changed``: The attachment changed while it was rotated (deleted, expired or rotated
+    by someone else). Nothing was changed.
+    """
+
+    CODE: ClassVar[str | None] = "journal.attachment.changed"
+    STATUS: ClassVar[int | None] = 409
+    context: dict[str, Any]
+
+
+class ChatChannelAccessRequiredError(PermissionDeniedError):
+    """``403 chat.channel.access-required``: The caller lost the right to use the discussions in the channel's
+    organization: its channels are closed to them until it is given back.
+    """
+
+    CODE: ClassVar[str | None] = "chat.channel.access-required"
+    STATUS: ClassVar[int | None] = 403
+    context: dict[str, Any]
+
+
+class ChatChannelJoinRequiredError(PermissionDeniedError):
+    """``403 chat.channel.join-required``: This gesture needs the caller to be a member of the channel, and they
+    are not. A public channel is joined first.
+    """
+
+    CODE: ClassVar[str | None] = "chat.channel.join-required"
+    STATUS: ClassVar[int | None] = 403
+    context: dict[str, Any]
+
+
+class ChatChannelAdminRequiredError(PermissionDeniedError):
+    """``403 chat.channel.admin-required``: This gesture is for the channel's administrators (and, on a public
+    channel, for the members who manage the organization's channels). Nothing was changed.
+    """
+
+    CODE: ClassVar[str | None] = "chat.channel.admin-required"
+    STATUS: ClassVar[int | None] = 403
+    context: dict[str, Any]
+
+
+class ChatChannelDefaultChannelError(ConflictError):
+    """``409 chat.channel.default-channel``: The organization's default channel keeps its identity: it is neither
+    archived, left nor emptied. Nothing was changed.
+    """
+
+    CODE: ClassVar[str | None] = "chat.channel.default-channel"
+    STATUS: ClassVar[int | None] = 409
+    context: dict[str, Any]
+
+
+class ChatChannelNameTakenError(ConflictError):
+    """``409 chat.channel.name-taken``: A live channel of the organization already bears this name. Nothing was
+    written.
+    """
+
+    CODE: ClassVar[str | None] = "chat.channel.name-taken"
+    STATUS: ClassVar[int | None] = 409
+    context: dict[str, Any]
+
+
+class ChatChannelArchivedError(ConflictError):
+    """``409 chat.channel.archived``: The channel is archived: nothing is written in it until it is restored.
+    Nothing was changed.
+    """
+
+    CODE: ClassVar[str | None] = "chat.channel.archived"
+    STATUS: ClassVar[int | None] = 409
+    context: dict[str, Any]
+
+
+class ChatMessageNotSenderError(PermissionDeniedError):
+    """``403 chat.message.not-sender``: A message is edited by its sender alone, and deleted by its sender or by a
+    channel administrator. Nothing was changed.
+    """
+
+    CODE: ClassVar[str | None] = "chat.message.not-sender"
+    STATUS: ClassVar[int | None] = 403
+    context: dict[str, Any]
+
+
+class ChatMessageSystemMessageError(ConflictError):
+    """``409 chat.message.system-message``: A service line (« a rejoint le canal ») tells who joined or left: it is
+    neither edited, deleted nor opened as a thread. Nothing was changed.
+    """
+
+    CODE: ClassVar[str | None] = "chat.message.system-message"
+    STATUS: ClassVar[int | None] = 409
+    context: dict[str, Any]
+
+
+class ChatMessageDeletedError(ConflictError):
+    """``409 chat.message.deleted``: The message was deleted: it is not edited any more. Nothing was changed."""
+
+    CODE: ClassVar[str | None] = "chat.message.deleted"
+    STATUS: ClassVar[int | None] = 409
+    context: dict[str, Any]
+
+
+class ChatMessageEditWindowExpiredError(ConflictError):
+    """``409 chat.message.edit-window-expired``: A message is edited during the fifteen minutes that follow it;
+    this one is older. Nothing was changed.
+    """
+
+    CODE: ClassVar[str | None] = "chat.message.edit-window-expired"
+    STATUS: ClassVar[int | None] = 409
+    _context_type: ClassVar[Any] = ChatMessageEditWindowExpiredContext
+    context: ChatMessageEditWindowExpiredContext
+
+
+class ChatMessageEmptyError(UnprocessableEntityError):
+    """``422 chat.message.empty``: A message carries something: text, or a file the sender already uploaded and may
+    link. Nothing was written.
+    """
+
+    CODE: ClassVar[str | None] = "chat.message.empty"
+    STATUS: ClassVar[int | None] = 422
+    context: dict[str, Any]
+
+
+class ChatMessageConsignedInJournalError(ConflictError):
+    """``409 chat.message.consigned-in-journal``: A journal note consigns this message, and holds its files: delete
+    the note first. Nothing was deleted.
+    """
+
+    CODE: ClassVar[str | None] = "chat.message.consigned-in-journal"
+    STATUS: ClassVar[int | None] = 409
+    _context_type: ClassVar[Any] = ChatMessageConsignedInJournalContext
+    context: ChatMessageConsignedInJournalContext
+
+
+class ChatMessageOwnMessageError(UnprocessableEntityError):
+    """``422 chat.message.own-message``: One does not report one's own message. Nothing was recorded."""
+
+    CODE: ClassVar[str | None] = "chat.message.own-message"
+    STATUS: ClassVar[int | None] = 422
+    context: dict[str, Any]
+
+
+class ChatReactionInvalidEmojiError(UnprocessableEntityError):
+    """``422 chat.reaction.invalid-emoji``: A reaction is one emoji of sixteen characters at most; the path named
+    something else.
+    """
+
+    CODE: ClassVar[str | None] = "chat.reaction.invalid-emoji"
+    STATUS: ClassVar[int | None] = 422
+    context: dict[str, Any]
+
+
+class ChatBlockSelfError(UnprocessableEntityError):
+    """``422 chat.block.self``: One does not block oneself. Nothing was recorded."""
+
+    CODE: ClassVar[str | None] = "chat.block.self"
+    STATUS: ClassVar[int | None] = 422
+    context: dict[str, Any]
+
+
+class ChatAttachmentTypeNotAllowedError(UnsupportedMediaTypeError):
+    """``415 chat.attachment.type-not-allowed``: The file's type is not one the discussions keep (documents,
+    images, audio, video; a demo organization takes images and audio only). Nothing was stored.
+    """
+
+    CODE: ClassVar[str | None] = "chat.attachment.type-not-allowed"
+    STATUS: ClassVar[int | None] = 415
+    _context_type: ClassVar[Any] = ChatAttachmentTypeNotAllowedContext
+    context: ChatAttachmentTypeNotAllowedContext
+
+
+class ChatAttachmentFileTooLargeError(PayloadTooLargeError):
+    """``413 chat.attachment.file-too-large``: The file is larger than its type allows (25 MB; 20 MB for a video).
+    Nothing was stored.
+    """
+
+    CODE: ClassVar[str | None] = "chat.attachment.file-too-large"
+    STATUS: ClassVar[int | None] = 413
+    _context_type: ClassVar[Any] = ChatAttachmentFileTooLargeContext
+    context: ChatAttachmentFileTooLargeContext
+
+
+class ChatAttachmentStorageQuotaExceededError(PayloadTooLargeError):
+    """``413 chat.attachment.storage-quota-exceeded``: The organization's storage for attachments, shared by the
+    discussions and the logbook, would be exceeded. Nothing was stored.
+    """
+
+    CODE: ClassVar[str | None] = "chat.attachment.storage-quota-exceeded"
+    STATUS: ClassVar[int | None] = 413
+    _context_type: ClassVar[Any] = ChatAttachmentStorageQuotaExceededContext
+    context: ChatAttachmentStorageQuotaExceededContext
+
+
+class ChatAttachmentDemoReadOnlyError(PermissionDeniedError):
+    """``403 chat.attachment.demo-read-only``: A demo organization does not transcribe: nothing was done."""
+
+    CODE: ClassVar[str | None] = "chat.attachment.demo-read-only"
+    STATUS: ClassVar[int | None] = 403
+    context: dict[str, Any]
+
+
+class ChatAttachmentNotAudioError(UnprocessableEntityError):
+    """``422 chat.attachment.not-audio``: Only an audio file is transcribed."""
+
+    CODE: ClassVar[str | None] = "chat.attachment.not-audio"
+    STATUS: ClassVar[int | None] = 422
+    _context_type: ClassVar[Any] = ChatAttachmentNotAudioContext
+    context: ChatAttachmentNotAudioContext
+
+
+class ChatAttachmentExpiredError(MyleApiError):
+    """``410 chat.attachment.expired``: The attachment was ephemeral and its file has been deleted: there is
+    nothing left to transcribe or rotate.
+    """
+
+    CODE: ClassVar[str | None] = "chat.attachment.expired"
+    STATUS: ClassVar[int | None] = 410
+    context: dict[str, Any]
+
+
+class ChatAttachmentNoTranscriptError(NotFoundError):
+    """``404 chat.attachment.no-transcript``: Nobody has asked for this attachment's transcript yet (POST
+    …/transcript starts it).
+    """
+
+    CODE: ClassVar[str | None] = "chat.attachment.no-transcript"
+    STATUS: ClassVar[int | None] = 404
+    _context_type: ClassVar[Any] = ChatAttachmentNoTranscriptContext
+    context: ChatAttachmentNoTranscriptContext
+
+
+class ChatAttachmentNotSenderError(PermissionDeniedError):
+    """``403 chat.attachment.not-sender``: Only the sender of the message, or an administrator of the channel, may
+    rotate its photo. Nothing was changed.
+    """
+
+    CODE: ClassVar[str | None] = "chat.attachment.not-sender"
+    STATUS: ClassVar[int | None] = 403
+    context: dict[str, Any]
+
+
+class ChatAttachmentNotRotatableError(UnsupportedMediaTypeError):
+    """``415 chat.attachment.not-rotatable``: Only a JPEG, PNG or WebP image can be rotated. Nothing was changed."""
+
+    CODE: ClassVar[str | None] = "chat.attachment.not-rotatable"
+    STATUS: ClassVar[int | None] = 415
+    _context_type: ClassVar[Any] = ChatAttachmentNotRotatableContext
+    context: ChatAttachmentNotRotatableContext
+
+
+class ChatAttachmentImageTooLargeError(PayloadTooLargeError):
+    """``413 chat.attachment.image-too-large``: The image is too large to be rotated (its decoded size is bounded).
+    Nothing was changed.
+    """
+
+    CODE: ClassVar[str | None] = "chat.attachment.image-too-large"
+    STATUS: ClassVar[int | None] = 413
+    context: dict[str, Any]
+
+
+class ChatAttachmentSharedDemoAssetError(ConflictError):
+    """``409 chat.attachment.shared-demo-asset``: This photo is shared by every demo organization: it is never
+    rewritten. Nothing was changed.
+    """
+
+    CODE: ClassVar[str | None] = "chat.attachment.shared-demo-asset"
+    STATUS: ClassVar[int | None] = 409
+    context: dict[str, Any]
+
+
+class ChatAttachmentChangedError(ConflictError):
+    """``409 chat.attachment.changed``: The attachment changed while it was rotated (deleted, expired or rotated by
+    someone else). Nothing was changed.
+    """
+
+    CODE: ClassVar[str | None] = "chat.attachment.changed"
+    STATUS: ClassVar[int | None] = 409
+    context: dict[str, Any]
+
+
+class AccountingLedgerTagScopedError(PermissionDeniedError):
+    """``403 accounting.ledger.tag-scoped``: The caller's tag scope restricts what it sees (a member's, a role's or
+    an organization key's), and the ledger is not tagged: its entries carry every customer and every invoice.
+    Such a caller never reads the ledger's lines or amounts; the chart of accounts, its mappings, the fiscal
+    years and the integrity check stay open to it.
+    """
+
+    CODE: ClassVar[str | None] = "accounting.ledger.tag-scoped"
+    STATUS: ClassVar[int | None] = 403
+    _context_type: ClassVar[Any] = AccountingLedgerTagScopedContext
+    context: AccountingLedgerTagScopedContext
+
+
+class AccountingLedgerIncompleteError(ConflictError):
+    """``409 accounting.ledger.incomplete``: Documents of the period have no entry in the ledger, so the file would
+    leave them out: pending ones (a validated invoice, a payment of such an invoice, an accepted incoming
+    e-invoice) Myle books on its next start; missing ones nothing books any more (dated in a closed fiscal year,
+    a payment of an invoice already booked, an approved expense). The Stripe payout fees are not counted. To
+    take the file as it is anyway, send allowIncomplete=true.
+    """
+
+    CODE: ClassVar[str | None] = "accounting.ledger.incomplete"
+    STATUS: ClassVar[int | None] = 409
+    _context_type: ClassVar[Any] = AccountingLedgerIncompleteContext
+    context: AccountingLedgerIncompleteContext
+
+
+class AccountingReportPeriodSpansFiscalYearsError(UnprocessableEntityError):
+    """``422 accounting.report.period-spans-fiscal-years``: The period meets more than one fiscal year. A report
+    summing the ledger reads one fiscal year at a time: across a closing it would count the balances twice (the
+    closed year's movements and the opening entries carrying them), and a FEC would number two entries alike.
+    Ask for each fiscal year, or a period inside one.
+    """
+
+    CODE: ClassVar[str | None] = "accounting.report.period-spans-fiscal-years"
+    STATUS: ClassVar[int | None] = 422
+    _context_type: ClassVar[Any] = AccountingReportPeriodSpansFiscalYearsContext
+    context: AccountingReportPeriodSpansFiscalYearsContext
+
+
+class AccountingReportTooLargeError(UnprocessableEntityError):
+    """``422 accounting.report.too-large``: The report would hold more than this operation answers at once: ask for
+    a shorter period.
+    """
+
+    CODE: ClassVar[str | None] = "accounting.report.too-large"
+    STATUS: ClassVar[int | None] = 422
+    _context_type: ClassVar[Any] = AccountingReportTooLargeContext
+    context: AccountingReportTooLargeContext
 
 
 class EinvoicingOrganizationPaidPlanRequiredError(PaymentRequiredError):
@@ -1503,6 +2105,8 @@ ERROR_CLASSES: dict[str, type[MyleApiError]] = {
     "billing.invoice.correction-fixed": BillingInvoiceCorrectionFixedError,
     "billing.invoice.not-correctable": BillingInvoiceNotCorrectableError,
     "billing.invoice.not-duplicable": BillingInvoiceNotDuplicableError,
+    "billing.invoice.reinvoice-skipped": BillingInvoiceReinvoiceSkippedError,
+    "billing.invoice.reinvoice-conflict": BillingInvoiceReinvoiceConflictError,
     "quotations.quotation.transition-refused": QuotationQuotationTransitionRefusedError,
     "quotations.quotation.not-extendable": QuotationQuotationNotExtendableError,
     "quotations.quotation.converted": QuotationQuotationConvertedError,
@@ -1530,6 +2134,55 @@ ERROR_CLASSES: dict[str, type[MyleApiError]] = {
     "delivery-notes.delivery-note.deposit-draft-pending": DeliveryNoteDeliveryNoteDepositDraftPendingError,
     "delivery-notes.delivery-note.recipient-unsubscribed": DeliveryNoteDeliveryNoteRecipientUnsubscribedError,
     "delivery-notes.delivery-note.lot-blocked": DeliveryNoteDeliveryNoteLotBlockedError,
+    "journal.journal-note.not-author": JournalJournalNoteNotAuthorError,
+    "journal.journal-note.empty": JournalJournalNoteEmptyError,
+    "journal.journal-note.source-deleted": JournalJournalNoteSourceDeletedError,
+    "journal.journal-note.source-ephemeral": JournalJournalNoteSourceEphemeralError,
+    "journal.journal-note.too-many-tags": JournalJournalNoteTooManyTagsError,
+    "journal.reaction.invalid-emoji": JournalReactionInvalidEmojiError,
+    "journal.attachment.type-not-allowed": JournalAttachmentTypeNotAllowedError,
+    "journal.attachment.file-too-large": JournalAttachmentFileTooLargeError,
+    "journal.attachment.storage-quota-exceeded": JournalAttachmentStorageQuotaExceededError,
+    "journal.attachment.demo-read-only": JournalAttachmentDemoReadOnlyError,
+    "journal.attachment.not-audio": JournalAttachmentNotAudioError,
+    "journal.attachment.expired": JournalAttachmentExpiredError,
+    "journal.attachment.no-transcript": JournalAttachmentNoTranscriptError,
+    "journal.attachment.not-note-author": JournalAttachmentNotNoteAuthorError,
+    "journal.attachment.not-rotatable": JournalAttachmentNotRotatableError,
+    "journal.attachment.image-too-large": JournalAttachmentImageTooLargeError,
+    "journal.attachment.shared-demo-asset": JournalAttachmentSharedDemoAssetError,
+    "journal.attachment.changed": JournalAttachmentChangedError,
+    "chat.channel.access-required": ChatChannelAccessRequiredError,
+    "chat.channel.join-required": ChatChannelJoinRequiredError,
+    "chat.channel.admin-required": ChatChannelAdminRequiredError,
+    "chat.channel.default-channel": ChatChannelDefaultChannelError,
+    "chat.channel.name-taken": ChatChannelNameTakenError,
+    "chat.channel.archived": ChatChannelArchivedError,
+    "chat.message.not-sender": ChatMessageNotSenderError,
+    "chat.message.system-message": ChatMessageSystemMessageError,
+    "chat.message.deleted": ChatMessageDeletedError,
+    "chat.message.edit-window-expired": ChatMessageEditWindowExpiredError,
+    "chat.message.empty": ChatMessageEmptyError,
+    "chat.message.consigned-in-journal": ChatMessageConsignedInJournalError,
+    "chat.message.own-message": ChatMessageOwnMessageError,
+    "chat.reaction.invalid-emoji": ChatReactionInvalidEmojiError,
+    "chat.block.self": ChatBlockSelfError,
+    "chat.attachment.type-not-allowed": ChatAttachmentTypeNotAllowedError,
+    "chat.attachment.file-too-large": ChatAttachmentFileTooLargeError,
+    "chat.attachment.storage-quota-exceeded": ChatAttachmentStorageQuotaExceededError,
+    "chat.attachment.demo-read-only": ChatAttachmentDemoReadOnlyError,
+    "chat.attachment.not-audio": ChatAttachmentNotAudioError,
+    "chat.attachment.expired": ChatAttachmentExpiredError,
+    "chat.attachment.no-transcript": ChatAttachmentNoTranscriptError,
+    "chat.attachment.not-sender": ChatAttachmentNotSenderError,
+    "chat.attachment.not-rotatable": ChatAttachmentNotRotatableError,
+    "chat.attachment.image-too-large": ChatAttachmentImageTooLargeError,
+    "chat.attachment.shared-demo-asset": ChatAttachmentSharedDemoAssetError,
+    "chat.attachment.changed": ChatAttachmentChangedError,
+    "accounting.ledger.tag-scoped": AccountingLedgerTagScopedError,
+    "accounting.ledger.incomplete": AccountingLedgerIncompleteError,
+    "accounting.report.period-spans-fiscal-years": AccountingReportPeriodSpansFiscalYearsError,
+    "accounting.report.too-large": AccountingReportTooLargeError,
     "einvoicing.organization.paid-plan-required": EinvoicingOrganizationPaidPlanRequiredError,
     "einvoicing.organization.not-subject": EinvoicingOrganizationNotSubjectError,
     "einvoicing.connection.not-connected": EinvoicingConnectionNotConnectedError,

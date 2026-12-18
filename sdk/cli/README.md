@@ -2,7 +2,7 @@
 
 The Myle API from a terminal, with the [Stripe CLI](https://docs.stripe.com/cli)'s commands and habits: if you
 know `stripe`, you know `myle`. Built on the Rust SDK (`../rust`), generated from the API's OpenAPI document by
-`sdk/generator` (Apache-2.0). Version `0.2.0`, `Myle-API-Version: 2026-11-21`. Guide:
+`sdk/generator` (Apache-2.0). Version `0.3.0`, `Myle-API-Version: 2026-11-21`. Guide:
 <https://developers.myleapp.fr/en/guides/cli>.
 
 ```sh
@@ -77,6 +77,47 @@ a create needs (its `id` and `myle-idempotent-replayed`).
 | `myle my-api-keys revoke <apiKeyId>` | `DELETE /me/api-keys/{apiKeyId}` | Revoke one of my API keys |
 | `myle my-api-keys update <apiKeyId>` | `PATCH /me/api-keys/{apiKeyId}` | Change one of my API keys |
 | `myle my-api-keys rotate <apiKeyId>` | `POST /me/api-keys/{apiKeyId}/rotate` | Rotate one of my API keys |
+| `myle my-journal get-unread-summary` | `GET /me/journal/unread-summary` | Count what the caller has not read in the journals |
+| `myle my-chat get-me-unread-summary` | `GET /me/chat/unread-summary` | Count what the caller has not read in the discussions |
+| `myle my-chat get-me-inbox` | `GET /me/chat/inbox` | Get what is waiting for the caller |
+| `myle my-chat-blocked-users get-me` | `GET /me/chat/blocked-users` | List the people the caller blocked |
+| `myle my-chat-blocked-users block-chat-user <userId>` | `PUT /me/chat/blocked-users/{userId}` | Block a person |
+| `myle my-chat-blocked-users unblock-chat-user <userId>` | `DELETE /me/chat/blocked-users/{userId}` | Unblock a person |
+| `myle my-chat-messages get-me` | `GET /me/chat-messages` | Search the messages of all the caller's channels |
+| `myle my-chat-channels get-me` | `GET /me/chat-channels` | List the caller's channels |
+| `myle my-chat-channels get-me-chat-channel <chatChannelId>` | `GET /me/chat-channels/{chatChannelId}` | Get a channel |
+| `myle my-chat-channels update-me <chatChannelId>` | `PATCH /me/chat-channels/{chatChannelId}` | Edit a channel |
+| `myle my-chat-channels archive <chatChannelId>` | `POST /me/chat-channels/{chatChannelId}/archive` | Archive a channel |
+| `myle my-chat-channels unarchive <chatChannelId>` | `POST /me/chat-channels/{chatChannelId}/unarchive` | Restore an archived channel |
+| `myle my-chat-channels join <chatChannelId>` | `POST /me/chat-channels/{chatChannelId}/join` | Join a public channel |
+| `myle my-chat-channels leave <chatChannelId>` | `POST /me/chat-channels/{chatChannelId}/leave` | Leave a channel |
+| `myle my-chat-channels set-notification-level <chatChannelId>` | `PUT /me/chat-channels/{chatChannelId}/notification-level` | Set the notification level of a channel |
+| `myle my-chat-channels mark-read <chatChannelId>` | `POST /me/chat-channels/{chatChannelId}/mark-read` | Mark a channel read |
+| `myle my-chat-channels signal-chat-typing <chatChannelId>` | `POST /me/chat-channels/{chatChannelId}/typing` | Say the caller is typing in a channel |
+| `myle my-chat-channel-members add <chatChannelId> <userId>` | `PUT /me/chat-channels/{chatChannelId}/members/{userId}` | Add a member to a channel |
+| `myle my-chat-channel-members remove <chatChannelId> <userId>` | `DELETE /me/chat-channels/{chatChannelId}/members/{userId}` | Remove a member from a channel |
+| `myle my-chat-channel-read-receipts list <chatChannelId>` | `GET /me/chat-channels/{chatChannelId}/read-receipts` | List who has read a channel |
+| `myle my-chat-channel-activity list <chatChannelId>` | `GET /me/chat-channels/{chatChannelId}/activity` | Count the messages per day |
+| `myle my-chat-channel-messages list-chat <chatChannelId>` | `GET /me/chat-channels/{chatChannelId}/messages` | List a channel's messages |
+| `myle my-chat-channel-messages create-chat <chatChannelId>` | `POST /me/chat-channels/{chatChannelId}/messages` | Write a message |
+| `myle my-chat-channel-messages get-chat <chatChannelId> <chatMessageId>` | `GET /me/chat-channels/{chatChannelId}/messages/{chatMessageId}` | Get a message |
+| `myle my-chat-channel-messages delete-chat <chatChannelId> <chatMessageId>` | `DELETE /me/chat-channels/{chatChannelId}/messages/{chatMessageId}` | Delete a message |
+| `myle my-chat-channel-messages update-chat <chatChannelId> <chatMessageId>` | `PATCH /me/chat-channels/{chatChannelId}/messages/{chatMessageId}` | Edit a message |
+| `myle my-chat-channel-messages report-chat <chatChannelId> <chatMessageId>` | `POST /me/chat-channels/{chatChannelId}/messages/{chatMessageId}/report` | Report a message |
+| `myle my-chat-channel-messages get-chat-link-preview <chatChannelId> <chatMessageId>` | `GET /me/chat-channels/{chatChannelId}/messages/{chatMessageId}/link-preview` | Get the card of a link in a message |
+| `myle my-chat-channel-messages get-chat-thread <chatChannelId> <chatMessageId>` | `GET /me/chat-channels/{chatChannelId}/messages/{chatMessageId}/thread` | Get a thread |
+| `myle my-chat-channel-messages follow-chat-thread <chatChannelId> <chatMessageId>` | `POST /me/chat-channels/{chatChannelId}/messages/{chatMessageId}/follow-thread` | Follow a thread |
+| `myle my-chat-channel-messages unfollow-chat-thread <chatChannelId> <chatMessageId>` | `POST /me/chat-channels/{chatChannelId}/messages/{chatMessageId}/unfollow-thread` | Stop following a thread |
+| `myle my-chat-channel-messages mark-chat-thread-read <chatChannelId> <chatMessageId>` | `POST /me/chat-channels/{chatChannelId}/messages/{chatMessageId}/mark-thread-read` | Mark a thread read |
+| `myle my-chat-channel-message-reactions add-chat-message <chatChannelId> <chatMessageId> <reactionId>` | `PUT /me/chat-channels/{chatChannelId}/messages/{chatMessageId}/reactions/{reactionId}` | React to a message |
+| `myle my-chat-channel-message-reactions remove-chat-message <chatChannelId> <chatMessageId> <reactionId>` | `DELETE /me/chat-channels/{chatChannelId}/messages/{chatMessageId}/reactions/{reactionId}` | Take back a reaction to a message |
+| `myle my-chat-channel-attachments delete-chat <chatChannelId> <chatAttachmentId>` | `DELETE /me/chat-channels/{chatChannelId}/attachments/{chatAttachmentId}` | Cancel an upload |
+| `myle my-chat-channel-attachments get-chat-transcript <chatChannelId> <chatAttachmentId>` | `GET /me/chat-channels/{chatChannelId}/attachments/{chatAttachmentId}/transcript` | Read the transcript of a voice note |
+| `myle my-chat-channel-attachments request-chat-transcript <chatChannelId> <chatAttachmentId>` | `POST /me/chat-channels/{chatChannelId}/attachments/{chatAttachmentId}/transcript` | Transcribe a voice note |
+| `myle my-chat-channel-attachments rotate-chat <chatChannelId> <chatAttachmentId>` | `POST /me/chat-channels/{chatChannelId}/attachments/{chatAttachmentId}/rotate` | Rotate a photo of a message |
+| `myle my-presence set-me` | `PUT /me/presence` | Declare a device's presence |
+| `myle my-presence get-me-settings` | `GET /me/presence/settings` | Get the caller's presence settings |
+| `myle my-presence update-me-settings` | `PATCH /me/presence/settings` | Change the caller's presence settings |
 | `myle organizations retrieve` | `GET /organizations/{id}` | Get an organization |
 | `myle api-keys list` | `GET /organizations/{id}/api-keys` | List the organization's API keys |
 | `myle api-keys create` | `POST /organizations/{id}/api-keys` | Create an organization key |
@@ -206,6 +247,21 @@ a create needs (its `id` and `myle-idempotent-replayed`).
 | `myle delivery-note-status-history list <deliveryNoteId>` | `GET /organizations/{id}/delivery-notes/{deliveryNoteId}/status-history` | List a delivery note's status history |
 | `myle delivery-modes list` | `GET /organizations/{id}/delivery-modes` | List the delivery modes |
 | `myle delivery-modes retrieve <deliveryModeId>` | `GET /organizations/{id}/delivery-modes/{deliveryModeId}` | Get a delivery mode |
+| `myle journal-notes list` | `GET /organizations/{id}/journal-notes` | List the journal's notes |
+| `myle journal-notes create` | `POST /organizations/{id}/journal-notes` | File a note in the journal |
+| `myle journal-notes list-pinned` | `GET /organizations/{id}/journal-notes/pinned` | List the pinned notes |
+| `myle journal-notes list-tags` | `GET /organizations/{id}/journal-notes/tags` | List the journal's tags |
+| `myle journal-notes list-activity` | `GET /organizations/{id}/journal-notes/activity` | Count the notes per day |
+| `myle journal-notes list-journal-read-receipts` | `GET /organizations/{id}/journal-notes/read-receipts` | List who has read the journal |
+| `myle journal-notes mark-journal-read` | `POST /organizations/{id}/journal-notes/mark-read` | Mark the journal read |
+| `myle journal-notes retrieve <journalNoteId>` | `GET /organizations/{id}/journal-notes/{journalNoteId}` | Get a journal note |
+| `myle journal-notes delete <journalNoteId>` | `DELETE /organizations/{id}/journal-notes/{journalNoteId}` | Delete a journal note |
+| `myle journal-notes update <journalNoteId>` | `PATCH /organizations/{id}/journal-notes/{journalNoteId}` | Edit a journal note |
+| `myle journal-notes pin <journalNoteId>` | `POST /organizations/{id}/journal-notes/{journalNoteId}/pin` | Pin a journal note |
+| `myle journal-notes unpin <journalNoteId>` | `POST /organizations/{id}/journal-notes/{journalNoteId}/unpin` | Unpin a journal note |
+| `myle journal-note-revisions list <journalNoteId>` | `GET /organizations/{id}/journal-notes/{journalNoteId}/revisions` | List a journal note's prior versions |
+| `myle journal-note-reactions add <journalNoteId> <reactionId>` | `PUT /organizations/{id}/journal-notes/{journalNoteId}/reactions/{reactionId}` | React to a journal note |
+| `myle journal-note-reactions remove <journalNoteId> <reactionId>` | `DELETE /organizations/{id}/journal-notes/{journalNoteId}/reactions/{reactionId}` | Take back a reaction to a journal note |
 | `myle einvoicing-resource retrieve` | `GET /organizations/{id}/einvoicing` | Get the organization's e-invoicing |
 | `myle einvoicing-resource connect` | `POST /organizations/{id}/einvoicing/connect` | Start connecting the organization to SuperPDP |
 | `myle einvoicing-resource disconnect` | `POST /organizations/{id}/einvoicing/disconnect` | Disconnect the organization from SuperPDP |
@@ -227,6 +283,31 @@ a create needs (its `id` and `myle-idempotent-replayed`).
 | `myle payments-account-resource replace-online-payment-setting` | `PUT /organizations/{id}/payments-account/online-payment` | Turn the online payment of invoices on or off |
 | `myle payments-account-resource list-sepa-fees` | `GET /organizations/{id}/payments-account/sepa-fees` | List the SEPA debits' fees |
 | `myle payments-account-resource get-sepa-quota` | `GET /organizations/{id}/payments-account/sepa-quota` | Get the SEPA quota |
+| `myle chart-accounts list` | `GET /organizations/{id}/chart-accounts` | List the chart of accounts |
+| `myle chart-account-mappings list` | `GET /organizations/{id}/chart-account-mappings` | List the account mappings |
+| `myle journal-entries list` | `GET /organizations/{id}/journal-entries` | List the journal entries |
+| `myle journal-entries retrieve <journalEntryId>` | `GET /organizations/{id}/journal-entries/{journalEntryId}` | Get a journal entry |
+| `myle journal-lines list` | `GET /organizations/{id}/journal-lines` | List the journal lines |
+| `myle fiscal-years list` | `GET /organizations/{id}/fiscal-years` | List the fiscal years |
+| `myle fiscal-years retrieve <fiscalYearId>` | `GET /organizations/{id}/fiscal-years/{fiscalYearId}` | Get a fiscal year |
+| `myle reports get-trial-balance` | `GET /organizations/{id}/reports/trial-balance` | Get the trial balance |
+| `myle reports get-general-ledger` | `GET /organizations/{id}/reports/general-ledger` | Get the general ledger of an account |
+| `myle reports get-financial-statements` | `GET /organizations/{id}/reports/financial-statements` | Get the financial statements |
+| `myle reports get-vat-return` | `GET /organizations/{id}/reports/vat-return` | Get the VAT return |
+| `myle reports get-fec` | `GET /organizations/{id}/reports/fec` | Get the FEC |
+| `myle reports get-ledger-integrity` | `GET /organizations/{id}/reports/ledger-integrity` | Check the ledger's integrity |
+| `myle reports get-invoice-accounting-export` | `GET /organizations/{id}/reports/invoice-accounting-export` | Export a period's invoices for an accounting software |
+| `myle vat-declarations list` | `GET /organizations/{id}/vat-declarations` | List a year's VAT declarations |
+| `myle vat-declarations retrieve <vatDeclarationId>` | `GET /organizations/{id}/vat-declarations/{vatDeclarationId}` | Get a VAT declaration |
+| `myle vat-declarations get-box-sources <vatDeclarationId>` | `GET /organizations/{id}/vat-declarations/{vatDeclarationId}/box-sources` | Get the lines behind a box of a VAT declaration |
+| `myle journal-attachments delete <journalAttachmentId>` | `DELETE /organizations/{id}/journal-attachments/{journalAttachmentId}` | Cancel an upload |
+| `myle journal-attachments get-transcript <journalAttachmentId>` | `GET /organizations/{id}/journal-attachments/{journalAttachmentId}/transcript` | Read the transcript of a voice note |
+| `myle journal-attachments request-transcript <journalAttachmentId>` | `POST /organizations/{id}/journal-attachments/{journalAttachmentId}/transcript` | Transcribe a voice note |
+| `myle journal-attachments rotate <journalAttachmentId>` | `POST /organizations/{id}/journal-attachments/{journalAttachmentId}/rotate` | Rotate a photo of a note |
+| `myle chat-channels list` | `GET /organizations/{id}/chat-channels` | List the organization's channels |
+| `myle chat-channels create` | `POST /organizations/{id}/chat-channels` | Create a channel |
+| `myle chat-document-references list` | `GET /organizations/{id}/chat-document-references` | Search the documents a message may refer to |
+| `myle presence-resource get-organization` | `GET /organizations/{id}/presence` | Get who is there in an organization |
 
 ## Development
 

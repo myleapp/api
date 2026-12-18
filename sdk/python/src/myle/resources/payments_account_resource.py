@@ -133,14 +133,14 @@ class PaymentsAccountResource:
             print(hosted_link)
             ```
         """
-        body = given({"returnUrl": encode(return_url), "refreshUrl": encode(refresh_url)})
+        json_body = given({"returnUrl": encode(return_url), "refreshUrl": encode(refresh_url)})
         data, info = self._client.request(
             Request(
                 operation_id="startPaymentsAccountOnboarding",
                 method="POST",
                 path_template="/organizations/{id}/payments-account/onboarding",
                 path=path("/organizations/{id}/payments-account/onboarding", id=self._organization_id),
-                body=body,
+                body=json_body,
                 content_type="application/json",
                 idempotent=True,
                 idempotency_key=idempotency_key,
@@ -281,14 +281,14 @@ class PaymentsAccountResource:
             print(online_payment_setting)
             ```
         """
-        body = given({"isEnabled": encode(is_enabled)})
+        json_body = given({"isEnabled": encode(is_enabled)})
         data, info = self._client.request(
             Request(
                 operation_id="replaceOnlinePaymentSetting",
                 method="PUT",
                 path_template="/organizations/{id}/payments-account/online-payment",
                 path=path("/organizations/{id}/payments-account/online-payment", id=self._organization_id),
-                body=body,
+                body=json_body,
                 content_type="application/json",
                 retry_safe=True,
                 authenticated=True,
@@ -489,14 +489,14 @@ class AsyncPaymentsAccountResource:
             print(hosted_link)
             ```
         """
-        body = given({"returnUrl": encode(return_url), "refreshUrl": encode(refresh_url)})
+        json_body = given({"returnUrl": encode(return_url), "refreshUrl": encode(refresh_url)})
         data, info = await self._client.request(
             Request(
                 operation_id="startPaymentsAccountOnboarding",
                 method="POST",
                 path_template="/organizations/{id}/payments-account/onboarding",
                 path=path("/organizations/{id}/payments-account/onboarding", id=self._organization_id),
-                body=body,
+                body=json_body,
                 content_type="application/json",
                 idempotent=True,
                 idempotency_key=idempotency_key,
@@ -637,14 +637,14 @@ class AsyncPaymentsAccountResource:
             print(online_payment_setting)
             ```
         """
-        body = given({"isEnabled": encode(is_enabled)})
+        json_body = given({"isEnabled": encode(is_enabled)})
         data, info = await self._client.request(
             Request(
                 operation_id="replaceOnlinePaymentSetting",
                 method="PUT",
                 path_template="/organizations/{id}/payments-account/online-payment",
                 path=path("/organizations/{id}/payments-account/online-payment", id=self._organization_id),
-                body=body,
+                body=json_body,
                 content_type="application/json",
                 retry_safe=True,
                 authenticated=True,

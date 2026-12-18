@@ -11,10 +11,20 @@ package fr.myleapp.myle;
 public final class Me {
     private final HttpCore core;
     private final MyApiKeys apiKeys;
+    private final MyJournal journal;
+    private final MyChat chat;
+    private final MyChatMessages chatMessages;
+    private final MyChatChannels chatChannels;
+    private final MyPresence presence;
 
     Me(HttpCore core) {
         this.core = core;
         this.apiKeys = new MyApiKeys(core);
+        this.journal = new MyJournal(core);
+        this.chat = new MyChat(core);
+        this.chatMessages = new MyChatMessages(core);
+        this.chatChannels = new MyChatChannels(core);
+        this.presence = new MyPresence(core);
     }
 
     /**
@@ -25,6 +35,56 @@ public final class Me {
      */
     public MyApiKeys apiKeys() {
         return apiKeys;
+    }
+
+    /**
+     * The organization's shared logbook: dated notes written or consigned from a chat message, their tags, reactions,
+     * pins, revisions, and who has read the journal. {@code /me/journal}.
+     *
+     * @return the journal
+     */
+    public MyJournal journal() {
+        return journal;
+    }
+
+    /**
+     * The organization's discussions: channels and their members, messages, reactions, threads, search, the inbox, the
+     * unread counts and the people the caller blocked. {@code /me/chat}.
+     *
+     * @return the chat
+     */
+    public MyChat chat() {
+        return chat;
+    }
+
+    /**
+     * The organization's discussions: channels and their members, messages, reactions, threads, search, the inbox, the
+     * unread counts and the people the caller blocked. {@code /me/chat-messages}.
+     *
+     * @return the chatMessages
+     */
+    public MyChatMessages chatMessages() {
+        return chatMessages;
+    }
+
+    /**
+     * The organization's discussions: channels and their members, messages, reactions, threads, search, the inbox, the
+     * unread counts and the people the caller blocked. {@code /me/chat-channels}.
+     *
+     * @return the chatChannels
+     */
+    public MyChatChannels chatChannels() {
+        return chatChannels;
+    }
+
+    /**
+     * Who is there: what the caller declares of their devices, whether they show their status, and the presence of an
+     * organization's members. {@code /me/presence}.
+     *
+     * @return the presence
+     */
+    public MyPresence presence() {
+        return presence;
     }
 
     /**

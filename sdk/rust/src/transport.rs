@@ -6,7 +6,9 @@
 
 use std::collections::HashSet;
 use std::fmt;
+use std::future::Future;
 use std::ops::Deref;
+use std::pin::Pin;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -74,10 +76,57 @@ fn is_date(value: &str) -> bool {
         && b.iter().enumerate().all(|(i, c)| i == 4 || i == 7 || c.is_ascii_digit())
 }
 
+/// The future a [`TokenProvider`] returns (boxed: `async fn` in a trait cannot sit behind a `dyn`).
+pub type TokenFuture<'a> = Pin<Box<dyn Future<Output = std::result::Result<String, TokenError>> + Send + 'a>>;
+
+/// Why a [`TokenProvider`] could not give a token.
+pub type TokenError = Box<dyn std::error::Error + Send + Sync>;
+
+/// A source of access tokens that can be renewed, for a client whose credential expires (an OAuth session) instead
+/// of a static API key. Set with [`ClientBuilder::token_provider`].
+///
+/// The client asks [`token`](Self::token) before each call. When the API answers `401`, it calls
+/// [`refresh`](Self::refresh) once with the token that was refused, and repeats the call once with the new one (same
+/// `Idempotency-Key`); a second `401` is the call's error. Both methods return a boxed future, so no `async-trait`
+/// is needed:
+///
+/// ```
+/// use myle::{TokenError, TokenFuture, TokenProvider};
+///
+/// struct Session;
+///
+/// impl TokenProvider for Session {
+///     fn token(&self) -> TokenFuture<'_> {
+///         Box::pin(async { Ok("current-access-token".to_string()) })
+///     }
+///     fn refresh<'a>(&'a self, _rejected: &'a str) -> TokenFuture<'a> {
+///         Box::pin(async { Ok("new-access-token".to_string()) })
+///     }
+/// }
+/// ```
+///
+/// `refresh` receives the refused token so that concurrent calls refused together renew once: an implementation
+/// that already holds a newer token returns it instead of renewing again.
+pub trait TokenProvider: Send + Sync {
+    /// The access token to send now.
+    fn token(&self) -> TokenFuture<'_>;
+
+    /// A new access token, after the API refused `rejected`.
+    fn refresh<'a>(&'a self, rejected: &'a str) -> TokenFuture<'a>;
+}
+
+/// How a client authenticates.
+enum Auth {
+    None,
+    Key(String),
+    Provider(Arc<dyn TokenProvider>),
+}
+
 /// Configures a [`Myle`] client: `Myle::builder().api_key("…").max_retries(3).build()?`.
 #[must_use]
 pub struct ClientBuilder {
     api_key: Option<String>,
+    token_provider: Option<Arc<dyn TokenProvider>>,
     api_version: String,
     base_url: Option<String>,
     max_retries: u32,
@@ -93,6 +142,7 @@ impl fmt::Debug for ClientBuilder {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("ClientBuilder")
             .field("api_key", &self.api_key.as_ref().map(|_| "…"))
+            .field("token_provider", &self.token_provider.as_ref().map(|_| "…"))
             .field("api_version", &self.api_version)
             .field("base_url", &self.base_url)
             .field("max_retries", &self.max_retries)
@@ -105,6 +155,7 @@ impl Default for ClientBuilder {
     fn default() -> Self {
         Self {
             api_key: None,
+            token_provider: None,
             api_version: API_VERSION.to_string(),
             base_url: None,
             max_retries: DEFAULT_MAX_RETRIES,
@@ -122,6 +173,14 @@ impl ClientBuilder {
     /// The API key (an organization or a user key, opaque). Default: the `MYLE_API_KEY` environment variable.
     pub fn api_key(mut self, api_key: impl Into<String>) -> Self {
         self.api_key = Some(api_key.into());
+        self
+    }
+
+    /// A renewable token instead of an API key, for a credential that expires: see [`TokenProvider`]. On a `401`, the
+    /// client renews the token once and repeats the call once. Exclusive of [`api_key`](Self::api_key): setting both
+    /// makes [`build`](Self::build) fail, and `MYLE_API_KEY` is then not read.
+    pub fn token_provider(mut self, provider: impl TokenProvider + 'static) -> Self {
+        self.token_provider = Some(Arc::new(provider));
         self
     }
 
@@ -161,7 +220,9 @@ impl ClientBuilder {
         self
     }
 
-    /// A header sent with every call (`traceparent`…).
+    /// A fixed header sent with every call: `traceparent`, an app's own `X-MyleApp-*` headers… Any valid name and
+    /// value; called again with the same name, the last value wins. A call's own `.header(…)` overrides it, and the
+    /// SDK's own headers (`Authorization`, `Myle-API-Version`, `Myle-Client`…) can be replaced this way too.
     pub fn header(mut self, name: impl Into<String>, value: impl Into<String>) -> Self {
         self.headers.push((name.into(), value.into()));
         self
@@ -186,7 +247,9 @@ impl ClientBuilder {
         self
     }
 
-    /// The `reqwest` client to send with (proxies, certificates…). Its own timeout, if any, applies too.
+    /// The `reqwest` client to send with (proxies, certificates, a connection pool shared with the rest of the
+    /// program…). Its own timeout, if any, applies too, as does [`timeout`](Self::timeout) per attempt. Headers set
+    /// with [`header`](Self::header) are added by the SDK on each request, not stored in this client.
     pub fn http_client(mut self, client: reqwest::Client) -> Self {
         self.http = Some(client);
         self
@@ -196,7 +259,8 @@ impl ClientBuilder {
     ///
     /// # Errors
     ///
-    /// [`Error::InvalidRequest`] when `api_version` is not a date or a header is malformed.
+    /// [`Error::InvalidRequest`] when `api_version` is not a date, a header is malformed, or both an API key and a
+    /// token provider are set.
     pub fn build(self) -> Result<Myle> {
         if !is_date(&self.api_version) {
             return Err(Error::InvalidRequest(format!(
@@ -204,6 +268,16 @@ impl ClientBuilder {
                 self.api_version
             )));
         }
+        if self.api_key.is_some() && self.token_provider.is_some() {
+            return Err(Error::InvalidRequest(
+                "api_key and token_provider are exclusive: set only one.".into(),
+            ));
+        }
+        let auth = match (self.api_key, self.token_provider) {
+            (_, Some(provider)) => Auth::Provider(provider),
+            (Some(key), None) => Auth::Key(key),
+            (None, None) => env("MYLE_API_KEY").map_or(Auth::None, Auth::Key),
+        };
         let mut headers = HeaderMap::new();
         headers.insert(reqwest::header::ACCEPT, HeaderValue::from_static("application/json"));
         headers.insert(HeaderName::from_static("myle-api-version"), header_value(&self.api_version)?);
@@ -225,7 +299,7 @@ impl ClientBuilder {
             .to_string();
         Ok(Myle::from_core(Core {
             inner: Arc::new(Inner {
-                api_key: self.api_key.or_else(|| env("MYLE_API_KEY")),
+                auth,
                 api_version: self.api_version,
                 base_url,
                 max_retries: self.max_retries,
@@ -496,6 +570,9 @@ pub(crate) struct Request {
     pub path: String,
     pub query: Vec<(String, String)>,
     pub body: Option<Value>,
+    /// The body as bytes, sent as they are (a `multipart/form-data` upload, see `upload.rs`, which also sets the
+    /// `Content-Type` header, boundary included, through `options.headers`); `body` is then `None`.
+    pub raw_body: Option<Vec<u8>>,
     pub content_type: Option<&'static str>,
     /// The `Accept` header: `application/json` unless the call asks for a file (`application/pdf`).
     pub accept: Option<&'static str>,
@@ -516,6 +593,7 @@ impl Request {
             path,
             query: Vec::new(),
             body: None,
+            raw_body: None,
             content_type: None,
             accept: None,
             idempotent: false,
@@ -674,7 +752,7 @@ pub(crate) fn decode<T: DeserializeOwned>(body: &[u8]) -> Result<T> {
 }
 
 struct Inner {
-    api_key: Option<String>,
+    auth: Auth,
     api_version: String,
     base_url: String,
     max_retries: u32,
@@ -696,7 +774,11 @@ impl fmt::Debug for Core {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         // Never the key itself.
         f.debug_struct("Myle")
-            .field("api_key", &self.inner.api_key.as_ref().map(|_| "…"))
+            .field("auth", &match &self.inner.auth {
+                Auth::None => "none",
+                Auth::Key(_) => "api key",
+                Auth::Provider(_) => "token provider",
+            })
             .field("api_version", &self.inner.api_version)
             .field("base_url", &self.inner.base_url)
             .finish_non_exhaustive()
@@ -719,12 +801,6 @@ impl Core {
     fn headers(&self, r: &Request) -> Result<HeaderMap> {
         let inner = &*self.inner;
         let mut headers = inner.headers.clone();
-        if let Some(key) = &inner.api_key {
-            let mut value = header_value(&format!("Bearer {key}"))
-                .map_err(|_| Error::InvalidRequest("the API key holds characters a header cannot".into()))?;
-            value.set_sensitive(true);
-            headers.insert(reqwest::header::AUTHORIZATION, value);
-        }
         if let Some(language) = r.options.accept_language.as_ref().or(inner.accept_language.as_ref()) {
             headers.insert(reqwest::header::ACCEPT_LANGUAGE, header_value(language)?);
         }
@@ -747,6 +823,14 @@ impl Core {
             headers.insert(header_name(name)?, header_value(value)?);
         }
         Ok(headers)
+    }
+
+    /// The `Authorization` value for a key or a token.
+    fn bearer(credential: &str) -> Result<HeaderValue> {
+        let mut value = header_value(&format!("Bearer {credential}"))
+            .map_err(|_| Error::InvalidRequest("the API key or token holds characters a header cannot".into()))?;
+        value.set_sensitive(true);
+        Ok(value)
     }
 
     fn url(&self, r: &Request) -> Result<Url> {
@@ -795,20 +879,34 @@ impl Core {
     /// Sends a request, retrying when safe; an error answer becomes its [`Error`].
     pub(crate) async fn execute(&self, r: &Request) -> Result<RawResponse> {
         let inner = &*self.inner;
-        if r.authenticated && inner.api_key.is_none() {
-            return Err(Error::InvalidRequest(
-                "No API key: pass one to Myle::new, or set the MYLE_API_KEY environment variable.".into(),
-            ));
-        }
+        // The credential of the attempt: a key, or the provider's current token (renewed at most once, on a 401).
+        let mut credential = match &inner.auth {
+            Auth::None if r.authenticated => {
+                return Err(Error::InvalidRequest(
+                    "No API key: pass one to Myle::new, or set the MYLE_API_KEY environment variable.".into(),
+                ));
+            }
+            Auth::None => None,
+            Auth::Key(key) => Some(key.clone()),
+            Auth::Provider(provider) => {
+                Some(provider.token().await.map_err(|e| Error::InvalidRequest(format!("the token provider failed: {e}")))?)
+            }
+        };
+        let mut refreshed = false;
         let url = self.url(r)?;
-        let headers = self.headers(r)?;
-        let body = r.body.as_ref().map(|b| serde_json::to_vec(b).unwrap_or_default());
+        // Built once, with the Idempotency-Key: every attempt, renewed token included, sends the same one.
+        let base_headers = self.headers(r)?;
+        let body = r.raw_body.clone().or_else(|| r.body.as_ref().map(|b| serde_json::to_vec(b).unwrap_or_default()));
         let max_retries = r.options.max_retries.unwrap_or(inner.max_retries);
         let timeout = r.options.timeout.or(inner.timeout);
         let mut attempt = 0u32;
         loop {
             let retries_left = attempt < max_retries;
-            let mut builder = inner.http.request(r.method.clone(), url.clone()).headers(headers.clone());
+            let mut headers = base_headers.clone();
+            if let Some(credential) = &credential {
+                headers.insert(reqwest::header::AUTHORIZATION, Self::bearer(credential)?);
+            }
+            let mut builder = inner.http.request(r.method.clone(), url.clone()).headers(headers);
             if let Some(timeout) = timeout {
                 builder = builder.timeout(timeout);
             }
@@ -846,6 +944,19 @@ impl Core {
                 return Ok(RawResponse { info, body: bytes.to_vec() });
             }
             let error = ErrorMeta::from_response(info, &bytes);
+            if status == 401
+                && !refreshed
+                && let (Auth::Provider(provider), Some(rejected)) = (&inner.auth, credential.as_deref())
+            {
+                // Refused before anything ran, so repeating is safe; it does not use up a retry.
+                refreshed = true;
+                let renewed = provider
+                    .refresh(rejected)
+                    .await
+                    .map_err(|e| Error::InvalidRequest(format!("the token provider could not refresh: {e}")))?;
+                credential = Some(renewed);
+                continue;
+            }
             let wait = error.retry_after;
             if Self::retryable(r, &error) && retries_left && wait.is_none_or(|w| w <= MAX_RETRY_AFTER) {
                 tokio::time::sleep(wait.unwrap_or_else(|| backoff(attempt))).await;

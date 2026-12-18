@@ -17,6 +17,10 @@ from typing import Any, Literal, NotRequired, TypedDict
 from ._core import NOT_GIVEN, MyleObject, encode, encode_list, given, model, models
 
 __all__ = [
+    "AccountingLedgerIncompleteContext",
+    "AccountingLedgerTagScopedContext",
+    "AccountingReportPeriodSpansFiscalYearsContext",
+    "AccountingReportTooLargeContext",
     "AddressParam",
     "ApiKey",
     "Article",
@@ -28,6 +32,7 @@ __all__ = [
     "AuthRightMissingContext",
     "AuthStepUpRequiredContext",
     "Author",
+    "BalanceSheet",
     "Barcode",
     "BatchPaymentAllocationParam",
     "BillingInvoiceAlreadyCreditedContext",
@@ -43,8 +48,44 @@ __all__ = [
     "BillingInvoiceNotReinvoiceableContext",
     "BillingInvoiceOutOfScopeReferenceContext",
     "BillingInvoiceRecipientUnsubscribedContext",
+    "BillingInvoiceReinvoiceSkippedContext",
     "BillingInvoiceTransitionRefusedContext",
     "BillingPaymentNotRemovableContext",
+    "ChartAccount",
+    "ChartAccountMapping",
+    "ChatActivityDay",
+    "ChatAttachmentFileTooLargeContext",
+    "ChatAttachmentNoTranscriptContext",
+    "ChatAttachmentNotAudioContext",
+    "ChatAttachmentNotRotatableContext",
+    "ChatAttachmentStorageQuotaExceededContext",
+    "ChatAttachmentTranscript",
+    "ChatAttachmentTypeNotAllowedContext",
+    "ChatBlockedUser",
+    "ChatChannel",
+    "ChatChannelDetail",
+    "ChatChannelSummary",
+    "ChatDocumentRef",
+    "ChatDocumentReference",
+    "ChatInbox",
+    "ChatInboxItem",
+    "ChatLinkPreview",
+    "ChatMember",
+    "ChatMessage",
+    "ChatMessageAttachment",
+    "ChatMessageConsignedInJournalContext",
+    "ChatMessageEditWindowExpiredContext",
+    "ChatMessageJournalLink",
+    "ChatMessagePage",
+    "ChatNotificationSetting",
+    "ChatReaction",
+    "ChatReadReceipt",
+    "ChatReplyPreview",
+    "ChatThread",
+    "ChatThreadParticipant",
+    "ChatThreadSummary",
+    "ChatUnreadOrganization",
+    "ChatUnreadSummary",
     "Company",
     "CompanyEinvoicingRouting",
     "CompanyEmailAddress",
@@ -100,7 +141,12 @@ __all__ = [
     "EmailAddressParam",
     "EstablishmentAlternative",
     "EstablishmentWarning",
+    "FinancialStatements",
+    "FiscalYear",
+    "GeneralLedger",
+    "GeneralLedgerLine",
     "HostedLink",
+    "IncomeStatement",
     "IncomingEinvoice",
     "IncomingEinvoiceDetail",
     "IncomingEinvoiceEvent",
@@ -121,6 +167,32 @@ __all__ = [
     "ItemError",
     "ItemResult",
     "ItemResultWithCreatedId",
+    "JournalActivity",
+    "JournalAttachment",
+    "JournalAttachmentFileTooLargeContext",
+    "JournalAttachmentNoTranscriptContext",
+    "JournalAttachmentNotAudioContext",
+    "JournalAttachmentNotRotatableContext",
+    "JournalAttachmentStorageQuotaExceededContext",
+    "JournalAttachmentTranscript",
+    "JournalAttachmentTypeNotAllowedContext",
+    "JournalDocumentRef",
+    "JournalEntry",
+    "JournalJournalNoteSourceDeletedContext",
+    "JournalJournalNoteSourceEphemeralContext",
+    "JournalJournalNoteTooManyTagsContext",
+    "JournalLine",
+    "JournalNote",
+    "JournalNoteAttachment",
+    "JournalNoteRevision",
+    "JournalNoteSource",
+    "JournalReaction",
+    "JournalReadReceipt",
+    "JournalTag",
+    "JournalTranscript",
+    "JournalUnreadOrganization",
+    "JournalUnreadSummary",
+    "LedgerIntegrity",
     "LegalForm",
     "LineStock",
     "LineStockAvailability",
@@ -152,6 +224,7 @@ __all__ = [
     "OrderStatusChange",
     "OrderSummary",
     "Organization",
+    "OrganizationPresence",
     "OutgoingEinvoiceFailure",
     "Payment",
     "PaymentCollectionPausedContext",
@@ -162,8 +235,11 @@ __all__ = [
     "PaymentStatus",
     "PaymentsAccount",
     "PaymentsCollection",
+    "PersonSummary",
     "PostalAddress",
     "PostalAddressGeocode",
+    "Presence",
+    "PresenceSettings",
     "PublicSectorCustomers",
     "Quotation",
     "QuotationCompanySnapshot",
@@ -196,10 +272,95 @@ __all__ = [
     "ShelfLifeDate",
     "ShelfLifeDateParam",
     "ShelfLifeParam",
+    "SourceDocument",
+    "StatementLine",
     "StockLot",
+    "TrialBalance",
+    "TrialBalanceRow",
+    "UnbookedDocuments",
     "UpdateOrderDeliveryParam",
     "User",
+    "VatBox",
+    "VatBoxSourceLine",
+    "VatBoxSources",
+    "VatDeclaration",
+    "VatDeclarationDetail",
+    "VatFormLine",
+    "VatFormSection",
+    "VatReturn",
+    "VatReturnRow",
+    "VatWarning",
 ]
+
+
+@dataclass(kw_only=True)
+class AccountingLedgerIncompleteContext(MyleObject):
+    """The detail of this error"""
+
+    pending: int
+    """Documents of the period without their entry that Myle books on its next start"""
+    missing: int
+    """Documents of the period without their entry that nothing books any more"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> AccountingLedgerIncompleteContext:
+        obj = cls(
+            pending=data.get("pending"),
+            missing=data.get("missing"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class AccountingLedgerTagScopedContext(MyleObject):
+    """The detail of this error"""
+
+    categories: list[str]
+    """The categories the caller's scope restricts: invoice, company…"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> AccountingLedgerTagScopedContext:
+        obj = cls(
+            categories=data.get("categories"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class AccountingReportPeriodSpansFiscalYearsContext(MyleObject):
+    """The detail of this error"""
+
+    fiscal_year_ids: list[str]
+    """The fiscal years the period meets (fiscalYear_<uuid>), the oldest first"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> AccountingReportPeriodSpansFiscalYearsContext:
+        obj = cls(
+            fiscal_year_ids=data.get("fiscalYearIds"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class AccountingReportTooLargeContext(MyleObject):
+    """The detail of this error"""
+
+    limit: int
+    """The most it answers at once"""
+    count: int
+    """How many the period holds"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> AccountingReportTooLargeContext:
+        obj = cls(
+            limit=data.get("limit"),
+            count=data.get("count"),
+        )
+        obj._keep(data)
+        return obj
 
 
 @dataclass(kw_only=True)
@@ -526,6 +687,34 @@ class Author(MyleObject):
 
 
 @dataclass(kw_only=True)
+class BalanceSheet(MyleObject):
+    """The balance sheet. netIncomeForYear: the income of classes 6 and 7 not yet carried into equity by a closing;
+    totalLiabilities: the liabilities with it
+    """
+
+    assets: list[StatementLine]
+    total_assets: Money
+    """An amount of money: a decimal string and its ISO 4217 currency"""
+    liabilities: list[StatementLine]
+    net_income_for_year: Money
+    """An amount of money: a decimal string and its ISO 4217 currency"""
+    total_liabilities: Money
+    """An amount of money: a decimal string and its ISO 4217 currency"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> BalanceSheet:
+        obj = cls(
+            assets=models(StatementLine, data.get("assets")),
+            total_assets=model(Money, data.get("totalAssets")),
+            liabilities=models(StatementLine, data.get("liabilities")),
+            net_income_for_year=model(Money, data.get("netIncomeForYear")),
+            total_liabilities=model(Money, data.get("totalLiabilities")),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
 class Barcode(MyleObject):
     """A barcode of an article (EAN-13, GTIN…)"""
 
@@ -770,6 +959,35 @@ class BillingInvoiceRecipientUnsubscribedContext(MyleObject):
 
 
 @dataclass(kw_only=True)
+class BillingInvoiceReinvoiceSkippedContext(MyleObject):
+    """The detail of this error"""
+
+    reason: str
+    """Why: NOT_A_CREDIT_NOTE (no credit note issued here to cancel an invoice), NOT_NEGATIVE (its total is not
+    negative), STATUS (a draft, or a status that is not re-billed), STRIPE (imported from Stripe); with
+    issueAndSettle only: ALREADY_PAID (paid, even partly), NOT_PAYABLE (its status takes no settlement),
+    EINVOICING (it, or its customer, goes through the e-invoicing network: re-bill it as a draft),
+    AMOUNT_MISMATCH (the new invoice would not equal the credit note to the cent), NO_OTHER_CREDIT_NOTE (no
+    second credit note cancels the same invoice), TWIN_USED (that second credit note is used already, or by this
+    same batch), TWIN_OUT_OF_SCOPE (it is outside the caller's tag scope); an open list
+    """
+    credit_note_amount: Money | None
+    """AMOUNT_MISMATCH: what the credit note refunds, all taxes included, positive; null for the other reasons"""
+    invoice_amount: Money | None
+    """AMOUNT_MISMATCH: what the new invoice would be worth, all taxes included; null for the other reasons"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> BillingInvoiceReinvoiceSkippedContext:
+        obj = cls(
+            reason=data.get("reason"),
+            credit_note_amount=model(Money, data.get("creditNoteAmount")),
+            invoice_amount=model(Money, data.get("invoiceAmount")),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
 class BillingInvoiceTransitionRefusedContext(MyleObject):
     """The detail of this error"""
 
@@ -799,6 +1017,997 @@ class BillingPaymentNotRemovableContext(MyleObject):
     def from_dict(cls, data: Any) -> BillingPaymentNotRemovableContext:
         obj = cls(
             status=data.get("status"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class ChartAccount(MyleObject):
+    """An account of the organization's chart of accounts (« plan comptable »)"""
+
+    id: str
+    """The account's id (chartAccount_<uuid>)"""
+    object: str
+    """Always "chartAccount\""""
+    number: str
+    """Its number, as entries carry it: 411000, 706000, 445710…"""
+    label: str | None
+    """Its label, or null (an account taken from a FEC or typed on the fly often has only its number)"""
+    account_class: int
+    """Its class in the French chart (PCG), 1 to 8"""
+    kind: str
+    """What it is used for: RECEIVABLE, PAYABLE, REVENUE, EXPENSE, VAT_COLLECTED, VAT_DEDUCTIBLE, TREASURY, OTHER.
+    An open enum
+    """
+    vat_rate: str | None
+    """The VAT rate of a VAT account, a decimal string in percent, or null"""
+    is_default: bool
+    """Seeded from Myle's default chart (true) or added by the organization (false)"""
+    created_at: str
+    """When it was created (RFC 3339, UTC); an account carries no change date"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> ChartAccount:
+        obj = cls(
+            id=data.get("id"),
+            object=data.get("object"),
+            number=data.get("number"),
+            label=data.get("label"),
+            account_class=data.get("accountClass"),
+            kind=data.get("kind"),
+            vat_rate=data.get("vatRate"),
+            is_default=data.get("isDefault"),
+            created_at=data.get("createdAt"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class ChartAccountMapping(MyleObject):
+    """Which account the ledger books something to: a VAT rate, a payment method, the articles by default"""
+
+    id: str
+    """The mapping's id (chartAccountMapping_<uuid>)"""
+    object: str
+    """Always "chartAccountMapping\""""
+    type: str
+    """What is mapped: VAT_RATE (key: the rate, 20), VAT_DEDUCTIBLE (key: DEFAULT), PAYMENT_METHOD (key: the
+    method), PRODUCT_DEFAULT (key: DEFAULT, the articles without an account of their own). An open enum
+    """
+    key: str
+    """The key mapped, as described by type"""
+    account_number: str
+    """The account it is booked to (its number)"""
+    created_at: str
+    """When it was created (RFC 3339, UTC); a mapping carries no change date"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> ChartAccountMapping:
+        obj = cls(
+            id=data.get("id"),
+            object=data.get("object"),
+            type=data.get("type"),
+            key=data.get("key"),
+            account_number=data.get("accountNumber"),
+            created_at=data.get("createdAt"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class ChatActivityDay(MyleObject):
+    """A day of a channel's calendar and how many messages were written on it"""
+
+    day: str
+    """The day (YYYY-MM-DD, Europe/Paris)"""
+    message_count: int
+    """The messages written on it, the replies of threads included"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> ChatActivityDay:
+        obj = cls(
+            day=data.get("day"),
+            message_count=data.get("messageCount"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class ChatAttachmentFileTooLargeContext(MyleObject):
+    """The detail of this error"""
+
+    max_bytes: int
+    """The largest size accepted for this type, in bytes"""
+    content_type: str
+    """The file's type"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> ChatAttachmentFileTooLargeContext:
+        obj = cls(
+            max_bytes=data.get("maxBytes"),
+            content_type=data.get("contentType"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class ChatAttachmentNoTranscriptContext(MyleObject):
+    """The detail of this error"""
+
+    chat_attachment_id: str
+    """The attachment (chatAttachment_<uuid>)"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> ChatAttachmentNoTranscriptContext:
+        obj = cls(
+            chat_attachment_id=data.get("chatAttachmentId"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class ChatAttachmentNotAudioContext(MyleObject):
+    """The detail of this error"""
+
+    content_type: str
+    """The attachment's type"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> ChatAttachmentNotAudioContext:
+        obj = cls(
+            content_type=data.get("contentType"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class ChatAttachmentNotRotatableContext(MyleObject):
+    """The detail of this error"""
+
+    content_type: str
+    """The attachment's type"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> ChatAttachmentNotRotatableContext:
+        obj = cls(
+            content_type=data.get("contentType"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class ChatAttachmentStorageQuotaExceededContext(MyleObject):
+    """The detail of this error"""
+
+    quota_bytes: int
+    """The organization's ceiling, in bytes"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> ChatAttachmentStorageQuotaExceededContext:
+        obj = cls(
+            quota_bytes=data.get("quotaBytes"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class ChatAttachmentTranscript(MyleObject):
+    """The transcript of a voice note: asked for, then written by the speech-to-text service"""
+
+    chat_attachment_id: str
+    """The attachment (chatAttachment_<uuid>) it transcribes"""
+    object: str
+    """Always "chatAttachmentTranscript\""""
+    status: str
+    """PENDING while it runs, DONE, or FAILED (ask again to retry)"""
+    text: str | None
+    """What was said, once DONE; null before"""
+    language: str | None
+    """The language spoken (ISO 639-1), once DONE, or null"""
+    model: str | None
+    """The model that transcribed, once DONE, or null"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> ChatAttachmentTranscript:
+        obj = cls(
+            chat_attachment_id=data.get("chatAttachmentId"),
+            object=data.get("object"),
+            status=data.get("status"),
+            text=data.get("text"),
+            language=data.get("language"),
+            model=data.get("model"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class ChatAttachmentTypeNotAllowedContext(MyleObject):
+    """The detail of this error"""
+
+    content_type: str
+    """The file's type, as detected (its container is checked, not only the one declared)"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> ChatAttachmentTypeNotAllowedContext:
+        obj = cls(
+            content_type=data.get("contentType"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class ChatBlockedUser(MyleObject):
+    """A person the caller blocked: their messages are hidden from the caller, they push nothing to them"""
+
+    object: str
+    """Always "chatBlockedUser\""""
+    user: PersonSummary
+    """Who wrote a note, put it in the journal, or is named in it: a person of the organization"""
+    avatar_url: str | None
+    """Their avatar, or null"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> ChatBlockedUser:
+        obj = cls(
+            object=data.get("object"),
+            user=model(PersonSummary, data.get("user")),
+            avatar_url=data.get("avatarUrl"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class ChatChannel(MyleObject):
+    """A discussion channel, as a creation, an edit, an archiving or a restoring answers it"""
+
+    id: str
+    """The channel's id (chatChannel_<uuid>)"""
+    object: str
+    """Always "chatChannel\""""
+    organization_id: str
+    """The organization it belongs to (organization_<uuid>)"""
+    name: str
+    """The channel's name, unique among the organization's live channels"""
+    topic: str | None
+    """What the channel is about, or null"""
+    visibility: str
+    """PUBLIC (every member of the organization may join it) or SECRET (members only, invisible to others)"""
+    allow_external: bool
+    """true when external guests may be invited"""
+    is_archived: bool
+    """true while archived: read only, out of the lists"""
+    is_default: bool
+    """true for the organization's default channel, which is never archived nor left"""
+    created_by_id: str
+    """Who created it (user_<uuid>)"""
+    created_at: str
+    """When it was created (RFC 3339, UTC)"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> ChatChannel:
+        obj = cls(
+            id=data.get("id"),
+            object=data.get("object"),
+            organization_id=data.get("organizationId"),
+            name=data.get("name"),
+            topic=data.get("topic"),
+            visibility=data.get("visibility"),
+            allow_external=data.get("allowExternal"),
+            is_archived=data.get("isArchived"),
+            is_default=data.get("isDefault"),
+            created_by_id=data.get("createdById"),
+            created_at=data.get("createdAt"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class ChatChannelDetail(MyleObject):
+    """A channel, its members and the caller's own membership"""
+
+    channel: ChatChannel
+    """A discussion channel, as a creation, an edit, an archiving or a restoring answers it"""
+    members: list[ChatMember]
+    my_role: str | None
+    """ADMIN or MEMBER; null when the caller has not joined this public channel"""
+    my_notification_level: str | None
+    """ALL, MENTIONS or MUTED; null when the caller has not joined"""
+    my_last_read_at: str | None
+    """The caller's read mark (RFC 3339, UTC): where « nouveaux messages » starts. null: never read, or not a
+    member
+    """
+
+    @classmethod
+    def from_dict(cls, data: Any) -> ChatChannelDetail:
+        obj = cls(
+            channel=model(ChatChannel, data.get("channel")),
+            members=models(ChatMember, data.get("members")),
+            my_role=data.get("myRole"),
+            my_notification_level=data.get("myNotificationLevel"),
+            my_last_read_at=data.get("myLastReadAt"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class ChatChannelSummary(MyleObject):
+    """A row of a channel list: the channel with what the caller has of it (their role, their level, what they have
+    not read). The caller's fields are null for a public channel they have not joined.
+    """
+
+    id: str
+    """The channel's id (chatChannel_<uuid>)"""
+    object: str
+    """Always "chatChannel\""""
+    organization_id: str
+    """The organization it belongs to (organization_<uuid>)"""
+    organization_name: str | None
+    """The organization's name, or null"""
+    organization_logo_url: str | None
+    """The organization's logo, or null"""
+    organization_color_palette: list[str] | None
+    """The organization's colors, [primary, dark, light], or null"""
+    name: str
+    topic: str | None
+    visibility: str
+    """PUBLIC or SECRET"""
+    allow_external: bool
+    is_archived: bool
+    is_default: bool
+    my_role: str | None
+    """ADMIN or MEMBER; null when the caller is not a member"""
+    my_notification_level: str | None
+    """ALL, MENTIONS or MUTED; null when the caller is not a member"""
+    is_external_member: bool | None
+    """true when the caller's membership is an external guest's; null when they are not a member"""
+    unread_count: int
+    """The messages after the caller's read mark, the replies of the threads left out"""
+    unread_mention_count: int
+    """Among them, the messages that name the caller"""
+    first_unread_mention_chat_message_id: str | None
+    """The oldest of them (chatMessage_<uuid>), or null"""
+    member_count: int
+    last_message_at: str | None
+    """When the last message was written (RFC 3339, UTC), or null for an empty channel"""
+    last_message_preview: str | None
+    """The last message as the list shows it, or null"""
+    can_manage: bool | None
+    """true when the caller may rename, archive and restore the channel"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> ChatChannelSummary:
+        obj = cls(
+            id=data.get("id"),
+            object=data.get("object"),
+            organization_id=data.get("organizationId"),
+            organization_name=data.get("organizationName"),
+            organization_logo_url=data.get("organizationLogoUrl"),
+            organization_color_palette=data.get("organizationColorPalette"),
+            name=data.get("name"),
+            topic=data.get("topic"),
+            visibility=data.get("visibility"),
+            allow_external=data.get("allowExternal"),
+            is_archived=data.get("isArchived"),
+            is_default=data.get("isDefault"),
+            my_role=data.get("myRole"),
+            my_notification_level=data.get("myNotificationLevel"),
+            is_external_member=data.get("isExternalMember"),
+            unread_count=data.get("unreadCount"),
+            unread_mention_count=data.get("unreadMentionCount"),
+            first_unread_mention_chat_message_id=data.get("firstUnreadMentionChatMessageId"),
+            member_count=data.get("memberCount"),
+            last_message_at=data.get("lastMessageAt"),
+            last_message_preview=data.get("lastMessagePreview"),
+            can_manage=data.get("canManage"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class ChatDocumentRef(MyleObject):
+    """A document a message's body refers to with a #[d:type:id] token, as the caller may read it"""
+
+    id: str
+    """The document's id (invoice_<uuid>, deliveryNote_<uuid>…)"""
+    type: str
+    """The word of the body's token: invoice, quotation…"""
+    title: str | None
+    """Its title, only when the caller may open the document; null otherwise"""
+    status: str
+    """ok, deleted, trashed or restricted (the caller may not open it). An open enum"""
+    title_snapshot: str | None
+    """The title the document had when the message was written, for a deleted or trashed one the caller could open
+    """
+
+    @classmethod
+    def from_dict(cls, data: Any) -> ChatDocumentRef:
+        obj = cls(
+            id=data.get("id"),
+            type=data.get("type"),
+            title=data.get("title"),
+            status=data.get("status"),
+            title_snapshot=data.get("titleSnapshot"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class ChatDocumentReference(MyleObject):
+    """A document the composer may refer to with `#`"""
+
+    object: str
+    """Always "chatDocumentReference\""""
+    id: str
+    """The document's id (invoice_<uuid>, company_<uuid>…)"""
+    type: str
+    """What it is: invoice, quotation, company… (the word of the #[d:type:id] token)"""
+    title: str
+    subtitle: str | None
+    """A second line, or null"""
+    meta: str | None
+    """A third line (an amount, a date), or null"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> ChatDocumentReference:
+        obj = cls(
+            object=data.get("object"),
+            id=data.get("id"),
+            type=data.get("type"),
+            title=data.get("title"),
+            subtitle=data.get("subtitle"),
+            meta=data.get("meta"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class ChatInbox(MyleObject):
+    """« À traiter »: what is waiting for the caller, newest first"""
+
+    object: str
+    """Always "chatInbox\""""
+    items: list[ChatInboxItem]
+    """The first items, 20 by default, 50 at most"""
+    total: int
+    """How many items there are in all (up to a bound)"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> ChatInbox:
+        obj = cls(
+            object=data.get("object"),
+            items=models(ChatInboxItem, data.get("items")),
+            total=data.get("total"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class ChatInboxItem(MyleObject):
+    """One thing waiting for the caller: a message that quotes them, a reply in a thread they follow, a journal
+    note that names them
+    """
+
+    kind: str
+    """mention, threadReply or journalMention. An open enum"""
+    chat_channel_id: str | None
+    """The channel (chatChannel_<uuid>); null for a journal note"""
+    organization_id: str
+    """The organization (organization_<uuid>)"""
+    organization_name: str
+    chat_message_id: str | None
+    """The message (chatMessage_<uuid>); null for a journal note"""
+    journal_note_id: str | None
+    """The journal note (journalNote_<uuid>); null for a message"""
+    thread_root_chat_message_id: str | None
+    """The root of the thread (chatMessage_<uuid>), for a reply or a quote inside a thread; else null"""
+    author: PersonSummary
+    """Who wrote a note, put it in the journal, or is named in it: a person of the organization"""
+    author_avatar_url: str | None
+    body_preview: str
+    """The text as the lists show it, names for the @ tokens, cut at 120 characters"""
+    created_at: str
+    """When it was written (RFC 3339, UTC)"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> ChatInboxItem:
+        obj = cls(
+            kind=data.get("kind"),
+            chat_channel_id=data.get("chatChannelId"),
+            organization_id=data.get("organizationId"),
+            organization_name=data.get("organizationName"),
+            chat_message_id=data.get("chatMessageId"),
+            journal_note_id=data.get("journalNoteId"),
+            thread_root_chat_message_id=data.get("threadRootChatMessageId"),
+            author=model(PersonSummary, data.get("author")),
+            author_avatar_url=data.get("authorAvatarUrl"),
+            body_preview=data.get("bodyPreview"),
+            created_at=data.get("createdAt"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class ChatLinkPreview(MyleObject):
+    """The card of a link posted in a message"""
+
+    url: str
+    """The link"""
+    site_name: str | None
+    title: str | None
+    description: str | None
+    image_url: str | None
+    """An image of the page, or null"""
+    favicon_url: str | None
+    """The site's icon, or null"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> ChatLinkPreview:
+        obj = cls(
+            url=data.get("url"),
+            site_name=data.get("siteName"),
+            title=data.get("title"),
+            description=data.get("description"),
+            image_url=data.get("imageUrl"),
+            favicon_url=data.get("faviconUrl"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class ChatMember(MyleObject):
+    """A member of a channel"""
+
+    object: str
+    """Always "chatMember\""""
+    user: PersonSummary
+    """Who wrote a note, put it in the journal, or is named in it: a person of the organization"""
+    avatar_url: str | None
+    """The member's avatar, or null (clients show initials)"""
+    role: str
+    """ADMIN or MEMBER"""
+    is_external: bool
+    """true for an external guest, who holds no membership of the organization"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> ChatMember:
+        obj = cls(
+            object=data.get("object"),
+            user=model(PersonSummary, data.get("user")),
+            avatar_url=data.get("avatarUrl"),
+            role=data.get("role"),
+            is_external=data.get("isExternal"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class ChatMessage(MyleObject):
+    """A message of a channel. sender: who wrote it (for a service line, the person concerned); mentions: every
+    member the body names, with the name to show, whether they are still in the channel or not. body keeps its
+    inline tokens as they are stored: @[u:<userId>] names a member, #[d:<type>:<id>] a document (its stored id).
+    A message deleted keeps its place with an empty body and isDeleted. A service line (« a rejoint le canal »)
+    has a systemEvent and no body.
+    """
+
+    id: str
+    """The message's id (chatMessage_<uuid>)"""
+    object: str
+    """Always "chatMessage\""""
+    chat_channel_id: str
+    """The channel it was written in (chatChannel_<uuid>)"""
+    organization_id: str
+    """The channel's organization (organization_<uuid>)"""
+    sender: PersonSummary
+    """Who wrote it (for a service line, the person concerned)."""
+    sender_avatar_url: str | None
+    """The sender's avatar, or null (clients show initials)"""
+    is_sender_external: bool
+    """true when the sender is an external guest"""
+    body: str
+    """The text, with its inline tokens; empty for a message made of files, or deleted"""
+    reply_to: ChatReplyPreview | None
+    """The message this one quotes, or null"""
+    mentions: list[PersonSummary]
+    """Every member the body names, with the name to show, whether they are still in the channel or not."""
+    notified_user_ids: list[str]
+    """Among them, the people the message notified: the members of the channel when it was written"""
+    document_refs: list[ChatDocumentRef]
+    attachments: list[ChatMessageAttachment]
+    reactions: list[ChatReaction]
+    created_at: str
+    """When it was written (RFC 3339, UTC)"""
+    edited_at: str | None
+    """When its body was last edited (RFC 3339, UTC), or null if never"""
+    journal_note: ChatMessageJournalLink | None
+    """The journal note that consigns it, or null; withheld from a reader without the journal's right"""
+    is_deleted: bool
+    system_event: str | None
+    """JOINED or LEFT for a service line, null for a message. An open enum"""
+    client_key: str | None
+    """The key the sender's offline queue gave it, to recognize the message it drew, or null"""
+    parent_chat_message_id: str | None
+    """For a reply in a thread, the thread's root (chatMessage_<uuid>); null for a message of the flow"""
+    thread: ChatThreadSummary | None
+    """On a root with at least one reply: its thread; null otherwise"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> ChatMessage:
+        obj = cls(
+            id=data.get("id"),
+            object=data.get("object"),
+            chat_channel_id=data.get("chatChannelId"),
+            organization_id=data.get("organizationId"),
+            sender=model(PersonSummary, data.get("sender")),
+            sender_avatar_url=data.get("senderAvatarUrl"),
+            is_sender_external=data.get("isSenderExternal"),
+            body=data.get("body"),
+            reply_to=model(ChatReplyPreview, data.get("replyTo")),
+            mentions=models(PersonSummary, data.get("mentions")),
+            notified_user_ids=data.get("notifiedUserIds"),
+            document_refs=models(ChatDocumentRef, data.get("documentRefs")),
+            attachments=models(ChatMessageAttachment, data.get("attachments")),
+            reactions=models(ChatReaction, data.get("reactions")),
+            created_at=data.get("createdAt"),
+            edited_at=data.get("editedAt"),
+            journal_note=model(ChatMessageJournalLink, data.get("journalNote")),
+            is_deleted=data.get("isDeleted"),
+            system_event=data.get("systemEvent"),
+            client_key=data.get("clientKey"),
+            parent_chat_message_id=data.get("parentChatMessageId"),
+            thread=model(ChatThreadSummary, data.get("thread")),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class ChatMessageAttachment(MyleObject):
+    """A file shown on a message"""
+
+    id: str
+    """chatAttachment_<uuid>"""
+    object: str
+    """Always "chatAttachment\""""
+    url: str
+    """Where the file is served from; empty once the file expired"""
+    filename: str
+    """The file's name"""
+    content_type: str
+    """Its media type"""
+    size: int
+    """Its size in bytes"""
+    width: int | None
+    """The pixel width of an image, or null"""
+    height: int | None
+    """The pixel height of an image, or null"""
+    is_image: bool
+    """true for an image"""
+    expires_at: str | None
+    """When an ephemeral file is deleted (RFC 3339, UTC), or null for a permanent one"""
+    is_expired: bool
+    """true once the file was deleted: nothing is left to open"""
+    transcript: JournalTranscript | None
+    """A voice note's transcript, once somebody asked for it"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> ChatMessageAttachment:
+        obj = cls(
+            id=data.get("id"),
+            object=data.get("object"),
+            url=data.get("url"),
+            filename=data.get("filename"),
+            content_type=data.get("contentType"),
+            size=data.get("size"),
+            width=data.get("width"),
+            height=data.get("height"),
+            is_image=data.get("isImage"),
+            expires_at=data.get("expiresAt"),
+            is_expired=data.get("isExpired"),
+            transcript=model(JournalTranscript, data.get("transcript")),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class ChatMessageConsignedInJournalContext(MyleObject):
+    """The detail of this error"""
+
+    journal_note_id: str
+    """The note that consigns it (journalNote_<uuid>)"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> ChatMessageConsignedInJournalContext:
+        obj = cls(
+            journal_note_id=data.get("journalNoteId"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class ChatMessageEditWindowExpiredContext(MyleObject):
+    """The detail of this error"""
+
+    minutes: int
+    """How long a message may be edited, in minutes"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> ChatMessageEditWindowExpiredContext:
+        obj = cls(
+            minutes=data.get("minutes"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class ChatMessageJournalLink(MyleObject):
+    """The journal note that consigns it, or null; withheld from a reader without the journal's right"""
+
+    journal_note_id: str
+    """The note (journalNote_<uuid>)"""
+    consigned_by: PersonSummary
+    """Who wrote a note, put it in the journal, or is named in it: a person of the organization"""
+    consigned_at: str
+    """When it was consigned (RFC 3339, UTC)"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> ChatMessageJournalLink:
+        obj = cls(
+            journal_note_id=data.get("journalNoteId"),
+            consigned_by=model(PersonSummary, data.get("consignedBy")),
+            consigned_at=data.get("consignedAt"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class ChatMessagePage(MyleObject):
+    """A page of a channel's flow, the newest message first. nextCursor goes back in time (the cursor query),
+    absent on the oldest page; newerCursor goes forward (the newerThan query) from the newest message of the
+    page.
+    """
+
+    data: list[ChatMessage]
+    next_cursor: str | None = None
+    """Pass it as `cursor` to read the messages before this page; absent when there are none"""
+    newer_cursor: str | None
+    """Pass it as `newerThan` to read the messages after this page; absent for an empty page"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> ChatMessagePage:
+        obj = cls(
+            data=models(ChatMessage, data.get("data")),
+            next_cursor=data.get("nextCursor"),
+            newer_cursor=data.get("newerCursor"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class ChatNotificationSetting(MyleObject):
+    """The caller's notification level on a channel"""
+
+    level: str
+    """ALL (every message), MENTIONS (what names the caller) or MUTED (nothing)"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> ChatNotificationSetting:
+        obj = cls(
+            level=data.get("level"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class ChatReaction(MyleObject):
+    """The people who reacted to a message with one emoji"""
+
+    emoji: str
+    """The emoji"""
+    count: int
+    """How many people reacted with it"""
+    is_mine: bool
+    """true when the caller is one of them"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> ChatReaction:
+        obj = cls(
+            emoji=data.get("emoji"),
+            count=data.get("count"),
+            is_mine=data.get("isMine"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class ChatReadReceipt(MyleObject):
+    """« Vu par »: when a member last opened a channel"""
+
+    object: str
+    """Always "chatReadReceipt\""""
+    user: PersonSummary
+    """Who wrote a note, put it in the journal, or is named in it: a person of the organization"""
+    avatar_url: str | None
+    """The member's avatar, or null"""
+    read_at: str
+    """The member's read mark (RFC 3339, UTC): they have seen the messages created at or before it"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> ChatReadReceipt:
+        obj = cls(
+            object=data.get("object"),
+            user=model(PersonSummary, data.get("user")),
+            avatar_url=data.get("avatarUrl"),
+            read_at=data.get("readAt"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class ChatReplyPreview(MyleObject):
+    """The message this one quotes, or null"""
+
+    id: str
+    """The quoted message (chatMessage_<uuid>)"""
+    sender_name: str
+    """Its sender's name"""
+    excerpt: str
+    """Its text, already rendered and cut: display text, never markup"""
+    is_deleted: bool
+    """true when the quoted message was deleted since"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> ChatReplyPreview:
+        obj = cls(
+            id=data.get("id"),
+            sender_name=data.get("senderName"),
+            excerpt=data.get("excerpt"),
+            is_deleted=data.get("isDeleted"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class ChatThread(MyleObject):
+    """An open thread: its root, then its replies, the oldest first (the last 500 at most)"""
+
+    object: str
+    """Always "chatThread\""""
+    root: ChatMessage
+    """A message of a channel. sender: who wrote it (for a service line, the person concerned); mentions: every
+    member the body names, with the name to show, whether they are still in the channel or not. body keeps its
+    inline tokens as they are stored: @[u:<userId>] names a member, #[d:<type>:<id>] a document (its stored id).
+    A message deleted keeps its place with an empty body and isDeleted. A service line (« a rejoint le canal »)
+    has a systemEvent and no body.
+    """
+    replies: list[ChatMessage]
+
+    @classmethod
+    def from_dict(cls, data: Any) -> ChatThread:
+        obj = cls(
+            object=data.get("object"),
+            root=model(ChatMessage, data.get("root")),
+            replies=models(ChatMessage, data.get("replies")),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class ChatThreadParticipant(MyleObject):
+    """Someone who replied in a thread"""
+
+    user: PersonSummary
+    """Who wrote a note, put it in the journal, or is named in it: a person of the organization"""
+    avatar_url: str | None
+    """Their avatar, or null"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> ChatThreadParticipant:
+        obj = cls(
+            user=model(PersonSummary, data.get("user")),
+            avatar_url=data.get("avatarUrl"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class ChatThreadSummary(MyleObject):
+    """On a root with at least one reply: its thread; null otherwise"""
+
+    reply_count: int
+    """The replies, the deleted ones not counted"""
+    last_reply_at: str | None
+    """When the last reply was written (RFC 3339, UTC), or null"""
+    participants: list[ChatThreadParticipant]
+    """The three last people who replied, the most recent first"""
+    is_following: bool | None
+    """true when the caller follows the thread, explicitly or by having written in it"""
+    unread_count: int
+    """The replies after the caller's read mark of the thread"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> ChatThreadSummary:
+        obj = cls(
+            reply_count=data.get("replyCount"),
+            last_reply_at=data.get("lastReplyAt"),
+            participants=models(ChatThreadParticipant, data.get("participants")),
+            is_following=data.get("isFollowing"),
+            unread_count=data.get("unreadCount"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class ChatUnreadOrganization(MyleObject):
+    """What the caller has not read in one organization's discussions"""
+
+    organization_id: str
+    """The organization (organization_<uuid>)"""
+    unread_count: int
+    """The unread messages of its channels"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> ChatUnreadOrganization:
+        obj = cls(
+            organization_id=data.get("organizationId"),
+            unread_count=data.get("unreadCount"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class ChatUnreadSummary(MyleObject):
+    """What the caller has not read yet of the channels they see, across their organizations"""
+
+    object: str
+    """Always "chatUnreadSummary\""""
+    unread_count: int
+    """The unread messages, all organizations together"""
+    mention_count: int
+    """Among them, the messages that name the caller"""
+    organizations: list[ChatUnreadOrganization]
+    """Per organization; one with nothing unread is absent"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> ChatUnreadSummary:
+        obj = cls(
+            object=data.get("object"),
+            unread_count=data.get("unreadCount"),
+            mention_count=data.get("mentionCount"),
+            organizations=models(ChatUnreadOrganization, data.get("organizations")),
         )
         obj._keep(data)
         return obj
@@ -2185,6 +3394,221 @@ class EstablishmentWarning(MyleObject):
 
 
 @dataclass(kw_only=True)
+class FinancialStatements(MyleObject):
+    """The financial statements of a period, computed from the ledger"""
+
+    object: str
+    """Always "financialStatements\""""
+    entry_date_from: str | None
+    """The first day of the period read (YYYY-MM-DD), or null when the ledger has no fiscal year"""
+    entry_date_to: str | None
+    """The last day of the period read (YYYY-MM-DD), or null when the ledger has no fiscal year"""
+    fiscal_year_id: str | None
+    """The fiscal year the period lies in (fiscalYear_<uuid>), or null when none holds it"""
+    opening_balances: str | None
+    """Whether the fiscal year opens on the balances of the one before, carried by its opening entries («
+    à-nouveaux »: journal OD, source type ANOUVEAUX, dated its first day). BOOKED: the fiscal year before is
+    closed, the balance sheet starts from its opening entries and netIncomeForYear is this fiscal year's income.
+    PREVIOUS_FISCAL_YEAR_OPEN: the fiscal year before is not closed, nothing was carried: the balance sheet sums
+    the ledger from the day after the last closing (else from its first entry), its balances stay whole, but
+    netIncomeForYear holds the income of every fiscal year not closed since then, not this one's alone (the
+    income statement's netIncome is the period's). NO_PREVIOUS_FISCAL_YEAR: no fiscal year before this one in
+    Myle. Null when the period lies in no fiscal year. An open enum
+    """
+    income_statement: IncomeStatement
+    """The income statement. netIncome: totalRevenues less totalExpenses, negative for a loss"""
+    balance_sheet: BalanceSheet
+    """The balance sheet. netIncomeForYear: the income of classes 6 and 7 not yet carried into equity by a closing;
+    totalLiabilities: the liabilities with it
+    """
+    unbooked_documents: UnbookedDocuments
+    """The documents of the period that Myle books and that have no entry in the ledger: the figures leave them
+    out. Counted: the validated invoices, their payments, the accepted incoming e-invoices, the approved
+    expenses. Not counted: the Stripe payout fees, known to Stripe only until they are booked. Both zero: none
+    of those documents is missing
+    """
+
+    @classmethod
+    def from_dict(cls, data: Any) -> FinancialStatements:
+        obj = cls(
+            object=data.get("object"),
+            entry_date_from=data.get("entryDateFrom"),
+            entry_date_to=data.get("entryDateTo"),
+            fiscal_year_id=data.get("fiscalYearId"),
+            opening_balances=data.get("openingBalances"),
+            income_statement=model(IncomeStatement, data.get("incomeStatement")),
+            balance_sheet=model(BalanceSheet, data.get("balanceSheet")),
+            unbooked_documents=model(UnbookedDocuments, data.get("unbookedDocuments")),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class FiscalYear(MyleObject):
+    """A fiscal year (« exercice »): its bounds, OPEN (entries are posted in it) or CLOSED (frozen, NF525)"""
+
+    id: str
+    """The fiscal year's id (fiscalYear_<uuid>)"""
+    object: str
+    """Always "fiscalYear\""""
+    year: int
+    """Its key, the year of its end in the usual case: never assume a calendar year from it"""
+    label: str
+    """« 2026 », or « 2025-2026 » for a fiscal year across two calendar years"""
+    start_date: str
+    """Its first day (YYYY-MM-DD)"""
+    end_date: str
+    """Its last day (YYYY-MM-DD)"""
+    status: str
+    """OPEN or CLOSED"""
+    origin: str
+    """MYLE (kept in Myle) or IMPORTED (taken over from a FEC, closed at once)"""
+    closed_at: str | None
+    """When it was closed (RFC 3339, UTC), or null"""
+    closing_hash: str | None
+    """The hash of the chain's last entry when it was closed (SHA-256, hex), or null"""
+    entry_count: int
+    """How many journal entries it holds"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> FiscalYear:
+        obj = cls(
+            id=data.get("id"),
+            object=data.get("object"),
+            year=data.get("year"),
+            label=data.get("label"),
+            start_date=data.get("startDate"),
+            end_date=data.get("endDate"),
+            status=data.get("status"),
+            origin=data.get("origin"),
+            closed_at=data.get("closedAt"),
+            closing_hash=data.get("closingHash"),
+            entry_count=data.get("entryCount"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class GeneralLedger(MyleObject):
+    """The general ledger of one account. balance: debits less credits"""
+
+    object: str
+    """Always "generalLedger\""""
+    account_number: str
+    """The account (its number)"""
+    account_label: str | None
+    """Its label in the chart, or null"""
+    entry_date_from: str | None
+    """The first day of the period read (YYYY-MM-DD), or null when the ledger has no fiscal year"""
+    entry_date_to: str | None
+    """The last day of the period read (YYYY-MM-DD), or null when the ledger has no fiscal year"""
+    fiscal_year_id: str | None
+    """The fiscal year the period lies in (fiscalYear_<uuid>), or null when none holds it"""
+    opening_balances: str | None
+    """Whether the fiscal year opens on the balances of the one before, carried by its opening entries («
+    à-nouveaux »: journal OD, source type ANOUVEAUX, dated its first day, so only a period from that day holds
+    them). BOOKED: the fiscal year before is closed, its accounts of classes 1 to 5 were carried into this one.
+    PREVIOUS_FISCAL_YEAR_OPEN: the fiscal year before is not closed, nothing was carried: the accounts of
+    classes 1 to 5 show this fiscal year's movements only, not their balances, never a balance sheet (GET
+    …/reports/financial-statements sums them from the last closing). NO_PREVIOUS_FISCAL_YEAR: no fiscal year
+    before this one in Myle, nothing to carry (unless entries of the year itself open the accounts: a FEC taken
+    over with its own opening journal, an entry typed by hand). Null when the period lies in no fiscal year. An
+    open enum
+    """
+    lines: list[GeneralLedgerLine]
+    total_debit: Money
+    """An amount of money: a decimal string and its ISO 4217 currency"""
+    total_credit: Money
+    """An amount of money: a decimal string and its ISO 4217 currency"""
+    balance: Money
+    """An amount of money: a decimal string and its ISO 4217 currency"""
+    unbooked_documents: UnbookedDocuments
+    """The documents of the period that Myle books and that have no entry in the ledger: the figures leave them
+    out. Counted: the validated invoices, their payments, the accepted incoming e-invoices, the approved
+    expenses. Not counted: the Stripe payout fees, known to Stripe only until they are booked. Both zero: none
+    of those documents is missing
+    """
+
+    @classmethod
+    def from_dict(cls, data: Any) -> GeneralLedger:
+        obj = cls(
+            object=data.get("object"),
+            account_number=data.get("accountNumber"),
+            account_label=data.get("accountLabel"),
+            entry_date_from=data.get("entryDateFrom"),
+            entry_date_to=data.get("entryDateTo"),
+            fiscal_year_id=data.get("fiscalYearId"),
+            opening_balances=data.get("openingBalances"),
+            lines=models(GeneralLedgerLine, data.get("lines")),
+            total_debit=model(Money, data.get("totalDebit")),
+            total_credit=model(Money, data.get("totalCredit")),
+            balance=model(Money, data.get("balance")),
+            unbooked_documents=model(UnbookedDocuments, data.get("unbookedDocuments")),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class GeneralLedgerLine(MyleObject):
+    """One line of the general ledger. runningBalance: the account's debits less its credits from the first line of
+    the period to this one included, negative on the credit side
+    """
+
+    journal_line_id: str
+    """The line (journalLine_<uuid>)"""
+    journal_entry_id: str
+    """Its entry (journalEntry_<uuid>)"""
+    entry_date: str
+    """Its entry's date (YYYY-MM-DD)"""
+    journal: str
+    """Its entry's journal"""
+    entry_number: int
+    """Its entry's number"""
+    document_reference: str | None
+    """Its entry's document reference, or null"""
+    label: str | None
+    """The line's label, or null"""
+    auxiliary_account_number: str | None
+    """The auxiliary account, or null"""
+    auxiliary_account_label: str | None
+    """The auxiliary account's label, or null"""
+    debit: Money
+    """An amount of money: a decimal string and its ISO 4217 currency"""
+    credit: Money
+    """An amount of money: a decimal string and its ISO 4217 currency"""
+    running_balance: Money
+    """An amount of money: a decimal string and its ISO 4217 currency"""
+    lettering_code: str | None
+    """Its lettering code, or null"""
+    lettering_date: str | None
+    """When it was lettered (YYYY-MM-DD), or null"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> GeneralLedgerLine:
+        obj = cls(
+            journal_line_id=data.get("journalLineId"),
+            journal_entry_id=data.get("journalEntryId"),
+            entry_date=data.get("entryDate"),
+            journal=data.get("journal"),
+            entry_number=data.get("entryNumber"),
+            document_reference=data.get("documentReference"),
+            label=data.get("label"),
+            auxiliary_account_number=data.get("auxiliaryAccountNumber"),
+            auxiliary_account_label=data.get("auxiliaryAccountLabel"),
+            debit=model(Money, data.get("debit")),
+            credit=model(Money, data.get("credit")),
+            running_balance=model(Money, data.get("runningBalance")),
+            lettering_code=data.get("letteringCode"),
+            lettering_date=data.get("letteringDate"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
 class HostedLink(MyleObject):
     """A page hosted by Stripe, to open in a browser: it expires within minutes and works once"""
 
@@ -2198,6 +3622,32 @@ class HostedLink(MyleObject):
         obj = cls(
             object=data.get("object"),
             url=data.get("url"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class IncomeStatement(MyleObject):
+    """The income statement. netIncome: totalRevenues less totalExpenses, negative for a loss"""
+
+    revenues: list[StatementLine]
+    total_revenues: Money
+    """An amount of money: a decimal string and its ISO 4217 currency"""
+    expenses: list[StatementLine]
+    total_expenses: Money
+    """An amount of money: a decimal string and its ISO 4217 currency"""
+    net_income: Money
+    """An amount of money: a decimal string and its ISO 4217 currency"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> IncomeStatement:
+        obj = cls(
+            revenues=models(StatementLine, data.get("revenues")),
+            total_revenues=model(Money, data.get("totalRevenues")),
+            expenses=models(StatementLine, data.get("expenses")),
+            total_expenses=model(Money, data.get("totalExpenses")),
+            net_income=model(Money, data.get("netIncome")),
         )
         obj._keep(data)
         return obj
@@ -2808,6 +4258,788 @@ class ItemResultWithCreatedId(MyleObject):
             status=data.get("status"),
             error=model(ItemError, data.get("error")),
             created_id=data.get("createdId"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class JournalActivity(MyleObject):
+    """A day of the calendar and how many notes are filed under it"""
+
+    day: str
+    """The day (YYYY-MM-DD)"""
+    note_count: int
+    """The live notes filed under it"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> JournalActivity:
+        obj = cls(
+            day=data.get("day"),
+            note_count=data.get("noteCount"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class JournalAttachment(MyleObject):
+    """A file of the logbook, uploaded and not yet sent, or sent with a note"""
+
+    id: str
+    """The attachment's id (journalAttachment_<uuid>)"""
+    object: str
+    """Always "journalAttachment\""""
+    url: str | None
+    """Where the file is served from, or null once it is deleted (an ephemeral file after its deadline)"""
+    filename: str
+    """The file's name"""
+    content_type: str
+    """The file's type, as detected"""
+    size: int
+    """The file's size in bytes"""
+    width: int | None
+    """An image's width in pixels, or null"""
+    height: int | None
+    """An image's height in pixels, or null"""
+    is_image: bool
+    """Is it an image: a thumbnail rather than a file card"""
+    is_sent: bool
+    """Has a note sent it: false while it is an upload waiting for its note"""
+    expires_at: str | None
+    """When an ephemeral file is deleted (RFC 3339, UTC), or null: kept for good, or not sent yet"""
+    is_purged: bool
+    """Has the file been deleted already (an ephemeral file after its deadline)"""
+    created_at: str
+    """When the file was uploaded (RFC 3339, UTC)"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> JournalAttachment:
+        obj = cls(
+            id=data.get("id"),
+            object=data.get("object"),
+            url=data.get("url"),
+            filename=data.get("filename"),
+            content_type=data.get("contentType"),
+            size=data.get("size"),
+            width=data.get("width"),
+            height=data.get("height"),
+            is_image=data.get("isImage"),
+            is_sent=data.get("isSent"),
+            expires_at=data.get("expiresAt"),
+            is_purged=data.get("isPurged"),
+            created_at=data.get("createdAt"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class JournalAttachmentFileTooLargeContext(MyleObject):
+    """The detail of this error"""
+
+    max_bytes: int
+    """The largest size accepted for this type, in bytes"""
+    content_type: str
+    """The file's type"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> JournalAttachmentFileTooLargeContext:
+        obj = cls(
+            max_bytes=data.get("maxBytes"),
+            content_type=data.get("contentType"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class JournalAttachmentNoTranscriptContext(MyleObject):
+    """The detail of this error"""
+
+    journal_attachment_id: str
+    """The attachment (journalAttachment_<uuid>)"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> JournalAttachmentNoTranscriptContext:
+        obj = cls(
+            journal_attachment_id=data.get("journalAttachmentId"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class JournalAttachmentNotAudioContext(MyleObject):
+    """The detail of this error"""
+
+    content_type: str
+    """The attachment's type"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> JournalAttachmentNotAudioContext:
+        obj = cls(
+            content_type=data.get("contentType"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class JournalAttachmentNotRotatableContext(MyleObject):
+    """The detail of this error"""
+
+    content_type: str
+    """The attachment's type"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> JournalAttachmentNotRotatableContext:
+        obj = cls(
+            content_type=data.get("contentType"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class JournalAttachmentStorageQuotaExceededContext(MyleObject):
+    """The detail of this error"""
+
+    quota_bytes: int
+    """The organization's ceiling, in bytes"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> JournalAttachmentStorageQuotaExceededContext:
+        obj = cls(
+            quota_bytes=data.get("quotaBytes"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class JournalAttachmentTranscript(MyleObject):
+    """The transcript of a voice note: asked for, then written by the speech-to-text service"""
+
+    journal_attachment_id: str
+    """The attachment (journalAttachment_<uuid>) it transcribes"""
+    object: str
+    """Always "journalAttachmentTranscript\""""
+    status: str
+    """PENDING while it runs, DONE, or FAILED (ask again to retry)"""
+    text: str | None
+    """What was said, once DONE; null before"""
+    language: str | None
+    """The language spoken (ISO 639-1), once DONE, or null"""
+    model: str | None
+    """The model that transcribed, once DONE, or null"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> JournalAttachmentTranscript:
+        obj = cls(
+            journal_attachment_id=data.get("journalAttachmentId"),
+            object=data.get("object"),
+            status=data.get("status"),
+            text=data.get("text"),
+            language=data.get("language"),
+            model=data.get("model"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class JournalAttachmentTypeNotAllowedContext(MyleObject):
+    """The detail of this error"""
+
+    content_type: str
+    """The file's type, as detected (its container is checked, not only the one declared)"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> JournalAttachmentTypeNotAllowedContext:
+        obj = cls(
+            content_type=data.get("contentType"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class JournalDocumentRef(MyleObject):
+    """A document a note's body refers to with a #[d:type:id] token, as the caller may read it"""
+
+    id: str
+    """The document's id (invoice_<uuid>, deliveryNote_<uuid>…)"""
+    type: str
+    """The word of the body's token: invoice, quotation…"""
+    title: str | None
+    """Its title, only when the caller may open the document; null otherwise"""
+    status: str
+    """ok, deleted, trashed or restricted (the caller may not open it). An open enum"""
+    title_snapshot: str | None
+    """The title the document had when the note was written, for a deleted or trashed one the caller could open"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> JournalDocumentRef:
+        obj = cls(
+            id=data.get("id"),
+            type=data.get("type"),
+            title=data.get("title"),
+            status=data.get("status"),
+            title_snapshot=data.get("titleSnapshot"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class JournalEntry(MyleObject):
+    """A journal entry (« écriture »): a balanced posting of the ledger, numbered in its journal and fiscal year,
+    chained to the previous one (NF525). Its amounts, accounts and dates never change: a correction is a
+    reversing entry. Two things move after it is posted: its lines' lettering, and isFrozen, which turns true
+    when its fiscal year is closed. totalDebit equals totalCredit. source: the document it books when that
+    document is a resource of this API (an invoice, a payment, an incoming e-invoice), whatever its sourceType
+    (a reversal books the same document); null otherwise (a manual entry, the à-nouveaux, a till's day, a Stripe
+    payout's fees…)
+    """
+
+    id: str
+    """The entry's id (journalEntry_<uuid>)"""
+    object: str
+    """Always "journalEntry\""""
+    organization_id: str
+    """The organization it belongs to (organization_<uuid>)"""
+    fiscal_year_id: str | None
+    """Its fiscal year (fiscalYear_<uuid>), or null"""
+    journal: str
+    """VE (sales), AC (purchases), BQ (bank), CA (cash), OD (miscellaneous). An open enum"""
+    number: int
+    """Its number in the journal and the fiscal year, from 1, without gap"""
+    entry_date: str
+    """Its date (YYYY-MM-DD)"""
+    label: str
+    """Its label"""
+    document_reference: str | None
+    """The document it books: its reference (an invoice's number…), or null"""
+    document_date: str | None
+    """The document's date (YYYY-MM-DD), or null"""
+    source_type: str
+    """What booked it: INVOICE, AVOIR (a credit note), PAYMENT, EINVOICE_IN (an incoming e-invoice), EXPENSE,
+    MANUAL, ANOUVEAUX (the opening entries of a fiscal year), a _REVERSAL of one of them… An open enum
+    """
+    source: SourceDocument | None
+    """A document of this API that an entry books: its object and its id"""
+    is_manual: bool
+    """Typed by hand (a manual entry)"""
+    reversal_of_id: str | None
+    """The entry it reverses (journalEntry_<uuid>), or null"""
+    is_frozen: bool
+    """Its fiscal year is closed (NF525): false until the closing, true from then on, without a new posting"""
+    lines: list[JournalLine]
+    """Its lines"""
+    total_debit: Money
+    """An amount of money: a decimal string and its ISO 4217 currency"""
+    total_credit: Money
+    """An amount of money: a decimal string and its ISO 4217 currency"""
+    posted_at: str
+    """When it was posted (RFC 3339, UTC, to the microsecond): entries are posted in this order, one at a time per
+    organization and at least a microsecond apart, so postedAfter with the largest postedAt seen reads every
+    entry posted since, and none twice. It reads new entries only: a lettering or a closing (isFrozen) after the
+    posting does not move it
+    """
+    created_at: str
+    """When it was created: its postedAt, to the second (RFC 3339, UTC)"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> JournalEntry:
+        obj = cls(
+            id=data.get("id"),
+            object=data.get("object"),
+            organization_id=data.get("organizationId"),
+            fiscal_year_id=data.get("fiscalYearId"),
+            journal=data.get("journal"),
+            number=data.get("number"),
+            entry_date=data.get("entryDate"),
+            label=data.get("label"),
+            document_reference=data.get("documentReference"),
+            document_date=data.get("documentDate"),
+            source_type=data.get("sourceType"),
+            source=model(SourceDocument, data.get("source")),
+            is_manual=data.get("isManual"),
+            reversal_of_id=data.get("reversalOfId"),
+            is_frozen=data.get("isFrozen"),
+            lines=models(JournalLine, data.get("lines")),
+            total_debit=model(Money, data.get("totalDebit")),
+            total_credit=model(Money, data.get("totalCredit")),
+            posted_at=data.get("postedAt"),
+            created_at=data.get("createdAt"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class JournalJournalNoteSourceDeletedContext(MyleObject):
+    """The detail of this error"""
+
+    chat_message_id: str
+    """The message refused (chatMessage_<uuid>)"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> JournalJournalNoteSourceDeletedContext:
+        obj = cls(
+            chat_message_id=data.get("chatMessageId"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class JournalJournalNoteSourceEphemeralContext(MyleObject):
+    """The detail of this error"""
+
+    chat_message_id: str
+    """The message refused (chatMessage_<uuid>)"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> JournalJournalNoteSourceEphemeralContext:
+        obj = cls(
+            chat_message_id=data.get("chatMessageId"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class JournalJournalNoteTooManyTagsContext(MyleObject):
+    """The detail of this error"""
+
+    max: int
+    """The most tags a note carries"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> JournalJournalNoteTooManyTagsContext:
+        obj = cls(
+            max=data.get("max"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class JournalLine(MyleObject):
+    """A line of a journal entry. debit, credit: one of them is zero"""
+
+    id: str
+    """The line's id (journalLine_<uuid>)"""
+    object: str
+    """Always "journalLine\""""
+    journal_entry_id: str
+    """Its entry (journalEntry_<uuid>)"""
+    fiscal_year_id: str | None
+    """The fiscal year of its entry (fiscalYear_<uuid>), or null"""
+    journal: str
+    """The journal of its entry: VE (sales), AC (purchases), BQ (bank), CA (cash), OD (miscellaneous)"""
+    entry_number: int
+    """Its entry's number in the journal and the fiscal year"""
+    entry_date: str
+    """Its entry's date (YYYY-MM-DD)"""
+    document_reference: str | None
+    """Its entry's document reference (an invoice's number…), or null"""
+    entry_label: str
+    """Its entry's label"""
+    account_number: str
+    """The account (its number)"""
+    account_label: str | None
+    """The account's label in the chart, or null"""
+    auxiliary_account_number: str | None
+    """The auxiliary account (a customer's or a supplier's), or null"""
+    auxiliary_account_label: str | None
+    """The auxiliary account's label, or null"""
+    label: str | None
+    """The line's own label, or null (its entry's then applies)"""
+    debit: Money
+    """An amount of money: a decimal string and its ISO 4217 currency"""
+    credit: Money
+    """An amount of money: a decimal string and its ISO 4217 currency"""
+    vat_rate: str | None
+    """The VAT rate the line carries, a decimal string in percent, or null"""
+    lettering_code: str | None
+    """Its lettering code when it is lettered (matched with other lines of the account), or null"""
+    lettering_date: str | None
+    """When it was lettered (YYYY-MM-DD), or null"""
+    is_frozen: bool
+    """Its entry's fiscal year is closed (NF525): false until the closing, true from then on, without a new posting
+    """
+
+    @classmethod
+    def from_dict(cls, data: Any) -> JournalLine:
+        obj = cls(
+            id=data.get("id"),
+            object=data.get("object"),
+            journal_entry_id=data.get("journalEntryId"),
+            fiscal_year_id=data.get("fiscalYearId"),
+            journal=data.get("journal"),
+            entry_number=data.get("entryNumber"),
+            entry_date=data.get("entryDate"),
+            document_reference=data.get("documentReference"),
+            entry_label=data.get("entryLabel"),
+            account_number=data.get("accountNumber"),
+            account_label=data.get("accountLabel"),
+            auxiliary_account_number=data.get("auxiliaryAccountNumber"),
+            auxiliary_account_label=data.get("auxiliaryAccountLabel"),
+            label=data.get("label"),
+            debit=model(Money, data.get("debit")),
+            credit=model(Money, data.get("credit")),
+            vat_rate=data.get("vatRate"),
+            lettering_code=data.get("letteringCode"),
+            lettering_date=data.get("letteringDate"),
+            is_frozen=data.get("isFrozen"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class JournalNote(MyleObject):
+    """A note of the organization's journal, filed under one day. author: who wrote it (for a consigned note, the
+    sender of the chat message); createdBy: who put it in the journal (the author, or the member who consigned
+    the message); pinnedBy: who pinned it, or null; source: the chat message it consigns, or null for a note
+    written in the journal. body keeps its inline tokens as they are stored: @[u:<userId>] names a member,
+    #[d:<type>:<id>] a document (its stored id), and #hashtags are the tags.
+    """
+
+    id: str
+    """The note's id (journalNote_<uuid>)"""
+    object: str
+    """Always "journalNote\""""
+    organization_id: str
+    """The organization it belongs to (organization_<uuid>)"""
+    note_date: str
+    """The day it is filed under (YYYY-MM-DD, the organization's calendar)"""
+    author: PersonSummary
+    """Who wrote it (for a consigned note, the sender of the chat message)."""
+    author_avatar_url: str | None
+    """The author's avatar, or null (clients show initials)"""
+    created_by: PersonSummary
+    """Who put it in the journal (the author, or the member who consigned the message)."""
+    body: str
+    """The text, with its inline tokens; empty for a note made of files, or of a consigned message"""
+    tags: list[str]
+    """The hashtags of the body, lowercase, at most ten"""
+    mentions: list[PersonSummary]
+    """The members the body names"""
+    document_refs: list[JournalDocumentRef]
+    """The documents the body refers to"""
+    attachments: list[JournalNoteAttachment]
+    """The files of the note (and, for a consigned note, of its message)"""
+    reactions: list[JournalReaction]
+    is_pinned: bool
+    """true while it is on the pinned strip"""
+    pinned_by: PersonSummary | None
+    """Who pinned it, or null."""
+    pinned_at: str | None
+    """When it was pinned (RFC 3339, UTC), or null"""
+    source: JournalNoteSource | None
+    """The chat message it consigns, or null for a note written in the journal."""
+    client_key: str | None
+    """The key the author's offline queue gave it, to recognize the note it drew, or null"""
+    created_at: str
+    """When it was created (RFC 3339, UTC)"""
+    edited_at: str | None
+    """When its body or day was last edited (RFC 3339, UTC), or null if never"""
+    updated_at: str
+    """When it was last edited, else created (RFC 3339, UTC)"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> JournalNote:
+        obj = cls(
+            id=data.get("id"),
+            object=data.get("object"),
+            organization_id=data.get("organizationId"),
+            note_date=data.get("noteDate"),
+            author=model(PersonSummary, data.get("author")),
+            author_avatar_url=data.get("authorAvatarUrl"),
+            created_by=model(PersonSummary, data.get("createdBy")),
+            body=data.get("body"),
+            tags=data.get("tags"),
+            mentions=models(PersonSummary, data.get("mentions")),
+            document_refs=models(JournalDocumentRef, data.get("documentRefs")),
+            attachments=models(JournalNoteAttachment, data.get("attachments")),
+            reactions=models(JournalReaction, data.get("reactions")),
+            is_pinned=data.get("isPinned"),
+            pinned_by=model(PersonSummary, data.get("pinnedBy")),
+            pinned_at=data.get("pinnedAt"),
+            source=model(JournalNoteSource, data.get("source")),
+            client_key=data.get("clientKey"),
+            created_at=data.get("createdAt"),
+            edited_at=data.get("editedAt"),
+            updated_at=data.get("updatedAt"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class JournalNoteAttachment(MyleObject):
+    """A file shown on a journal note. transcript: a voice note's, null until somebody asked for it"""
+
+    id: str
+    """journalAttachment_<uuid> for a file the note owns, chatAttachment_<uuid> for one of its source message"""
+    object: str
+    """journalAttachment, or chatAttachment for a file of the consigned message (it stays chat's)"""
+    url: str
+    """Where the file is served from; empty once the file expired"""
+    filename: str
+    """The file's name"""
+    content_type: str
+    """Its media type"""
+    size: int
+    """Its size in bytes"""
+    width: int | None
+    """The pixel width of an image, or null"""
+    height: int | None
+    """The pixel height of an image, or null"""
+    is_image: bool
+    """true for an image"""
+    expires_at: str | None
+    """When an ephemeral file is deleted (RFC 3339, UTC), or null for a permanent one"""
+    is_expired: bool
+    """true once the file was deleted: nothing is left to open"""
+    transcript: JournalTranscript | None
+    """A voice note's transcript, once somebody asked for it"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> JournalNoteAttachment:
+        obj = cls(
+            id=data.get("id"),
+            object=data.get("object"),
+            url=data.get("url"),
+            filename=data.get("filename"),
+            content_type=data.get("contentType"),
+            size=data.get("size"),
+            width=data.get("width"),
+            height=data.get("height"),
+            is_image=data.get("isImage"),
+            expires_at=data.get("expiresAt"),
+            is_expired=data.get("isExpired"),
+            transcript=model(JournalTranscript, data.get("transcript")),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class JournalNoteRevision(MyleObject):
+    """A prior version of a note's body. editedBy: who wrote that version"""
+
+    object: str
+    """Always "journalNoteRevision\""""
+    body: str
+    """The body as it was, with its inline tokens"""
+    edited_by: PersonSummary
+    """Who wrote a note, put it in the journal, or is named in it: a person of the organization"""
+    edited_at: str
+    """When that version was replaced (RFC 3339, UTC)"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> JournalNoteRevision:
+        obj = cls(
+            object=data.get("object"),
+            body=data.get("body"),
+            edited_by=model(PersonSummary, data.get("editedBy")),
+            edited_at=data.get("editedAt"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class JournalNoteSource(MyleObject):
+    """The chat message a note consigns, and where it was said"""
+
+    chat_channel_id: str
+    """The discussion the message was said in (chatChannel_<uuid>)"""
+    channel_name: str
+    """The discussion's name"""
+    chat_message_id: str
+    """The message (chatMessage_<uuid>)"""
+    is_message_deleted: bool
+    """true when the message was deleted since: the note outlives it"""
+    attachments: list[JournalNoteAttachment]
+    """The message's files, which the note points at without owning them"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> JournalNoteSource:
+        obj = cls(
+            chat_channel_id=data.get("chatChannelId"),
+            channel_name=data.get("channelName"),
+            chat_message_id=data.get("chatMessageId"),
+            is_message_deleted=data.get("isMessageDeleted"),
+            attachments=models(JournalNoteAttachment, data.get("attachments")),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class JournalReaction(MyleObject):
+    """The people who reacted to a note with one emoji"""
+
+    emoji: str
+    """The emoji"""
+    count: int
+    """How many people reacted with it"""
+    is_mine: bool
+    """true when the caller is one of them"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> JournalReaction:
+        obj = cls(
+            emoji=data.get("emoji"),
+            count=data.get("count"),
+            is_mine=data.get("isMine"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class JournalReadReceipt(MyleObject):
+    """« Vu par »: when a member last opened the journal. user: the member"""
+
+    object: str
+    """Always "journalReadReceipt\""""
+    user: PersonSummary
+    """Who wrote a note, put it in the journal, or is named in it: a person of the organization"""
+    avatar_url: str | None
+    """The member's avatar, or null"""
+    read_at: str
+    """The creation instant of the newest note the member had seen (RFC 3339, UTC)"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> JournalReadReceipt:
+        obj = cls(
+            object=data.get("object"),
+            user=model(PersonSummary, data.get("user")),
+            avatar_url=data.get("avatarUrl"),
+            read_at=data.get("readAt"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class JournalTag(MyleObject):
+    """A tag of the journal and how many live notes carry it"""
+
+    tag: str
+    """The tag, lowercase, without its #"""
+    note_count: int
+    """The live notes that carry it"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> JournalTag:
+        obj = cls(
+            tag=data.get("tag"),
+            note_count=data.get("noteCount"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class JournalTranscript(MyleObject):
+    """A voice note's transcript, once somebody asked for it"""
+
+    status: str
+    """PENDING, DONE or FAILED. An open enum"""
+    text: str | None
+    """The text, once DONE; null otherwise"""
+    language: str | None
+    """The language detected, or null"""
+    model: str | None
+    """The model that transcribed it, or null"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> JournalTranscript:
+        obj = cls(
+            status=data.get("status"),
+            text=data.get("text"),
+            language=data.get("language"),
+            model=data.get("model"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class JournalUnreadOrganization(MyleObject):
+    """What is unread in one organization's journal"""
+
+    organization_id: str
+    """The organization (organization_<uuid>)"""
+    unread_count: int
+    """The notes written by others since the caller last read the journal"""
+    mention_count: int
+    """Among them, the notes that name the caller"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> JournalUnreadOrganization:
+        obj = cls(
+            organization_id=data.get("organizationId"),
+            unread_count=data.get("unreadCount"),
+            mention_count=data.get("mentionCount"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class JournalUnreadSummary(MyleObject):
+    """What the caller has not read yet of the journals of the organizations it may read them in"""
+
+    object: str
+    """Always "journalUnreadSummary\""""
+    unread_count: int
+    """The unread notes, all organizations together"""
+    mention_count: int
+    """Among them, the notes that name the caller"""
+    organizations: list[JournalUnreadOrganization]
+    """Per organization; one with nothing unread is absent"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> JournalUnreadSummary:
+        obj = cls(
+            object=data.get("object"),
+            unread_count=data.get("unreadCount"),
+            mention_count=data.get("mentionCount"),
+            organizations=models(JournalUnreadOrganization, data.get("organizations")),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class LedgerIntegrity(MyleObject):
+    """The NF525 chain of the ledger, recomputed entry by entry in the order they were posted"""
+
+    object: str
+    """Always "ledgerIntegrity\""""
+    is_intact: bool
+    """Every entry's hash is what its content and the previous hash give"""
+    entries_checked: int
+    """How many entries were checked (up to the first broken one)"""
+    broken_at_journal_entry_id: str | None
+    """The first entry whose hash does not match (journalEntry_<uuid>), or null"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> LedgerIntegrity:
+        obj = cls(
+            object=data.get("object"),
+            is_intact=data.get("isIntact"),
+            entries_checked=data.get("entriesChecked"),
+            broken_at_journal_entry_id=data.get("brokenAtJournalEntryId"),
         )
         obj._keep(data)
         return obj
@@ -3486,6 +5718,36 @@ class Organization(MyleObject):
 
 
 @dataclass(kw_only=True)
+class OrganizationPresence(MyleObject):
+    """Who is there in an organization: the state of each member, with the clock and the two windows the client
+    applies itself between two reads
+    """
+
+    object: str
+    """Always "organizationPresence\""""
+    server_time: str
+    """The server's clock (RFC 3339, UTC): the origin of every « seen X ago », a client's own clock drifts"""
+    stale_after_seconds: int
+    """A member whose lastSeenAt is older than this many seconds, before serverTime, is not there any more"""
+    idle_after_seconds: int
+    """A member with no interaction for this many seconds is IDLE: the app is open, the person is not at it"""
+    entries: list[Presence]
+    """Every member of the organization who has declared a device"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> OrganizationPresence:
+        obj = cls(
+            object=data.get("object"),
+            server_time=data.get("serverTime"),
+            stale_after_seconds=data.get("staleAfterSeconds"),
+            idle_after_seconds=data.get("idleAfterSeconds"),
+            entries=models(Presence, data.get("entries")),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
 class OutgoingEinvoiceFailure(MyleObject):
     """A submission that failed and waits for an action: the invoice (its total, or null), the failure read (or
     null)
@@ -3788,6 +6050,28 @@ class PaymentsCollection(MyleObject):
 
 
 @dataclass(kw_only=True)
+class PersonSummary(MyleObject):
+    """Who wrote a note, put it in the journal, or is named in it: a person of the organization"""
+
+    id: str
+    """user_<uuid>"""
+    object: str
+    """Always "user\""""
+    name: str
+    """The person's name as the organization shows it"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> PersonSummary:
+        obj = cls(
+            id=data.get("id"),
+            object=data.get("object"),
+            name=data.get("name"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
 class PostalAddress(MyleObject):
     """A postal address of a company. openingHours: its own opening hours, the days with hours, Monday first (the
     company's shape), [] for none; null when it has none of its own and the company's apply (a delivery reads
@@ -3861,6 +6145,62 @@ class PostalAddressGeocode(MyleObject):
             latitude=data.get("latitude"),
             longitude=data.get("longitude"),
             geocoded_at=data.get("geocodedAt"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class Presence(MyleObject):
+    """Someone's presence, as `GET /organizations/{id}/presence` lists it and `presence.changed` says it changed"""
+
+    object: str
+    """Always "presence\""""
+    user_id: str
+    """The person (user_<uuid>)"""
+    state: str
+    """ACTIVE, IDLE or OFFLINE, already corrected for the staleness at the time of the answer"""
+    last_active_at: str | None
+    """When they last interacted (RFC 3339, UTC), or null"""
+    last_seen_at: str | None
+    """When they were last seen by any device (RFC 3339, UTC), or null: the client applies the staleness with it"""
+    active_device_types: list[str]
+    """The kinds of device that are active: DESKTOP, MOBILE"""
+    is_reachable: bool
+    """true when a push would reach them (a device registered lately)"""
+    is_visible: bool
+    """false when they chose not to show their status: state is then OFFLINE for everybody else"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> Presence:
+        obj = cls(
+            object=data.get("object"),
+            user_id=data.get("userId"),
+            state=data.get("state"),
+            last_active_at=data.get("lastActiveAt"),
+            last_seen_at=data.get("lastSeenAt"),
+            active_device_types=data.get("activeDeviceTypes"),
+            is_reachable=data.get("isReachable"),
+            is_visible=data.get("isVisible"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class PresenceSettings(MyleObject):
+    """Whether the caller shows their status to the others"""
+
+    object: str
+    """Always "presenceSettings\""""
+    is_visible: bool
+    """false when the caller chose not to show their status: they appear OFFLINE to everybody else"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> PresenceSettings:
+        obj = cls(
+            object=data.get("object"),
+            is_visible=data.get("isVisible"),
         )
         obj._keep(data)
         return obj
@@ -4696,6 +7036,50 @@ class ShelfLifeDate(MyleObject):
 
 
 @dataclass(kw_only=True)
+class SourceDocument(MyleObject):
+    """A document of this API that an entry books: its object and its id"""
+
+    object: str
+    """invoice, payment or incomingEinvoice. An open enum"""
+    id: str
+    """Its id: invoice_<uuid>, payment_<uuid>, incomingEinvoice_<uuid>"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> SourceDocument:
+        obj = cls(
+            object=data.get("object"),
+            id=data.get("id"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class StatementLine(MyleObject):
+    """One line of a financial statement: an account, or a group of accounts (customers, suppliers)"""
+
+    account_number: str
+    """The account's number, or the group's (411, 401, 409, 419)"""
+    account_label: str
+    """The account's or the group's label"""
+    amount: Money
+    """An amount of money: a decimal string and its ISO 4217 currency"""
+    is_group: bool
+    """A group of accounts (every customer account rolled up into « Clients »…), not one account"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> StatementLine:
+        obj = cls(
+            account_number=data.get("accountNumber"),
+            account_label=data.get("accountLabel"),
+            amount=model(Money, data.get("amount")),
+            is_group=data.get("isGroup"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
 class StockLot(MyleObject):
     """A lot of a stock that can still give goods"""
 
@@ -4715,6 +7099,127 @@ class StockLot(MyleObject):
             best_before_date=data.get("bestBeforeDate"),
             available=data.get("available"),
             recorded=data.get("recorded"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class TrialBalance(MyleObject):
+    """The trial balance (« balance générale »): per account, the totals of its debits and credits over the period
+    and the balance on its side, accounts in number order. totalDebit equals totalCredit.
+    """
+
+    object: str
+    """Always "trialBalance\""""
+    entry_date_from: str | None
+    """The first day of the period read (YYYY-MM-DD), or null when the ledger has no fiscal year"""
+    entry_date_to: str | None
+    """The last day of the period read (YYYY-MM-DD), or null when the ledger has no fiscal year"""
+    fiscal_year_id: str | None
+    """The fiscal year the period lies in (fiscalYear_<uuid>), or null when none holds it"""
+    opening_balances: str | None
+    """Whether the fiscal year opens on the balances of the one before, carried by its opening entries («
+    à-nouveaux »: journal OD, source type ANOUVEAUX, dated its first day, so only a period from that day holds
+    them). BOOKED: the fiscal year before is closed, its accounts of classes 1 to 5 were carried into this one.
+    PREVIOUS_FISCAL_YEAR_OPEN: the fiscal year before is not closed, nothing was carried: the accounts of
+    classes 1 to 5 show this fiscal year's movements only, not their balances, never a balance sheet (GET
+    …/reports/financial-statements sums them from the last closing). NO_PREVIOUS_FISCAL_YEAR: no fiscal year
+    before this one in Myle, nothing to carry (unless entries of the year itself open the accounts: a FEC taken
+    over with its own opening journal, an entry typed by hand). Null when the period lies in no fiscal year. An
+    open enum
+    """
+    rows: list[TrialBalanceRow]
+    """The accounts that moved over the period"""
+    total_debit: Money
+    """An amount of money: a decimal string and its ISO 4217 currency"""
+    total_credit: Money
+    """An amount of money: a decimal string and its ISO 4217 currency"""
+    total_debit_balance: Money
+    """An amount of money: a decimal string and its ISO 4217 currency"""
+    total_credit_balance: Money
+    """An amount of money: a decimal string and its ISO 4217 currency"""
+    unbooked_documents: UnbookedDocuments
+    """The documents of the period that Myle books and that have no entry in the ledger: the figures leave them
+    out. Counted: the validated invoices, their payments, the accepted incoming e-invoices, the approved
+    expenses. Not counted: the Stripe payout fees, known to Stripe only until they are booked. Both zero: none
+    of those documents is missing
+    """
+
+    @classmethod
+    def from_dict(cls, data: Any) -> TrialBalance:
+        obj = cls(
+            object=data.get("object"),
+            entry_date_from=data.get("entryDateFrom"),
+            entry_date_to=data.get("entryDateTo"),
+            fiscal_year_id=data.get("fiscalYearId"),
+            opening_balances=data.get("openingBalances"),
+            rows=models(TrialBalanceRow, data.get("rows")),
+            total_debit=model(Money, data.get("totalDebit")),
+            total_credit=model(Money, data.get("totalCredit")),
+            total_debit_balance=model(Money, data.get("totalDebitBalance")),
+            total_credit_balance=model(Money, data.get("totalCreditBalance")),
+            unbooked_documents=model(UnbookedDocuments, data.get("unbookedDocuments")),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class TrialBalanceRow(MyleObject):
+    """One account of the trial balance. debit, credit: the totals of its lines over the period; debitBalance,
+    creditBalance: their difference on its side, the other zero
+    """
+
+    account_number: str
+    """The account (its number)"""
+    account_label: str
+    """Its label in the chart, else the label of its lines' auxiliary account, else empty"""
+    debit: Money
+    """An amount of money: a decimal string and its ISO 4217 currency"""
+    credit: Money
+    """An amount of money: a decimal string and its ISO 4217 currency"""
+    debit_balance: Money
+    """An amount of money: a decimal string and its ISO 4217 currency"""
+    credit_balance: Money
+    """An amount of money: a decimal string and its ISO 4217 currency"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> TrialBalanceRow:
+        obj = cls(
+            account_number=data.get("accountNumber"),
+            account_label=data.get("accountLabel"),
+            debit=model(Money, data.get("debit")),
+            credit=model(Money, data.get("credit")),
+            debit_balance=model(Money, data.get("debitBalance")),
+            credit_balance=model(Money, data.get("creditBalance")),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class UnbookedDocuments(MyleObject):
+    """The documents of the period that Myle books and that have no entry in the ledger: the figures leave them
+    out. Counted: the validated invoices, their payments, the accepted incoming e-invoices, the approved
+    expenses. Not counted: the Stripe payout fees, known to Stripe only until they are booked. Both zero: none
+    of those documents is missing
+    """
+
+    pending: int
+    """Documents Myle books on its next start: a validated invoice without its sales entry, a payment of such an
+    invoice, an accepted incoming e-invoice without its purchase entry
+    """
+    missing: int
+    """Documents nothing books any more: dated in a closed fiscal year (the ledger refuses the entry), a payment of
+    an invoice already booked, an approved expense (both booked when they happen, never caught up later)
+    """
+
+    @classmethod
+    def from_dict(cls, data: Any) -> UnbookedDocuments:
+        obj = cls(
+            pending=data.get("pending"),
+            missing=data.get("missing"),
         )
         obj._keep(data)
         return obj
@@ -4748,6 +7253,445 @@ class User(MyleObject):
             first_name=data.get("firstName"),
             last_name=data.get("lastName"),
             created_at=data.get("createdAt"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class VatBox(MyleObject):
+    """One box of a VAT form. computed: from the ledger; adjustment: the correction typed, or null; exact: both, to
+    the cent; value: as declared, rounded to the euro
+    """
+
+    id: str
+    """The box's id in Myle's form: 08-base, 0979…"""
+    column: str | None
+    """Its column on the paper form, or null"""
+    form_box_code: str | None
+    """Its code on the official form (the DGFiP's), or null"""
+    source: str
+    """Where its value comes from: LEDGER, PREVIOUS_CREDIT, FORMULA (a total), MANUAL"""
+    formula: str | None
+    """The formula of a total, as printed, or null"""
+    computed: Money
+    """An amount of money: a decimal string and its ISO 4217 currency"""
+    adjustment: Money | None
+    """An amount of money: a decimal string and its ISO 4217 currency"""
+    exact: Money
+    """An amount of money: a decimal string and its ISO 4217 currency"""
+    value: Money
+    """An amount of money: a decimal string and its ISO 4217 currency"""
+    received_from: list[str]
+    """The boxes whose negative amount was carried here (credit notes over sales…)"""
+    has_sources: bool
+    """Its lines can be read (GET …/box-sources)"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> VatBox:
+        obj = cls(
+            id=data.get("id"),
+            column=data.get("column"),
+            form_box_code=data.get("formBoxCode"),
+            source=data.get("source"),
+            formula=data.get("formula"),
+            computed=model(Money, data.get("computed")),
+            adjustment=model(Money, data.get("adjustment")),
+            exact=model(Money, data.get("exact")),
+            value=model(Money, data.get("value")),
+            received_from=data.get("receivedFrom"),
+            has_sources=data.get("hasSources"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class VatBoxSourceLine(MyleObject):
+    """One line behind a box of a VAT declaration"""
+
+    origin: str
+    """LEDGER (a line of the ledger), SERVICES_INVOICED (a service invoiced, its VAT due on payment),
+    SERVICES_COLLECTED (a payment received for services), REVERSE_CHARGE (a purchase reverse-charged),
+    PREVIOUS_DECLARATION (the credit carried). An open enum
+    """
+    source_id: str
+    """What the line comes from: a journal entry (journalEntry_<uuid>) for LEDGER, a payment, the previous
+    declaration (vatDeclaration_<uuid>)…
+    """
+    journal: str
+    """The journal (or the form, for the previous declaration)"""
+    entry_number: int
+    """The entry's number, 0 when it is no entry"""
+    entry_date: str
+    """Its date (YYYY-MM-DD)"""
+    document_reference: str | None
+    """The document reference, or null"""
+    label: str | None
+    """The label, or null"""
+    account_number: str
+    """The account (its number, or 70x / 4457 for a service's share)"""
+    vat_rate: str | None
+    """The VAT rate, a decimal string in percent, or null"""
+    amount: Money
+    """An amount of money: a decimal string and its ISO 4217 currency"""
+    invoice_id: str | None
+    """The invoice it concerns (invoice_<uuid>), or null"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> VatBoxSourceLine:
+        obj = cls(
+            origin=data.get("origin"),
+            source_id=data.get("sourceId"),
+            journal=data.get("journal"),
+            entry_number=data.get("entryNumber"),
+            entry_date=data.get("entryDate"),
+            document_reference=data.get("documentReference"),
+            label=data.get("label"),
+            account_number=data.get("accountNumber"),
+            vat_rate=data.get("vatRate"),
+            amount=model(Money, data.get("amount")),
+            invoice_id=data.get("invoiceId"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class VatBoxSources(MyleObject):
+    """The lines behind a box of a VAT declaration, by date; at most 500 per account (isTruncated then)"""
+
+    object: str
+    """Always "vatBoxSources\""""
+    vat_declaration_id: str
+    """The declaration (vatDeclaration_<uuid>)"""
+    box_id: str
+    """The box"""
+    is_frozen: bool
+    """The declaration is declared: its boxes are frozen, its lines are today's ledger's"""
+    lines: list[VatBoxSourceLine]
+    is_truncated: bool
+    """Lines are missing: an account of the box had more lines over the period than the 500 read for it (each read
+    fetches one more line than it keeps, so this is exact)
+    """
+
+    @classmethod
+    def from_dict(cls, data: Any) -> VatBoxSources:
+        obj = cls(
+            object=data.get("object"),
+            vat_declaration_id=data.get("vatDeclarationId"),
+            box_id=data.get("boxId"),
+            is_frozen=data.get("isFrozen"),
+            lines=models(VatBoxSourceLine, data.get("lines")),
+            is_truncated=data.get("isTruncated"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class VatDeclaration(MyleObject):
+    """A VAT declaration of a period, or a period of the year's grid not computed yet (id null, status TO_DECLARE).
+    amountPaid: paid with it once declared, creditAmount: the credit it carries to the next one, savedAmountDue
+    and savedCreditToCarry: as saved when its boxes were last computed (frozen once declared); each null when
+    there is none
+    """
+
+    id: str | None
+    """The declaration's id (vatDeclaration_<uuid>), or null for a period to declare not computed yet"""
+    object: str
+    """Always "vatDeclaration\""""
+    form: str
+    """The form: CA3 (monthly or quarterly), CA12 or CA12A (annual). An open enum"""
+    period_start: str
+    """Its first day (YYYY-MM-DD)"""
+    period_end: str
+    """Its last day (YYYY-MM-DD)"""
+    status: str
+    """TO_DECLARE (nothing saved), DRAFT (computed, follows the ledger), DECLARED (frozen)"""
+    services_exigibility: str | None
+    """ON_INVOICE (services' VAT due on invoicing) or ON_PAYMENT (on receipt), or null when not computed"""
+    declared_at: str | None
+    """When it was marked declared (YYYY-MM-DD), or null"""
+    amount_paid: Money | None
+    """An amount of money: a decimal string and its ISO 4217 currency"""
+    credit_amount: Money | None
+    """An amount of money: a decimal string and its ISO 4217 currency"""
+    saved_amount_due: Money | None
+    """An amount of money: a decimal string and its ISO 4217 currency"""
+    saved_credit_to_carry: Money | None
+    """An amount of money: a decimal string and its ISO 4217 currency"""
+    computed_at: str | None
+    """When its boxes were last computed and saved (RFC 3339, UTC), or null"""
+    is_open: bool | None
+    """The period is not over yet; null off the year's grid"""
+    is_future: bool | None
+    """The period has not started yet; null off the year's grid"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> VatDeclaration:
+        obj = cls(
+            id=data.get("id"),
+            object=data.get("object"),
+            form=data.get("form"),
+            period_start=data.get("periodStart"),
+            period_end=data.get("periodEnd"),
+            status=data.get("status"),
+            services_exigibility=data.get("servicesExigibility"),
+            declared_at=data.get("declaredAt"),
+            amount_paid=model(Money, data.get("amountPaid")),
+            credit_amount=model(Money, data.get("creditAmount")),
+            saved_amount_due=model(Money, data.get("savedAmountDue")),
+            saved_credit_to_carry=model(Money, data.get("savedCreditToCarry")),
+            computed_at=data.get("computedAt"),
+            is_open=data.get("isOpen"),
+            is_future=data.get("isFuture"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class VatDeclarationDetail(MyleObject):
+    """A VAT declaration, box by box: the members of the list's items, then its form. savedAmountDue,
+    savedCreditToCarry: as its last computation saved them. The boxes, grossVat, deductibleVat, amountDue and
+    creditToCarry: as read now, of a draft recomputed from today's ledger on every read (they may differ from
+    the saved ones), once declared the snapshot frozen then. unbookedDocuments: for a draft, the documents of
+    the period without their entry; null once declared
+    """
+
+    id: str | None
+    """The declaration's id (vatDeclaration_<uuid>)"""
+    object: str
+    """Always "vatDeclaration\""""
+    form: str
+    """The form: CA3 (monthly or quarterly), CA12 or CA12A (annual). An open enum"""
+    period_start: str
+    """Its first day (YYYY-MM-DD)"""
+    period_end: str
+    """Its last day (YYYY-MM-DD)"""
+    status: str
+    """DRAFT (computed, follows the ledger) or DECLARED (frozen)"""
+    services_exigibility: str | None
+    """ON_INVOICE (services' VAT due on invoicing) or ON_PAYMENT (on receipt)"""
+    declared_at: str | None
+    """When it was marked declared (YYYY-MM-DD), or null"""
+    amount_paid: Money | None
+    """An amount of money: a decimal string and its ISO 4217 currency"""
+    credit_amount: Money | None
+    """An amount of money: a decimal string and its ISO 4217 currency"""
+    saved_amount_due: Money | None
+    """An amount of money: a decimal string and its ISO 4217 currency"""
+    saved_credit_to_carry: Money | None
+    """An amount of money: a decimal string and its ISO 4217 currency"""
+    computed_at: str | None
+    """When its boxes were last computed and saved (RFC 3339, UTC)"""
+    is_open: bool | None
+    """Always null here: the year's grid says it (GET …/vat-declarations)"""
+    is_future: bool | None
+    """Always null here: the year's grid says it (GET …/vat-declarations)"""
+    cerfa: str
+    """The form's CERFA number"""
+    form_name: str
+    """The form's name"""
+    is_frozen: bool
+    """Declared: its boxes are the snapshot frozen then, the ledger no longer moves them"""
+    sections: list[VatFormSection]
+    """The form's sections and lines, each line naming its boxes"""
+    boxes: list[VatBox]
+    """Every box of the form, in the form's order"""
+    gross_vat: Money
+    """An amount of money: a decimal string and its ISO 4217 currency"""
+    deductible_vat: Money
+    """An amount of money: a decimal string and its ISO 4217 currency"""
+    amount_due: Money
+    """An amount of money: a decimal string and its ISO 4217 currency"""
+    credit_to_carry: Money
+    """An amount of money: a decimal string and its ISO 4217 currency"""
+    previous_credit_from_id: str | None
+    """The credit carried from the previous declaration (vatDeclaration_<uuid>), or null"""
+    previous_credit: Money | None
+    """An amount of money: a decimal string and its ISO 4217 currency"""
+    warnings: list[VatWarning]
+    unbooked_documents: UnbookedDocuments | None
+    """The documents of the period that Myle books and that have no entry in the ledger: the figures leave them
+    out. Counted: the validated invoices, their payments, the accepted incoming e-invoices, the approved
+    expenses. Not counted: the Stripe payout fees, known to Stripe only until they are booked. Both zero: none
+    of those documents is missing
+    """
+
+    @classmethod
+    def from_dict(cls, data: Any) -> VatDeclarationDetail:
+        obj = cls(
+            id=data.get("id"),
+            object=data.get("object"),
+            form=data.get("form"),
+            period_start=data.get("periodStart"),
+            period_end=data.get("periodEnd"),
+            status=data.get("status"),
+            services_exigibility=data.get("servicesExigibility"),
+            declared_at=data.get("declaredAt"),
+            amount_paid=model(Money, data.get("amountPaid")),
+            credit_amount=model(Money, data.get("creditAmount")),
+            saved_amount_due=model(Money, data.get("savedAmountDue")),
+            saved_credit_to_carry=model(Money, data.get("savedCreditToCarry")),
+            computed_at=data.get("computedAt"),
+            is_open=data.get("isOpen"),
+            is_future=data.get("isFuture"),
+            cerfa=data.get("cerfa"),
+            form_name=data.get("formName"),
+            is_frozen=data.get("isFrozen"),
+            sections=models(VatFormSection, data.get("sections")),
+            boxes=models(VatBox, data.get("boxes")),
+            gross_vat=model(Money, data.get("grossVat")),
+            deductible_vat=model(Money, data.get("deductibleVat")),
+            amount_due=model(Money, data.get("amountDue")),
+            credit_to_carry=model(Money, data.get("creditToCarry")),
+            previous_credit_from_id=data.get("previousCreditFromId"),
+            previous_credit=model(Money, data.get("previousCredit")),
+            warnings=models(VatWarning, data.get("warnings")),
+            unbooked_documents=model(UnbookedDocuments, data.get("unbookedDocuments")),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class VatFormLine(MyleObject):
+    """One line of a VAT form, with its boxes"""
+
+    line: str | None
+    """The line's number on the form, or null"""
+    label: str
+    """Its label"""
+    rate: str | None
+    """Its rate, as printed, or null"""
+    is_detail_only: bool
+    """A line of detail only (not declared)"""
+    note: str | None
+    """A note printed under it, or null"""
+    box_ids: list[str]
+    """Its boxes, in order: their ids in the declaration's boxes"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> VatFormLine:
+        obj = cls(
+            line=data.get("line"),
+            label=data.get("label"),
+            rate=data.get("rate"),
+            is_detail_only=data.get("isDetailOnly"),
+            note=data.get("note"),
+            box_ids=data.get("boxIds"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class VatFormSection(MyleObject):
+    """One section of a VAT form"""
+
+    key: str
+    """Its key"""
+    title: str
+    """Its title"""
+    lines: list[VatFormLine]
+
+    @classmethod
+    def from_dict(cls, data: Any) -> VatFormSection:
+        obj = cls(
+            key=data.get("key"),
+            title=data.get("title"),
+            lines=models(VatFormLine, data.get("lines")),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class VatReturn(MyleObject):
+    """The VAT return. netDue: collected less deductible, negative: a credit"""
+
+    object: str
+    """Always "vatReturn\""""
+    entry_date_from: str | None
+    """The first day of the period read (YYYY-MM-DD), or null when the ledger has no fiscal year"""
+    entry_date_to: str | None
+    """The last day of the period read (YYYY-MM-DD), or null when the ledger has no fiscal year"""
+    fiscal_year_id: str | None
+    """The fiscal year the period lies in (fiscalYear_<uuid>), or null when none holds it"""
+    collected: list[VatReturnRow]
+    total_collected: Money
+    """An amount of money: a decimal string and its ISO 4217 currency"""
+    deductible: list[VatReturnRow]
+    total_deductible: Money
+    """An amount of money: a decimal string and its ISO 4217 currency"""
+    net_due: Money
+    """An amount of money: a decimal string and its ISO 4217 currency"""
+    unbooked_documents: UnbookedDocuments
+    """The documents of the period that Myle books and that have no entry in the ledger: the figures leave them
+    out. Counted: the validated invoices, their payments, the accepted incoming e-invoices, the approved
+    expenses. Not counted: the Stripe payout fees, known to Stripe only until they are booked. Both zero: none
+    of those documents is missing
+    """
+
+    @classmethod
+    def from_dict(cls, data: Any) -> VatReturn:
+        obj = cls(
+            object=data.get("object"),
+            entry_date_from=data.get("entryDateFrom"),
+            entry_date_to=data.get("entryDateTo"),
+            fiscal_year_id=data.get("fiscalYearId"),
+            collected=models(VatReturnRow, data.get("collected")),
+            total_collected=model(Money, data.get("totalCollected")),
+            deductible=models(VatReturnRow, data.get("deductible")),
+            total_deductible=model(Money, data.get("totalDeductible")),
+            net_due=model(Money, data.get("netDue")),
+            unbooked_documents=model(UnbookedDocuments, data.get("unbookedDocuments")),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class VatReturnRow(MyleObject):
+    """The VAT of one account over the period"""
+
+    account_number: str
+    """The VAT account (its number)"""
+    account_label: str
+    """Its label in the chart, else its number"""
+    vat_rate: str | None
+    """Its rate, a decimal string in percent, or null"""
+    amount: Money
+    """An amount of money: a decimal string and its ISO 4217 currency"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> VatReturnRow:
+        obj = cls(
+            account_number=data.get("accountNumber"),
+            account_label=data.get("accountLabel"),
+            vat_rate=data.get("vatRate"),
+            amount=model(Money, data.get("amount")),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class VatWarning(MyleObject):
+    """A warning about a computed declaration"""
+
+    code: str
+    """PREVIOUS_NOT_DECLARED… An open enum"""
+    message: str
+    """What to check, in French"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> VatWarning:
+        obj = cls(
+            code=data.get("code"),
+            message=data.get("message"),
         )
         obj._keep(data)
         return obj

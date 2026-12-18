@@ -5,7 +5,7 @@ exception class per error code, auto-pagination with `IAsyncEnumerable<T>`, idem
 `If-Match`, `CancellationToken` everywhere. .NET 8, `HttpClient`, System.Text.Json source generation (trimming
 and native AOT safe), no dependency. Generated from the API's OpenAPI document by `sdk/generator` (Apache-2.0).
 
-SDK version `0.2.0`, built against `Myle-API-Version: 2026-11-21`.
+SDK version `0.3.0`, built against `Myle-API-Version: 2026-11-21`.
 
 ```sh
 dotnet add package Myle
@@ -189,6 +189,8 @@ network failure is a `MyleConnectionException` (`MyleTimeoutException` for a tim
 | `billing.invoice.correction-fixed` | 409 | `BillingInvoiceCorrectionFixedException` |
 | `billing.invoice.not-correctable` | 409 | `BillingInvoiceNotCorrectableException` |
 | `billing.invoice.not-duplicable` | — | `BillingInvoiceNotDuplicableException` |
+| `billing.invoice.reinvoice-skipped` | — | `BillingInvoiceReinvoiceSkippedException` |
+| `billing.invoice.reinvoice-conflict` | — | `BillingInvoiceReinvoiceConflictException` |
 | `quotations.quotation.transition-refused` | 409 | `QuotationQuotationTransitionRefusedException` |
 | `quotations.quotation.not-extendable` | 409 | `QuotationQuotationNotExtendableException` |
 | `quotations.quotation.converted` | 409 | `QuotationQuotationConvertedException` |
@@ -216,6 +218,55 @@ network failure is a `MyleConnectionException` (`MyleTimeoutException` for a tim
 | `delivery-notes.delivery-note.deposit-draft-pending` | 409 | `DeliveryNoteDeliveryNoteDepositDraftPendingException` |
 | `delivery-notes.delivery-note.recipient-unsubscribed` | — | `DeliveryNoteDeliveryNoteRecipientUnsubscribedException` |
 | `delivery-notes.delivery-note.lot-blocked` | 409 | `DeliveryNoteDeliveryNoteLotBlockedException` |
+| `journal.journal-note.not-author` | 403 | `JournalJournalNoteNotAuthorException` |
+| `journal.journal-note.empty` | 422 | `JournalJournalNoteEmptyException` |
+| `journal.journal-note.source-deleted` | 409 | `JournalJournalNoteSourceDeletedException` |
+| `journal.journal-note.source-ephemeral` | 409 | `JournalJournalNoteSourceEphemeralException` |
+| `journal.journal-note.too-many-tags` | 422 | `JournalJournalNoteTooManyTagsException` |
+| `journal.reaction.invalid-emoji` | 422 | `JournalReactionInvalidEmojiException` |
+| `journal.attachment.type-not-allowed` | 415 | `JournalAttachmentTypeNotAllowedException` |
+| `journal.attachment.file-too-large` | 413 | `JournalAttachmentFileTooLargeException` |
+| `journal.attachment.storage-quota-exceeded` | 413 | `JournalAttachmentStorageQuotaExceededException` |
+| `journal.attachment.demo-read-only` | 403 | `JournalAttachmentDemoReadOnlyException` |
+| `journal.attachment.not-audio` | 422 | `JournalAttachmentNotAudioException` |
+| `journal.attachment.expired` | 410 | `JournalAttachmentExpiredException` |
+| `journal.attachment.no-transcript` | 404 | `JournalAttachmentNoTranscriptException` |
+| `journal.attachment.not-note-author` | 403 | `JournalAttachmentNotNoteAuthorException` |
+| `journal.attachment.not-rotatable` | 415 | `JournalAttachmentNotRotatableException` |
+| `journal.attachment.image-too-large` | 413 | `JournalAttachmentImageTooLargeException` |
+| `journal.attachment.shared-demo-asset` | 409 | `JournalAttachmentSharedDemoAssetException` |
+| `journal.attachment.changed` | 409 | `JournalAttachmentChangedException` |
+| `chat.channel.access-required` | 403 | `ChatChannelAccessRequiredException` |
+| `chat.channel.join-required` | 403 | `ChatChannelJoinRequiredException` |
+| `chat.channel.admin-required` | 403 | `ChatChannelAdminRequiredException` |
+| `chat.channel.default-channel` | 409 | `ChatChannelDefaultChannelException` |
+| `chat.channel.name-taken` | 409 | `ChatChannelNameTakenException` |
+| `chat.channel.archived` | 409 | `ChatChannelArchivedException` |
+| `chat.message.not-sender` | 403 | `ChatMessageNotSenderException` |
+| `chat.message.system-message` | 409 | `ChatMessageSystemMessageException` |
+| `chat.message.deleted` | 409 | `ChatMessageDeletedException` |
+| `chat.message.edit-window-expired` | 409 | `ChatMessageEditWindowExpiredException` |
+| `chat.message.empty` | 422 | `ChatMessageEmptyException` |
+| `chat.message.consigned-in-journal` | 409 | `ChatMessageConsignedInJournalException` |
+| `chat.message.own-message` | 422 | `ChatMessageOwnMessageException` |
+| `chat.reaction.invalid-emoji` | 422 | `ChatReactionInvalidEmojiException` |
+| `chat.block.self` | 422 | `ChatBlockSelfException` |
+| `chat.attachment.type-not-allowed` | 415 | `ChatAttachmentTypeNotAllowedException` |
+| `chat.attachment.file-too-large` | 413 | `ChatAttachmentFileTooLargeException` |
+| `chat.attachment.storage-quota-exceeded` | 413 | `ChatAttachmentStorageQuotaExceededException` |
+| `chat.attachment.demo-read-only` | 403 | `ChatAttachmentDemoReadOnlyException` |
+| `chat.attachment.not-audio` | 422 | `ChatAttachmentNotAudioException` |
+| `chat.attachment.expired` | 410 | `ChatAttachmentExpiredException` |
+| `chat.attachment.no-transcript` | 404 | `ChatAttachmentNoTranscriptException` |
+| `chat.attachment.not-sender` | 403 | `ChatAttachmentNotSenderException` |
+| `chat.attachment.not-rotatable` | 415 | `ChatAttachmentNotRotatableException` |
+| `chat.attachment.image-too-large` | 413 | `ChatAttachmentImageTooLargeException` |
+| `chat.attachment.shared-demo-asset` | 409 | `ChatAttachmentSharedDemoAssetException` |
+| `chat.attachment.changed` | 409 | `ChatAttachmentChangedException` |
+| `accounting.ledger.tag-scoped` | 403 | `AccountingLedgerTagScopedException` |
+| `accounting.ledger.incomplete` | 409 | `AccountingLedgerIncompleteException` |
+| `accounting.report.period-spans-fiscal-years` | 422 | `AccountingReportPeriodSpansFiscalYearsException` |
+| `accounting.report.too-large` | 422 | `AccountingReportTooLargeException` |
 | `einvoicing.organization.paid-plan-required` | 402 | `EinvoicingOrganizationPaidPlanRequiredException` |
 | `einvoicing.organization.not-subject` | 409 | `EinvoicingOrganizationNotSubjectException` |
 | `einvoicing.connection.not-connected` | 409 | `EinvoicingConnectionNotConnectedException` |
@@ -328,6 +379,108 @@ is called once per operation and client (a line on the standard error by default
 | `RevokeAsync(apiKeyId)` | `DELETE /me/api-keys/{apiKeyId}` | Revoke one of my API keys |
 | `UpdateAsync(apiKeyId, MyApiKeyUpdateParams)` | `PATCH /me/api-keys/{apiKeyId}` | Change one of my API keys |
 | `RotateAsync(apiKeyId)` | `POST /me/api-keys/{apiKeyId}/rotate` | Rotate one of my API keys |
+
+### `client.Me.Journal`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `GetUnreadSummaryAsync()` | `GET /me/journal/unread-summary` | Count what the caller has not read in the journals |
+
+### `client.Me.Chat`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `GetMeUnreadSummaryAsync()` | `GET /me/chat/unread-summary` | Count what the caller has not read in the discussions |
+| `GetMeInboxAsync(MyChatGetMeInboxParams)` | `GET /me/chat/inbox` | Get what is waiting for the caller |
+
+### `client.Me.Chat.BlockedUsers`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `GetMeAsync()` | `GET /me/chat/blocked-users` | List the people the caller blocked |
+| `BlockChatUserAsync(userId)` | `PUT /me/chat/blocked-users/{userId}` | Block a person |
+| `UnblockChatUserAsync(userId)` | `DELETE /me/chat/blocked-users/{userId}` | Unblock a person |
+
+### `client.Me.ChatMessages`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `GetMeAsync(MyChatMessageGetMeParams)` | `GET /me/chat-messages` | Search the messages of all the caller's channels |
+
+### `client.Me.ChatChannels`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `GetMeAsync()` | `GET /me/chat-channels` | List the caller's channels |
+| `GetMeChatChannelAsync(chatChannelId)` | `GET /me/chat-channels/{chatChannelId}` | Get a channel |
+| `UpdateMeAsync(chatChannelId, MyChatChannelUpdateMeParams)` | `PATCH /me/chat-channels/{chatChannelId}` | Edit a channel |
+| `ArchiveAsync(chatChannelId)` | `POST /me/chat-channels/{chatChannelId}/archive` | Archive a channel |
+| `UnarchiveAsync(chatChannelId)` | `POST /me/chat-channels/{chatChannelId}/unarchive` | Restore an archived channel |
+| `JoinAsync(chatChannelId)` | `POST /me/chat-channels/{chatChannelId}/join` | Join a public channel |
+| `LeaveAsync(chatChannelId)` | `POST /me/chat-channels/{chatChannelId}/leave` | Leave a channel |
+| `SetNotificationLevelAsync(chatChannelId, MyChatChannelSetNotificationLevelParams)` | `PUT /me/chat-channels/{chatChannelId}/notification-level` | Set the notification level of a channel |
+| `MarkReadAsync(chatChannelId, MyChatChannelMarkReadParams)` | `POST /me/chat-channels/{chatChannelId}/mark-read` | Mark a channel read |
+| `SignalChatTypingAsync(chatChannelId)` | `POST /me/chat-channels/{chatChannelId}/typing` | Say the caller is typing in a channel |
+
+### `client.Me.ChatChannels.Members`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `AddAsync(chatChannelId, userId)` | `PUT /me/chat-channels/{chatChannelId}/members/{userId}` | Add a member to a channel |
+| `RemoveAsync(chatChannelId, userId)` | `DELETE /me/chat-channels/{chatChannelId}/members/{userId}` | Remove a member from a channel |
+
+### `client.Me.ChatChannels.ReadReceipts`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `ListAsync(chatChannelId)` | `GET /me/chat-channels/{chatChannelId}/read-receipts` | List who has read a channel |
+
+### `client.Me.ChatChannels.Activity`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `ListAsync(chatChannelId, MyChatChannelActivityListParams)` | `GET /me/chat-channels/{chatChannelId}/activity` | Count the messages per day |
+
+### `client.Me.ChatChannels.Messages`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `ListChatAsync(chatChannelId, MyChatChannelMessageListChatParams)` | `GET /me/chat-channels/{chatChannelId}/messages` | List a channel's messages |
+| `CreateChatAsync(chatChannelId, MyChatChannelMessageCreateChatParams)` | `POST /me/chat-channels/{chatChannelId}/messages` | Write a message |
+| `GetChatAsync(chatChannelId, chatMessageId)` | `GET /me/chat-channels/{chatChannelId}/messages/{chatMessageId}` | Get a message |
+| `DeleteChatAsync(chatChannelId, chatMessageId)` | `DELETE /me/chat-channels/{chatChannelId}/messages/{chatMessageId}` | Delete a message |
+| `UpdateChatAsync(chatChannelId, chatMessageId, MyChatChannelMessageUpdateChatParams)` | `PATCH /me/chat-channels/{chatChannelId}/messages/{chatMessageId}` | Edit a message |
+| `ReportChatAsync(chatChannelId, chatMessageId, MyChatChannelMessageReportChatParams)` | `POST /me/chat-channels/{chatChannelId}/messages/{chatMessageId}/report` | Report a message |
+| `GetChatLinkPreviewAsync(chatChannelId, chatMessageId, MyChatChannelMessageGetChatLinkPreviewParams)` | `GET /me/chat-channels/{chatChannelId}/messages/{chatMessageId}/link-preview` | Get the card of a link in a message |
+| `GetChatThreadAsync(chatChannelId, chatMessageId)` | `GET /me/chat-channels/{chatChannelId}/messages/{chatMessageId}/thread` | Get a thread |
+| `FollowChatThreadAsync(chatChannelId, chatMessageId)` | `POST /me/chat-channels/{chatChannelId}/messages/{chatMessageId}/follow-thread` | Follow a thread |
+| `UnfollowChatThreadAsync(chatChannelId, chatMessageId)` | `POST /me/chat-channels/{chatChannelId}/messages/{chatMessageId}/unfollow-thread` | Stop following a thread |
+| `MarkChatThreadReadAsync(chatChannelId, chatMessageId, MyChatChannelMessageMarkChatThreadReadParams)` | `POST /me/chat-channels/{chatChannelId}/messages/{chatMessageId}/mark-thread-read` | Mark a thread read |
+
+### `client.Me.ChatChannels.Messages.Reactions`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `AddChatMessageAsync(chatChannelId, chatMessageId, reactionId)` | `PUT /me/chat-channels/{chatChannelId}/messages/{chatMessageId}/reactions/{reactionId}` | React to a message |
+| `RemoveChatMessageAsync(chatChannelId, chatMessageId, reactionId)` | `DELETE /me/chat-channels/{chatChannelId}/messages/{chatMessageId}/reactions/{reactionId}` | Take back a reaction to a message |
+
+### `client.Me.ChatChannels.Attachments`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `UploadChatAsync(chatChannelId, MyChatChannelAttachmentUploadChatParams)` | `POST /me/chat-channels/{chatChannelId}/attachments` | Upload a file to a channel |
+| `DeleteChatAsync(chatChannelId, chatAttachmentId)` | `DELETE /me/chat-channels/{chatChannelId}/attachments/{chatAttachmentId}` | Cancel an upload |
+| `GetChatTranscriptAsync(chatChannelId, chatAttachmentId)` | `GET /me/chat-channels/{chatChannelId}/attachments/{chatAttachmentId}/transcript` | Read the transcript of a voice note |
+| `RequestChatTranscriptAsync(chatChannelId, chatAttachmentId)` | `POST /me/chat-channels/{chatChannelId}/attachments/{chatAttachmentId}/transcript` | Transcribe a voice note |
+| `RotateChatAsync(chatChannelId, chatAttachmentId, MyChatChannelAttachmentRotateChatParams)` | `POST /me/chat-channels/{chatChannelId}/attachments/{chatAttachmentId}/rotate` | Rotate a photo of a message |
+
+### `client.Me.Presence`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `SetMeAsync(MyPresenceSetMeParams)` | `PUT /me/presence` | Declare a device's presence |
+| `GetMeSettingsAsync()` | `GET /me/presence/settings` | Get the caller's presence settings |
+| `UpdateMeSettingsAsync(MyPresenceUpdateMeSettingsParams)` | `PATCH /me/presence/settings` | Change the caller's presence settings |
 
 ### `client.Organization("organization_…")`
 
@@ -562,6 +715,36 @@ is called once per operation and client (a line on the standard error by default
 | `ListAsync(DeliveryModeListParams)` | `GET /organizations/{id}/delivery-modes` | List the delivery modes |
 | `GetAsync(deliveryModeId)` | `GET /organizations/{id}/delivery-modes/{deliveryModeId}` | Get a delivery mode |
 
+### `client.Organization("organization_…").JournalNotes`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `ListAsync(JournalNoteListParams)` | `GET /organizations/{id}/journal-notes` | List the journal's notes |
+| `CreateAsync(JournalNoteCreateParams)` | `POST /organizations/{id}/journal-notes` | File a note in the journal |
+| `ListPinnedAsync()` | `GET /organizations/{id}/journal-notes/pinned` | List the pinned notes |
+| `ListTagsAsync()` | `GET /organizations/{id}/journal-notes/tags` | List the journal's tags |
+| `ListActivityAsync(JournalNoteListActivityParams)` | `GET /organizations/{id}/journal-notes/activity` | Count the notes per day |
+| `ListJournalReadReceiptsAsync()` | `GET /organizations/{id}/journal-notes/read-receipts` | List who has read the journal |
+| `MarkJournalReadAsync(JournalNoteMarkJournalReadParams)` | `POST /organizations/{id}/journal-notes/mark-read` | Mark the journal read |
+| `GetAsync(journalNoteId)` | `GET /organizations/{id}/journal-notes/{journalNoteId}` | Get a journal note |
+| `DeleteAsync(journalNoteId)` | `DELETE /organizations/{id}/journal-notes/{journalNoteId}` | Delete a journal note |
+| `UpdateAsync(journalNoteId, JournalNoteUpdateParams)` | `PATCH /organizations/{id}/journal-notes/{journalNoteId}` | Edit a journal note |
+| `PinAsync(journalNoteId)` | `POST /organizations/{id}/journal-notes/{journalNoteId}/pin` | Pin a journal note |
+| `UnpinAsync(journalNoteId)` | `POST /organizations/{id}/journal-notes/{journalNoteId}/unpin` | Unpin a journal note |
+
+### `client.Organization("organization_…").JournalNotes.Revisions`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `ListAsync(journalNoteId)` | `GET /organizations/{id}/journal-notes/{journalNoteId}/revisions` | List a journal note's prior versions |
+
+### `client.Organization("organization_…").JournalNotes.Reactions`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `AddAsync(journalNoteId, reactionId)` | `PUT /organizations/{id}/journal-notes/{journalNoteId}/reactions/{reactionId}` | React to a journal note |
+| `RemoveAsync(journalNoteId, reactionId)` | `DELETE /organizations/{id}/journal-notes/{journalNoteId}/reactions/{reactionId}` | Take back a reaction to a journal note |
+
 ### `client.Organization("organization_…").Einvoicing`
 
 | Method | HTTP | Summary |
@@ -604,3 +787,85 @@ is called once per operation and client (a line on the standard error by default
 | `ReplaceOnlinePaymentSettingAsync(PaymentsAccountResourceReplaceOnlinePaymentSettingParams)` | `PUT /organizations/{id}/payments-account/online-payment` | Turn the online payment of invoices on or off |
 | `ListSepaFeesAsync(PaymentsAccountResourceListSepaFeesParams)` | `GET /organizations/{id}/payments-account/sepa-fees` | List the SEPA debits' fees |
 | `GetSepaQuotaAsync()` | `GET /organizations/{id}/payments-account/sepa-quota` | Get the SEPA quota |
+
+### `client.Organization("organization_…").ChartAccounts`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `ListAsync()` | `GET /organizations/{id}/chart-accounts` | List the chart of accounts |
+
+### `client.Organization("organization_…").ChartAccountMappings`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `ListAsync()` | `GET /organizations/{id}/chart-account-mappings` | List the account mappings |
+
+### `client.Organization("organization_…").JournalEntries`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `ListAsync(JournalEntryListParams)` | `GET /organizations/{id}/journal-entries` | List the journal entries |
+| `GetAsync(journalEntryId)` | `GET /organizations/{id}/journal-entries/{journalEntryId}` | Get a journal entry |
+
+### `client.Organization("organization_…").JournalLines`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `ListAsync(JournalLineListParams)` | `GET /organizations/{id}/journal-lines` | List the journal lines |
+
+### `client.Organization("organization_…").FiscalYears`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `ListAsync()` | `GET /organizations/{id}/fiscal-years` | List the fiscal years |
+| `GetAsync(fiscalYearId)` | `GET /organizations/{id}/fiscal-years/{fiscalYearId}` | Get a fiscal year |
+
+### `client.Organization("organization_…").Reports`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `GetTrialBalanceAsync(ReportGetTrialBalanceParams)` | `GET /organizations/{id}/reports/trial-balance` | Get the trial balance |
+| `GetGeneralLedgerAsync(ReportGetGeneralLedgerParams)` | `GET /organizations/{id}/reports/general-ledger` | Get the general ledger of an account |
+| `GetFinancialStatementsAsync(ReportGetFinancialStatementsParams)` | `GET /organizations/{id}/reports/financial-statements` | Get the financial statements |
+| `DownloadPdfAsync(GetFinancialStatementsPdfParams)` | `GET /organizations/{id}/reports/financial-statements` (`Accept: application/pdf`) | Get the financial statements as a PDF file |
+| `GetVatReturnAsync(ReportGetVatReturnParams)` | `GET /organizations/{id}/reports/vat-return` | Get the VAT return |
+| `GetFecAsync(GetFecParams)` | `GET /organizations/{id}/reports/fec` (`Accept: text/plain`) | Get the FEC |
+| `GetLedgerIntegrityAsync()` | `GET /organizations/{id}/reports/ledger-integrity` | Check the ledger's integrity |
+| `GetInvoiceAccountingExportAsync(GetInvoiceAccountingExportParams)` | `GET /organizations/{id}/reports/invoice-accounting-export` (`Accept: text/plain`) | Export a period's invoices for an accounting software |
+
+### `client.Organization("organization_…").VatDeclarations`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `ListAsync(VatDeclarationListParams)` | `GET /organizations/{id}/vat-declarations` | List a year's VAT declarations |
+| `GetAsync(vatDeclarationId)` | `GET /organizations/{id}/vat-declarations/{vatDeclarationId}` | Get a VAT declaration |
+| `GetBoxSourcesAsync(vatDeclarationId, VatDeclarationGetBoxSourcesParams)` | `GET /organizations/{id}/vat-declarations/{vatDeclarationId}/box-sources` | Get the lines behind a box of a VAT declaration |
+
+### `client.Organization("organization_…").JournalAttachments`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `UploadAsync(JournalAttachmentUploadParams)` | `POST /organizations/{id}/journal-attachments` | Upload a file to the logbook |
+| `DeleteAsync(journalAttachmentId)` | `DELETE /organizations/{id}/journal-attachments/{journalAttachmentId}` | Cancel an upload |
+| `GetTranscriptAsync(journalAttachmentId)` | `GET /organizations/{id}/journal-attachments/{journalAttachmentId}/transcript` | Read the transcript of a voice note |
+| `RequestTranscriptAsync(journalAttachmentId)` | `POST /organizations/{id}/journal-attachments/{journalAttachmentId}/transcript` | Transcribe a voice note |
+| `RotateAsync(journalAttachmentId, JournalAttachmentRotateParams)` | `POST /organizations/{id}/journal-attachments/{journalAttachmentId}/rotate` | Rotate a photo of a note |
+
+### `client.Organization("organization_…").ChatChannels`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `ListAsync(ChatChannelListParams)` | `GET /organizations/{id}/chat-channels` | List the organization's channels |
+| `CreateAsync(ChatChannelCreateParams)` | `POST /organizations/{id}/chat-channels` | Create a channel |
+
+### `client.Organization("organization_…").ChatDocumentReferences`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `ListAsync(ChatDocumentReferenceListParams)` | `GET /organizations/{id}/chat-document-references` | Search the documents a message may refer to |
+
+### `client.Organization("organization_…").Presence`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `GetOrganizationAsync()` | `GET /organizations/{id}/presence` | Get who is there in an organization |

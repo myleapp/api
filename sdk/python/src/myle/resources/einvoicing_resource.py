@@ -325,14 +325,14 @@ class EinvoicingResource:
             print(einvoicing_address)
             ```
         """
-        body = given({"identifier": encode(identifier)})
+        json_body = given({"identifier": encode(identifier)})
         data, info = self._client.request(
             Request(
                 operation_id="replaceEinvoicingAddress",
                 method="PUT",
                 path_template="/organizations/{id}/einvoicing/address",
                 path=path("/organizations/{id}/einvoicing/address", id=self._organization_id),
-                body=body,
+                body=json_body,
                 content_type="application/json",
                 retry_safe=True,
                 authenticated=True,
@@ -638,14 +638,14 @@ class AsyncEinvoicingResource:
             print(einvoicing_address)
             ```
         """
-        body = given({"identifier": encode(identifier)})
+        json_body = given({"identifier": encode(identifier)})
         data, info = await self._client.request(
             Request(
                 operation_id="replaceEinvoicingAddress",
                 method="PUT",
                 path_template="/organizations/{id}/einvoicing/address",
                 path=path("/organizations/{id}/einvoicing/address", id=self._organization_id),
-                body=body,
+                body=json_body,
                 content_type="application/json",
                 retry_safe=True,
                 authenticated=True,

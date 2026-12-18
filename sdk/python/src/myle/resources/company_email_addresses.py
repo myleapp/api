@@ -81,14 +81,14 @@ class CompanyEmailAddresses:
             print(company_email_address.id, company_email_address.etag)
             ```
         """
-        body = given({"address": encode(address), "label": encode(label), "purposes": encode(purposes)})
+        json_body = given({"address": encode(address), "label": encode(label), "purposes": encode(purposes)})
         data, info = self._client.request(
             Request(
                 operation_id="createCompanyEmailAddress",
                 method="POST",
                 path_template="/organizations/{id}/companies/{companyId}/email-addresses",
                 path=path("/organizations/{id}/companies/{companyId}/email-addresses", id=self._organization_id, companyId=company_id),
-                body=body,
+                body=json_body,
                 content_type="application/json",
                 idempotent=True,
                 idempotency_key=idempotency_key,
@@ -193,14 +193,14 @@ class CompanyEmailAddresses:
             print(company_email_address.id, company_email_address.etag)
             ```
         """
-        body = given({"label": encode(label), "purposes": encode(purposes)})
+        json_body = given({"label": encode(label), "purposes": encode(purposes)})
         data, info = self._client.request(
             Request(
                 operation_id="updateCompanyEmailAddress",
                 method="PATCH",
                 path_template="/organizations/{id}/companies/{companyId}/email-addresses/{companyEmailAddressId}",
                 path=path("/organizations/{id}/companies/{companyId}/email-addresses/{companyEmailAddressId}", id=self._organization_id, companyId=company_id, companyEmailAddressId=company_email_address_id),
-                body=body,
+                body=json_body,
                 content_type="application/merge-patch+json",
                 if_match=if_match,
                 retry_safe=False,
@@ -321,14 +321,14 @@ class AsyncCompanyEmailAddresses:
             print(company_email_address.id, company_email_address.etag)
             ```
         """
-        body = given({"address": encode(address), "label": encode(label), "purposes": encode(purposes)})
+        json_body = given({"address": encode(address), "label": encode(label), "purposes": encode(purposes)})
         data, info = await self._client.request(
             Request(
                 operation_id="createCompanyEmailAddress",
                 method="POST",
                 path_template="/organizations/{id}/companies/{companyId}/email-addresses",
                 path=path("/organizations/{id}/companies/{companyId}/email-addresses", id=self._organization_id, companyId=company_id),
-                body=body,
+                body=json_body,
                 content_type="application/json",
                 idempotent=True,
                 idempotency_key=idempotency_key,
@@ -433,14 +433,14 @@ class AsyncCompanyEmailAddresses:
             print(company_email_address.id, company_email_address.etag)
             ```
         """
-        body = given({"label": encode(label), "purposes": encode(purposes)})
+        json_body = given({"label": encode(label), "purposes": encode(purposes)})
         data, info = await self._client.request(
             Request(
                 operation_id="updateCompanyEmailAddress",
                 method="PATCH",
                 path_template="/organizations/{id}/companies/{companyId}/email-addresses/{companyEmailAddressId}",
                 path=path("/organizations/{id}/companies/{companyId}/email-addresses/{companyEmailAddressId}", id=self._organization_id, companyId=company_id, companyEmailAddressId=company_email_address_id),
-                body=body,
+                body=json_body,
                 content_type="application/merge-patch+json",
                 if_match=if_match,
                 retry_safe=False,

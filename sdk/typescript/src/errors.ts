@@ -37,6 +37,10 @@ import {
 } from './core/errors.js';
 import type {
   EmptyContext,
+  AccountingLedgerIncompleteContext,
+  AccountingLedgerTagScopedContext,
+  AccountingReportPeriodSpansFiscalYearsContext,
+  AccountingReportTooLargeContext,
   ArticleBarcodeDuplicateContext,
   ArticleBarcodeOutsideCompanyPrefixContext,
   AuthApiKeyLimitReachedContext,
@@ -55,8 +59,17 @@ import type {
   BillingInvoiceNotReinvoiceableContext,
   BillingInvoiceOutOfScopeReferenceContext,
   BillingInvoiceRecipientUnsubscribedContext,
+  BillingInvoiceReinvoiceSkippedContext,
   BillingInvoiceTransitionRefusedContext,
   BillingPaymentNotRemovableContext,
+  ChatAttachmentFileTooLargeContext,
+  ChatAttachmentNoTranscriptContext,
+  ChatAttachmentNotAudioContext,
+  ChatAttachmentNotRotatableContext,
+  ChatAttachmentStorageQuotaExceededContext,
+  ChatAttachmentTypeNotAllowedContext,
+  ChatMessageConsignedInJournalContext,
+  ChatMessageEditWindowExpiredContext,
   CoreApiVersionUnsupportedContext,
   CoreBadGatewayContext,
   CoreConflictContext,
@@ -83,6 +96,15 @@ import type {
   EinvoicingEinvoiceNotRetryableContext,
   EinvoicingIncomingEinvoiceNotAcceptedContext,
   EinvoicingRoutingAddressNotPublishedContext,
+  JournalAttachmentFileTooLargeContext,
+  JournalAttachmentNoTranscriptContext,
+  JournalAttachmentNotAudioContext,
+  JournalAttachmentNotRotatableContext,
+  JournalAttachmentStorageQuotaExceededContext,
+  JournalAttachmentTypeNotAllowedContext,
+  JournalJournalNoteSourceDeletedContext,
+  JournalJournalNoteSourceEphemeralContext,
+  JournalJournalNoteTooManyTagsContext,
   OrderOrderAlreadyInvoicedContext,
   OrderOrderForeignArticleContext,
   OrderOrderNotDeletableContext,
@@ -651,6 +673,28 @@ export class BillingInvoiceNotDuplicableError extends MyleApiError<'billing.invo
 }
 
 /**
+ * `billing.invoice.reinvoice-skipped`: This invoice is left out of the batch re-billing (POST …/batch-reinvoice):
+ * nothing was created for it, the rest of the batch went through. Its preview (…/batch-reinvoice-preview) counts
+ * these by reason.
+ * The document names no operation answering it, so its HTTP status is the one received.
+ */
+export class BillingInvoiceReinvoiceSkippedError extends MyleApiError<'billing.invoice.reinvoice-skipped', BillingInvoiceReinvoiceSkippedContext> {
+  static readonly code = 'billing.invoice.reinvoice-skipped';
+  static readonly status: number | null = null;
+}
+
+/**
+ * `billing.invoice.reinvoice-conflict`: The batch re-billing was refused whole and nothing was written: an invoice
+ * it issued would not have equalled its credit note, or the credit notes changed while it ran. Read the preview
+ * again, then retry.
+ * The document names no operation answering it, so its HTTP status is the one received.
+ */
+export class BillingInvoiceReinvoiceConflictError extends MyleApiError<'billing.invoice.reinvoice-conflict', EmptyContext> {
+  static readonly code = 'billing.invoice.reinvoice-conflict';
+  static readonly status: number | null = null;
+}
+
+/**
  * `409 quotations.quotation.transition-refused`: The quotation's status does not lead to the one asked: a quotation
  * is shared while VALIDATED, approved while SHARED, ordered or billed while APPROVED, and cancelled unless it was
  * converted (ORDERED, INVOICED). Nothing was written.
@@ -908,6 +952,445 @@ export class DeliveryNoteDeliveryNoteRecipientUnsubscribedError extends MyleApiE
 export class DeliveryNoteDeliveryNoteLotBlockedError extends ConflictError<'delivery-notes.delivery-note.lot-blocked', DeliveryNoteDeliveryNoteLotBlockedContext> {
   static readonly code = 'delivery-notes.delivery-note.lot-blocked';
   static readonly status: number | null = 409;
+}
+
+/**
+ * `403 journal.journal-note.not-author`: A journal note is edited and deleted by its author, by the member who
+ * consigned it, and, for a deletion, by a member who manages the organization's roles. Nothing was written.
+ */
+export class JournalJournalNoteNotAuthorError extends PermissionDeniedError<'journal.journal-note.not-author', EmptyContext> {
+  static readonly code = 'journal.journal-note.not-author';
+  static readonly status: number | null = 403;
+}
+
+/**
+ * `422 journal.journal-note.empty`: A journal note carries something: text, a file, or the chat message it
+ * consigns. Nothing was written.
+ */
+export class JournalJournalNoteEmptyError extends UnprocessableEntityError<'journal.journal-note.empty', EmptyContext> {
+  static readonly code = 'journal.journal-note.empty';
+  static readonly status: number | null = 422;
+}
+
+/**
+ * `409 journal.journal-note.source-deleted`: The chat message to consign was deleted: it is no longer a message a
+ * journal note can point at.
+ */
+export class JournalJournalNoteSourceDeletedError extends ConflictError<'journal.journal-note.source-deleted', JournalJournalNoteSourceDeletedContext> {
+  static readonly code = 'journal.journal-note.source-deleted';
+  static readonly status: number | null = 409;
+}
+
+/**
+ * `409 journal.journal-note.source-ephemeral`: The chat message to consign carries a file that expires: a note
+ * points at its message instead of copying it, so the file would vanish from the journal on its deadline, against
+ * the sender's choice. Nothing was written.
+ */
+export class JournalJournalNoteSourceEphemeralError extends ConflictError<'journal.journal-note.source-ephemeral', JournalJournalNoteSourceEphemeralContext> {
+  static readonly code = 'journal.journal-note.source-ephemeral';
+  static readonly status: number | null = 409;
+}
+
+/**
+ * `422 journal.journal-note.too-many-tags`: A journal note carries at most ten hashtags, those of its body and
+ * those added. Nothing was written.
+ */
+export class JournalJournalNoteTooManyTagsError extends UnprocessableEntityError<'journal.journal-note.too-many-tags', JournalJournalNoteTooManyTagsContext> {
+  static readonly code = 'journal.journal-note.too-many-tags';
+  static readonly status: number | null = 422;
+}
+
+/**
+ * `422 journal.reaction.invalid-emoji`: A reaction is one emoji of sixteen characters at most; the path named
+ * something else.
+ */
+export class JournalReactionInvalidEmojiError extends UnprocessableEntityError<'journal.reaction.invalid-emoji', EmptyContext> {
+  static readonly code = 'journal.reaction.invalid-emoji';
+  static readonly status: number | null = 422;
+}
+
+/**
+ * `415 journal.attachment.type-not-allowed`: The file's type is not one the logbook keeps (documents, images,
+ * audio, video; a demo organization takes images and audio only). Nothing was stored.
+ */
+export class JournalAttachmentTypeNotAllowedError extends UnsupportedMediaTypeError<'journal.attachment.type-not-allowed', JournalAttachmentTypeNotAllowedContext> {
+  static readonly code = 'journal.attachment.type-not-allowed';
+  static readonly status: number | null = 415;
+}
+
+/**
+ * `413 journal.attachment.file-too-large`: The file is larger than its type allows (25 MB; 20 MB for a video).
+ * Nothing was stored.
+ */
+export class JournalAttachmentFileTooLargeError extends PayloadTooLargeError<'journal.attachment.file-too-large', JournalAttachmentFileTooLargeContext> {
+  static readonly code = 'journal.attachment.file-too-large';
+  static readonly status: number | null = 413;
+}
+
+/**
+ * `413 journal.attachment.storage-quota-exceeded`: The organization's storage for attachments, shared by the
+ * discussions and the logbook, would be exceeded. Nothing was stored.
+ */
+export class JournalAttachmentStorageQuotaExceededError extends PayloadTooLargeError<'journal.attachment.storage-quota-exceeded', JournalAttachmentStorageQuotaExceededContext> {
+  static readonly code = 'journal.attachment.storage-quota-exceeded';
+  static readonly status: number | null = 413;
+}
+
+/**
+ * `403 journal.attachment.demo-read-only`: A demo organization does not transcribe: nothing was done.
+ */
+export class JournalAttachmentDemoReadOnlyError extends PermissionDeniedError<'journal.attachment.demo-read-only', EmptyContext> {
+  static readonly code = 'journal.attachment.demo-read-only';
+  static readonly status: number | null = 403;
+}
+
+/**
+ * `422 journal.attachment.not-audio`: Only an audio file is transcribed.
+ */
+export class JournalAttachmentNotAudioError extends UnprocessableEntityError<'journal.attachment.not-audio', JournalAttachmentNotAudioContext> {
+  static readonly code = 'journal.attachment.not-audio';
+  static readonly status: number | null = 422;
+}
+
+/**
+ * `410 journal.attachment.expired`: The attachment was ephemeral and its file has been deleted: there is nothing
+ * left to transcribe or rotate.
+ */
+export class JournalAttachmentExpiredError extends MyleApiError<'journal.attachment.expired', EmptyContext> {
+  static readonly code = 'journal.attachment.expired';
+  static readonly status: number | null = 410;
+}
+
+/**
+ * `404 journal.attachment.no-transcript`: Nobody has asked for this attachment's transcript yet (POST …/transcript
+ * starts it).
+ */
+export class JournalAttachmentNoTranscriptError extends NotFoundError<'journal.attachment.no-transcript', JournalAttachmentNoTranscriptContext> {
+  static readonly code = 'journal.attachment.no-transcript';
+  static readonly status: number | null = 404;
+}
+
+/**
+ * `403 journal.attachment.not-note-author`: Only the author of the note, the member who filed it, or a member who
+ * manages roles may rotate its photo. Nothing was changed.
+ */
+export class JournalAttachmentNotNoteAuthorError extends PermissionDeniedError<'journal.attachment.not-note-author', EmptyContext> {
+  static readonly code = 'journal.attachment.not-note-author';
+  static readonly status: number | null = 403;
+}
+
+/**
+ * `415 journal.attachment.not-rotatable`: Only a JPEG, PNG or WebP image can be rotated. Nothing was changed.
+ */
+export class JournalAttachmentNotRotatableError extends UnsupportedMediaTypeError<'journal.attachment.not-rotatable', JournalAttachmentNotRotatableContext> {
+  static readonly code = 'journal.attachment.not-rotatable';
+  static readonly status: number | null = 415;
+}
+
+/**
+ * `413 journal.attachment.image-too-large`: The image is too large to be rotated (its decoded size is bounded).
+ * Nothing was changed.
+ */
+export class JournalAttachmentImageTooLargeError extends PayloadTooLargeError<'journal.attachment.image-too-large', EmptyContext> {
+  static readonly code = 'journal.attachment.image-too-large';
+  static readonly status: number | null = 413;
+}
+
+/**
+ * `409 journal.attachment.shared-demo-asset`: This photo is shared by every demo organization: it is never
+ * rewritten. Nothing was changed.
+ */
+export class JournalAttachmentSharedDemoAssetError extends ConflictError<'journal.attachment.shared-demo-asset', EmptyContext> {
+  static readonly code = 'journal.attachment.shared-demo-asset';
+  static readonly status: number | null = 409;
+}
+
+/**
+ * `409 journal.attachment.changed`: The attachment changed while it was rotated (deleted, expired or rotated by
+ * someone else). Nothing was changed.
+ */
+export class JournalAttachmentChangedError extends ConflictError<'journal.attachment.changed', EmptyContext> {
+  static readonly code = 'journal.attachment.changed';
+  static readonly status: number | null = 409;
+}
+
+/**
+ * `403 chat.channel.access-required`: The caller lost the right to use the discussions in the channel's
+ * organization: its channels are closed to them until it is given back.
+ */
+export class ChatChannelAccessRequiredError extends PermissionDeniedError<'chat.channel.access-required', EmptyContext> {
+  static readonly code = 'chat.channel.access-required';
+  static readonly status: number | null = 403;
+}
+
+/**
+ * `403 chat.channel.join-required`: This gesture needs the caller to be a member of the channel, and they are not.
+ * A public channel is joined first.
+ */
+export class ChatChannelJoinRequiredError extends PermissionDeniedError<'chat.channel.join-required', EmptyContext> {
+  static readonly code = 'chat.channel.join-required';
+  static readonly status: number | null = 403;
+}
+
+/**
+ * `403 chat.channel.admin-required`: This gesture is for the channel's administrators (and, on a public channel,
+ * for the members who manage the organization's channels). Nothing was changed.
+ */
+export class ChatChannelAdminRequiredError extends PermissionDeniedError<'chat.channel.admin-required', EmptyContext> {
+  static readonly code = 'chat.channel.admin-required';
+  static readonly status: number | null = 403;
+}
+
+/**
+ * `409 chat.channel.default-channel`: The organization's default channel keeps its identity: it is neither
+ * archived, left nor emptied. Nothing was changed.
+ */
+export class ChatChannelDefaultChannelError extends ConflictError<'chat.channel.default-channel', EmptyContext> {
+  static readonly code = 'chat.channel.default-channel';
+  static readonly status: number | null = 409;
+}
+
+/**
+ * `409 chat.channel.name-taken`: A live channel of the organization already bears this name. Nothing was written.
+ */
+export class ChatChannelNameTakenError extends ConflictError<'chat.channel.name-taken', EmptyContext> {
+  static readonly code = 'chat.channel.name-taken';
+  static readonly status: number | null = 409;
+}
+
+/**
+ * `409 chat.channel.archived`: The channel is archived: nothing is written in it until it is restored. Nothing was
+ * changed.
+ */
+export class ChatChannelArchivedError extends ConflictError<'chat.channel.archived', EmptyContext> {
+  static readonly code = 'chat.channel.archived';
+  static readonly status: number | null = 409;
+}
+
+/**
+ * `403 chat.message.not-sender`: A message is edited by its sender alone, and deleted by its sender or by a channel
+ * administrator. Nothing was changed.
+ */
+export class ChatMessageNotSenderError extends PermissionDeniedError<'chat.message.not-sender', EmptyContext> {
+  static readonly code = 'chat.message.not-sender';
+  static readonly status: number | null = 403;
+}
+
+/**
+ * `409 chat.message.system-message`: A service line (« a rejoint le canal ») tells who joined or left: it is
+ * neither edited, deleted nor opened as a thread. Nothing was changed.
+ */
+export class ChatMessageSystemMessageError extends ConflictError<'chat.message.system-message', EmptyContext> {
+  static readonly code = 'chat.message.system-message';
+  static readonly status: number | null = 409;
+}
+
+/**
+ * `409 chat.message.deleted`: The message was deleted: it is not edited any more. Nothing was changed.
+ */
+export class ChatMessageDeletedError extends ConflictError<'chat.message.deleted', EmptyContext> {
+  static readonly code = 'chat.message.deleted';
+  static readonly status: number | null = 409;
+}
+
+/**
+ * `409 chat.message.edit-window-expired`: A message is edited during the fifteen minutes that follow it; this one
+ * is older. Nothing was changed.
+ */
+export class ChatMessageEditWindowExpiredError extends ConflictError<'chat.message.edit-window-expired', ChatMessageEditWindowExpiredContext> {
+  static readonly code = 'chat.message.edit-window-expired';
+  static readonly status: number | null = 409;
+}
+
+/**
+ * `422 chat.message.empty`: A message carries something: text, or a file the sender already uploaded and may link.
+ * Nothing was written.
+ */
+export class ChatMessageEmptyError extends UnprocessableEntityError<'chat.message.empty', EmptyContext> {
+  static readonly code = 'chat.message.empty';
+  static readonly status: number | null = 422;
+}
+
+/**
+ * `409 chat.message.consigned-in-journal`: A journal note consigns this message, and holds its files: delete the
+ * note first. Nothing was deleted.
+ */
+export class ChatMessageConsignedInJournalError extends ConflictError<'chat.message.consigned-in-journal', ChatMessageConsignedInJournalContext> {
+  static readonly code = 'chat.message.consigned-in-journal';
+  static readonly status: number | null = 409;
+}
+
+/**
+ * `422 chat.message.own-message`: One does not report one's own message. Nothing was recorded.
+ */
+export class ChatMessageOwnMessageError extends UnprocessableEntityError<'chat.message.own-message', EmptyContext> {
+  static readonly code = 'chat.message.own-message';
+  static readonly status: number | null = 422;
+}
+
+/**
+ * `422 chat.reaction.invalid-emoji`: A reaction is one emoji of sixteen characters at most; the path named
+ * something else.
+ */
+export class ChatReactionInvalidEmojiError extends UnprocessableEntityError<'chat.reaction.invalid-emoji', EmptyContext> {
+  static readonly code = 'chat.reaction.invalid-emoji';
+  static readonly status: number | null = 422;
+}
+
+/**
+ * `422 chat.block.self`: One does not block oneself. Nothing was recorded.
+ */
+export class ChatBlockSelfError extends UnprocessableEntityError<'chat.block.self', EmptyContext> {
+  static readonly code = 'chat.block.self';
+  static readonly status: number | null = 422;
+}
+
+/**
+ * `415 chat.attachment.type-not-allowed`: The file's type is not one the discussions keep (documents, images,
+ * audio, video; a demo organization takes images and audio only). Nothing was stored.
+ */
+export class ChatAttachmentTypeNotAllowedError extends UnsupportedMediaTypeError<'chat.attachment.type-not-allowed', ChatAttachmentTypeNotAllowedContext> {
+  static readonly code = 'chat.attachment.type-not-allowed';
+  static readonly status: number | null = 415;
+}
+
+/**
+ * `413 chat.attachment.file-too-large`: The file is larger than its type allows (25 MB; 20 MB for a video). Nothing
+ * was stored.
+ */
+export class ChatAttachmentFileTooLargeError extends PayloadTooLargeError<'chat.attachment.file-too-large', ChatAttachmentFileTooLargeContext> {
+  static readonly code = 'chat.attachment.file-too-large';
+  static readonly status: number | null = 413;
+}
+
+/**
+ * `413 chat.attachment.storage-quota-exceeded`: The organization's storage for attachments, shared by the
+ * discussions and the logbook, would be exceeded. Nothing was stored.
+ */
+export class ChatAttachmentStorageQuotaExceededError extends PayloadTooLargeError<'chat.attachment.storage-quota-exceeded', ChatAttachmentStorageQuotaExceededContext> {
+  static readonly code = 'chat.attachment.storage-quota-exceeded';
+  static readonly status: number | null = 413;
+}
+
+/**
+ * `403 chat.attachment.demo-read-only`: A demo organization does not transcribe: nothing was done.
+ */
+export class ChatAttachmentDemoReadOnlyError extends PermissionDeniedError<'chat.attachment.demo-read-only', EmptyContext> {
+  static readonly code = 'chat.attachment.demo-read-only';
+  static readonly status: number | null = 403;
+}
+
+/**
+ * `422 chat.attachment.not-audio`: Only an audio file is transcribed.
+ */
+export class ChatAttachmentNotAudioError extends UnprocessableEntityError<'chat.attachment.not-audio', ChatAttachmentNotAudioContext> {
+  static readonly code = 'chat.attachment.not-audio';
+  static readonly status: number | null = 422;
+}
+
+/**
+ * `410 chat.attachment.expired`: The attachment was ephemeral and its file has been deleted: there is nothing left
+ * to transcribe or rotate.
+ */
+export class ChatAttachmentExpiredError extends MyleApiError<'chat.attachment.expired', EmptyContext> {
+  static readonly code = 'chat.attachment.expired';
+  static readonly status: number | null = 410;
+}
+
+/**
+ * `404 chat.attachment.no-transcript`: Nobody has asked for this attachment's transcript yet (POST …/transcript
+ * starts it).
+ */
+export class ChatAttachmentNoTranscriptError extends NotFoundError<'chat.attachment.no-transcript', ChatAttachmentNoTranscriptContext> {
+  static readonly code = 'chat.attachment.no-transcript';
+  static readonly status: number | null = 404;
+}
+
+/**
+ * `403 chat.attachment.not-sender`: Only the sender of the message, or an administrator of the channel, may rotate
+ * its photo. Nothing was changed.
+ */
+export class ChatAttachmentNotSenderError extends PermissionDeniedError<'chat.attachment.not-sender', EmptyContext> {
+  static readonly code = 'chat.attachment.not-sender';
+  static readonly status: number | null = 403;
+}
+
+/**
+ * `415 chat.attachment.not-rotatable`: Only a JPEG, PNG or WebP image can be rotated. Nothing was changed.
+ */
+export class ChatAttachmentNotRotatableError extends UnsupportedMediaTypeError<'chat.attachment.not-rotatable', ChatAttachmentNotRotatableContext> {
+  static readonly code = 'chat.attachment.not-rotatable';
+  static readonly status: number | null = 415;
+}
+
+/**
+ * `413 chat.attachment.image-too-large`: The image is too large to be rotated (its decoded size is bounded).
+ * Nothing was changed.
+ */
+export class ChatAttachmentImageTooLargeError extends PayloadTooLargeError<'chat.attachment.image-too-large', EmptyContext> {
+  static readonly code = 'chat.attachment.image-too-large';
+  static readonly status: number | null = 413;
+}
+
+/**
+ * `409 chat.attachment.shared-demo-asset`: This photo is shared by every demo organization: it is never rewritten.
+ * Nothing was changed.
+ */
+export class ChatAttachmentSharedDemoAssetError extends ConflictError<'chat.attachment.shared-demo-asset', EmptyContext> {
+  static readonly code = 'chat.attachment.shared-demo-asset';
+  static readonly status: number | null = 409;
+}
+
+/**
+ * `409 chat.attachment.changed`: The attachment changed while it was rotated (deleted, expired or rotated by
+ * someone else). Nothing was changed.
+ */
+export class ChatAttachmentChangedError extends ConflictError<'chat.attachment.changed', EmptyContext> {
+  static readonly code = 'chat.attachment.changed';
+  static readonly status: number | null = 409;
+}
+
+/**
+ * `403 accounting.ledger.tag-scoped`: The caller's tag scope restricts what it sees (a member's, a role's or an
+ * organization key's), and the ledger is not tagged: its entries carry every customer and every invoice. Such a
+ * caller never reads the ledger's lines or amounts; the chart of accounts, its mappings, the fiscal years and the
+ * integrity check stay open to it.
+ */
+export class AccountingLedgerTagScopedError extends PermissionDeniedError<'accounting.ledger.tag-scoped', AccountingLedgerTagScopedContext> {
+  static readonly code = 'accounting.ledger.tag-scoped';
+  static readonly status: number | null = 403;
+}
+
+/**
+ * `409 accounting.ledger.incomplete`: Documents of the period have no entry in the ledger, so the file would leave
+ * them out: pending ones (a validated invoice, a payment of such an invoice, an accepted incoming e-invoice) Myle
+ * books on its next start; missing ones nothing books any more (dated in a closed fiscal year, a payment of an
+ * invoice already booked, an approved expense). The Stripe payout fees are not counted. To take the file as it is
+ * anyway, send allowIncomplete=true.
+ */
+export class AccountingLedgerIncompleteError extends ConflictError<'accounting.ledger.incomplete', AccountingLedgerIncompleteContext> {
+  static readonly code = 'accounting.ledger.incomplete';
+  static readonly status: number | null = 409;
+}
+
+/**
+ * `422 accounting.report.period-spans-fiscal-years`: The period meets more than one fiscal year. A report summing
+ * the ledger reads one fiscal year at a time: across a closing it would count the balances twice (the closed year's
+ * movements and the opening entries carrying them), and a FEC would number two entries alike. Ask for each fiscal
+ * year, or a period inside one.
+ */
+export class AccountingReportPeriodSpansFiscalYearsError extends UnprocessableEntityError<'accounting.report.period-spans-fiscal-years', AccountingReportPeriodSpansFiscalYearsContext> {
+  static readonly code = 'accounting.report.period-spans-fiscal-years';
+  static readonly status: number | null = 422;
+}
+
+/**
+ * `422 accounting.report.too-large`: The report would hold more than this operation answers at once: ask for a
+ * shorter period.
+ */
+export class AccountingReportTooLargeError extends UnprocessableEntityError<'accounting.report.too-large', AccountingReportTooLargeContext> {
+  static readonly code = 'accounting.report.too-large';
+  static readonly status: number | null = 422;
 }
 
 /**
@@ -1198,6 +1681,8 @@ export const ERROR_CLASSES: Readonly<Record<string, ErrorClass>> = {
   'billing.invoice.correction-fixed': BillingInvoiceCorrectionFixedError,
   'billing.invoice.not-correctable': BillingInvoiceNotCorrectableError,
   'billing.invoice.not-duplicable': BillingInvoiceNotDuplicableError,
+  'billing.invoice.reinvoice-skipped': BillingInvoiceReinvoiceSkippedError,
+  'billing.invoice.reinvoice-conflict': BillingInvoiceReinvoiceConflictError,
   'quotations.quotation.transition-refused': QuotationQuotationTransitionRefusedError,
   'quotations.quotation.not-extendable': QuotationQuotationNotExtendableError,
   'quotations.quotation.converted': QuotationQuotationConvertedError,
@@ -1225,6 +1710,55 @@ export const ERROR_CLASSES: Readonly<Record<string, ErrorClass>> = {
   'delivery-notes.delivery-note.deposit-draft-pending': DeliveryNoteDeliveryNoteDepositDraftPendingError,
   'delivery-notes.delivery-note.recipient-unsubscribed': DeliveryNoteDeliveryNoteRecipientUnsubscribedError,
   'delivery-notes.delivery-note.lot-blocked': DeliveryNoteDeliveryNoteLotBlockedError,
+  'journal.journal-note.not-author': JournalJournalNoteNotAuthorError,
+  'journal.journal-note.empty': JournalJournalNoteEmptyError,
+  'journal.journal-note.source-deleted': JournalJournalNoteSourceDeletedError,
+  'journal.journal-note.source-ephemeral': JournalJournalNoteSourceEphemeralError,
+  'journal.journal-note.too-many-tags': JournalJournalNoteTooManyTagsError,
+  'journal.reaction.invalid-emoji': JournalReactionInvalidEmojiError,
+  'journal.attachment.type-not-allowed': JournalAttachmentTypeNotAllowedError,
+  'journal.attachment.file-too-large': JournalAttachmentFileTooLargeError,
+  'journal.attachment.storage-quota-exceeded': JournalAttachmentStorageQuotaExceededError,
+  'journal.attachment.demo-read-only': JournalAttachmentDemoReadOnlyError,
+  'journal.attachment.not-audio': JournalAttachmentNotAudioError,
+  'journal.attachment.expired': JournalAttachmentExpiredError,
+  'journal.attachment.no-transcript': JournalAttachmentNoTranscriptError,
+  'journal.attachment.not-note-author': JournalAttachmentNotNoteAuthorError,
+  'journal.attachment.not-rotatable': JournalAttachmentNotRotatableError,
+  'journal.attachment.image-too-large': JournalAttachmentImageTooLargeError,
+  'journal.attachment.shared-demo-asset': JournalAttachmentSharedDemoAssetError,
+  'journal.attachment.changed': JournalAttachmentChangedError,
+  'chat.channel.access-required': ChatChannelAccessRequiredError,
+  'chat.channel.join-required': ChatChannelJoinRequiredError,
+  'chat.channel.admin-required': ChatChannelAdminRequiredError,
+  'chat.channel.default-channel': ChatChannelDefaultChannelError,
+  'chat.channel.name-taken': ChatChannelNameTakenError,
+  'chat.channel.archived': ChatChannelArchivedError,
+  'chat.message.not-sender': ChatMessageNotSenderError,
+  'chat.message.system-message': ChatMessageSystemMessageError,
+  'chat.message.deleted': ChatMessageDeletedError,
+  'chat.message.edit-window-expired': ChatMessageEditWindowExpiredError,
+  'chat.message.empty': ChatMessageEmptyError,
+  'chat.message.consigned-in-journal': ChatMessageConsignedInJournalError,
+  'chat.message.own-message': ChatMessageOwnMessageError,
+  'chat.reaction.invalid-emoji': ChatReactionInvalidEmojiError,
+  'chat.block.self': ChatBlockSelfError,
+  'chat.attachment.type-not-allowed': ChatAttachmentTypeNotAllowedError,
+  'chat.attachment.file-too-large': ChatAttachmentFileTooLargeError,
+  'chat.attachment.storage-quota-exceeded': ChatAttachmentStorageQuotaExceededError,
+  'chat.attachment.demo-read-only': ChatAttachmentDemoReadOnlyError,
+  'chat.attachment.not-audio': ChatAttachmentNotAudioError,
+  'chat.attachment.expired': ChatAttachmentExpiredError,
+  'chat.attachment.no-transcript': ChatAttachmentNoTranscriptError,
+  'chat.attachment.not-sender': ChatAttachmentNotSenderError,
+  'chat.attachment.not-rotatable': ChatAttachmentNotRotatableError,
+  'chat.attachment.image-too-large': ChatAttachmentImageTooLargeError,
+  'chat.attachment.shared-demo-asset': ChatAttachmentSharedDemoAssetError,
+  'chat.attachment.changed': ChatAttachmentChangedError,
+  'accounting.ledger.tag-scoped': AccountingLedgerTagScopedError,
+  'accounting.ledger.incomplete': AccountingLedgerIncompleteError,
+  'accounting.report.period-spans-fiscal-years': AccountingReportPeriodSpansFiscalYearsError,
+  'accounting.report.too-large': AccountingReportTooLargeError,
   'einvoicing.organization.paid-plan-required': EinvoicingOrganizationPaidPlanRequiredError,
   'einvoicing.organization.not-subject': EinvoicingOrganizationNotSubjectError,
   'einvoicing.connection.not-connected': EinvoicingConnectionNotConnectedError,
@@ -1316,6 +1850,8 @@ export type MyleErrorCode =
   | 'billing.invoice.correction-fixed'
   | 'billing.invoice.not-correctable'
   | 'billing.invoice.not-duplicable'
+  | 'billing.invoice.reinvoice-skipped'
+  | 'billing.invoice.reinvoice-conflict'
   | 'quotations.quotation.transition-refused'
   | 'quotations.quotation.not-extendable'
   | 'quotations.quotation.converted'
@@ -1343,6 +1879,55 @@ export type MyleErrorCode =
   | 'delivery-notes.delivery-note.deposit-draft-pending'
   | 'delivery-notes.delivery-note.recipient-unsubscribed'
   | 'delivery-notes.delivery-note.lot-blocked'
+  | 'journal.journal-note.not-author'
+  | 'journal.journal-note.empty'
+  | 'journal.journal-note.source-deleted'
+  | 'journal.journal-note.source-ephemeral'
+  | 'journal.journal-note.too-many-tags'
+  | 'journal.reaction.invalid-emoji'
+  | 'journal.attachment.type-not-allowed'
+  | 'journal.attachment.file-too-large'
+  | 'journal.attachment.storage-quota-exceeded'
+  | 'journal.attachment.demo-read-only'
+  | 'journal.attachment.not-audio'
+  | 'journal.attachment.expired'
+  | 'journal.attachment.no-transcript'
+  | 'journal.attachment.not-note-author'
+  | 'journal.attachment.not-rotatable'
+  | 'journal.attachment.image-too-large'
+  | 'journal.attachment.shared-demo-asset'
+  | 'journal.attachment.changed'
+  | 'chat.channel.access-required'
+  | 'chat.channel.join-required'
+  | 'chat.channel.admin-required'
+  | 'chat.channel.default-channel'
+  | 'chat.channel.name-taken'
+  | 'chat.channel.archived'
+  | 'chat.message.not-sender'
+  | 'chat.message.system-message'
+  | 'chat.message.deleted'
+  | 'chat.message.edit-window-expired'
+  | 'chat.message.empty'
+  | 'chat.message.consigned-in-journal'
+  | 'chat.message.own-message'
+  | 'chat.reaction.invalid-emoji'
+  | 'chat.block.self'
+  | 'chat.attachment.type-not-allowed'
+  | 'chat.attachment.file-too-large'
+  | 'chat.attachment.storage-quota-exceeded'
+  | 'chat.attachment.demo-read-only'
+  | 'chat.attachment.not-audio'
+  | 'chat.attachment.expired'
+  | 'chat.attachment.no-transcript'
+  | 'chat.attachment.not-sender'
+  | 'chat.attachment.not-rotatable'
+  | 'chat.attachment.image-too-large'
+  | 'chat.attachment.shared-demo-asset'
+  | 'chat.attachment.changed'
+  | 'accounting.ledger.tag-scoped'
+  | 'accounting.ledger.incomplete'
+  | 'accounting.report.period-spans-fiscal-years'
+  | 'accounting.report.too-large'
   | 'einvoicing.organization.paid-plan-required'
   | 'einvoicing.organization.not-subject'
   | 'einvoicing.connection.not-connected'
@@ -1433,6 +2018,8 @@ export type KnownMyleApiError =
   | BillingInvoiceCorrectionFixedError
   | BillingInvoiceNotCorrectableError
   | BillingInvoiceNotDuplicableError
+  | BillingInvoiceReinvoiceSkippedError
+  | BillingInvoiceReinvoiceConflictError
   | QuotationQuotationTransitionRefusedError
   | QuotationQuotationNotExtendableError
   | QuotationQuotationConvertedError
@@ -1460,6 +2047,55 @@ export type KnownMyleApiError =
   | DeliveryNoteDeliveryNoteDepositDraftPendingError
   | DeliveryNoteDeliveryNoteRecipientUnsubscribedError
   | DeliveryNoteDeliveryNoteLotBlockedError
+  | JournalJournalNoteNotAuthorError
+  | JournalJournalNoteEmptyError
+  | JournalJournalNoteSourceDeletedError
+  | JournalJournalNoteSourceEphemeralError
+  | JournalJournalNoteTooManyTagsError
+  | JournalReactionInvalidEmojiError
+  | JournalAttachmentTypeNotAllowedError
+  | JournalAttachmentFileTooLargeError
+  | JournalAttachmentStorageQuotaExceededError
+  | JournalAttachmentDemoReadOnlyError
+  | JournalAttachmentNotAudioError
+  | JournalAttachmentExpiredError
+  | JournalAttachmentNoTranscriptError
+  | JournalAttachmentNotNoteAuthorError
+  | JournalAttachmentNotRotatableError
+  | JournalAttachmentImageTooLargeError
+  | JournalAttachmentSharedDemoAssetError
+  | JournalAttachmentChangedError
+  | ChatChannelAccessRequiredError
+  | ChatChannelJoinRequiredError
+  | ChatChannelAdminRequiredError
+  | ChatChannelDefaultChannelError
+  | ChatChannelNameTakenError
+  | ChatChannelArchivedError
+  | ChatMessageNotSenderError
+  | ChatMessageSystemMessageError
+  | ChatMessageDeletedError
+  | ChatMessageEditWindowExpiredError
+  | ChatMessageEmptyError
+  | ChatMessageConsignedInJournalError
+  | ChatMessageOwnMessageError
+  | ChatReactionInvalidEmojiError
+  | ChatBlockSelfError
+  | ChatAttachmentTypeNotAllowedError
+  | ChatAttachmentFileTooLargeError
+  | ChatAttachmentStorageQuotaExceededError
+  | ChatAttachmentDemoReadOnlyError
+  | ChatAttachmentNotAudioError
+  | ChatAttachmentExpiredError
+  | ChatAttachmentNoTranscriptError
+  | ChatAttachmentNotSenderError
+  | ChatAttachmentNotRotatableError
+  | ChatAttachmentImageTooLargeError
+  | ChatAttachmentSharedDemoAssetError
+  | ChatAttachmentChangedError
+  | AccountingLedgerTagScopedError
+  | AccountingLedgerIncompleteError
+  | AccountingReportPeriodSpansFiscalYearsError
+  | AccountingReportTooLargeError
   | EinvoicingOrganizationPaidPlanRequiredError
   | EinvoicingOrganizationNotSubjectError
   | EinvoicingConnectionNotConnectedError

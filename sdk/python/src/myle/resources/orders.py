@@ -200,14 +200,14 @@ class Orders:
             print(order.id, order.etag)
             ```
         """
-        body = given({"companyId": encode(company_id), "issueDate": encode(issue_date), "delivery": encode(delivery, encode_order_delivery_param), "description": encode(description), "lines": encode_list(lines, encode_order_line_param), "tags": encode(tags)})
+        json_body = given({"companyId": encode(company_id), "issueDate": encode(issue_date), "delivery": encode(delivery, encode_order_delivery_param), "description": encode(description), "lines": encode_list(lines, encode_order_line_param), "tags": encode(tags)})
         data, info = self._client.request(
             Request(
                 operation_id="createOrder",
                 method="POST",
                 path_template="/organizations/{id}/orders",
                 path=path("/organizations/{id}/orders", id=self._organization_id),
-                body=body,
+                body=json_body,
                 content_type="application/json",
                 idempotent=True,
                 idempotency_key=idempotency_key,
@@ -526,14 +526,14 @@ class Orders:
             print(updated.etag)
             ```
         """
-        body = given({"issueDate": encode(issue_date), "delivery": encode(delivery, encode_update_order_delivery_param), "description": encode(description), "tags": encode(tags)})
+        json_body = given({"issueDate": encode(issue_date), "delivery": encode(delivery, encode_update_order_delivery_param), "description": encode(description), "tags": encode(tags)})
         data, info = self._client.request(
             Request(
                 operation_id="updateOrder",
                 method="PATCH",
                 path_template="/organizations/{id}/orders/{orderId}",
                 path=path("/organizations/{id}/orders/{orderId}", id=self._organization_id, orderId=order_id),
-                body=body,
+                body=json_body,
                 content_type="application/merge-patch+json",
                 if_match=if_match,
                 retry_safe=False,
@@ -685,14 +685,14 @@ class Orders:
             print(order.id, order.etag)
             ```
         """
-        body = given({"companyId": encode(company_id), "deliveryAddressId": encode(delivery_address_id), "description": encode(description), "lines": encode_list(lines, encode_order_line_param)})
+        json_body = given({"companyId": encode(company_id), "deliveryAddressId": encode(delivery_address_id), "description": encode(description), "lines": encode_list(lines, encode_order_line_param)})
         data, info = self._client.request(
             Request(
                 operation_id="editOrder",
                 method="POST",
                 path_template="/organizations/{id}/orders/{orderId}/edit",
                 path=path("/organizations/{id}/orders/{orderId}/edit", id=self._organization_id, orderId=order_id),
-                body=body,
+                body=json_body,
                 content_type="application/json",
                 idempotent=True,
                 idempotency_key=idempotency_key,
@@ -1030,7 +1030,7 @@ class Orders:
                 print(item_result.id)
             ```
         """
-        body = given({"ids": encode(ids)})
+        json_body = given({"ids": encode(ids)})
 
         def fetch(page_cursor: str | None) -> tuple[Any, ResponseInfo]:
             return self._client.request(
@@ -1040,7 +1040,7 @@ class Orders:
                     path_template="/organizations/{id}/orders/batch-share",
                     path=path("/organizations/{id}/orders/batch-share", id=self._organization_id),
                     query={} if page_cursor is None else {"cursor": page_cursor},
-                    body=body,
+                    body=json_body,
                     content_type="application/json",
                     idempotent=True,
                     idempotency_key=idempotency_key,
@@ -1094,7 +1094,7 @@ class Orders:
                 print(item_result.id)
             ```
         """
-        body = given({"ids": encode(ids)})
+        json_body = given({"ids": encode(ids)})
 
         def fetch(page_cursor: str | None) -> tuple[Any, ResponseInfo]:
             return self._client.request(
@@ -1104,7 +1104,7 @@ class Orders:
                     path_template="/organizations/{id}/orders/batch-approve",
                     path=path("/organizations/{id}/orders/batch-approve", id=self._organization_id),
                     query={} if page_cursor is None else {"cursor": page_cursor},
-                    body=body,
+                    body=json_body,
                     content_type="application/json",
                     idempotent=True,
                     idempotency_key=idempotency_key,
@@ -1221,14 +1221,14 @@ class Orders:
             print(delivery_note.id, delivery_note.etag)
             ```
         """
-        body = given({"lots": encode_list(lots, encode_order_lot_param)})
+        json_body = given({"lots": encode_list(lots, encode_order_lot_param)})
         data, info = self._client.request(
             Request(
                 operation_id="deliverOrder",
                 method="POST",
                 path_template="/organizations/{id}/orders/{orderId}/deliver",
                 path=path("/organizations/{id}/orders/{orderId}/deliver", id=self._organization_id, orderId=order_id),
-                body=body,
+                body=json_body,
                 content_type="application/json",
                 idempotent=True,
                 idempotency_key=idempotency_key,
@@ -1298,14 +1298,14 @@ class Orders:
             print(invoice.id, invoice.etag)
             ```
         """
-        body = given({"lots": encode_list(lots, encode_order_lot_param)})
+        json_body = given({"lots": encode_list(lots, encode_order_lot_param)})
         data, info = self._client.request(
             Request(
                 operation_id="invoiceOrder",
                 method="POST",
                 path_template="/organizations/{id}/orders/{orderId}/invoice",
                 path=path("/organizations/{id}/orders/{orderId}/invoice", id=self._organization_id, orderId=order_id),
-                body=body,
+                body=json_body,
                 content_type="application/json",
                 idempotent=True,
                 idempotency_key=idempotency_key,
@@ -1364,7 +1364,7 @@ class Orders:
                 print(item_result.id)
             ```
         """
-        body = given({"to": encode(to)})
+        json_body = given({"to": encode(to)})
 
         def fetch(page_cursor: str | None) -> tuple[Any, ResponseInfo]:
             return self._client.request(
@@ -1374,7 +1374,7 @@ class Orders:
                     path_template="/organizations/{id}/orders/{orderId}/send",
                     path=path("/organizations/{id}/orders/{orderId}/send", id=self._organization_id, orderId=order_id),
                     query={} if page_cursor is None else {"cursor": page_cursor},
-                    body=body,
+                    body=json_body,
                     content_type="application/json",
                     idempotent=True,
                     idempotency_key=idempotency_key,
@@ -1537,14 +1537,14 @@ class AsyncOrders:
             print(order.id, order.etag)
             ```
         """
-        body = given({"companyId": encode(company_id), "issueDate": encode(issue_date), "delivery": encode(delivery, encode_order_delivery_param), "description": encode(description), "lines": encode_list(lines, encode_order_line_param), "tags": encode(tags)})
+        json_body = given({"companyId": encode(company_id), "issueDate": encode(issue_date), "delivery": encode(delivery, encode_order_delivery_param), "description": encode(description), "lines": encode_list(lines, encode_order_line_param), "tags": encode(tags)})
         data, info = await self._client.request(
             Request(
                 operation_id="createOrder",
                 method="POST",
                 path_template="/organizations/{id}/orders",
                 path=path("/organizations/{id}/orders", id=self._organization_id),
-                body=body,
+                body=json_body,
                 content_type="application/json",
                 idempotent=True,
                 idempotency_key=idempotency_key,
@@ -1863,14 +1863,14 @@ class AsyncOrders:
             print(updated.etag)
             ```
         """
-        body = given({"issueDate": encode(issue_date), "delivery": encode(delivery, encode_update_order_delivery_param), "description": encode(description), "tags": encode(tags)})
+        json_body = given({"issueDate": encode(issue_date), "delivery": encode(delivery, encode_update_order_delivery_param), "description": encode(description), "tags": encode(tags)})
         data, info = await self._client.request(
             Request(
                 operation_id="updateOrder",
                 method="PATCH",
                 path_template="/organizations/{id}/orders/{orderId}",
                 path=path("/organizations/{id}/orders/{orderId}", id=self._organization_id, orderId=order_id),
-                body=body,
+                body=json_body,
                 content_type="application/merge-patch+json",
                 if_match=if_match,
                 retry_safe=False,
@@ -2022,14 +2022,14 @@ class AsyncOrders:
             print(order.id, order.etag)
             ```
         """
-        body = given({"companyId": encode(company_id), "deliveryAddressId": encode(delivery_address_id), "description": encode(description), "lines": encode_list(lines, encode_order_line_param)})
+        json_body = given({"companyId": encode(company_id), "deliveryAddressId": encode(delivery_address_id), "description": encode(description), "lines": encode_list(lines, encode_order_line_param)})
         data, info = await self._client.request(
             Request(
                 operation_id="editOrder",
                 method="POST",
                 path_template="/organizations/{id}/orders/{orderId}/edit",
                 path=path("/organizations/{id}/orders/{orderId}/edit", id=self._organization_id, orderId=order_id),
-                body=body,
+                body=json_body,
                 content_type="application/json",
                 idempotent=True,
                 idempotency_key=idempotency_key,
@@ -2367,7 +2367,7 @@ class AsyncOrders:
                 print(item_result.id)
             ```
         """
-        body = given({"ids": encode(ids)})
+        json_body = given({"ids": encode(ids)})
 
         async def fetch(page_cursor: str | None) -> tuple[Any, ResponseInfo]:
             return await self._client.request(
@@ -2377,7 +2377,7 @@ class AsyncOrders:
                     path_template="/organizations/{id}/orders/batch-share",
                     path=path("/organizations/{id}/orders/batch-share", id=self._organization_id),
                     query={} if page_cursor is None else {"cursor": page_cursor},
-                    body=body,
+                    body=json_body,
                     content_type="application/json",
                     idempotent=True,
                     idempotency_key=idempotency_key,
@@ -2431,7 +2431,7 @@ class AsyncOrders:
                 print(item_result.id)
             ```
         """
-        body = given({"ids": encode(ids)})
+        json_body = given({"ids": encode(ids)})
 
         async def fetch(page_cursor: str | None) -> tuple[Any, ResponseInfo]:
             return await self._client.request(
@@ -2441,7 +2441,7 @@ class AsyncOrders:
                     path_template="/organizations/{id}/orders/batch-approve",
                     path=path("/organizations/{id}/orders/batch-approve", id=self._organization_id),
                     query={} if page_cursor is None else {"cursor": page_cursor},
-                    body=body,
+                    body=json_body,
                     content_type="application/json",
                     idempotent=True,
                     idempotency_key=idempotency_key,
@@ -2558,14 +2558,14 @@ class AsyncOrders:
             print(delivery_note.id, delivery_note.etag)
             ```
         """
-        body = given({"lots": encode_list(lots, encode_order_lot_param)})
+        json_body = given({"lots": encode_list(lots, encode_order_lot_param)})
         data, info = await self._client.request(
             Request(
                 operation_id="deliverOrder",
                 method="POST",
                 path_template="/organizations/{id}/orders/{orderId}/deliver",
                 path=path("/organizations/{id}/orders/{orderId}/deliver", id=self._organization_id, orderId=order_id),
-                body=body,
+                body=json_body,
                 content_type="application/json",
                 idempotent=True,
                 idempotency_key=idempotency_key,
@@ -2635,14 +2635,14 @@ class AsyncOrders:
             print(invoice.id, invoice.etag)
             ```
         """
-        body = given({"lots": encode_list(lots, encode_order_lot_param)})
+        json_body = given({"lots": encode_list(lots, encode_order_lot_param)})
         data, info = await self._client.request(
             Request(
                 operation_id="invoiceOrder",
                 method="POST",
                 path_template="/organizations/{id}/orders/{orderId}/invoice",
                 path=path("/organizations/{id}/orders/{orderId}/invoice", id=self._organization_id, orderId=order_id),
-                body=body,
+                body=json_body,
                 content_type="application/json",
                 idempotent=True,
                 idempotency_key=idempotency_key,
@@ -2701,7 +2701,7 @@ class AsyncOrders:
                 print(item_result.id)
             ```
         """
-        body = given({"to": encode(to)})
+        json_body = given({"to": encode(to)})
 
         async def fetch(page_cursor: str | None) -> tuple[Any, ResponseInfo]:
             return await self._client.request(
@@ -2711,7 +2711,7 @@ class AsyncOrders:
                     path_template="/organizations/{id}/orders/{orderId}/send",
                     path=path("/organizations/{id}/orders/{orderId}/send", id=self._organization_id, orderId=order_id),
                     query={} if page_cursor is None else {"cursor": page_cursor},
-                    body=body,
+                    body=json_body,
                     content_type="application/json",
                     idempotent=True,
                     idempotency_key=idempotency_key,

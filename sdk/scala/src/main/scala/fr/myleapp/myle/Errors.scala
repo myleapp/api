@@ -7,6 +7,10 @@ import scala.concurrent.duration.FiniteDuration
 import io.circe.Json
 
 import fr.myleapp.myle.models.{
+  AccountingLedgerIncompleteContext,
+  AccountingLedgerTagScopedContext,
+  AccountingReportPeriodSpansFiscalYearsContext,
+  AccountingReportTooLargeContext,
   ArticleBarcodeDuplicateContext,
   ArticleBarcodeOutsideCompanyPrefixContext,
   AuthApiKeyLimitReachedContext,
@@ -25,8 +29,17 @@ import fr.myleapp.myle.models.{
   BillingInvoiceNotReinvoiceableContext,
   BillingInvoiceOutOfScopeReferenceContext,
   BillingInvoiceRecipientUnsubscribedContext,
+  BillingInvoiceReinvoiceSkippedContext,
   BillingInvoiceTransitionRefusedContext,
   BillingPaymentNotRemovableContext,
+  ChatAttachmentFileTooLargeContext,
+  ChatAttachmentNoTranscriptContext,
+  ChatAttachmentNotAudioContext,
+  ChatAttachmentNotRotatableContext,
+  ChatAttachmentStorageQuotaExceededContext,
+  ChatAttachmentTypeNotAllowedContext,
+  ChatMessageConsignedInJournalContext,
+  ChatMessageEditWindowExpiredContext,
   CoreApiVersionUnsupportedContext,
   CoreBadGatewayContext,
   CoreConflictContext,
@@ -53,6 +66,15 @@ import fr.myleapp.myle.models.{
   EinvoicingEinvoiceNotRetryableContext,
   EinvoicingIncomingEinvoiceNotAcceptedContext,
   EinvoicingRoutingAddressNotPublishedContext,
+  JournalAttachmentFileTooLargeContext,
+  JournalAttachmentNoTranscriptContext,
+  JournalAttachmentNotAudioContext,
+  JournalAttachmentNotRotatableContext,
+  JournalAttachmentStorageQuotaExceededContext,
+  JournalAttachmentTypeNotAllowedContext,
+  JournalJournalNoteSourceDeletedContext,
+  JournalJournalNoteSourceEphemeralContext,
+  JournalJournalNoteTooManyTagsContext,
   OrderOrderAlreadyInvoicedContext,
   OrderOrderForeignArticleContext,
   OrderOrderNotDeletableContext,
@@ -1140,6 +1162,40 @@ object BillingInvoiceNotDuplicableError {
   val Status: Option[Int] = None
 }
 
+/** `billing.invoice.reinvoice-skipped`: This invoice is left out of the batch re-billing (POST …/batch-reinvoice):
+  * nothing was created for it, the rest of the batch went through. Its preview (…/batch-reinvoice-preview) counts these
+  * by reason.
+  * The document names no operation answering it, so its HTTP status is the one received.
+  */
+final class BillingInvoiceReinvoiceSkippedError private[myle] (d: ErrorDetails, override val context: BillingInvoiceReinvoiceSkippedContext) extends MyleApiError(d)
+
+object BillingInvoiceReinvoiceSkippedError {
+
+  /** The error code of this class. */
+  final val Code = "billing.invoice.reinvoice-skipped"
+
+  /** The HTTP status the API answers it with, when the document says. */
+  val Status: Option[Int] = None
+}
+
+/** `billing.invoice.reinvoice-conflict`: The batch re-billing was refused whole and nothing was written: an invoice it
+  * issued would not have equalled its credit note, or the credit notes changed while it ran. Read the preview again,
+  * then retry.
+  * The document names no operation answering it, so its HTTP status is the one received.
+  */
+final class BillingInvoiceReinvoiceConflictError private[myle] (d: ErrorDetails) extends MyleApiError(d) {
+  override def context: Json = d.rawContext
+}
+
+object BillingInvoiceReinvoiceConflictError {
+
+  /** The error code of this class. */
+  final val Code = "billing.invoice.reinvoice-conflict"
+
+  /** The HTTP status the API answers it with, when the document says. */
+  val Status: Option[Int] = None
+}
+
 /** `409 quotations.quotation.transition-refused`: The quotation's status does not lead to the one asked: a quotation is
   * shared while VALIDATED, approved while SHARED, ordered or billed while APPROVED, and cancelled unless it was
   * converted (ORDERED, INVOICED). Nothing was written.
@@ -1539,6 +1595,736 @@ object DeliveryNoteDeliveryNoteLotBlockedError {
 
   /** The HTTP status the API answers it with, when the document says. */
   val Status: Option[Int] = Some(409)
+}
+
+/** `403 journal.journal-note.not-author`: A journal note is edited and deleted by its author, by the member who
+  * consigned it, and, for a deletion, by a member who manages the organization's roles. Nothing was written.
+  */
+final class JournalJournalNoteNotAuthorError private[myle] (d: ErrorDetails) extends PermissionDeniedError(d) {
+  override def context: Json = d.rawContext
+}
+
+object JournalJournalNoteNotAuthorError {
+
+  /** The error code of this class. */
+  final val Code = "journal.journal-note.not-author"
+
+  /** The HTTP status the API answers it with, when the document says. */
+  val Status: Option[Int] = Some(403)
+}
+
+/** `422 journal.journal-note.empty`: A journal note carries something: text, a file, or the chat message it consigns.
+  * Nothing was written.
+  */
+final class JournalJournalNoteEmptyError private[myle] (d: ErrorDetails) extends UnprocessableEntityError(d) {
+  override def context: Json = d.rawContext
+}
+
+object JournalJournalNoteEmptyError {
+
+  /** The error code of this class. */
+  final val Code = "journal.journal-note.empty"
+
+  /** The HTTP status the API answers it with, when the document says. */
+  val Status: Option[Int] = Some(422)
+}
+
+/** `409 journal.journal-note.source-deleted`: The chat message to consign was deleted: it is no longer a message a
+  * journal note can point at.
+  */
+final class JournalJournalNoteSourceDeletedError private[myle] (d: ErrorDetails, override val context: JournalJournalNoteSourceDeletedContext) extends ConflictError(d)
+
+object JournalJournalNoteSourceDeletedError {
+
+  /** The error code of this class. */
+  final val Code = "journal.journal-note.source-deleted"
+
+  /** The HTTP status the API answers it with, when the document says. */
+  val Status: Option[Int] = Some(409)
+}
+
+/** `409 journal.journal-note.source-ephemeral`: The chat message to consign carries a file that expires: a note points
+  * at its message instead of copying it, so the file would vanish from the journal on its deadline, against the
+  * sender's choice. Nothing was written.
+  */
+final class JournalJournalNoteSourceEphemeralError private[myle] (d: ErrorDetails, override val context: JournalJournalNoteSourceEphemeralContext) extends ConflictError(d)
+
+object JournalJournalNoteSourceEphemeralError {
+
+  /** The error code of this class. */
+  final val Code = "journal.journal-note.source-ephemeral"
+
+  /** The HTTP status the API answers it with, when the document says. */
+  val Status: Option[Int] = Some(409)
+}
+
+/** `422 journal.journal-note.too-many-tags`: A journal note carries at most ten hashtags, those of its body and those
+  * added. Nothing was written.
+  */
+final class JournalJournalNoteTooManyTagsError private[myle] (d: ErrorDetails, override val context: JournalJournalNoteTooManyTagsContext) extends UnprocessableEntityError(d)
+
+object JournalJournalNoteTooManyTagsError {
+
+  /** The error code of this class. */
+  final val Code = "journal.journal-note.too-many-tags"
+
+  /** The HTTP status the API answers it with, when the document says. */
+  val Status: Option[Int] = Some(422)
+}
+
+/** `422 journal.reaction.invalid-emoji`: A reaction is one emoji of sixteen characters at most; the path named
+  * something else.
+  */
+final class JournalReactionInvalidEmojiError private[myle] (d: ErrorDetails) extends UnprocessableEntityError(d) {
+  override def context: Json = d.rawContext
+}
+
+object JournalReactionInvalidEmojiError {
+
+  /** The error code of this class. */
+  final val Code = "journal.reaction.invalid-emoji"
+
+  /** The HTTP status the API answers it with, when the document says. */
+  val Status: Option[Int] = Some(422)
+}
+
+/** `415 journal.attachment.type-not-allowed`: The file's type is not one the logbook keeps (documents, images, audio,
+  * video; a demo organization takes images and audio only). Nothing was stored.
+  */
+final class JournalAttachmentTypeNotAllowedError private[myle] (d: ErrorDetails, override val context: JournalAttachmentTypeNotAllowedContext) extends UnsupportedMediaTypeError(d)
+
+object JournalAttachmentTypeNotAllowedError {
+
+  /** The error code of this class. */
+  final val Code = "journal.attachment.type-not-allowed"
+
+  /** The HTTP status the API answers it with, when the document says. */
+  val Status: Option[Int] = Some(415)
+}
+
+/** `413 journal.attachment.file-too-large`: The file is larger than its type allows (25 MB; 20 MB for a video). Nothing
+  * was stored.
+  */
+final class JournalAttachmentFileTooLargeError private[myle] (d: ErrorDetails, override val context: JournalAttachmentFileTooLargeContext) extends PayloadTooLargeError(d)
+
+object JournalAttachmentFileTooLargeError {
+
+  /** The error code of this class. */
+  final val Code = "journal.attachment.file-too-large"
+
+  /** The HTTP status the API answers it with, when the document says. */
+  val Status: Option[Int] = Some(413)
+}
+
+/** `413 journal.attachment.storage-quota-exceeded`: The organization's storage for attachments, shared by the
+  * discussions and the logbook, would be exceeded. Nothing was stored.
+  */
+final class JournalAttachmentStorageQuotaExceededError private[myle] (d: ErrorDetails, override val context: JournalAttachmentStorageQuotaExceededContext) extends PayloadTooLargeError(d)
+
+object JournalAttachmentStorageQuotaExceededError {
+
+  /** The error code of this class. */
+  final val Code = "journal.attachment.storage-quota-exceeded"
+
+  /** The HTTP status the API answers it with, when the document says. */
+  val Status: Option[Int] = Some(413)
+}
+
+/** `403 journal.attachment.demo-read-only`: A demo organization does not transcribe: nothing was done. */
+final class JournalAttachmentDemoReadOnlyError private[myle] (d: ErrorDetails) extends PermissionDeniedError(d) {
+  override def context: Json = d.rawContext
+}
+
+object JournalAttachmentDemoReadOnlyError {
+
+  /** The error code of this class. */
+  final val Code = "journal.attachment.demo-read-only"
+
+  /** The HTTP status the API answers it with, when the document says. */
+  val Status: Option[Int] = Some(403)
+}
+
+/** `422 journal.attachment.not-audio`: Only an audio file is transcribed. */
+final class JournalAttachmentNotAudioError private[myle] (d: ErrorDetails, override val context: JournalAttachmentNotAudioContext) extends UnprocessableEntityError(d)
+
+object JournalAttachmentNotAudioError {
+
+  /** The error code of this class. */
+  final val Code = "journal.attachment.not-audio"
+
+  /** The HTTP status the API answers it with, when the document says. */
+  val Status: Option[Int] = Some(422)
+}
+
+/** `410 journal.attachment.expired`: The attachment was ephemeral and its file has been deleted: there is nothing left
+  * to transcribe or rotate.
+  */
+final class JournalAttachmentExpiredError private[myle] (d: ErrorDetails) extends MyleApiError(d) {
+  override def context: Json = d.rawContext
+}
+
+object JournalAttachmentExpiredError {
+
+  /** The error code of this class. */
+  final val Code = "journal.attachment.expired"
+
+  /** The HTTP status the API answers it with, when the document says. */
+  val Status: Option[Int] = Some(410)
+}
+
+/** `404 journal.attachment.no-transcript`: Nobody has asked for this attachment's transcript yet (POST …/transcript
+  * starts it).
+  */
+final class JournalAttachmentNoTranscriptError private[myle] (d: ErrorDetails, override val context: JournalAttachmentNoTranscriptContext) extends NotFoundError(d)
+
+object JournalAttachmentNoTranscriptError {
+
+  /** The error code of this class. */
+  final val Code = "journal.attachment.no-transcript"
+
+  /** The HTTP status the API answers it with, when the document says. */
+  val Status: Option[Int] = Some(404)
+}
+
+/** `403 journal.attachment.not-note-author`: Only the author of the note, the member who filed it, or a member who
+  * manages roles may rotate its photo. Nothing was changed.
+  */
+final class JournalAttachmentNotNoteAuthorError private[myle] (d: ErrorDetails) extends PermissionDeniedError(d) {
+  override def context: Json = d.rawContext
+}
+
+object JournalAttachmentNotNoteAuthorError {
+
+  /** The error code of this class. */
+  final val Code = "journal.attachment.not-note-author"
+
+  /** The HTTP status the API answers it with, when the document says. */
+  val Status: Option[Int] = Some(403)
+}
+
+/** `415 journal.attachment.not-rotatable`: Only a JPEG, PNG or WebP image can be rotated. Nothing was changed. */
+final class JournalAttachmentNotRotatableError private[myle] (d: ErrorDetails, override val context: JournalAttachmentNotRotatableContext) extends UnsupportedMediaTypeError(d)
+
+object JournalAttachmentNotRotatableError {
+
+  /** The error code of this class. */
+  final val Code = "journal.attachment.not-rotatable"
+
+  /** The HTTP status the API answers it with, when the document says. */
+  val Status: Option[Int] = Some(415)
+}
+
+/** `413 journal.attachment.image-too-large`: The image is too large to be rotated (its decoded size is bounded).
+  * Nothing was changed.
+  */
+final class JournalAttachmentImageTooLargeError private[myle] (d: ErrorDetails) extends PayloadTooLargeError(d) {
+  override def context: Json = d.rawContext
+}
+
+object JournalAttachmentImageTooLargeError {
+
+  /** The error code of this class. */
+  final val Code = "journal.attachment.image-too-large"
+
+  /** The HTTP status the API answers it with, when the document says. */
+  val Status: Option[Int] = Some(413)
+}
+
+/** `409 journal.attachment.shared-demo-asset`: This photo is shared by every demo organization: it is never rewritten.
+  * Nothing was changed.
+  */
+final class JournalAttachmentSharedDemoAssetError private[myle] (d: ErrorDetails) extends ConflictError(d) {
+  override def context: Json = d.rawContext
+}
+
+object JournalAttachmentSharedDemoAssetError {
+
+  /** The error code of this class. */
+  final val Code = "journal.attachment.shared-demo-asset"
+
+  /** The HTTP status the API answers it with, when the document says. */
+  val Status: Option[Int] = Some(409)
+}
+
+/** `409 journal.attachment.changed`: The attachment changed while it was rotated (deleted, expired or rotated by
+  * someone else). Nothing was changed.
+  */
+final class JournalAttachmentChangedError private[myle] (d: ErrorDetails) extends ConflictError(d) {
+  override def context: Json = d.rawContext
+}
+
+object JournalAttachmentChangedError {
+
+  /** The error code of this class. */
+  final val Code = "journal.attachment.changed"
+
+  /** The HTTP status the API answers it with, when the document says. */
+  val Status: Option[Int] = Some(409)
+}
+
+/** `403 chat.channel.access-required`: The caller lost the right to use the discussions in the channel's organization:
+  * its channels are closed to them until it is given back.
+  */
+final class ChatChannelAccessRequiredError private[myle] (d: ErrorDetails) extends PermissionDeniedError(d) {
+  override def context: Json = d.rawContext
+}
+
+object ChatChannelAccessRequiredError {
+
+  /** The error code of this class. */
+  final val Code = "chat.channel.access-required"
+
+  /** The HTTP status the API answers it with, when the document says. */
+  val Status: Option[Int] = Some(403)
+}
+
+/** `403 chat.channel.join-required`: This gesture needs the caller to be a member of the channel, and they are not. A
+  * public channel is joined first.
+  */
+final class ChatChannelJoinRequiredError private[myle] (d: ErrorDetails) extends PermissionDeniedError(d) {
+  override def context: Json = d.rawContext
+}
+
+object ChatChannelJoinRequiredError {
+
+  /** The error code of this class. */
+  final val Code = "chat.channel.join-required"
+
+  /** The HTTP status the API answers it with, when the document says. */
+  val Status: Option[Int] = Some(403)
+}
+
+/** `403 chat.channel.admin-required`: This gesture is for the channel's administrators (and, on a public channel, for
+  * the members who manage the organization's channels). Nothing was changed.
+  */
+final class ChatChannelAdminRequiredError private[myle] (d: ErrorDetails) extends PermissionDeniedError(d) {
+  override def context: Json = d.rawContext
+}
+
+object ChatChannelAdminRequiredError {
+
+  /** The error code of this class. */
+  final val Code = "chat.channel.admin-required"
+
+  /** The HTTP status the API answers it with, when the document says. */
+  val Status: Option[Int] = Some(403)
+}
+
+/** `409 chat.channel.default-channel`: The organization's default channel keeps its identity: it is neither archived,
+  * left nor emptied. Nothing was changed.
+  */
+final class ChatChannelDefaultChannelError private[myle] (d: ErrorDetails) extends ConflictError(d) {
+  override def context: Json = d.rawContext
+}
+
+object ChatChannelDefaultChannelError {
+
+  /** The error code of this class. */
+  final val Code = "chat.channel.default-channel"
+
+  /** The HTTP status the API answers it with, when the document says. */
+  val Status: Option[Int] = Some(409)
+}
+
+/** `409 chat.channel.name-taken`: A live channel of the organization already bears this name. Nothing was written. */
+final class ChatChannelNameTakenError private[myle] (d: ErrorDetails) extends ConflictError(d) {
+  override def context: Json = d.rawContext
+}
+
+object ChatChannelNameTakenError {
+
+  /** The error code of this class. */
+  final val Code = "chat.channel.name-taken"
+
+  /** The HTTP status the API answers it with, when the document says. */
+  val Status: Option[Int] = Some(409)
+}
+
+/** `409 chat.channel.archived`: The channel is archived: nothing is written in it until it is restored. Nothing was
+  * changed.
+  */
+final class ChatChannelArchivedError private[myle] (d: ErrorDetails) extends ConflictError(d) {
+  override def context: Json = d.rawContext
+}
+
+object ChatChannelArchivedError {
+
+  /** The error code of this class. */
+  final val Code = "chat.channel.archived"
+
+  /** The HTTP status the API answers it with, when the document says. */
+  val Status: Option[Int] = Some(409)
+}
+
+/** `403 chat.message.not-sender`: A message is edited by its sender alone, and deleted by its sender or by a channel
+  * administrator. Nothing was changed.
+  */
+final class ChatMessageNotSenderError private[myle] (d: ErrorDetails) extends PermissionDeniedError(d) {
+  override def context: Json = d.rawContext
+}
+
+object ChatMessageNotSenderError {
+
+  /** The error code of this class. */
+  final val Code = "chat.message.not-sender"
+
+  /** The HTTP status the API answers it with, when the document says. */
+  val Status: Option[Int] = Some(403)
+}
+
+/** `409 chat.message.system-message`: A service line (« a rejoint le canal ») tells who joined or left: it is neither
+  * edited, deleted nor opened as a thread. Nothing was changed.
+  */
+final class ChatMessageSystemMessageError private[myle] (d: ErrorDetails) extends ConflictError(d) {
+  override def context: Json = d.rawContext
+}
+
+object ChatMessageSystemMessageError {
+
+  /** The error code of this class. */
+  final val Code = "chat.message.system-message"
+
+  /** The HTTP status the API answers it with, when the document says. */
+  val Status: Option[Int] = Some(409)
+}
+
+/** `409 chat.message.deleted`: The message was deleted: it is not edited any more. Nothing was changed. */
+final class ChatMessageDeletedError private[myle] (d: ErrorDetails) extends ConflictError(d) {
+  override def context: Json = d.rawContext
+}
+
+object ChatMessageDeletedError {
+
+  /** The error code of this class. */
+  final val Code = "chat.message.deleted"
+
+  /** The HTTP status the API answers it with, when the document says. */
+  val Status: Option[Int] = Some(409)
+}
+
+/** `409 chat.message.edit-window-expired`: A message is edited during the fifteen minutes that follow it; this one is
+  * older. Nothing was changed.
+  */
+final class ChatMessageEditWindowExpiredError private[myle] (d: ErrorDetails, override val context: ChatMessageEditWindowExpiredContext) extends ConflictError(d)
+
+object ChatMessageEditWindowExpiredError {
+
+  /** The error code of this class. */
+  final val Code = "chat.message.edit-window-expired"
+
+  /** The HTTP status the API answers it with, when the document says. */
+  val Status: Option[Int] = Some(409)
+}
+
+/** `422 chat.message.empty`: A message carries something: text, or a file the sender already uploaded and may link.
+  * Nothing was written.
+  */
+final class ChatMessageEmptyError private[myle] (d: ErrorDetails) extends UnprocessableEntityError(d) {
+  override def context: Json = d.rawContext
+}
+
+object ChatMessageEmptyError {
+
+  /** The error code of this class. */
+  final val Code = "chat.message.empty"
+
+  /** The HTTP status the API answers it with, when the document says. */
+  val Status: Option[Int] = Some(422)
+}
+
+/** `409 chat.message.consigned-in-journal`: A journal note consigns this message, and holds its files: delete the note
+  * first. Nothing was deleted.
+  */
+final class ChatMessageConsignedInJournalError private[myle] (d: ErrorDetails, override val context: ChatMessageConsignedInJournalContext) extends ConflictError(d)
+
+object ChatMessageConsignedInJournalError {
+
+  /** The error code of this class. */
+  final val Code = "chat.message.consigned-in-journal"
+
+  /** The HTTP status the API answers it with, when the document says. */
+  val Status: Option[Int] = Some(409)
+}
+
+/** `422 chat.message.own-message`: One does not report one's own message. Nothing was recorded. */
+final class ChatMessageOwnMessageError private[myle] (d: ErrorDetails) extends UnprocessableEntityError(d) {
+  override def context: Json = d.rawContext
+}
+
+object ChatMessageOwnMessageError {
+
+  /** The error code of this class. */
+  final val Code = "chat.message.own-message"
+
+  /** The HTTP status the API answers it with, when the document says. */
+  val Status: Option[Int] = Some(422)
+}
+
+/** `422 chat.reaction.invalid-emoji`: A reaction is one emoji of sixteen characters at most; the path named something
+  * else.
+  */
+final class ChatReactionInvalidEmojiError private[myle] (d: ErrorDetails) extends UnprocessableEntityError(d) {
+  override def context: Json = d.rawContext
+}
+
+object ChatReactionInvalidEmojiError {
+
+  /** The error code of this class. */
+  final val Code = "chat.reaction.invalid-emoji"
+
+  /** The HTTP status the API answers it with, when the document says. */
+  val Status: Option[Int] = Some(422)
+}
+
+/** `422 chat.block.self`: One does not block oneself. Nothing was recorded. */
+final class ChatBlockSelfError private[myle] (d: ErrorDetails) extends UnprocessableEntityError(d) {
+  override def context: Json = d.rawContext
+}
+
+object ChatBlockSelfError {
+
+  /** The error code of this class. */
+  final val Code = "chat.block.self"
+
+  /** The HTTP status the API answers it with, when the document says. */
+  val Status: Option[Int] = Some(422)
+}
+
+/** `415 chat.attachment.type-not-allowed`: The file's type is not one the discussions keep (documents, images, audio,
+  * video; a demo organization takes images and audio only). Nothing was stored.
+  */
+final class ChatAttachmentTypeNotAllowedError private[myle] (d: ErrorDetails, override val context: ChatAttachmentTypeNotAllowedContext) extends UnsupportedMediaTypeError(d)
+
+object ChatAttachmentTypeNotAllowedError {
+
+  /** The error code of this class. */
+  final val Code = "chat.attachment.type-not-allowed"
+
+  /** The HTTP status the API answers it with, when the document says. */
+  val Status: Option[Int] = Some(415)
+}
+
+/** `413 chat.attachment.file-too-large`: The file is larger than its type allows (25 MB; 20 MB for a video). Nothing
+  * was stored.
+  */
+final class ChatAttachmentFileTooLargeError private[myle] (d: ErrorDetails, override val context: ChatAttachmentFileTooLargeContext) extends PayloadTooLargeError(d)
+
+object ChatAttachmentFileTooLargeError {
+
+  /** The error code of this class. */
+  final val Code = "chat.attachment.file-too-large"
+
+  /** The HTTP status the API answers it with, when the document says. */
+  val Status: Option[Int] = Some(413)
+}
+
+/** `413 chat.attachment.storage-quota-exceeded`: The organization's storage for attachments, shared by the discussions
+  * and the logbook, would be exceeded. Nothing was stored.
+  */
+final class ChatAttachmentStorageQuotaExceededError private[myle] (d: ErrorDetails, override val context: ChatAttachmentStorageQuotaExceededContext) extends PayloadTooLargeError(d)
+
+object ChatAttachmentStorageQuotaExceededError {
+
+  /** The error code of this class. */
+  final val Code = "chat.attachment.storage-quota-exceeded"
+
+  /** The HTTP status the API answers it with, when the document says. */
+  val Status: Option[Int] = Some(413)
+}
+
+/** `403 chat.attachment.demo-read-only`: A demo organization does not transcribe: nothing was done. */
+final class ChatAttachmentDemoReadOnlyError private[myle] (d: ErrorDetails) extends PermissionDeniedError(d) {
+  override def context: Json = d.rawContext
+}
+
+object ChatAttachmentDemoReadOnlyError {
+
+  /** The error code of this class. */
+  final val Code = "chat.attachment.demo-read-only"
+
+  /** The HTTP status the API answers it with, when the document says. */
+  val Status: Option[Int] = Some(403)
+}
+
+/** `422 chat.attachment.not-audio`: Only an audio file is transcribed. */
+final class ChatAttachmentNotAudioError private[myle] (d: ErrorDetails, override val context: ChatAttachmentNotAudioContext) extends UnprocessableEntityError(d)
+
+object ChatAttachmentNotAudioError {
+
+  /** The error code of this class. */
+  final val Code = "chat.attachment.not-audio"
+
+  /** The HTTP status the API answers it with, when the document says. */
+  val Status: Option[Int] = Some(422)
+}
+
+/** `410 chat.attachment.expired`: The attachment was ephemeral and its file has been deleted: there is nothing left to
+  * transcribe or rotate.
+  */
+final class ChatAttachmentExpiredError private[myle] (d: ErrorDetails) extends MyleApiError(d) {
+  override def context: Json = d.rawContext
+}
+
+object ChatAttachmentExpiredError {
+
+  /** The error code of this class. */
+  final val Code = "chat.attachment.expired"
+
+  /** The HTTP status the API answers it with, when the document says. */
+  val Status: Option[Int] = Some(410)
+}
+
+/** `404 chat.attachment.no-transcript`: Nobody has asked for this attachment's transcript yet (POST …/transcript starts
+  * it).
+  */
+final class ChatAttachmentNoTranscriptError private[myle] (d: ErrorDetails, override val context: ChatAttachmentNoTranscriptContext) extends NotFoundError(d)
+
+object ChatAttachmentNoTranscriptError {
+
+  /** The error code of this class. */
+  final val Code = "chat.attachment.no-transcript"
+
+  /** The HTTP status the API answers it with, when the document says. */
+  val Status: Option[Int] = Some(404)
+}
+
+/** `403 chat.attachment.not-sender`: Only the sender of the message, or an administrator of the channel, may rotate its
+  * photo. Nothing was changed.
+  */
+final class ChatAttachmentNotSenderError private[myle] (d: ErrorDetails) extends PermissionDeniedError(d) {
+  override def context: Json = d.rawContext
+}
+
+object ChatAttachmentNotSenderError {
+
+  /** The error code of this class. */
+  final val Code = "chat.attachment.not-sender"
+
+  /** The HTTP status the API answers it with, when the document says. */
+  val Status: Option[Int] = Some(403)
+}
+
+/** `415 chat.attachment.not-rotatable`: Only a JPEG, PNG or WebP image can be rotated. Nothing was changed. */
+final class ChatAttachmentNotRotatableError private[myle] (d: ErrorDetails, override val context: ChatAttachmentNotRotatableContext) extends UnsupportedMediaTypeError(d)
+
+object ChatAttachmentNotRotatableError {
+
+  /** The error code of this class. */
+  final val Code = "chat.attachment.not-rotatable"
+
+  /** The HTTP status the API answers it with, when the document says. */
+  val Status: Option[Int] = Some(415)
+}
+
+/** `413 chat.attachment.image-too-large`: The image is too large to be rotated (its decoded size is bounded). Nothing
+  * was changed.
+  */
+final class ChatAttachmentImageTooLargeError private[myle] (d: ErrorDetails) extends PayloadTooLargeError(d) {
+  override def context: Json = d.rawContext
+}
+
+object ChatAttachmentImageTooLargeError {
+
+  /** The error code of this class. */
+  final val Code = "chat.attachment.image-too-large"
+
+  /** The HTTP status the API answers it with, when the document says. */
+  val Status: Option[Int] = Some(413)
+}
+
+/** `409 chat.attachment.shared-demo-asset`: This photo is shared by every demo organization: it is never rewritten.
+  * Nothing was changed.
+  */
+final class ChatAttachmentSharedDemoAssetError private[myle] (d: ErrorDetails) extends ConflictError(d) {
+  override def context: Json = d.rawContext
+}
+
+object ChatAttachmentSharedDemoAssetError {
+
+  /** The error code of this class. */
+  final val Code = "chat.attachment.shared-demo-asset"
+
+  /** The HTTP status the API answers it with, when the document says. */
+  val Status: Option[Int] = Some(409)
+}
+
+/** `409 chat.attachment.changed`: The attachment changed while it was rotated (deleted, expired or rotated by someone
+  * else). Nothing was changed.
+  */
+final class ChatAttachmentChangedError private[myle] (d: ErrorDetails) extends ConflictError(d) {
+  override def context: Json = d.rawContext
+}
+
+object ChatAttachmentChangedError {
+
+  /** The error code of this class. */
+  final val Code = "chat.attachment.changed"
+
+  /** The HTTP status the API answers it with, when the document says. */
+  val Status: Option[Int] = Some(409)
+}
+
+/** `403 accounting.ledger.tag-scoped`: The caller's tag scope restricts what it sees (a member's, a role's or an
+  * organization key's), and the ledger is not tagged: its entries carry every customer and every invoice. Such a caller
+  * never reads the ledger's lines or amounts; the chart of accounts, its mappings, the fiscal years and the integrity
+  * check stay open to it.
+  */
+final class AccountingLedgerTagScopedError private[myle] (d: ErrorDetails, override val context: AccountingLedgerTagScopedContext) extends PermissionDeniedError(d)
+
+object AccountingLedgerTagScopedError {
+
+  /** The error code of this class. */
+  final val Code = "accounting.ledger.tag-scoped"
+
+  /** The HTTP status the API answers it with, when the document says. */
+  val Status: Option[Int] = Some(403)
+}
+
+/** `409 accounting.ledger.incomplete`: Documents of the period have no entry in the ledger, so the file would leave
+  * them out: pending ones (a validated invoice, a payment of such an invoice, an accepted incoming e-invoice) Myle
+  * books on its next start; missing ones nothing books any more (dated in a closed fiscal year, a payment of an invoice
+  * already booked, an approved expense). The Stripe payout fees are not counted. To take the file as it is anyway, send
+  * allowIncomplete=true.
+  */
+final class AccountingLedgerIncompleteError private[myle] (d: ErrorDetails, override val context: AccountingLedgerIncompleteContext) extends ConflictError(d)
+
+object AccountingLedgerIncompleteError {
+
+  /** The error code of this class. */
+  final val Code = "accounting.ledger.incomplete"
+
+  /** The HTTP status the API answers it with, when the document says. */
+  val Status: Option[Int] = Some(409)
+}
+
+/** `422 accounting.report.period-spans-fiscal-years`: The period meets more than one fiscal year. A report summing the
+  * ledger reads one fiscal year at a time: across a closing it would count the balances twice (the closed year's
+  * movements and the opening entries carrying them), and a FEC would number two entries alike. Ask for each fiscal
+  * year, or a period inside one.
+  */
+final class AccountingReportPeriodSpansFiscalYearsError private[myle] (d: ErrorDetails, override val context: AccountingReportPeriodSpansFiscalYearsContext) extends UnprocessableEntityError(d)
+
+object AccountingReportPeriodSpansFiscalYearsError {
+
+  /** The error code of this class. */
+  final val Code = "accounting.report.period-spans-fiscal-years"
+
+  /** The HTTP status the API answers it with, when the document says. */
+  val Status: Option[Int] = Some(422)
+}
+
+/** `422 accounting.report.too-large`: The report would hold more than this operation answers at once: ask for a shorter
+  * period.
+  */
+final class AccountingReportTooLargeError private[myle] (d: ErrorDetails, override val context: AccountingReportTooLargeContext) extends UnprocessableEntityError(d)
+
+object AccountingReportTooLargeError {
+
+  /** The error code of this class. */
+  final val Code = "accounting.report.too-large"
+
+  /** The HTTP status the API answers it with, when the document says. */
+  val Status: Option[Int] = Some(422)
 }
 
 /** `402 einvoicing.organization.paid-plan-required`: E-invoicing comes with a paid plan: an organization on a trial or
@@ -1983,6 +2769,8 @@ private[myle] object ErrorCodes {
     case "billing.invoice.correction-fixed" => d.rawContext.as[BillingInvoiceCorrectionFixedContext].toOption.map(new BillingInvoiceCorrectionFixedError(d, _))
     case "billing.invoice.not-correctable" => d.rawContext.as[BillingInvoiceNotCorrectableContext].toOption.map(new BillingInvoiceNotCorrectableError(d, _))
     case "billing.invoice.not-duplicable" => d.rawContext.as[BillingInvoiceNotDuplicableContext].toOption.map(new BillingInvoiceNotDuplicableError(d, _))
+    case "billing.invoice.reinvoice-skipped" => d.rawContext.as[BillingInvoiceReinvoiceSkippedContext].toOption.map(new BillingInvoiceReinvoiceSkippedError(d, _))
+    case "billing.invoice.reinvoice-conflict" => Some(new BillingInvoiceReinvoiceConflictError(d))
     case "quotations.quotation.transition-refused" => d.rawContext.as[QuotationQuotationTransitionRefusedContext].toOption.map(new QuotationQuotationTransitionRefusedError(d, _))
     case "quotations.quotation.not-extendable" => d.rawContext.as[QuotationQuotationNotExtendableContext].toOption.map(new QuotationQuotationNotExtendableError(d, _))
     case "quotations.quotation.converted" => d.rawContext.as[QuotationQuotationConvertedContext].toOption.map(new QuotationQuotationConvertedError(d, _))
@@ -2010,6 +2798,55 @@ private[myle] object ErrorCodes {
     case "delivery-notes.delivery-note.deposit-draft-pending" => Some(new DeliveryNoteDeliveryNoteDepositDraftPendingError(d))
     case "delivery-notes.delivery-note.recipient-unsubscribed" => d.rawContext.as[DeliveryNoteDeliveryNoteRecipientUnsubscribedContext].toOption.map(new DeliveryNoteDeliveryNoteRecipientUnsubscribedError(d, _))
     case "delivery-notes.delivery-note.lot-blocked" => d.rawContext.as[DeliveryNoteDeliveryNoteLotBlockedContext].toOption.map(new DeliveryNoteDeliveryNoteLotBlockedError(d, _))
+    case "journal.journal-note.not-author" => Some(new JournalJournalNoteNotAuthorError(d))
+    case "journal.journal-note.empty" => Some(new JournalJournalNoteEmptyError(d))
+    case "journal.journal-note.source-deleted" => d.rawContext.as[JournalJournalNoteSourceDeletedContext].toOption.map(new JournalJournalNoteSourceDeletedError(d, _))
+    case "journal.journal-note.source-ephemeral" => d.rawContext.as[JournalJournalNoteSourceEphemeralContext].toOption.map(new JournalJournalNoteSourceEphemeralError(d, _))
+    case "journal.journal-note.too-many-tags" => d.rawContext.as[JournalJournalNoteTooManyTagsContext].toOption.map(new JournalJournalNoteTooManyTagsError(d, _))
+    case "journal.reaction.invalid-emoji" => Some(new JournalReactionInvalidEmojiError(d))
+    case "journal.attachment.type-not-allowed" => d.rawContext.as[JournalAttachmentTypeNotAllowedContext].toOption.map(new JournalAttachmentTypeNotAllowedError(d, _))
+    case "journal.attachment.file-too-large" => d.rawContext.as[JournalAttachmentFileTooLargeContext].toOption.map(new JournalAttachmentFileTooLargeError(d, _))
+    case "journal.attachment.storage-quota-exceeded" => d.rawContext.as[JournalAttachmentStorageQuotaExceededContext].toOption.map(new JournalAttachmentStorageQuotaExceededError(d, _))
+    case "journal.attachment.demo-read-only" => Some(new JournalAttachmentDemoReadOnlyError(d))
+    case "journal.attachment.not-audio" => d.rawContext.as[JournalAttachmentNotAudioContext].toOption.map(new JournalAttachmentNotAudioError(d, _))
+    case "journal.attachment.expired" => Some(new JournalAttachmentExpiredError(d))
+    case "journal.attachment.no-transcript" => d.rawContext.as[JournalAttachmentNoTranscriptContext].toOption.map(new JournalAttachmentNoTranscriptError(d, _))
+    case "journal.attachment.not-note-author" => Some(new JournalAttachmentNotNoteAuthorError(d))
+    case "journal.attachment.not-rotatable" => d.rawContext.as[JournalAttachmentNotRotatableContext].toOption.map(new JournalAttachmentNotRotatableError(d, _))
+    case "journal.attachment.image-too-large" => Some(new JournalAttachmentImageTooLargeError(d))
+    case "journal.attachment.shared-demo-asset" => Some(new JournalAttachmentSharedDemoAssetError(d))
+    case "journal.attachment.changed" => Some(new JournalAttachmentChangedError(d))
+    case "chat.channel.access-required" => Some(new ChatChannelAccessRequiredError(d))
+    case "chat.channel.join-required" => Some(new ChatChannelJoinRequiredError(d))
+    case "chat.channel.admin-required" => Some(new ChatChannelAdminRequiredError(d))
+    case "chat.channel.default-channel" => Some(new ChatChannelDefaultChannelError(d))
+    case "chat.channel.name-taken" => Some(new ChatChannelNameTakenError(d))
+    case "chat.channel.archived" => Some(new ChatChannelArchivedError(d))
+    case "chat.message.not-sender" => Some(new ChatMessageNotSenderError(d))
+    case "chat.message.system-message" => Some(new ChatMessageSystemMessageError(d))
+    case "chat.message.deleted" => Some(new ChatMessageDeletedError(d))
+    case "chat.message.edit-window-expired" => d.rawContext.as[ChatMessageEditWindowExpiredContext].toOption.map(new ChatMessageEditWindowExpiredError(d, _))
+    case "chat.message.empty" => Some(new ChatMessageEmptyError(d))
+    case "chat.message.consigned-in-journal" => d.rawContext.as[ChatMessageConsignedInJournalContext].toOption.map(new ChatMessageConsignedInJournalError(d, _))
+    case "chat.message.own-message" => Some(new ChatMessageOwnMessageError(d))
+    case "chat.reaction.invalid-emoji" => Some(new ChatReactionInvalidEmojiError(d))
+    case "chat.block.self" => Some(new ChatBlockSelfError(d))
+    case "chat.attachment.type-not-allowed" => d.rawContext.as[ChatAttachmentTypeNotAllowedContext].toOption.map(new ChatAttachmentTypeNotAllowedError(d, _))
+    case "chat.attachment.file-too-large" => d.rawContext.as[ChatAttachmentFileTooLargeContext].toOption.map(new ChatAttachmentFileTooLargeError(d, _))
+    case "chat.attachment.storage-quota-exceeded" => d.rawContext.as[ChatAttachmentStorageQuotaExceededContext].toOption.map(new ChatAttachmentStorageQuotaExceededError(d, _))
+    case "chat.attachment.demo-read-only" => Some(new ChatAttachmentDemoReadOnlyError(d))
+    case "chat.attachment.not-audio" => d.rawContext.as[ChatAttachmentNotAudioContext].toOption.map(new ChatAttachmentNotAudioError(d, _))
+    case "chat.attachment.expired" => Some(new ChatAttachmentExpiredError(d))
+    case "chat.attachment.no-transcript" => d.rawContext.as[ChatAttachmentNoTranscriptContext].toOption.map(new ChatAttachmentNoTranscriptError(d, _))
+    case "chat.attachment.not-sender" => Some(new ChatAttachmentNotSenderError(d))
+    case "chat.attachment.not-rotatable" => d.rawContext.as[ChatAttachmentNotRotatableContext].toOption.map(new ChatAttachmentNotRotatableError(d, _))
+    case "chat.attachment.image-too-large" => Some(new ChatAttachmentImageTooLargeError(d))
+    case "chat.attachment.shared-demo-asset" => Some(new ChatAttachmentSharedDemoAssetError(d))
+    case "chat.attachment.changed" => Some(new ChatAttachmentChangedError(d))
+    case "accounting.ledger.tag-scoped" => d.rawContext.as[AccountingLedgerTagScopedContext].toOption.map(new AccountingLedgerTagScopedError(d, _))
+    case "accounting.ledger.incomplete" => d.rawContext.as[AccountingLedgerIncompleteContext].toOption.map(new AccountingLedgerIncompleteError(d, _))
+    case "accounting.report.period-spans-fiscal-years" => d.rawContext.as[AccountingReportPeriodSpansFiscalYearsContext].toOption.map(new AccountingReportPeriodSpansFiscalYearsError(d, _))
+    case "accounting.report.too-large" => d.rawContext.as[AccountingReportTooLargeContext].toOption.map(new AccountingReportTooLargeError(d, _))
     case "einvoicing.organization.paid-plan-required" => Some(new EinvoicingOrganizationPaidPlanRequiredError(d))
     case "einvoicing.organization.not-subject" => Some(new EinvoicingOrganizationNotSubjectError(d))
     case "einvoicing.connection.not-connected" => Some(new EinvoicingConnectionNotConnectedError(d))
@@ -2101,6 +2938,8 @@ private[myle] object ErrorCodes {
     "billing.invoice.correction-fixed" -> "BillingInvoiceCorrectionFixedError",
     "billing.invoice.not-correctable" -> "BillingInvoiceNotCorrectableError",
     "billing.invoice.not-duplicable" -> "BillingInvoiceNotDuplicableError",
+    "billing.invoice.reinvoice-skipped" -> "BillingInvoiceReinvoiceSkippedError",
+    "billing.invoice.reinvoice-conflict" -> "BillingInvoiceReinvoiceConflictError",
     "quotations.quotation.transition-refused" -> "QuotationQuotationTransitionRefusedError",
     "quotations.quotation.not-extendable" -> "QuotationQuotationNotExtendableError",
     "quotations.quotation.converted" -> "QuotationQuotationConvertedError",
@@ -2128,6 +2967,55 @@ private[myle] object ErrorCodes {
     "delivery-notes.delivery-note.deposit-draft-pending" -> "DeliveryNoteDeliveryNoteDepositDraftPendingError",
     "delivery-notes.delivery-note.recipient-unsubscribed" -> "DeliveryNoteDeliveryNoteRecipientUnsubscribedError",
     "delivery-notes.delivery-note.lot-blocked" -> "DeliveryNoteDeliveryNoteLotBlockedError",
+    "journal.journal-note.not-author" -> "JournalJournalNoteNotAuthorError",
+    "journal.journal-note.empty" -> "JournalJournalNoteEmptyError",
+    "journal.journal-note.source-deleted" -> "JournalJournalNoteSourceDeletedError",
+    "journal.journal-note.source-ephemeral" -> "JournalJournalNoteSourceEphemeralError",
+    "journal.journal-note.too-many-tags" -> "JournalJournalNoteTooManyTagsError",
+    "journal.reaction.invalid-emoji" -> "JournalReactionInvalidEmojiError",
+    "journal.attachment.type-not-allowed" -> "JournalAttachmentTypeNotAllowedError",
+    "journal.attachment.file-too-large" -> "JournalAttachmentFileTooLargeError",
+    "journal.attachment.storage-quota-exceeded" -> "JournalAttachmentStorageQuotaExceededError",
+    "journal.attachment.demo-read-only" -> "JournalAttachmentDemoReadOnlyError",
+    "journal.attachment.not-audio" -> "JournalAttachmentNotAudioError",
+    "journal.attachment.expired" -> "JournalAttachmentExpiredError",
+    "journal.attachment.no-transcript" -> "JournalAttachmentNoTranscriptError",
+    "journal.attachment.not-note-author" -> "JournalAttachmentNotNoteAuthorError",
+    "journal.attachment.not-rotatable" -> "JournalAttachmentNotRotatableError",
+    "journal.attachment.image-too-large" -> "JournalAttachmentImageTooLargeError",
+    "journal.attachment.shared-demo-asset" -> "JournalAttachmentSharedDemoAssetError",
+    "journal.attachment.changed" -> "JournalAttachmentChangedError",
+    "chat.channel.access-required" -> "ChatChannelAccessRequiredError",
+    "chat.channel.join-required" -> "ChatChannelJoinRequiredError",
+    "chat.channel.admin-required" -> "ChatChannelAdminRequiredError",
+    "chat.channel.default-channel" -> "ChatChannelDefaultChannelError",
+    "chat.channel.name-taken" -> "ChatChannelNameTakenError",
+    "chat.channel.archived" -> "ChatChannelArchivedError",
+    "chat.message.not-sender" -> "ChatMessageNotSenderError",
+    "chat.message.system-message" -> "ChatMessageSystemMessageError",
+    "chat.message.deleted" -> "ChatMessageDeletedError",
+    "chat.message.edit-window-expired" -> "ChatMessageEditWindowExpiredError",
+    "chat.message.empty" -> "ChatMessageEmptyError",
+    "chat.message.consigned-in-journal" -> "ChatMessageConsignedInJournalError",
+    "chat.message.own-message" -> "ChatMessageOwnMessageError",
+    "chat.reaction.invalid-emoji" -> "ChatReactionInvalidEmojiError",
+    "chat.block.self" -> "ChatBlockSelfError",
+    "chat.attachment.type-not-allowed" -> "ChatAttachmentTypeNotAllowedError",
+    "chat.attachment.file-too-large" -> "ChatAttachmentFileTooLargeError",
+    "chat.attachment.storage-quota-exceeded" -> "ChatAttachmentStorageQuotaExceededError",
+    "chat.attachment.demo-read-only" -> "ChatAttachmentDemoReadOnlyError",
+    "chat.attachment.not-audio" -> "ChatAttachmentNotAudioError",
+    "chat.attachment.expired" -> "ChatAttachmentExpiredError",
+    "chat.attachment.no-transcript" -> "ChatAttachmentNoTranscriptError",
+    "chat.attachment.not-sender" -> "ChatAttachmentNotSenderError",
+    "chat.attachment.not-rotatable" -> "ChatAttachmentNotRotatableError",
+    "chat.attachment.image-too-large" -> "ChatAttachmentImageTooLargeError",
+    "chat.attachment.shared-demo-asset" -> "ChatAttachmentSharedDemoAssetError",
+    "chat.attachment.changed" -> "ChatAttachmentChangedError",
+    "accounting.ledger.tag-scoped" -> "AccountingLedgerTagScopedError",
+    "accounting.ledger.incomplete" -> "AccountingLedgerIncompleteError",
+    "accounting.report.period-spans-fiscal-years" -> "AccountingReportPeriodSpansFiscalYearsError",
+    "accounting.report.too-large" -> "AccountingReportTooLargeError",
     "einvoicing.organization.paid-plan-required" -> "EinvoicingOrganizationPaidPlanRequiredError",
     "einvoicing.organization.not-subject" -> "EinvoicingOrganizationNotSubjectError",
     "einvoicing.connection.not-connected" -> "EinvoicingConnectionNotConnectedError",

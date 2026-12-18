@@ -58,6 +58,8 @@ final class HttpCore {
         final String path;
         Map<String, List<String>> query = Map.of();
         ObjectNode body;
+        /** A body sent as it is (a {@code multipart/form-data} upload); {@code body} is then null. */
+        byte[] rawBody;
         String contentType;
         String accept;
         boolean idempotent;
@@ -80,6 +82,7 @@ final class HttpCore {
             this.path = c.path;
             this.query = c.query;
             this.body = c.body;
+            this.rawBody = c.rawBody;
             this.contentType = c.contentType;
             this.accept = c.accept;
             this.idempotent = c.idempotent;
@@ -96,6 +99,13 @@ final class HttpCore {
         Call body(ObjectNode body, String contentType) {
             this.body = body;
             this.contentType = contentType;
+            return this;
+        }
+
+        /** The body is a {@code multipart/form-data} upload: these bytes, with the Content-Type that names the boundary. */
+        Call multipart(Multipart.Body body) {
+            this.rawBody = body.bytes();
+            this.contentType = body.contentType();
             return this;
         }
 
@@ -298,7 +308,10 @@ final class HttpCore {
             headers.put("Accept-Language", language);
         }
         HttpRequest.BodyPublisher publisher = HttpRequest.BodyPublishers.noBody();
-        if (call.body != null) {
+        if (call.rawBody != null) {
+            publisher = HttpRequest.BodyPublishers.ofByteArray(call.rawBody);
+            headers.put("Content-Type", call.contentType);
+        } else if (call.body != null) {
             publisher = HttpRequest.BodyPublishers.ofByteArray(Json.write(call.body));
             headers.put("Content-Type", call.contentType != null ? call.contentType : "application/json");
         }

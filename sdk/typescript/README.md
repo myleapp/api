@@ -4,7 +4,7 @@ The official TypeScript/Node SDK of the [Myle API](https://developers.myleapp.fr
 error class per error code, auto-pagination, idempotent retries, `ETag` / `If-Match`. ESM, Node ≥ 20, no
 dependency. Generated from the API's OpenAPI document by `sdk/generator` (Apache-2.0).
 
-SDK version `0.2.0`, built against `Myle-API-Version: 2026-11-21`.
+SDK version `0.3.0`, built against `Myle-API-Version: 2026-11-21`.
 
 ```sh
 npm install @myleapp/myle
@@ -155,6 +155,8 @@ try {
 | `billing.invoice.correction-fixed` | 409 | `BillingInvoiceCorrectionFixedError` |
 | `billing.invoice.not-correctable` | 409 | `BillingInvoiceNotCorrectableError` |
 | `billing.invoice.not-duplicable` | — | `BillingInvoiceNotDuplicableError` |
+| `billing.invoice.reinvoice-skipped` | — | `BillingInvoiceReinvoiceSkippedError` |
+| `billing.invoice.reinvoice-conflict` | — | `BillingInvoiceReinvoiceConflictError` |
 | `quotations.quotation.transition-refused` | 409 | `QuotationQuotationTransitionRefusedError` |
 | `quotations.quotation.not-extendable` | 409 | `QuotationQuotationNotExtendableError` |
 | `quotations.quotation.converted` | 409 | `QuotationQuotationConvertedError` |
@@ -182,6 +184,55 @@ try {
 | `delivery-notes.delivery-note.deposit-draft-pending` | 409 | `DeliveryNoteDeliveryNoteDepositDraftPendingError` |
 | `delivery-notes.delivery-note.recipient-unsubscribed` | — | `DeliveryNoteDeliveryNoteRecipientUnsubscribedError` |
 | `delivery-notes.delivery-note.lot-blocked` | 409 | `DeliveryNoteDeliveryNoteLotBlockedError` |
+| `journal.journal-note.not-author` | 403 | `JournalJournalNoteNotAuthorError` |
+| `journal.journal-note.empty` | 422 | `JournalJournalNoteEmptyError` |
+| `journal.journal-note.source-deleted` | 409 | `JournalJournalNoteSourceDeletedError` |
+| `journal.journal-note.source-ephemeral` | 409 | `JournalJournalNoteSourceEphemeralError` |
+| `journal.journal-note.too-many-tags` | 422 | `JournalJournalNoteTooManyTagsError` |
+| `journal.reaction.invalid-emoji` | 422 | `JournalReactionInvalidEmojiError` |
+| `journal.attachment.type-not-allowed` | 415 | `JournalAttachmentTypeNotAllowedError` |
+| `journal.attachment.file-too-large` | 413 | `JournalAttachmentFileTooLargeError` |
+| `journal.attachment.storage-quota-exceeded` | 413 | `JournalAttachmentStorageQuotaExceededError` |
+| `journal.attachment.demo-read-only` | 403 | `JournalAttachmentDemoReadOnlyError` |
+| `journal.attachment.not-audio` | 422 | `JournalAttachmentNotAudioError` |
+| `journal.attachment.expired` | 410 | `JournalAttachmentExpiredError` |
+| `journal.attachment.no-transcript` | 404 | `JournalAttachmentNoTranscriptError` |
+| `journal.attachment.not-note-author` | 403 | `JournalAttachmentNotNoteAuthorError` |
+| `journal.attachment.not-rotatable` | 415 | `JournalAttachmentNotRotatableError` |
+| `journal.attachment.image-too-large` | 413 | `JournalAttachmentImageTooLargeError` |
+| `journal.attachment.shared-demo-asset` | 409 | `JournalAttachmentSharedDemoAssetError` |
+| `journal.attachment.changed` | 409 | `JournalAttachmentChangedError` |
+| `chat.channel.access-required` | 403 | `ChatChannelAccessRequiredError` |
+| `chat.channel.join-required` | 403 | `ChatChannelJoinRequiredError` |
+| `chat.channel.admin-required` | 403 | `ChatChannelAdminRequiredError` |
+| `chat.channel.default-channel` | 409 | `ChatChannelDefaultChannelError` |
+| `chat.channel.name-taken` | 409 | `ChatChannelNameTakenError` |
+| `chat.channel.archived` | 409 | `ChatChannelArchivedError` |
+| `chat.message.not-sender` | 403 | `ChatMessageNotSenderError` |
+| `chat.message.system-message` | 409 | `ChatMessageSystemMessageError` |
+| `chat.message.deleted` | 409 | `ChatMessageDeletedError` |
+| `chat.message.edit-window-expired` | 409 | `ChatMessageEditWindowExpiredError` |
+| `chat.message.empty` | 422 | `ChatMessageEmptyError` |
+| `chat.message.consigned-in-journal` | 409 | `ChatMessageConsignedInJournalError` |
+| `chat.message.own-message` | 422 | `ChatMessageOwnMessageError` |
+| `chat.reaction.invalid-emoji` | 422 | `ChatReactionInvalidEmojiError` |
+| `chat.block.self` | 422 | `ChatBlockSelfError` |
+| `chat.attachment.type-not-allowed` | 415 | `ChatAttachmentTypeNotAllowedError` |
+| `chat.attachment.file-too-large` | 413 | `ChatAttachmentFileTooLargeError` |
+| `chat.attachment.storage-quota-exceeded` | 413 | `ChatAttachmentStorageQuotaExceededError` |
+| `chat.attachment.demo-read-only` | 403 | `ChatAttachmentDemoReadOnlyError` |
+| `chat.attachment.not-audio` | 422 | `ChatAttachmentNotAudioError` |
+| `chat.attachment.expired` | 410 | `ChatAttachmentExpiredError` |
+| `chat.attachment.no-transcript` | 404 | `ChatAttachmentNoTranscriptError` |
+| `chat.attachment.not-sender` | 403 | `ChatAttachmentNotSenderError` |
+| `chat.attachment.not-rotatable` | 415 | `ChatAttachmentNotRotatableError` |
+| `chat.attachment.image-too-large` | 413 | `ChatAttachmentImageTooLargeError` |
+| `chat.attachment.shared-demo-asset` | 409 | `ChatAttachmentSharedDemoAssetError` |
+| `chat.attachment.changed` | 409 | `ChatAttachmentChangedError` |
+| `accounting.ledger.tag-scoped` | 403 | `AccountingLedgerTagScopedError` |
+| `accounting.ledger.incomplete` | 409 | `AccountingLedgerIncompleteError` |
+| `accounting.report.period-spans-fiscal-years` | 422 | `AccountingReportPeriodSpansFiscalYearsError` |
+| `accounting.report.too-large` | 422 | `AccountingReportTooLargeError` |
 | `einvoicing.organization.paid-plan-required` | 402 | `EinvoicingOrganizationPaidPlanRequiredError` |
 | `einvoicing.organization.not-subject` | 409 | `EinvoicingOrganizationNotSubjectError` |
 | `einvoicing.connection.not-connected` | 409 | `EinvoicingConnectionNotConnectedError` |
@@ -286,6 +337,108 @@ operation (a Node `DeprecationWarning` by default).
 | `revoke(apiKeyId)` | `DELETE /me/api-keys/{apiKeyId}` | Revoke one of my API keys |
 | `update(apiKeyId)` | `PATCH /me/api-keys/{apiKeyId}` | Change one of my API keys |
 | `rotate(apiKeyId)` | `POST /me/api-keys/{apiKeyId}/rotate` | Rotate one of my API keys |
+
+### `myle.me.journal`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `getUnreadSummary()` | `GET /me/journal/unread-summary` | Count what the caller has not read in the journals |
+
+### `myle.me.chat`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `getMeUnreadSummary()` | `GET /me/chat/unread-summary` | Count what the caller has not read in the discussions |
+| `getMeInbox()` | `GET /me/chat/inbox` | Get what is waiting for the caller |
+
+### `myle.me.chat.blockedUsers`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `getMe()` | `GET /me/chat/blocked-users` | List the people the caller blocked |
+| `blockChatUser(userId)` | `PUT /me/chat/blocked-users/{userId}` | Block a person |
+| `unblockChatUser(userId)` | `DELETE /me/chat/blocked-users/{userId}` | Unblock a person |
+
+### `myle.me.chatMessages`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `getMe()` | `GET /me/chat-messages` | Search the messages of all the caller's channels |
+
+### `myle.me.chatChannels`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `getMe()` | `GET /me/chat-channels` | List the caller's channels |
+| `getMeChatChannel(chatChannelId)` | `GET /me/chat-channels/{chatChannelId}` | Get a channel |
+| `updateMe(chatChannelId)` | `PATCH /me/chat-channels/{chatChannelId}` | Edit a channel |
+| `archive(chatChannelId)` | `POST /me/chat-channels/{chatChannelId}/archive` | Archive a channel |
+| `unarchive(chatChannelId)` | `POST /me/chat-channels/{chatChannelId}/unarchive` | Restore an archived channel |
+| `join(chatChannelId)` | `POST /me/chat-channels/{chatChannelId}/join` | Join a public channel |
+| `leave(chatChannelId)` | `POST /me/chat-channels/{chatChannelId}/leave` | Leave a channel |
+| `setNotificationLevel(chatChannelId)` | `PUT /me/chat-channels/{chatChannelId}/notification-level` | Set the notification level of a channel |
+| `markRead(chatChannelId)` | `POST /me/chat-channels/{chatChannelId}/mark-read` | Mark a channel read |
+| `signalChatTyping(chatChannelId)` | `POST /me/chat-channels/{chatChannelId}/typing` | Say the caller is typing in a channel |
+
+### `myle.me.chatChannels.members`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `add(chatChannelId, userId)` | `PUT /me/chat-channels/{chatChannelId}/members/{userId}` | Add a member to a channel |
+| `remove(chatChannelId, userId)` | `DELETE /me/chat-channels/{chatChannelId}/members/{userId}` | Remove a member from a channel |
+
+### `myle.me.chatChannels.readReceipts`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `list(chatChannelId)` | `GET /me/chat-channels/{chatChannelId}/read-receipts` | List who has read a channel |
+
+### `myle.me.chatChannels.activity`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `list(chatChannelId)` | `GET /me/chat-channels/{chatChannelId}/activity` | Count the messages per day |
+
+### `myle.me.chatChannels.messages`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `listChat(chatChannelId)` | `GET /me/chat-channels/{chatChannelId}/messages` | List a channel's messages |
+| `createChat(chatChannelId)` | `POST /me/chat-channels/{chatChannelId}/messages` | Write a message |
+| `getChat(chatChannelId, chatMessageId)` | `GET /me/chat-channels/{chatChannelId}/messages/{chatMessageId}` | Get a message |
+| `deleteChat(chatChannelId, chatMessageId)` | `DELETE /me/chat-channels/{chatChannelId}/messages/{chatMessageId}` | Delete a message |
+| `updateChat(chatChannelId, chatMessageId)` | `PATCH /me/chat-channels/{chatChannelId}/messages/{chatMessageId}` | Edit a message |
+| `reportChat(chatChannelId, chatMessageId)` | `POST /me/chat-channels/{chatChannelId}/messages/{chatMessageId}/report` | Report a message |
+| `getChatLinkPreview(chatChannelId, chatMessageId)` | `GET /me/chat-channels/{chatChannelId}/messages/{chatMessageId}/link-preview` | Get the card of a link in a message |
+| `getChatThread(chatChannelId, chatMessageId)` | `GET /me/chat-channels/{chatChannelId}/messages/{chatMessageId}/thread` | Get a thread |
+| `followChatThread(chatChannelId, chatMessageId)` | `POST /me/chat-channels/{chatChannelId}/messages/{chatMessageId}/follow-thread` | Follow a thread |
+| `unfollowChatThread(chatChannelId, chatMessageId)` | `POST /me/chat-channels/{chatChannelId}/messages/{chatMessageId}/unfollow-thread` | Stop following a thread |
+| `markChatThreadRead(chatChannelId, chatMessageId)` | `POST /me/chat-channels/{chatChannelId}/messages/{chatMessageId}/mark-thread-read` | Mark a thread read |
+
+### `myle.me.chatChannels.messages.reactions`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `addChatMessage(chatChannelId, chatMessageId, reactionId)` | `PUT /me/chat-channels/{chatChannelId}/messages/{chatMessageId}/reactions/{reactionId}` | React to a message |
+| `removeChatMessage(chatChannelId, chatMessageId, reactionId)` | `DELETE /me/chat-channels/{chatChannelId}/messages/{chatMessageId}/reactions/{reactionId}` | Take back a reaction to a message |
+
+### `myle.me.chatChannels.attachments`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `uploadChat(chatChannelId)` | `POST /me/chat-channels/{chatChannelId}/attachments` | Upload a file to a channel |
+| `deleteChat(chatChannelId, chatAttachmentId)` | `DELETE /me/chat-channels/{chatChannelId}/attachments/{chatAttachmentId}` | Cancel an upload |
+| `getChatTranscript(chatChannelId, chatAttachmentId)` | `GET /me/chat-channels/{chatChannelId}/attachments/{chatAttachmentId}/transcript` | Read the transcript of a voice note |
+| `requestChatTranscript(chatChannelId, chatAttachmentId)` | `POST /me/chat-channels/{chatChannelId}/attachments/{chatAttachmentId}/transcript` | Transcribe a voice note |
+| `rotateChat(chatChannelId, chatAttachmentId)` | `POST /me/chat-channels/{chatChannelId}/attachments/{chatAttachmentId}/rotate` | Rotate a photo of a message |
+
+### `myle.me.presence`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `setMe()` | `PUT /me/presence` | Declare a device's presence |
+| `getMeSettings()` | `GET /me/presence/settings` | Get the caller's presence settings |
+| `updateMeSettings()` | `PATCH /me/presence/settings` | Change the caller's presence settings |
 
 ### `myle.organization('organization_…')`
 
@@ -520,6 +673,36 @@ operation (a Node `DeprecationWarning` by default).
 | `list()` | `GET /organizations/{id}/delivery-modes` | List the delivery modes |
 | `get(deliveryModeId)` | `GET /organizations/{id}/delivery-modes/{deliveryModeId}` | Get a delivery mode |
 
+### `myle.organization('organization_…').journalNotes`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `list()` | `GET /organizations/{id}/journal-notes` | List the journal's notes |
+| `create()` | `POST /organizations/{id}/journal-notes` | File a note in the journal |
+| `listPinned()` | `GET /organizations/{id}/journal-notes/pinned` | List the pinned notes |
+| `listTags()` | `GET /organizations/{id}/journal-notes/tags` | List the journal's tags |
+| `listActivity()` | `GET /organizations/{id}/journal-notes/activity` | Count the notes per day |
+| `listJournalReadReceipts()` | `GET /organizations/{id}/journal-notes/read-receipts` | List who has read the journal |
+| `markJournalRead()` | `POST /organizations/{id}/journal-notes/mark-read` | Mark the journal read |
+| `get(journalNoteId)` | `GET /organizations/{id}/journal-notes/{journalNoteId}` | Get a journal note |
+| `delete(journalNoteId)` | `DELETE /organizations/{id}/journal-notes/{journalNoteId}` | Delete a journal note |
+| `update(journalNoteId)` | `PATCH /organizations/{id}/journal-notes/{journalNoteId}` | Edit a journal note |
+| `pin(journalNoteId)` | `POST /organizations/{id}/journal-notes/{journalNoteId}/pin` | Pin a journal note |
+| `unpin(journalNoteId)` | `POST /organizations/{id}/journal-notes/{journalNoteId}/unpin` | Unpin a journal note |
+
+### `myle.organization('organization_…').journalNotes.revisions`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `list(journalNoteId)` | `GET /organizations/{id}/journal-notes/{journalNoteId}/revisions` | List a journal note's prior versions |
+
+### `myle.organization('organization_…').journalNotes.reactions`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `add(journalNoteId, reactionId)` | `PUT /organizations/{id}/journal-notes/{journalNoteId}/reactions/{reactionId}` | React to a journal note |
+| `remove(journalNoteId, reactionId)` | `DELETE /organizations/{id}/journal-notes/{journalNoteId}/reactions/{reactionId}` | Take back a reaction to a journal note |
+
 ### `myle.organization('organization_…').einvoicing`
 
 | Method | HTTP | Summary |
@@ -562,3 +745,85 @@ operation (a Node `DeprecationWarning` by default).
 | `replaceOnlinePaymentSetting()` | `PUT /organizations/{id}/payments-account/online-payment` | Turn the online payment of invoices on or off |
 | `listSepaFees()` | `GET /organizations/{id}/payments-account/sepa-fees` | List the SEPA debits' fees |
 | `getSepaQuota()` | `GET /organizations/{id}/payments-account/sepa-quota` | Get the SEPA quota |
+
+### `myle.organization('organization_…').chartAccounts`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `list()` | `GET /organizations/{id}/chart-accounts` | List the chart of accounts |
+
+### `myle.organization('organization_…').chartAccountMappings`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `list()` | `GET /organizations/{id}/chart-account-mappings` | List the account mappings |
+
+### `myle.organization('organization_…').journalEntries`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `list()` | `GET /organizations/{id}/journal-entries` | List the journal entries |
+| `get(journalEntryId)` | `GET /organizations/{id}/journal-entries/{journalEntryId}` | Get a journal entry |
+
+### `myle.organization('organization_…').journalLines`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `list()` | `GET /organizations/{id}/journal-lines` | List the journal lines |
+
+### `myle.organization('organization_…').fiscalYears`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `list()` | `GET /organizations/{id}/fiscal-years` | List the fiscal years |
+| `get(fiscalYearId)` | `GET /organizations/{id}/fiscal-years/{fiscalYearId}` | Get a fiscal year |
+
+### `myle.organization('organization_…').reports`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `getTrialBalance()` | `GET /organizations/{id}/reports/trial-balance` | Get the trial balance |
+| `getGeneralLedger()` | `GET /organizations/{id}/reports/general-ledger` | Get the general ledger of an account |
+| `getFinancialStatements()` | `GET /organizations/{id}/reports/financial-statements` | Get the financial statements |
+| `downloadPdf()` | `GET /organizations/{id}/reports/financial-statements` | Get the financial statements as a PDF file |
+| `getVatReturn()` | `GET /organizations/{id}/reports/vat-return` | Get the VAT return |
+| `getFec()` | `GET /organizations/{id}/reports/fec` | Get the FEC |
+| `getLedgerIntegrity()` | `GET /organizations/{id}/reports/ledger-integrity` | Check the ledger's integrity |
+| `getInvoiceAccountingExport()` | `GET /organizations/{id}/reports/invoice-accounting-export` | Export a period's invoices for an accounting software |
+
+### `myle.organization('organization_…').vatDeclarations`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `list()` | `GET /organizations/{id}/vat-declarations` | List a year's VAT declarations |
+| `get(vatDeclarationId)` | `GET /organizations/{id}/vat-declarations/{vatDeclarationId}` | Get a VAT declaration |
+| `getBoxSources(vatDeclarationId)` | `GET /organizations/{id}/vat-declarations/{vatDeclarationId}/box-sources` | Get the lines behind a box of a VAT declaration |
+
+### `myle.organization('organization_…').journalAttachments`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `upload()` | `POST /organizations/{id}/journal-attachments` | Upload a file to the logbook |
+| `delete(journalAttachmentId)` | `DELETE /organizations/{id}/journal-attachments/{journalAttachmentId}` | Cancel an upload |
+| `getTranscript(journalAttachmentId)` | `GET /organizations/{id}/journal-attachments/{journalAttachmentId}/transcript` | Read the transcript of a voice note |
+| `requestTranscript(journalAttachmentId)` | `POST /organizations/{id}/journal-attachments/{journalAttachmentId}/transcript` | Transcribe a voice note |
+| `rotate(journalAttachmentId)` | `POST /organizations/{id}/journal-attachments/{journalAttachmentId}/rotate` | Rotate a photo of a note |
+
+### `myle.organization('organization_…').chatChannels`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `list()` | `GET /organizations/{id}/chat-channels` | List the organization's channels |
+| `create()` | `POST /organizations/{id}/chat-channels` | Create a channel |
+
+### `myle.organization('organization_…').chatDocumentReferences`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `list()` | `GET /organizations/{id}/chat-document-references` | Search the documents a message may refer to |
+
+### `myle.organization('organization_…').presence`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `getOrganization()` | `GET /organizations/{id}/presence` | Get who is there in an organization |

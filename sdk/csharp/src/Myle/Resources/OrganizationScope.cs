@@ -32,10 +32,22 @@ public sealed class OrganizationScope
         Orders = new Orders(http, organizationId);
         DeliveryNotes = new DeliveryNotes(http, organizationId);
         DeliveryModes = new DeliveryModes(http, organizationId);
+        JournalNotes = new JournalNotes(http, organizationId);
         Einvoicing = new EinvoicingResource(http, organizationId);
         Einvoices = new Einvoices(http, organizationId);
         IncomingEinvoices = new IncomingEinvoices(http, organizationId);
         PaymentsAccount = new PaymentsAccountResource(http, organizationId);
+        ChartAccounts = new ChartAccounts(http, organizationId);
+        ChartAccountMappings = new ChartAccountMappings(http, organizationId);
+        JournalEntries = new JournalEntries(http, organizationId);
+        JournalLines = new JournalLines(http, organizationId);
+        FiscalYears = new FiscalYears(http, organizationId);
+        Reports = new Reports(http, organizationId);
+        VatDeclarations = new VatDeclarations(http, organizationId);
+        JournalAttachments = new JournalAttachments(http, organizationId);
+        ChatChannels = new ChatChannels(http, organizationId);
+        ChatDocumentReferences = new ChatDocumentReferences(http, organizationId);
+        Presence = new PresenceResource(http, organizationId);
     }
 
     /// <summary>The organization's id (<c>organization_…</c>).</summary>
@@ -90,6 +102,12 @@ public sealed class OrganizationScope
     public DeliveryModes DeliveryModes { get; }
 
     /// <summary>
+    /// The organization's shared logbook: dated notes written or consigned from a chat message, their tags, reactions,
+    /// pins, revisions, and who has read the journal. <c>/organizations/{id}/journal-notes</c>.
+    /// </summary>
+    public JournalNotes JournalNotes { get; }
+
+    /// <summary>
     /// E-invoicing through the organization's approved platform (SuperPDP): its connection and address, a customer's
     /// routing, the e-invoice of an invoice, and the e-invoices suppliers send. <c>/organizations/{id}/einvoicing</c>.
     /// </summary>
@@ -113,6 +131,79 @@ public sealed class OrganizationScope
     /// payment status. <c>/organizations/{id}/payments-account</c>.
     /// </summary>
     public PaymentsAccountResource PaymentsAccount { get; }
+
+    /// <summary>
+    /// The organization's books, read only: the chart of accounts, the journal entries and their lines, the fiscal
+    /// years, the trial balance, the general ledger, the financial statements, the VAT return and declarations, the
+    /// FEC. <c>/organizations/{id}/chart-accounts</c>.
+    /// </summary>
+    public ChartAccounts ChartAccounts { get; }
+
+    /// <summary>
+    /// The organization's books, read only: the chart of accounts, the journal entries and their lines, the fiscal
+    /// years, the trial balance, the general ledger, the financial statements, the VAT return and declarations, the
+    /// FEC. <c>/organizations/{id}/chart-account-mappings</c>.
+    /// </summary>
+    public ChartAccountMappings ChartAccountMappings { get; }
+
+    /// <summary>
+    /// The organization's books, read only: the chart of accounts, the journal entries and their lines, the fiscal
+    /// years, the trial balance, the general ledger, the financial statements, the VAT return and declarations, the
+    /// FEC. <c>/organizations/{id}/journal-entries</c>.
+    /// </summary>
+    public JournalEntries JournalEntries { get; }
+
+    /// <summary>
+    /// The organization's books, read only: the chart of accounts, the journal entries and their lines, the fiscal
+    /// years, the trial balance, the general ledger, the financial statements, the VAT return and declarations, the
+    /// FEC. <c>/organizations/{id}/journal-lines</c>.
+    /// </summary>
+    public JournalLines JournalLines { get; }
+
+    /// <summary>
+    /// The organization's books, read only: the chart of accounts, the journal entries and their lines, the fiscal
+    /// years, the trial balance, the general ledger, the financial statements, the VAT return and declarations, the
+    /// FEC. <c>/organizations/{id}/fiscal-years</c>.
+    /// </summary>
+    public FiscalYears FiscalYears { get; }
+
+    /// <summary>
+    /// The organization's books, read only: the chart of accounts, the journal entries and their lines, the fiscal
+    /// years, the trial balance, the general ledger, the financial statements, the VAT return and declarations, the
+    /// FEC. <c>/organizations/{id}/reports</c>.
+    /// </summary>
+    public Reports Reports { get; }
+
+    /// <summary>
+    /// The organization's books, read only: the chart of accounts, the journal entries and their lines, the fiscal
+    /// years, the trial balance, the general ledger, the financial statements, the VAT return and declarations, the
+    /// FEC. <c>/organizations/{id}/vat-declarations</c>.
+    /// </summary>
+    public VatDeclarations VatDeclarations { get; }
+
+    /// <summary>
+    /// The files of the logbook (« Journal de bord »): uploaded first, then sent with a note; the transcript of a voice
+    /// note and the rotation of a photo. <c>/organizations/{id}/journal-attachments</c>.
+    /// </summary>
+    public JournalAttachments JournalAttachments { get; }
+
+    /// <summary>
+    /// The organization's discussions: channels and their members, messages, reactions, threads, search, the inbox, the
+    /// unread counts and the people the caller blocked. <c>/organizations/{id}/chat-channels</c>.
+    /// </summary>
+    public ChatChannels ChatChannels { get; }
+
+    /// <summary>
+    /// The organization's discussions: channels and their members, messages, reactions, threads, search, the inbox, the
+    /// unread counts and the people the caller blocked. <c>/organizations/{id}/chat-document-references</c>.
+    /// </summary>
+    public ChatDocumentReferences ChatDocumentReferences { get; }
+
+    /// <summary>
+    /// Who is there: what the caller declares of their devices, whether they show their status, and the presence of an
+    /// organization's members. <c>/organizations/{id}/presence</c>.
+    /// </summary>
+    public PresenceResource Presence { get; }
 
     /// <inheritdoc cref="GetAsync(RequestOptions, CancellationToken)"/>
     public Task<Organization> GetAsync(CancellationToken cancellationToken = default) =>

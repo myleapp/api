@@ -1129,6 +1129,50 @@ public sealed class BillingInvoiceNotDuplicableException : MyleApiException
 }
 
 /// <summary>
+/// <c>billing.invoice.reinvoice-skipped</c>: This invoice is left out of the batch re-billing (POST …/batch-reinvoice):
+/// nothing was created for it, the rest of the batch went through. Its preview (…/batch-reinvoice-preview) counts these
+/// by reason.
+/// </summary>
+/// <remarks>
+/// The document names no operation answering it, so its HTTP status is the one received.
+/// </remarks>
+public sealed class BillingInvoiceReinvoiceSkippedException : MyleApiException
+{
+    /// <summary>The error code of this class.</summary>
+    public const string ErrorCode = "billing.invoice.reinvoice-skipped";
+
+    /// <summary>The HTTP status the document gives this code; null when it names none.</summary>
+    public static int? ErrorStatus => null;
+
+    /// <summary>An exception from an error answer.</summary>
+    public BillingInvoiceReinvoiceSkippedException(MyleApiErrorDetails details) : base(details) =>
+        Context = ReadContext(base.Context, MyleJsonContext.Default.BillingInvoiceReinvoiceSkippedContext);
+
+    /// <summary>The detail of the error, typed.</summary>
+    public new BillingInvoiceReinvoiceSkippedContext Context { get; }
+}
+
+/// <summary>
+/// <c>billing.invoice.reinvoice-conflict</c>: The batch re-billing was refused whole and nothing was written: an
+/// invoice it issued would not have equalled its credit note, or the credit notes changed while it ran. Read the
+/// preview again, then retry.
+/// </summary>
+/// <remarks>
+/// The document names no operation answering it, so its HTTP status is the one received.
+/// </remarks>
+public sealed class BillingInvoiceReinvoiceConflictException : MyleApiException
+{
+    /// <summary>The error code of this class.</summary>
+    public const string ErrorCode = "billing.invoice.reinvoice-conflict";
+
+    /// <summary>The HTTP status the document gives this code; null when it names none.</summary>
+    public static int? ErrorStatus => null;
+
+    /// <summary>An exception from an error answer.</summary>
+    public BillingInvoiceReinvoiceConflictException(MyleApiErrorDetails details) : base(details) { }
+}
+
+/// <summary>
 /// <c>409 quotations.quotation.transition-refused</c>: The quotation's status does not lead to the one asked: a
 /// quotation is shared while VALIDATED, approved while SHARED, ordered or billed while APPROVED, and cancelled unless
 /// it was converted (ORDERED, INVOICED). Nothing was written.
@@ -1677,6 +1721,872 @@ public sealed class DeliveryNoteDeliveryNoteLotBlockedException : ConflictExcept
 }
 
 /// <summary>
+/// <c>403 journal.journal-note.not-author</c>: A journal note is edited and deleted by its author, by the member who
+/// consigned it, and, for a deletion, by a member who manages the organization's roles. Nothing was written.
+/// </summary>
+public sealed class JournalJournalNoteNotAuthorException : PermissionDeniedException
+{
+    /// <summary>The error code of this class.</summary>
+    public const string ErrorCode = "journal.journal-note.not-author";
+
+    /// <summary>The HTTP status the document gives this code; null when it names none.</summary>
+    public static int? ErrorStatus => 403;
+
+    /// <summary>An exception from an error answer.</summary>
+    public JournalJournalNoteNotAuthorException(MyleApiErrorDetails details) : base(details) { }
+}
+
+/// <summary>
+/// <c>422 journal.journal-note.empty</c>: A journal note carries something: text, a file, or the chat message it
+/// consigns. Nothing was written.
+/// </summary>
+public sealed class JournalJournalNoteEmptyException : UnprocessableEntityException
+{
+    /// <summary>The error code of this class.</summary>
+    public const string ErrorCode = "journal.journal-note.empty";
+
+    /// <summary>The HTTP status the document gives this code; null when it names none.</summary>
+    public static int? ErrorStatus => 422;
+
+    /// <summary>An exception from an error answer.</summary>
+    public JournalJournalNoteEmptyException(MyleApiErrorDetails details) : base(details) { }
+}
+
+/// <summary>
+/// <c>409 journal.journal-note.source-deleted</c>: The chat message to consign was deleted: it is no longer a message a
+/// journal note can point at.
+/// </summary>
+public sealed class JournalJournalNoteSourceDeletedException : ConflictException
+{
+    /// <summary>The error code of this class.</summary>
+    public const string ErrorCode = "journal.journal-note.source-deleted";
+
+    /// <summary>The HTTP status the document gives this code; null when it names none.</summary>
+    public static int? ErrorStatus => 409;
+
+    /// <summary>An exception from an error answer.</summary>
+    public JournalJournalNoteSourceDeletedException(MyleApiErrorDetails details) : base(details) =>
+        Context = ReadContext(base.Context, MyleJsonContext.Default.JournalJournalNoteSourceDeletedContext);
+
+    /// <summary>The detail of the error, typed.</summary>
+    public new JournalJournalNoteSourceDeletedContext Context { get; }
+}
+
+/// <summary>
+/// <c>409 journal.journal-note.source-ephemeral</c>: The chat message to consign carries a file that expires: a note
+/// points at its message instead of copying it, so the file would vanish from the journal on its deadline, against the
+/// sender's choice. Nothing was written.
+/// </summary>
+public sealed class JournalJournalNoteSourceEphemeralException : ConflictException
+{
+    /// <summary>The error code of this class.</summary>
+    public const string ErrorCode = "journal.journal-note.source-ephemeral";
+
+    /// <summary>The HTTP status the document gives this code; null when it names none.</summary>
+    public static int? ErrorStatus => 409;
+
+    /// <summary>An exception from an error answer.</summary>
+    public JournalJournalNoteSourceEphemeralException(MyleApiErrorDetails details) : base(details) =>
+        Context = ReadContext(base.Context, MyleJsonContext.Default.JournalJournalNoteSourceEphemeralContext);
+
+    /// <summary>The detail of the error, typed.</summary>
+    public new JournalJournalNoteSourceEphemeralContext Context { get; }
+}
+
+/// <summary>
+/// <c>422 journal.journal-note.too-many-tags</c>: A journal note carries at most ten hashtags, those of its body and
+/// those added. Nothing was written.
+/// </summary>
+public sealed class JournalJournalNoteTooManyTagsException : UnprocessableEntityException
+{
+    /// <summary>The error code of this class.</summary>
+    public const string ErrorCode = "journal.journal-note.too-many-tags";
+
+    /// <summary>The HTTP status the document gives this code; null when it names none.</summary>
+    public static int? ErrorStatus => 422;
+
+    /// <summary>An exception from an error answer.</summary>
+    public JournalJournalNoteTooManyTagsException(MyleApiErrorDetails details) : base(details) =>
+        Context = ReadContext(base.Context, MyleJsonContext.Default.JournalJournalNoteTooManyTagsContext);
+
+    /// <summary>The detail of the error, typed.</summary>
+    public new JournalJournalNoteTooManyTagsContext Context { get; }
+}
+
+/// <summary>
+/// <c>422 journal.reaction.invalid-emoji</c>: A reaction is one emoji of sixteen characters at most; the path named
+/// something else.
+/// </summary>
+public sealed class JournalReactionInvalidEmojiException : UnprocessableEntityException
+{
+    /// <summary>The error code of this class.</summary>
+    public const string ErrorCode = "journal.reaction.invalid-emoji";
+
+    /// <summary>The HTTP status the document gives this code; null when it names none.</summary>
+    public static int? ErrorStatus => 422;
+
+    /// <summary>An exception from an error answer.</summary>
+    public JournalReactionInvalidEmojiException(MyleApiErrorDetails details) : base(details) { }
+}
+
+/// <summary>
+/// <c>415 journal.attachment.type-not-allowed</c>: The file's type is not one the logbook keeps (documents, images,
+/// audio, video; a demo organization takes images and audio only). Nothing was stored.
+/// </summary>
+public sealed class JournalAttachmentTypeNotAllowedException : UnsupportedMediaTypeException
+{
+    /// <summary>The error code of this class.</summary>
+    public const string ErrorCode = "journal.attachment.type-not-allowed";
+
+    /// <summary>The HTTP status the document gives this code; null when it names none.</summary>
+    public static int? ErrorStatus => 415;
+
+    /// <summary>An exception from an error answer.</summary>
+    public JournalAttachmentTypeNotAllowedException(MyleApiErrorDetails details) : base(details) =>
+        Context = ReadContext(base.Context, MyleJsonContext.Default.JournalAttachmentTypeNotAllowedContext);
+
+    /// <summary>The detail of the error, typed.</summary>
+    public new JournalAttachmentTypeNotAllowedContext Context { get; }
+}
+
+/// <summary>
+/// <c>413 journal.attachment.file-too-large</c>: The file is larger than its type allows (25 MB; 20 MB for a video).
+/// Nothing was stored.
+/// </summary>
+public sealed class JournalAttachmentFileTooLargeException : PayloadTooLargeException
+{
+    /// <summary>The error code of this class.</summary>
+    public const string ErrorCode = "journal.attachment.file-too-large";
+
+    /// <summary>The HTTP status the document gives this code; null when it names none.</summary>
+    public static int? ErrorStatus => 413;
+
+    /// <summary>An exception from an error answer.</summary>
+    public JournalAttachmentFileTooLargeException(MyleApiErrorDetails details) : base(details) =>
+        Context = ReadContext(base.Context, MyleJsonContext.Default.JournalAttachmentFileTooLargeContext);
+
+    /// <summary>The detail of the error, typed.</summary>
+    public new JournalAttachmentFileTooLargeContext Context { get; }
+}
+
+/// <summary>
+/// <c>413 journal.attachment.storage-quota-exceeded</c>: The organization's storage for attachments, shared by the
+/// discussions and the logbook, would be exceeded. Nothing was stored.
+/// </summary>
+public sealed class JournalAttachmentStorageQuotaExceededException : PayloadTooLargeException
+{
+    /// <summary>The error code of this class.</summary>
+    public const string ErrorCode = "journal.attachment.storage-quota-exceeded";
+
+    /// <summary>The HTTP status the document gives this code; null when it names none.</summary>
+    public static int? ErrorStatus => 413;
+
+    /// <summary>An exception from an error answer.</summary>
+    public JournalAttachmentStorageQuotaExceededException(MyleApiErrorDetails details) : base(details) =>
+        Context = ReadContext(base.Context, MyleJsonContext.Default.JournalAttachmentStorageQuotaExceededContext);
+
+    /// <summary>The detail of the error, typed.</summary>
+    public new JournalAttachmentStorageQuotaExceededContext Context { get; }
+}
+
+/// <summary>
+/// <c>403 journal.attachment.demo-read-only</c>: A demo organization does not transcribe: nothing was done.
+/// </summary>
+public sealed class JournalAttachmentDemoReadOnlyException : PermissionDeniedException
+{
+    /// <summary>The error code of this class.</summary>
+    public const string ErrorCode = "journal.attachment.demo-read-only";
+
+    /// <summary>The HTTP status the document gives this code; null when it names none.</summary>
+    public static int? ErrorStatus => 403;
+
+    /// <summary>An exception from an error answer.</summary>
+    public JournalAttachmentDemoReadOnlyException(MyleApiErrorDetails details) : base(details) { }
+}
+
+/// <summary>
+/// <c>422 journal.attachment.not-audio</c>: Only an audio file is transcribed.
+/// </summary>
+public sealed class JournalAttachmentNotAudioException : UnprocessableEntityException
+{
+    /// <summary>The error code of this class.</summary>
+    public const string ErrorCode = "journal.attachment.not-audio";
+
+    /// <summary>The HTTP status the document gives this code; null when it names none.</summary>
+    public static int? ErrorStatus => 422;
+
+    /// <summary>An exception from an error answer.</summary>
+    public JournalAttachmentNotAudioException(MyleApiErrorDetails details) : base(details) =>
+        Context = ReadContext(base.Context, MyleJsonContext.Default.JournalAttachmentNotAudioContext);
+
+    /// <summary>The detail of the error, typed.</summary>
+    public new JournalAttachmentNotAudioContext Context { get; }
+}
+
+/// <summary>
+/// <c>410 journal.attachment.expired</c>: The attachment was ephemeral and its file has been deleted: there is nothing
+/// left to transcribe or rotate.
+/// </summary>
+public sealed class JournalAttachmentExpiredException : MyleApiException
+{
+    /// <summary>The error code of this class.</summary>
+    public const string ErrorCode = "journal.attachment.expired";
+
+    /// <summary>The HTTP status the document gives this code; null when it names none.</summary>
+    public static int? ErrorStatus => 410;
+
+    /// <summary>An exception from an error answer.</summary>
+    public JournalAttachmentExpiredException(MyleApiErrorDetails details) : base(details) { }
+}
+
+/// <summary>
+/// <c>404 journal.attachment.no-transcript</c>: Nobody has asked for this attachment's transcript yet (POST
+/// …/transcript starts it).
+/// </summary>
+public sealed class JournalAttachmentNoTranscriptException : NotFoundException
+{
+    /// <summary>The error code of this class.</summary>
+    public const string ErrorCode = "journal.attachment.no-transcript";
+
+    /// <summary>The HTTP status the document gives this code; null when it names none.</summary>
+    public static int? ErrorStatus => 404;
+
+    /// <summary>An exception from an error answer.</summary>
+    public JournalAttachmentNoTranscriptException(MyleApiErrorDetails details) : base(details) =>
+        Context = ReadContext(base.Context, MyleJsonContext.Default.JournalAttachmentNoTranscriptContext);
+
+    /// <summary>The detail of the error, typed.</summary>
+    public new JournalAttachmentNoTranscriptContext Context { get; }
+}
+
+/// <summary>
+/// <c>403 journal.attachment.not-note-author</c>: Only the author of the note, the member who filed it, or a member who
+/// manages roles may rotate its photo. Nothing was changed.
+/// </summary>
+public sealed class JournalAttachmentNotNoteAuthorException : PermissionDeniedException
+{
+    /// <summary>The error code of this class.</summary>
+    public const string ErrorCode = "journal.attachment.not-note-author";
+
+    /// <summary>The HTTP status the document gives this code; null when it names none.</summary>
+    public static int? ErrorStatus => 403;
+
+    /// <summary>An exception from an error answer.</summary>
+    public JournalAttachmentNotNoteAuthorException(MyleApiErrorDetails details) : base(details) { }
+}
+
+/// <summary>
+/// <c>415 journal.attachment.not-rotatable</c>: Only a JPEG, PNG or WebP image can be rotated. Nothing was changed.
+/// </summary>
+public sealed class JournalAttachmentNotRotatableException : UnsupportedMediaTypeException
+{
+    /// <summary>The error code of this class.</summary>
+    public const string ErrorCode = "journal.attachment.not-rotatable";
+
+    /// <summary>The HTTP status the document gives this code; null when it names none.</summary>
+    public static int? ErrorStatus => 415;
+
+    /// <summary>An exception from an error answer.</summary>
+    public JournalAttachmentNotRotatableException(MyleApiErrorDetails details) : base(details) =>
+        Context = ReadContext(base.Context, MyleJsonContext.Default.JournalAttachmentNotRotatableContext);
+
+    /// <summary>The detail of the error, typed.</summary>
+    public new JournalAttachmentNotRotatableContext Context { get; }
+}
+
+/// <summary>
+/// <c>413 journal.attachment.image-too-large</c>: The image is too large to be rotated (its decoded size is bounded).
+/// Nothing was changed.
+/// </summary>
+public sealed class JournalAttachmentImageTooLargeException : PayloadTooLargeException
+{
+    /// <summary>The error code of this class.</summary>
+    public const string ErrorCode = "journal.attachment.image-too-large";
+
+    /// <summary>The HTTP status the document gives this code; null when it names none.</summary>
+    public static int? ErrorStatus => 413;
+
+    /// <summary>An exception from an error answer.</summary>
+    public JournalAttachmentImageTooLargeException(MyleApiErrorDetails details) : base(details) { }
+}
+
+/// <summary>
+/// <c>409 journal.attachment.shared-demo-asset</c>: This photo is shared by every demo organization: it is never
+/// rewritten. Nothing was changed.
+/// </summary>
+public sealed class JournalAttachmentSharedDemoAssetException : ConflictException
+{
+    /// <summary>The error code of this class.</summary>
+    public const string ErrorCode = "journal.attachment.shared-demo-asset";
+
+    /// <summary>The HTTP status the document gives this code; null when it names none.</summary>
+    public static int? ErrorStatus => 409;
+
+    /// <summary>An exception from an error answer.</summary>
+    public JournalAttachmentSharedDemoAssetException(MyleApiErrorDetails details) : base(details) { }
+}
+
+/// <summary>
+/// <c>409 journal.attachment.changed</c>: The attachment changed while it was rotated (deleted, expired or rotated by
+/// someone else). Nothing was changed.
+/// </summary>
+public sealed class JournalAttachmentChangedException : ConflictException
+{
+    /// <summary>The error code of this class.</summary>
+    public const string ErrorCode = "journal.attachment.changed";
+
+    /// <summary>The HTTP status the document gives this code; null when it names none.</summary>
+    public static int? ErrorStatus => 409;
+
+    /// <summary>An exception from an error answer.</summary>
+    public JournalAttachmentChangedException(MyleApiErrorDetails details) : base(details) { }
+}
+
+/// <summary>
+/// <c>403 chat.channel.access-required</c>: The caller lost the right to use the discussions in the channel's
+/// organization: its channels are closed to them until it is given back.
+/// </summary>
+public sealed class ChatChannelAccessRequiredException : PermissionDeniedException
+{
+    /// <summary>The error code of this class.</summary>
+    public const string ErrorCode = "chat.channel.access-required";
+
+    /// <summary>The HTTP status the document gives this code; null when it names none.</summary>
+    public static int? ErrorStatus => 403;
+
+    /// <summary>An exception from an error answer.</summary>
+    public ChatChannelAccessRequiredException(MyleApiErrorDetails details) : base(details) { }
+}
+
+/// <summary>
+/// <c>403 chat.channel.join-required</c>: This gesture needs the caller to be a member of the channel, and they are
+/// not. A public channel is joined first.
+/// </summary>
+public sealed class ChatChannelJoinRequiredException : PermissionDeniedException
+{
+    /// <summary>The error code of this class.</summary>
+    public const string ErrorCode = "chat.channel.join-required";
+
+    /// <summary>The HTTP status the document gives this code; null when it names none.</summary>
+    public static int? ErrorStatus => 403;
+
+    /// <summary>An exception from an error answer.</summary>
+    public ChatChannelJoinRequiredException(MyleApiErrorDetails details) : base(details) { }
+}
+
+/// <summary>
+/// <c>403 chat.channel.admin-required</c>: This gesture is for the channel's administrators (and, on a public channel,
+/// for the members who manage the organization's channels). Nothing was changed.
+/// </summary>
+public sealed class ChatChannelAdminRequiredException : PermissionDeniedException
+{
+    /// <summary>The error code of this class.</summary>
+    public const string ErrorCode = "chat.channel.admin-required";
+
+    /// <summary>The HTTP status the document gives this code; null when it names none.</summary>
+    public static int? ErrorStatus => 403;
+
+    /// <summary>An exception from an error answer.</summary>
+    public ChatChannelAdminRequiredException(MyleApiErrorDetails details) : base(details) { }
+}
+
+/// <summary>
+/// <c>409 chat.channel.default-channel</c>: The organization's default channel keeps its identity: it is neither
+/// archived, left nor emptied. Nothing was changed.
+/// </summary>
+public sealed class ChatChannelDefaultChannelException : ConflictException
+{
+    /// <summary>The error code of this class.</summary>
+    public const string ErrorCode = "chat.channel.default-channel";
+
+    /// <summary>The HTTP status the document gives this code; null when it names none.</summary>
+    public static int? ErrorStatus => 409;
+
+    /// <summary>An exception from an error answer.</summary>
+    public ChatChannelDefaultChannelException(MyleApiErrorDetails details) : base(details) { }
+}
+
+/// <summary>
+/// <c>409 chat.channel.name-taken</c>: A live channel of the organization already bears this name. Nothing was written.
+/// </summary>
+public sealed class ChatChannelNameTakenException : ConflictException
+{
+    /// <summary>The error code of this class.</summary>
+    public const string ErrorCode = "chat.channel.name-taken";
+
+    /// <summary>The HTTP status the document gives this code; null when it names none.</summary>
+    public static int? ErrorStatus => 409;
+
+    /// <summary>An exception from an error answer.</summary>
+    public ChatChannelNameTakenException(MyleApiErrorDetails details) : base(details) { }
+}
+
+/// <summary>
+/// <c>409 chat.channel.archived</c>: The channel is archived: nothing is written in it until it is restored. Nothing
+/// was changed.
+/// </summary>
+public sealed class ChatChannelArchivedException : ConflictException
+{
+    /// <summary>The error code of this class.</summary>
+    public const string ErrorCode = "chat.channel.archived";
+
+    /// <summary>The HTTP status the document gives this code; null when it names none.</summary>
+    public static int? ErrorStatus => 409;
+
+    /// <summary>An exception from an error answer.</summary>
+    public ChatChannelArchivedException(MyleApiErrorDetails details) : base(details) { }
+}
+
+/// <summary>
+/// <c>403 chat.message.not-sender</c>: A message is edited by its sender alone, and deleted by its sender or by a
+/// channel administrator. Nothing was changed.
+/// </summary>
+public sealed class ChatMessageNotSenderException : PermissionDeniedException
+{
+    /// <summary>The error code of this class.</summary>
+    public const string ErrorCode = "chat.message.not-sender";
+
+    /// <summary>The HTTP status the document gives this code; null when it names none.</summary>
+    public static int? ErrorStatus => 403;
+
+    /// <summary>An exception from an error answer.</summary>
+    public ChatMessageNotSenderException(MyleApiErrorDetails details) : base(details) { }
+}
+
+/// <summary>
+/// <c>409 chat.message.system-message</c>: A service line (« a rejoint le canal ») tells who joined or left: it is
+/// neither edited, deleted nor opened as a thread. Nothing was changed.
+/// </summary>
+public sealed class ChatMessageSystemMessageException : ConflictException
+{
+    /// <summary>The error code of this class.</summary>
+    public const string ErrorCode = "chat.message.system-message";
+
+    /// <summary>The HTTP status the document gives this code; null when it names none.</summary>
+    public static int? ErrorStatus => 409;
+
+    /// <summary>An exception from an error answer.</summary>
+    public ChatMessageSystemMessageException(MyleApiErrorDetails details) : base(details) { }
+}
+
+/// <summary>
+/// <c>409 chat.message.deleted</c>: The message was deleted: it is not edited any more. Nothing was changed.
+/// </summary>
+public sealed class ChatMessageDeletedException : ConflictException
+{
+    /// <summary>The error code of this class.</summary>
+    public const string ErrorCode = "chat.message.deleted";
+
+    /// <summary>The HTTP status the document gives this code; null when it names none.</summary>
+    public static int? ErrorStatus => 409;
+
+    /// <summary>An exception from an error answer.</summary>
+    public ChatMessageDeletedException(MyleApiErrorDetails details) : base(details) { }
+}
+
+/// <summary>
+/// <c>409 chat.message.edit-window-expired</c>: A message is edited during the fifteen minutes that follow it; this one
+/// is older. Nothing was changed.
+/// </summary>
+public sealed class ChatMessageEditWindowExpiredException : ConflictException
+{
+    /// <summary>The error code of this class.</summary>
+    public const string ErrorCode = "chat.message.edit-window-expired";
+
+    /// <summary>The HTTP status the document gives this code; null when it names none.</summary>
+    public static int? ErrorStatus => 409;
+
+    /// <summary>An exception from an error answer.</summary>
+    public ChatMessageEditWindowExpiredException(MyleApiErrorDetails details) : base(details) =>
+        Context = ReadContext(base.Context, MyleJsonContext.Default.ChatMessageEditWindowExpiredContext);
+
+    /// <summary>The detail of the error, typed.</summary>
+    public new ChatMessageEditWindowExpiredContext Context { get; }
+}
+
+/// <summary>
+/// <c>422 chat.message.empty</c>: A message carries something: text, or a file the sender already uploaded and may
+/// link. Nothing was written.
+/// </summary>
+public sealed class ChatMessageEmptyException : UnprocessableEntityException
+{
+    /// <summary>The error code of this class.</summary>
+    public const string ErrorCode = "chat.message.empty";
+
+    /// <summary>The HTTP status the document gives this code; null when it names none.</summary>
+    public static int? ErrorStatus => 422;
+
+    /// <summary>An exception from an error answer.</summary>
+    public ChatMessageEmptyException(MyleApiErrorDetails details) : base(details) { }
+}
+
+/// <summary>
+/// <c>409 chat.message.consigned-in-journal</c>: A journal note consigns this message, and holds its files: delete the
+/// note first. Nothing was deleted.
+/// </summary>
+public sealed class ChatMessageConsignedInJournalException : ConflictException
+{
+    /// <summary>The error code of this class.</summary>
+    public const string ErrorCode = "chat.message.consigned-in-journal";
+
+    /// <summary>The HTTP status the document gives this code; null when it names none.</summary>
+    public static int? ErrorStatus => 409;
+
+    /// <summary>An exception from an error answer.</summary>
+    public ChatMessageConsignedInJournalException(MyleApiErrorDetails details) : base(details) =>
+        Context = ReadContext(base.Context, MyleJsonContext.Default.ChatMessageConsignedInJournalContext);
+
+    /// <summary>The detail of the error, typed.</summary>
+    public new ChatMessageConsignedInJournalContext Context { get; }
+}
+
+/// <summary>
+/// <c>422 chat.message.own-message</c>: One does not report one's own message. Nothing was recorded.
+/// </summary>
+public sealed class ChatMessageOwnMessageException : UnprocessableEntityException
+{
+    /// <summary>The error code of this class.</summary>
+    public const string ErrorCode = "chat.message.own-message";
+
+    /// <summary>The HTTP status the document gives this code; null when it names none.</summary>
+    public static int? ErrorStatus => 422;
+
+    /// <summary>An exception from an error answer.</summary>
+    public ChatMessageOwnMessageException(MyleApiErrorDetails details) : base(details) { }
+}
+
+/// <summary>
+/// <c>422 chat.reaction.invalid-emoji</c>: A reaction is one emoji of sixteen characters at most; the path named
+/// something else.
+/// </summary>
+public sealed class ChatReactionInvalidEmojiException : UnprocessableEntityException
+{
+    /// <summary>The error code of this class.</summary>
+    public const string ErrorCode = "chat.reaction.invalid-emoji";
+
+    /// <summary>The HTTP status the document gives this code; null when it names none.</summary>
+    public static int? ErrorStatus => 422;
+
+    /// <summary>An exception from an error answer.</summary>
+    public ChatReactionInvalidEmojiException(MyleApiErrorDetails details) : base(details) { }
+}
+
+/// <summary>
+/// <c>422 chat.block.self</c>: One does not block oneself. Nothing was recorded.
+/// </summary>
+public sealed class ChatBlockSelfException : UnprocessableEntityException
+{
+    /// <summary>The error code of this class.</summary>
+    public const string ErrorCode = "chat.block.self";
+
+    /// <summary>The HTTP status the document gives this code; null when it names none.</summary>
+    public static int? ErrorStatus => 422;
+
+    /// <summary>An exception from an error answer.</summary>
+    public ChatBlockSelfException(MyleApiErrorDetails details) : base(details) { }
+}
+
+/// <summary>
+/// <c>415 chat.attachment.type-not-allowed</c>: The file's type is not one the discussions keep (documents, images,
+/// audio, video; a demo organization takes images and audio only). Nothing was stored.
+/// </summary>
+public sealed class ChatAttachmentTypeNotAllowedException : UnsupportedMediaTypeException
+{
+    /// <summary>The error code of this class.</summary>
+    public const string ErrorCode = "chat.attachment.type-not-allowed";
+
+    /// <summary>The HTTP status the document gives this code; null when it names none.</summary>
+    public static int? ErrorStatus => 415;
+
+    /// <summary>An exception from an error answer.</summary>
+    public ChatAttachmentTypeNotAllowedException(MyleApiErrorDetails details) : base(details) =>
+        Context = ReadContext(base.Context, MyleJsonContext.Default.ChatAttachmentTypeNotAllowedContext);
+
+    /// <summary>The detail of the error, typed.</summary>
+    public new ChatAttachmentTypeNotAllowedContext Context { get; }
+}
+
+/// <summary>
+/// <c>413 chat.attachment.file-too-large</c>: The file is larger than its type allows (25 MB; 20 MB for a video).
+/// Nothing was stored.
+/// </summary>
+public sealed class ChatAttachmentFileTooLargeException : PayloadTooLargeException
+{
+    /// <summary>The error code of this class.</summary>
+    public const string ErrorCode = "chat.attachment.file-too-large";
+
+    /// <summary>The HTTP status the document gives this code; null when it names none.</summary>
+    public static int? ErrorStatus => 413;
+
+    /// <summary>An exception from an error answer.</summary>
+    public ChatAttachmentFileTooLargeException(MyleApiErrorDetails details) : base(details) =>
+        Context = ReadContext(base.Context, MyleJsonContext.Default.ChatAttachmentFileTooLargeContext);
+
+    /// <summary>The detail of the error, typed.</summary>
+    public new ChatAttachmentFileTooLargeContext Context { get; }
+}
+
+/// <summary>
+/// <c>413 chat.attachment.storage-quota-exceeded</c>: The organization's storage for attachments, shared by the
+/// discussions and the logbook, would be exceeded. Nothing was stored.
+/// </summary>
+public sealed class ChatAttachmentStorageQuotaExceededException : PayloadTooLargeException
+{
+    /// <summary>The error code of this class.</summary>
+    public const string ErrorCode = "chat.attachment.storage-quota-exceeded";
+
+    /// <summary>The HTTP status the document gives this code; null when it names none.</summary>
+    public static int? ErrorStatus => 413;
+
+    /// <summary>An exception from an error answer.</summary>
+    public ChatAttachmentStorageQuotaExceededException(MyleApiErrorDetails details) : base(details) =>
+        Context = ReadContext(base.Context, MyleJsonContext.Default.ChatAttachmentStorageQuotaExceededContext);
+
+    /// <summary>The detail of the error, typed.</summary>
+    public new ChatAttachmentStorageQuotaExceededContext Context { get; }
+}
+
+/// <summary>
+/// <c>403 chat.attachment.demo-read-only</c>: A demo organization does not transcribe: nothing was done.
+/// </summary>
+public sealed class ChatAttachmentDemoReadOnlyException : PermissionDeniedException
+{
+    /// <summary>The error code of this class.</summary>
+    public const string ErrorCode = "chat.attachment.demo-read-only";
+
+    /// <summary>The HTTP status the document gives this code; null when it names none.</summary>
+    public static int? ErrorStatus => 403;
+
+    /// <summary>An exception from an error answer.</summary>
+    public ChatAttachmentDemoReadOnlyException(MyleApiErrorDetails details) : base(details) { }
+}
+
+/// <summary>
+/// <c>422 chat.attachment.not-audio</c>: Only an audio file is transcribed.
+/// </summary>
+public sealed class ChatAttachmentNotAudioException : UnprocessableEntityException
+{
+    /// <summary>The error code of this class.</summary>
+    public const string ErrorCode = "chat.attachment.not-audio";
+
+    /// <summary>The HTTP status the document gives this code; null when it names none.</summary>
+    public static int? ErrorStatus => 422;
+
+    /// <summary>An exception from an error answer.</summary>
+    public ChatAttachmentNotAudioException(MyleApiErrorDetails details) : base(details) =>
+        Context = ReadContext(base.Context, MyleJsonContext.Default.ChatAttachmentNotAudioContext);
+
+    /// <summary>The detail of the error, typed.</summary>
+    public new ChatAttachmentNotAudioContext Context { get; }
+}
+
+/// <summary>
+/// <c>410 chat.attachment.expired</c>: The attachment was ephemeral and its file has been deleted: there is nothing
+/// left to transcribe or rotate.
+/// </summary>
+public sealed class ChatAttachmentExpiredException : MyleApiException
+{
+    /// <summary>The error code of this class.</summary>
+    public const string ErrorCode = "chat.attachment.expired";
+
+    /// <summary>The HTTP status the document gives this code; null when it names none.</summary>
+    public static int? ErrorStatus => 410;
+
+    /// <summary>An exception from an error answer.</summary>
+    public ChatAttachmentExpiredException(MyleApiErrorDetails details) : base(details) { }
+}
+
+/// <summary>
+/// <c>404 chat.attachment.no-transcript</c>: Nobody has asked for this attachment's transcript yet (POST …/transcript
+/// starts it).
+/// </summary>
+public sealed class ChatAttachmentNoTranscriptException : NotFoundException
+{
+    /// <summary>The error code of this class.</summary>
+    public const string ErrorCode = "chat.attachment.no-transcript";
+
+    /// <summary>The HTTP status the document gives this code; null when it names none.</summary>
+    public static int? ErrorStatus => 404;
+
+    /// <summary>An exception from an error answer.</summary>
+    public ChatAttachmentNoTranscriptException(MyleApiErrorDetails details) : base(details) =>
+        Context = ReadContext(base.Context, MyleJsonContext.Default.ChatAttachmentNoTranscriptContext);
+
+    /// <summary>The detail of the error, typed.</summary>
+    public new ChatAttachmentNoTranscriptContext Context { get; }
+}
+
+/// <summary>
+/// <c>403 chat.attachment.not-sender</c>: Only the sender of the message, or an administrator of the channel, may
+/// rotate its photo. Nothing was changed.
+/// </summary>
+public sealed class ChatAttachmentNotSenderException : PermissionDeniedException
+{
+    /// <summary>The error code of this class.</summary>
+    public const string ErrorCode = "chat.attachment.not-sender";
+
+    /// <summary>The HTTP status the document gives this code; null when it names none.</summary>
+    public static int? ErrorStatus => 403;
+
+    /// <summary>An exception from an error answer.</summary>
+    public ChatAttachmentNotSenderException(MyleApiErrorDetails details) : base(details) { }
+}
+
+/// <summary>
+/// <c>415 chat.attachment.not-rotatable</c>: Only a JPEG, PNG or WebP image can be rotated. Nothing was changed.
+/// </summary>
+public sealed class ChatAttachmentNotRotatableException : UnsupportedMediaTypeException
+{
+    /// <summary>The error code of this class.</summary>
+    public const string ErrorCode = "chat.attachment.not-rotatable";
+
+    /// <summary>The HTTP status the document gives this code; null when it names none.</summary>
+    public static int? ErrorStatus => 415;
+
+    /// <summary>An exception from an error answer.</summary>
+    public ChatAttachmentNotRotatableException(MyleApiErrorDetails details) : base(details) =>
+        Context = ReadContext(base.Context, MyleJsonContext.Default.ChatAttachmentNotRotatableContext);
+
+    /// <summary>The detail of the error, typed.</summary>
+    public new ChatAttachmentNotRotatableContext Context { get; }
+}
+
+/// <summary>
+/// <c>413 chat.attachment.image-too-large</c>: The image is too large to be rotated (its decoded size is bounded).
+/// Nothing was changed.
+/// </summary>
+public sealed class ChatAttachmentImageTooLargeException : PayloadTooLargeException
+{
+    /// <summary>The error code of this class.</summary>
+    public const string ErrorCode = "chat.attachment.image-too-large";
+
+    /// <summary>The HTTP status the document gives this code; null when it names none.</summary>
+    public static int? ErrorStatus => 413;
+
+    /// <summary>An exception from an error answer.</summary>
+    public ChatAttachmentImageTooLargeException(MyleApiErrorDetails details) : base(details) { }
+}
+
+/// <summary>
+/// <c>409 chat.attachment.shared-demo-asset</c>: This photo is shared by every demo organization: it is never
+/// rewritten. Nothing was changed.
+/// </summary>
+public sealed class ChatAttachmentSharedDemoAssetException : ConflictException
+{
+    /// <summary>The error code of this class.</summary>
+    public const string ErrorCode = "chat.attachment.shared-demo-asset";
+
+    /// <summary>The HTTP status the document gives this code; null when it names none.</summary>
+    public static int? ErrorStatus => 409;
+
+    /// <summary>An exception from an error answer.</summary>
+    public ChatAttachmentSharedDemoAssetException(MyleApiErrorDetails details) : base(details) { }
+}
+
+/// <summary>
+/// <c>409 chat.attachment.changed</c>: The attachment changed while it was rotated (deleted, expired or rotated by
+/// someone else). Nothing was changed.
+/// </summary>
+public sealed class ChatAttachmentChangedException : ConflictException
+{
+    /// <summary>The error code of this class.</summary>
+    public const string ErrorCode = "chat.attachment.changed";
+
+    /// <summary>The HTTP status the document gives this code; null when it names none.</summary>
+    public static int? ErrorStatus => 409;
+
+    /// <summary>An exception from an error answer.</summary>
+    public ChatAttachmentChangedException(MyleApiErrorDetails details) : base(details) { }
+}
+
+/// <summary>
+/// <c>403 accounting.ledger.tag-scoped</c>: The caller's tag scope restricts what it sees (a member's, a role's or an
+/// organization key's), and the ledger is not tagged: its entries carry every customer and every invoice. Such a caller
+/// never reads the ledger's lines or amounts; the chart of accounts, its mappings, the fiscal years and the integrity
+/// check stay open to it.
+/// </summary>
+public sealed class AccountingLedgerTagScopedException : PermissionDeniedException
+{
+    /// <summary>The error code of this class.</summary>
+    public const string ErrorCode = "accounting.ledger.tag-scoped";
+
+    /// <summary>The HTTP status the document gives this code; null when it names none.</summary>
+    public static int? ErrorStatus => 403;
+
+    /// <summary>An exception from an error answer.</summary>
+    public AccountingLedgerTagScopedException(MyleApiErrorDetails details) : base(details) =>
+        Context = ReadContext(base.Context, MyleJsonContext.Default.AccountingLedgerTagScopedContext);
+
+    /// <summary>The detail of the error, typed.</summary>
+    public new AccountingLedgerTagScopedContext Context { get; }
+}
+
+/// <summary>
+/// <c>409 accounting.ledger.incomplete</c>: Documents of the period have no entry in the ledger, so the file would
+/// leave them out: pending ones (a validated invoice, a payment of such an invoice, an accepted incoming e-invoice)
+/// Myle books on its next start; missing ones nothing books any more (dated in a closed fiscal year, a payment of an
+/// invoice already booked, an approved expense). The Stripe payout fees are not counted. To take the file as it is
+/// anyway, send allowIncomplete=true.
+/// </summary>
+public sealed class AccountingLedgerIncompleteException : ConflictException
+{
+    /// <summary>The error code of this class.</summary>
+    public const string ErrorCode = "accounting.ledger.incomplete";
+
+    /// <summary>The HTTP status the document gives this code; null when it names none.</summary>
+    public static int? ErrorStatus => 409;
+
+    /// <summary>An exception from an error answer.</summary>
+    public AccountingLedgerIncompleteException(MyleApiErrorDetails details) : base(details) =>
+        Context = ReadContext(base.Context, MyleJsonContext.Default.AccountingLedgerIncompleteContext);
+
+    /// <summary>The detail of the error, typed.</summary>
+    public new AccountingLedgerIncompleteContext Context { get; }
+}
+
+/// <summary>
+/// <c>422 accounting.report.period-spans-fiscal-years</c>: The period meets more than one fiscal year. A report summing
+/// the ledger reads one fiscal year at a time: across a closing it would count the balances twice (the closed year's
+/// movements and the opening entries carrying them), and a FEC would number two entries alike. Ask for each fiscal
+/// year, or a period inside one.
+/// </summary>
+public sealed class AccountingReportPeriodSpansFiscalYearsException : UnprocessableEntityException
+{
+    /// <summary>The error code of this class.</summary>
+    public const string ErrorCode = "accounting.report.period-spans-fiscal-years";
+
+    /// <summary>The HTTP status the document gives this code; null when it names none.</summary>
+    public static int? ErrorStatus => 422;
+
+    /// <summary>An exception from an error answer.</summary>
+    public AccountingReportPeriodSpansFiscalYearsException(MyleApiErrorDetails details) : base(details) =>
+        Context = ReadContext(base.Context, MyleJsonContext.Default.AccountingReportPeriodSpansFiscalYearsContext);
+
+    /// <summary>The detail of the error, typed.</summary>
+    public new AccountingReportPeriodSpansFiscalYearsContext Context { get; }
+}
+
+/// <summary>
+/// <c>422 accounting.report.too-large</c>: The report would hold more than this operation answers at once: ask for a
+/// shorter period.
+/// </summary>
+public sealed class AccountingReportTooLargeException : UnprocessableEntityException
+{
+    /// <summary>The error code of this class.</summary>
+    public const string ErrorCode = "accounting.report.too-large";
+
+    /// <summary>The HTTP status the document gives this code; null when it names none.</summary>
+    public static int? ErrorStatus => 422;
+
+    /// <summary>An exception from an error answer.</summary>
+    public AccountingReportTooLargeException(MyleApiErrorDetails details) : base(details) =>
+        Context = ReadContext(base.Context, MyleJsonContext.Default.AccountingReportTooLargeContext);
+
+    /// <summary>The detail of the error, typed.</summary>
+    public new AccountingReportTooLargeContext Context { get; }
+}
+
+/// <summary>
 /// <c>402 einvoicing.organization.paid-plan-required</c>: E-invoicing comes with a paid plan: an organization on a
 /// trial or without a paid subscription cannot connect to the e-invoicing platform, nor submit invoices unless it
 /// connected before. Nothing was done.
@@ -2178,6 +3088,8 @@ public static class MyleErrorCatalog
         ["billing.invoice.correction-fixed"] = typeof(BillingInvoiceCorrectionFixedException),
         ["billing.invoice.not-correctable"] = typeof(BillingInvoiceNotCorrectableException),
         ["billing.invoice.not-duplicable"] = typeof(BillingInvoiceNotDuplicableException),
+        ["billing.invoice.reinvoice-skipped"] = typeof(BillingInvoiceReinvoiceSkippedException),
+        ["billing.invoice.reinvoice-conflict"] = typeof(BillingInvoiceReinvoiceConflictException),
         ["quotations.quotation.transition-refused"] = typeof(QuotationQuotationTransitionRefusedException),
         ["quotations.quotation.not-extendable"] = typeof(QuotationQuotationNotExtendableException),
         ["quotations.quotation.converted"] = typeof(QuotationQuotationConvertedException),
@@ -2205,6 +3117,55 @@ public static class MyleErrorCatalog
         ["delivery-notes.delivery-note.deposit-draft-pending"] = typeof(DeliveryNoteDeliveryNoteDepositDraftPendingException),
         ["delivery-notes.delivery-note.recipient-unsubscribed"] = typeof(DeliveryNoteDeliveryNoteRecipientUnsubscribedException),
         ["delivery-notes.delivery-note.lot-blocked"] = typeof(DeliveryNoteDeliveryNoteLotBlockedException),
+        ["journal.journal-note.not-author"] = typeof(JournalJournalNoteNotAuthorException),
+        ["journal.journal-note.empty"] = typeof(JournalJournalNoteEmptyException),
+        ["journal.journal-note.source-deleted"] = typeof(JournalJournalNoteSourceDeletedException),
+        ["journal.journal-note.source-ephemeral"] = typeof(JournalJournalNoteSourceEphemeralException),
+        ["journal.journal-note.too-many-tags"] = typeof(JournalJournalNoteTooManyTagsException),
+        ["journal.reaction.invalid-emoji"] = typeof(JournalReactionInvalidEmojiException),
+        ["journal.attachment.type-not-allowed"] = typeof(JournalAttachmentTypeNotAllowedException),
+        ["journal.attachment.file-too-large"] = typeof(JournalAttachmentFileTooLargeException),
+        ["journal.attachment.storage-quota-exceeded"] = typeof(JournalAttachmentStorageQuotaExceededException),
+        ["journal.attachment.demo-read-only"] = typeof(JournalAttachmentDemoReadOnlyException),
+        ["journal.attachment.not-audio"] = typeof(JournalAttachmentNotAudioException),
+        ["journal.attachment.expired"] = typeof(JournalAttachmentExpiredException),
+        ["journal.attachment.no-transcript"] = typeof(JournalAttachmentNoTranscriptException),
+        ["journal.attachment.not-note-author"] = typeof(JournalAttachmentNotNoteAuthorException),
+        ["journal.attachment.not-rotatable"] = typeof(JournalAttachmentNotRotatableException),
+        ["journal.attachment.image-too-large"] = typeof(JournalAttachmentImageTooLargeException),
+        ["journal.attachment.shared-demo-asset"] = typeof(JournalAttachmentSharedDemoAssetException),
+        ["journal.attachment.changed"] = typeof(JournalAttachmentChangedException),
+        ["chat.channel.access-required"] = typeof(ChatChannelAccessRequiredException),
+        ["chat.channel.join-required"] = typeof(ChatChannelJoinRequiredException),
+        ["chat.channel.admin-required"] = typeof(ChatChannelAdminRequiredException),
+        ["chat.channel.default-channel"] = typeof(ChatChannelDefaultChannelException),
+        ["chat.channel.name-taken"] = typeof(ChatChannelNameTakenException),
+        ["chat.channel.archived"] = typeof(ChatChannelArchivedException),
+        ["chat.message.not-sender"] = typeof(ChatMessageNotSenderException),
+        ["chat.message.system-message"] = typeof(ChatMessageSystemMessageException),
+        ["chat.message.deleted"] = typeof(ChatMessageDeletedException),
+        ["chat.message.edit-window-expired"] = typeof(ChatMessageEditWindowExpiredException),
+        ["chat.message.empty"] = typeof(ChatMessageEmptyException),
+        ["chat.message.consigned-in-journal"] = typeof(ChatMessageConsignedInJournalException),
+        ["chat.message.own-message"] = typeof(ChatMessageOwnMessageException),
+        ["chat.reaction.invalid-emoji"] = typeof(ChatReactionInvalidEmojiException),
+        ["chat.block.self"] = typeof(ChatBlockSelfException),
+        ["chat.attachment.type-not-allowed"] = typeof(ChatAttachmentTypeNotAllowedException),
+        ["chat.attachment.file-too-large"] = typeof(ChatAttachmentFileTooLargeException),
+        ["chat.attachment.storage-quota-exceeded"] = typeof(ChatAttachmentStorageQuotaExceededException),
+        ["chat.attachment.demo-read-only"] = typeof(ChatAttachmentDemoReadOnlyException),
+        ["chat.attachment.not-audio"] = typeof(ChatAttachmentNotAudioException),
+        ["chat.attachment.expired"] = typeof(ChatAttachmentExpiredException),
+        ["chat.attachment.no-transcript"] = typeof(ChatAttachmentNoTranscriptException),
+        ["chat.attachment.not-sender"] = typeof(ChatAttachmentNotSenderException),
+        ["chat.attachment.not-rotatable"] = typeof(ChatAttachmentNotRotatableException),
+        ["chat.attachment.image-too-large"] = typeof(ChatAttachmentImageTooLargeException),
+        ["chat.attachment.shared-demo-asset"] = typeof(ChatAttachmentSharedDemoAssetException),
+        ["chat.attachment.changed"] = typeof(ChatAttachmentChangedException),
+        ["accounting.ledger.tag-scoped"] = typeof(AccountingLedgerTagScopedException),
+        ["accounting.ledger.incomplete"] = typeof(AccountingLedgerIncompleteException),
+        ["accounting.report.period-spans-fiscal-years"] = typeof(AccountingReportPeriodSpansFiscalYearsException),
+        ["accounting.report.too-large"] = typeof(AccountingReportTooLargeException),
         ["einvoicing.organization.paid-plan-required"] = typeof(EinvoicingOrganizationPaidPlanRequiredException),
         ["einvoicing.organization.not-subject"] = typeof(EinvoicingOrganizationNotSubjectException),
         ["einvoicing.connection.not-connected"] = typeof(EinvoicingConnectionNotConnectedException),
@@ -2296,6 +3257,8 @@ public static class MyleErrorCatalog
         "billing.invoice.correction-fixed" => new BillingInvoiceCorrectionFixedException(details),
         "billing.invoice.not-correctable" => new BillingInvoiceNotCorrectableException(details),
         "billing.invoice.not-duplicable" => new BillingInvoiceNotDuplicableException(details),
+        "billing.invoice.reinvoice-skipped" => new BillingInvoiceReinvoiceSkippedException(details),
+        "billing.invoice.reinvoice-conflict" => new BillingInvoiceReinvoiceConflictException(details),
         "quotations.quotation.transition-refused" => new QuotationQuotationTransitionRefusedException(details),
         "quotations.quotation.not-extendable" => new QuotationQuotationNotExtendableException(details),
         "quotations.quotation.converted" => new QuotationQuotationConvertedException(details),
@@ -2323,6 +3286,55 @@ public static class MyleErrorCatalog
         "delivery-notes.delivery-note.deposit-draft-pending" => new DeliveryNoteDeliveryNoteDepositDraftPendingException(details),
         "delivery-notes.delivery-note.recipient-unsubscribed" => new DeliveryNoteDeliveryNoteRecipientUnsubscribedException(details),
         "delivery-notes.delivery-note.lot-blocked" => new DeliveryNoteDeliveryNoteLotBlockedException(details),
+        "journal.journal-note.not-author" => new JournalJournalNoteNotAuthorException(details),
+        "journal.journal-note.empty" => new JournalJournalNoteEmptyException(details),
+        "journal.journal-note.source-deleted" => new JournalJournalNoteSourceDeletedException(details),
+        "journal.journal-note.source-ephemeral" => new JournalJournalNoteSourceEphemeralException(details),
+        "journal.journal-note.too-many-tags" => new JournalJournalNoteTooManyTagsException(details),
+        "journal.reaction.invalid-emoji" => new JournalReactionInvalidEmojiException(details),
+        "journal.attachment.type-not-allowed" => new JournalAttachmentTypeNotAllowedException(details),
+        "journal.attachment.file-too-large" => new JournalAttachmentFileTooLargeException(details),
+        "journal.attachment.storage-quota-exceeded" => new JournalAttachmentStorageQuotaExceededException(details),
+        "journal.attachment.demo-read-only" => new JournalAttachmentDemoReadOnlyException(details),
+        "journal.attachment.not-audio" => new JournalAttachmentNotAudioException(details),
+        "journal.attachment.expired" => new JournalAttachmentExpiredException(details),
+        "journal.attachment.no-transcript" => new JournalAttachmentNoTranscriptException(details),
+        "journal.attachment.not-note-author" => new JournalAttachmentNotNoteAuthorException(details),
+        "journal.attachment.not-rotatable" => new JournalAttachmentNotRotatableException(details),
+        "journal.attachment.image-too-large" => new JournalAttachmentImageTooLargeException(details),
+        "journal.attachment.shared-demo-asset" => new JournalAttachmentSharedDemoAssetException(details),
+        "journal.attachment.changed" => new JournalAttachmentChangedException(details),
+        "chat.channel.access-required" => new ChatChannelAccessRequiredException(details),
+        "chat.channel.join-required" => new ChatChannelJoinRequiredException(details),
+        "chat.channel.admin-required" => new ChatChannelAdminRequiredException(details),
+        "chat.channel.default-channel" => new ChatChannelDefaultChannelException(details),
+        "chat.channel.name-taken" => new ChatChannelNameTakenException(details),
+        "chat.channel.archived" => new ChatChannelArchivedException(details),
+        "chat.message.not-sender" => new ChatMessageNotSenderException(details),
+        "chat.message.system-message" => new ChatMessageSystemMessageException(details),
+        "chat.message.deleted" => new ChatMessageDeletedException(details),
+        "chat.message.edit-window-expired" => new ChatMessageEditWindowExpiredException(details),
+        "chat.message.empty" => new ChatMessageEmptyException(details),
+        "chat.message.consigned-in-journal" => new ChatMessageConsignedInJournalException(details),
+        "chat.message.own-message" => new ChatMessageOwnMessageException(details),
+        "chat.reaction.invalid-emoji" => new ChatReactionInvalidEmojiException(details),
+        "chat.block.self" => new ChatBlockSelfException(details),
+        "chat.attachment.type-not-allowed" => new ChatAttachmentTypeNotAllowedException(details),
+        "chat.attachment.file-too-large" => new ChatAttachmentFileTooLargeException(details),
+        "chat.attachment.storage-quota-exceeded" => new ChatAttachmentStorageQuotaExceededException(details),
+        "chat.attachment.demo-read-only" => new ChatAttachmentDemoReadOnlyException(details),
+        "chat.attachment.not-audio" => new ChatAttachmentNotAudioException(details),
+        "chat.attachment.expired" => new ChatAttachmentExpiredException(details),
+        "chat.attachment.no-transcript" => new ChatAttachmentNoTranscriptException(details),
+        "chat.attachment.not-sender" => new ChatAttachmentNotSenderException(details),
+        "chat.attachment.not-rotatable" => new ChatAttachmentNotRotatableException(details),
+        "chat.attachment.image-too-large" => new ChatAttachmentImageTooLargeException(details),
+        "chat.attachment.shared-demo-asset" => new ChatAttachmentSharedDemoAssetException(details),
+        "chat.attachment.changed" => new ChatAttachmentChangedException(details),
+        "accounting.ledger.tag-scoped" => new AccountingLedgerTagScopedException(details),
+        "accounting.ledger.incomplete" => new AccountingLedgerIncompleteException(details),
+        "accounting.report.period-spans-fiscal-years" => new AccountingReportPeriodSpansFiscalYearsException(details),
+        "accounting.report.too-large" => new AccountingReportTooLargeException(details),
         "einvoicing.organization.paid-plan-required" => new EinvoicingOrganizationPaidPlanRequiredException(details),
         "einvoicing.organization.not-subject" => new EinvoicingOrganizationNotSubjectException(details),
         "einvoicing.connection.not-connected" => new EinvoicingConnectionNotConnectedException(details),

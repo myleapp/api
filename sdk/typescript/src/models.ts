@@ -7,8 +7,46 @@
  * open: a value this SDK does not know yet may arrive, tolerate it.
  */
 
+import type { FileInput } from './core/upload.js';
+
 /** The context of an error code that has no detail: `{}`. */
 export type EmptyContext = Record<string, never>;
+
+/**
+ * The detail of this error
+ */
+export interface AccountingLedgerIncompleteContext {
+  /** Documents of the period without their entry that Myle books on its next start */
+  pending: number;
+  /** Documents of the period without their entry that nothing books any more */
+  missing: number;
+}
+
+/**
+ * The detail of this error
+ */
+export interface AccountingLedgerTagScopedContext {
+  /** The categories the caller's scope restricts: invoice, company… */
+  categories: Array<string>;
+}
+
+/**
+ * The detail of this error
+ */
+export interface AccountingReportPeriodSpansFiscalYearsContext {
+  /** The fiscal years the period meets (fiscalYear_<uuid>), the oldest first */
+  fiscalYearIds: Array<string>;
+}
+
+/**
+ * The detail of this error
+ */
+export interface AccountingReportTooLargeContext {
+  /** The most it answers at once */
+  limit: number;
+  /** How many the period holds */
+  count: number;
+}
 
 /**
  * A postal address to give a company
@@ -237,6 +275,21 @@ export interface Author {
 }
 
 /**
+ * The balance sheet. netIncomeForYear: the income of classes 6 and 7 not yet carried into equity by a closing;
+ * totalLiabilities: the liabilities with it
+ */
+export interface BalanceSheet {
+  assets: Array<StatementLine>;
+  /** An amount of money: a decimal string and its ISO 4217 currency */
+  totalAssets: Money;
+  liabilities: Array<StatementLine>;
+  /** An amount of money: a decimal string and its ISO 4217 currency */
+  netIncomeForYear: Money;
+  /** An amount of money: a decimal string and its ISO 4217 currency */
+  totalLiabilities: Money;
+}
+
+/**
  * A barcode of an article (EAN-13, GTIN…)
  */
 export interface Barcode {
@@ -402,6 +455,26 @@ export interface BillingInvoiceRecipientUnsubscribedContext {
 /**
  * The detail of this error
  */
+export interface BillingInvoiceReinvoiceSkippedContext {
+  /**
+   * Why: NOT_A_CREDIT_NOTE (no credit note issued here to cancel an invoice), NOT_NEGATIVE (its total is not
+   * negative), STATUS (a draft, or a status that is not re-billed), STRIPE (imported from Stripe); with
+   * issueAndSettle only: ALREADY_PAID (paid, even partly), NOT_PAYABLE (its status takes no settlement), EINVOICING
+   * (it, or its customer, goes through the e-invoicing network: re-bill it as a draft), AMOUNT_MISMATCH (the new
+   * invoice would not equal the credit note to the cent), NO_OTHER_CREDIT_NOTE (no second credit note cancels the
+   * same invoice), TWIN_USED (that second credit note is used already, or by this same batch), TWIN_OUT_OF_SCOPE
+   * (it is outside the caller's tag scope); an open list
+   */
+  reason: string;
+  /** AMOUNT_MISMATCH: what the credit note refunds, all taxes included, positive; null for the other reasons */
+  creditNoteAmount: Money | null;
+  /** AMOUNT_MISMATCH: what the new invoice would be worth, all taxes included; null for the other reasons */
+  invoiceAmount: Money | null;
+}
+
+/**
+ * The detail of this error
+ */
 export interface BillingInvoiceTransitionRefusedContext {
   /** The invoice's status (DRAFT, VALIDATED, PAID…) */
   status: string;
@@ -415,6 +488,572 @@ export interface BillingInvoiceTransitionRefusedContext {
 export interface BillingPaymentNotRemovableContext {
   /** The invoice's status (LOST, SEPA_PENDING…) */
   status: string;
+}
+
+/**
+ * An account of the organization's chart of accounts (« plan comptable »)
+ */
+export interface ChartAccount {
+  /** The account's id (chartAccount_<uuid>) */
+  id: string;
+  /** Always "chartAccount" */
+  object: string;
+  /** Its number, as entries carry it: 411000, 706000, 445710… */
+  number: string;
+  /** Its label, or null (an account taken from a FEC or typed on the fly often has only its number) */
+  label: string | null;
+  /** Its class in the French chart (PCG), 1 to 8 */
+  accountClass: number;
+  /**
+   * What it is used for: RECEIVABLE, PAYABLE, REVENUE, EXPENSE, VAT_COLLECTED, VAT_DEDUCTIBLE, TREASURY, OTHER. An
+   * open enum
+   */
+  kind: string;
+  /** The VAT rate of a VAT account, a decimal string in percent, or null */
+  vatRate: string | null;
+  /** Seeded from Myle's default chart (true) or added by the organization (false) */
+  isDefault: boolean;
+  /** When it was created (RFC 3339, UTC); an account carries no change date */
+  createdAt: string;
+}
+
+/**
+ * Which account the ledger books something to: a VAT rate, a payment method, the articles by default
+ */
+export interface ChartAccountMapping {
+  /** The mapping's id (chartAccountMapping_<uuid>) */
+  id: string;
+  /** Always "chartAccountMapping" */
+  object: string;
+  /**
+   * What is mapped: VAT_RATE (key: the rate, 20), VAT_DEDUCTIBLE (key: DEFAULT), PAYMENT_METHOD (key: the method),
+   * PRODUCT_DEFAULT (key: DEFAULT, the articles without an account of their own). An open enum
+   */
+  type: string;
+  /** The key mapped, as described by type */
+  key: string;
+  /** The account it is booked to (its number) */
+  accountNumber: string;
+  /** When it was created (RFC 3339, UTC); a mapping carries no change date */
+  createdAt: string;
+}
+
+/**
+ * A day of a channel's calendar and how many messages were written on it
+ */
+export interface ChatActivityDay {
+  /** The day (YYYY-MM-DD, Europe/Paris) */
+  day: string;
+  /** The messages written on it, the replies of threads included */
+  messageCount: number;
+}
+
+/**
+ * The detail of this error
+ */
+export interface ChatAttachmentFileTooLargeContext {
+  /** The largest size accepted for this type, in bytes */
+  maxBytes: number;
+  /** The file's type */
+  contentType: string;
+}
+
+/**
+ * The detail of this error
+ */
+export interface ChatAttachmentNoTranscriptContext {
+  /** The attachment (chatAttachment_<uuid>) */
+  chatAttachmentId: string;
+}
+
+/**
+ * The detail of this error
+ */
+export interface ChatAttachmentNotAudioContext {
+  /** The attachment's type */
+  contentType: string;
+}
+
+/**
+ * The detail of this error
+ */
+export interface ChatAttachmentNotRotatableContext {
+  /** The attachment's type */
+  contentType: string;
+}
+
+/**
+ * The detail of this error
+ */
+export interface ChatAttachmentStorageQuotaExceededContext {
+  /** The organization's ceiling, in bytes */
+  quotaBytes: number;
+}
+
+/**
+ * The transcript of a voice note: asked for, then written by the speech-to-text service
+ */
+export interface ChatAttachmentTranscript {
+  /** The attachment (chatAttachment_<uuid>) it transcribes */
+  chatAttachmentId: string;
+  /** Always "chatAttachmentTranscript" */
+  object: string;
+  /** PENDING while it runs, DONE, or FAILED (ask again to retry) */
+  status: string;
+  /** What was said, once DONE; null before */
+  text: string | null;
+  /** The language spoken (ISO 639-1), once DONE, or null */
+  language: string | null;
+  /** The model that transcribed, once DONE, or null */
+  model: string | null;
+}
+
+/**
+ * The detail of this error
+ */
+export interface ChatAttachmentTypeNotAllowedContext {
+  /** The file's type, as detected (its container is checked, not only the one declared) */
+  contentType: string;
+}
+
+/**
+ * A person the caller blocked: their messages are hidden from the caller, they push nothing to them
+ */
+export interface ChatBlockedUser {
+  /** Always "chatBlockedUser" */
+  object: string;
+  /** Who wrote a note, put it in the journal, or is named in it: a person of the organization */
+  user: PersonSummary;
+  /** Their avatar, or null */
+  avatarUrl: string | null;
+}
+
+/**
+ * A discussion channel, as a creation, an edit, an archiving or a restoring answers it
+ */
+export interface ChatChannel {
+  /** The channel's id (chatChannel_<uuid>) */
+  id: string;
+  /** Always "chatChannel" */
+  object: string;
+  /** The organization it belongs to (organization_<uuid>) */
+  organizationId: string;
+  /** The channel's name, unique among the organization's live channels */
+  name: string;
+  /** What the channel is about, or null */
+  topic: string | null;
+  /** PUBLIC (every member of the organization may join it) or SECRET (members only, invisible to others) */
+  visibility: string;
+  /** true when external guests may be invited */
+  allowExternal: boolean;
+  /** true while archived: read only, out of the lists */
+  isArchived: boolean;
+  /** true for the organization's default channel, which is never archived nor left */
+  isDefault: boolean;
+  /** Who created it (user_<uuid>) */
+  createdById: string;
+  /** When it was created (RFC 3339, UTC) */
+  createdAt: string;
+}
+
+/**
+ * A channel, its members and the caller's own membership
+ */
+export interface ChatChannelDetail {
+  /** A discussion channel, as a creation, an edit, an archiving or a restoring answers it */
+  channel: ChatChannel;
+  members: Array<ChatMember>;
+  /** ADMIN or MEMBER; null when the caller has not joined this public channel */
+  myRole: string | null;
+  /** ALL, MENTIONS or MUTED; null when the caller has not joined */
+  myNotificationLevel: string | null;
+  /**
+   * The caller's read mark (RFC 3339, UTC): where « nouveaux messages » starts. null: never read, or not a member
+   */
+  myLastReadAt: string | null;
+}
+
+/**
+ * A row of a channel list: the channel with what the caller has of it (their role, their level, what they have not
+ * read). The caller's fields are null for a public channel they have not joined.
+ */
+export interface ChatChannelSummary {
+  /** The channel's id (chatChannel_<uuid>) */
+  id: string;
+  /** Always "chatChannel" */
+  object: string;
+  /** The organization it belongs to (organization_<uuid>) */
+  organizationId: string;
+  /** The organization's name, or null */
+  organizationName: string | null;
+  /** The organization's logo, or null */
+  organizationLogoUrl: string | null;
+  /** The organization's colors, [primary, dark, light], or null */
+  organizationColorPalette: Array<string> | null;
+  name: string;
+  topic: string | null;
+  /** PUBLIC or SECRET */
+  visibility: string;
+  allowExternal: boolean;
+  isArchived: boolean;
+  isDefault: boolean;
+  /** ADMIN or MEMBER; null when the caller is not a member */
+  myRole: string | null;
+  /** ALL, MENTIONS or MUTED; null when the caller is not a member */
+  myNotificationLevel: string | null;
+  /** true when the caller's membership is an external guest's; null when they are not a member */
+  isExternalMember: boolean | null;
+  /** The messages after the caller's read mark, the replies of the threads left out */
+  unreadCount: number;
+  /** Among them, the messages that name the caller */
+  unreadMentionCount: number;
+  /** The oldest of them (chatMessage_<uuid>), or null */
+  firstUnreadMentionChatMessageId: string | null;
+  memberCount: number;
+  /** When the last message was written (RFC 3339, UTC), or null for an empty channel */
+  lastMessageAt: string | null;
+  /** The last message as the list shows it, or null */
+  lastMessagePreview: string | null;
+  /** true when the caller may rename, archive and restore the channel */
+  canManage: boolean | null;
+}
+
+/**
+ * A document a message's body refers to with a #[d:type:id] token, as the caller may read it
+ */
+export interface ChatDocumentRef {
+  /** The document's id (invoice_<uuid>, deliveryNote_<uuid>…) */
+  id: string;
+  /** The word of the body's token: invoice, quotation… */
+  type: string;
+  /** Its title, only when the caller may open the document; null otherwise */
+  title: string | null;
+  /** ok, deleted, trashed or restricted (the caller may not open it). An open enum */
+  status: string;
+  /** The title the document had when the message was written, for a deleted or trashed one the caller could open */
+  titleSnapshot: string | null;
+}
+
+/**
+ * A document the composer may refer to with `#`
+ */
+export interface ChatDocumentReference {
+  /** Always "chatDocumentReference" */
+  object: string;
+  /** The document's id (invoice_<uuid>, company_<uuid>…) */
+  id: string;
+  /** What it is: invoice, quotation, company… (the word of the #[d:type:id] token) */
+  type: string;
+  title: string;
+  /** A second line, or null */
+  subtitle: string | null;
+  /** A third line (an amount, a date), or null */
+  meta: string | null;
+}
+
+/**
+ * « À traiter »: what is waiting for the caller, newest first
+ */
+export interface ChatInbox {
+  /** Always "chatInbox" */
+  object: string;
+  /** The first items, 20 by default, 50 at most */
+  items: Array<ChatInboxItem>;
+  /** How many items there are in all (up to a bound) */
+  total: number;
+}
+
+/**
+ * One thing waiting for the caller: a message that quotes them, a reply in a thread they follow, a journal note
+ * that names them
+ */
+export interface ChatInboxItem {
+  /** mention, threadReply or journalMention. An open enum */
+  kind: string;
+  /** The channel (chatChannel_<uuid>); null for a journal note */
+  chatChannelId: string | null;
+  /** The organization (organization_<uuid>) */
+  organizationId: string;
+  organizationName: string;
+  /** The message (chatMessage_<uuid>); null for a journal note */
+  chatMessageId: string | null;
+  /** The journal note (journalNote_<uuid>); null for a message */
+  journalNoteId: string | null;
+  /** The root of the thread (chatMessage_<uuid>), for a reply or a quote inside a thread; else null */
+  threadRootChatMessageId: string | null;
+  /** Who wrote a note, put it in the journal, or is named in it: a person of the organization */
+  author: PersonSummary;
+  authorAvatarUrl: string | null;
+  /** The text as the lists show it, names for the @ tokens, cut at 120 characters */
+  bodyPreview: string;
+  /** When it was written (RFC 3339, UTC) */
+  createdAt: string;
+}
+
+/**
+ * The card of a link posted in a message
+ */
+export interface ChatLinkPreview {
+  /** The link */
+  url: string;
+  siteName: string | null;
+  title: string | null;
+  description: string | null;
+  /** An image of the page, or null */
+  imageUrl: string | null;
+  /** The site's icon, or null */
+  faviconUrl: string | null;
+}
+
+/**
+ * A member of a channel
+ */
+export interface ChatMember {
+  /** Always "chatMember" */
+  object: string;
+  /** Who wrote a note, put it in the journal, or is named in it: a person of the organization */
+  user: PersonSummary;
+  /** The member's avatar, or null (clients show initials) */
+  avatarUrl: string | null;
+  /** ADMIN or MEMBER */
+  role: string;
+  /** true for an external guest, who holds no membership of the organization */
+  isExternal: boolean;
+}
+
+/**
+ * A message of a channel. sender: who wrote it (for a service line, the person concerned); mentions: every member
+ * the body names, with the name to show, whether they are still in the channel or not. body keeps its inline tokens
+ * as they are stored: @[u:<userId>] names a member, #[d:<type>:<id>] a document (its stored id). A message deleted
+ * keeps its place with an empty body and isDeleted. A service line (« a rejoint le canal ») has a systemEvent and
+ * no body.
+ */
+export interface ChatMessage {
+  /** The message's id (chatMessage_<uuid>) */
+  id: string;
+  /** Always "chatMessage" */
+  object: string;
+  /** The channel it was written in (chatChannel_<uuid>) */
+  chatChannelId: string;
+  /** The channel's organization (organization_<uuid>) */
+  organizationId: string;
+  /** Who wrote it (for a service line, the person concerned). */
+  sender: PersonSummary;
+  /** The sender's avatar, or null (clients show initials) */
+  senderAvatarUrl: string | null;
+  /** true when the sender is an external guest */
+  isSenderExternal: boolean;
+  /** The text, with its inline tokens; empty for a message made of files, or deleted */
+  body: string;
+  /** The message this one quotes, or null */
+  replyTo: ChatReplyPreview | null;
+  /** Every member the body names, with the name to show, whether they are still in the channel or not. */
+  mentions: Array<PersonSummary>;
+  /** Among them, the people the message notified: the members of the channel when it was written */
+  notifiedUserIds: Array<string>;
+  documentRefs: Array<ChatDocumentRef>;
+  attachments: Array<ChatMessageAttachment>;
+  reactions: Array<ChatReaction>;
+  /** When it was written (RFC 3339, UTC) */
+  createdAt: string;
+  /** When its body was last edited (RFC 3339, UTC), or null if never */
+  editedAt: string | null;
+  /** The journal note that consigns it, or null; withheld from a reader without the journal's right */
+  journalNote: ChatMessageJournalLink | null;
+  isDeleted: boolean;
+  /** JOINED or LEFT for a service line, null for a message. An open enum */
+  systemEvent: string | null;
+  /** The key the sender's offline queue gave it, to recognize the message it drew, or null */
+  clientKey: string | null;
+  /** For a reply in a thread, the thread's root (chatMessage_<uuid>); null for a message of the flow */
+  parentChatMessageId: string | null;
+  /** On a root with at least one reply: its thread; null otherwise */
+  thread: ChatThreadSummary | null;
+}
+
+/**
+ * A file shown on a message
+ */
+export interface ChatMessageAttachment {
+  /** chatAttachment_<uuid> */
+  id: string;
+  /** Always "chatAttachment" */
+  object: string;
+  /** Where the file is served from; empty once the file expired */
+  url: string;
+  /** The file's name */
+  filename: string;
+  /** Its media type */
+  contentType: string;
+  /** Its size in bytes */
+  size: number;
+  /** The pixel width of an image, or null */
+  width: number | null;
+  /** The pixel height of an image, or null */
+  height: number | null;
+  /** true for an image */
+  isImage: boolean;
+  /** When an ephemeral file is deleted (RFC 3339, UTC), or null for a permanent one */
+  expiresAt: string | null;
+  /** true once the file was deleted: nothing is left to open */
+  isExpired: boolean;
+  /** A voice note's transcript, once somebody asked for it */
+  transcript: JournalTranscript | null;
+}
+
+/**
+ * The detail of this error
+ */
+export interface ChatMessageConsignedInJournalContext {
+  /** The note that consigns it (journalNote_<uuid>) */
+  journalNoteId: string;
+}
+
+/**
+ * The detail of this error
+ */
+export interface ChatMessageEditWindowExpiredContext {
+  /** How long a message may be edited, in minutes */
+  minutes: number;
+}
+
+/**
+ * The journal note that consigns it, or null; withheld from a reader without the journal's right
+ */
+export interface ChatMessageJournalLink {
+  /** The note (journalNote_<uuid>) */
+  journalNoteId: string;
+  /** Who wrote a note, put it in the journal, or is named in it: a person of the organization */
+  consignedBy: PersonSummary;
+  /** When it was consigned (RFC 3339, UTC) */
+  consignedAt: string;
+}
+
+/**
+ * A page of a channel's flow, the newest message first. nextCursor goes back in time (the cursor query), absent on
+ * the oldest page; newerCursor goes forward (the newerThan query) from the newest message of the page.
+ */
+export interface ChatMessagePage {
+  data: Array<ChatMessage>;
+  /** Pass it as `cursor` to read the messages before this page; absent when there are none */
+  nextCursor?: string | null;
+  /** Pass it as `newerThan` to read the messages after this page; absent for an empty page */
+  newerCursor: string | null;
+}
+
+/**
+ * The caller's notification level on a channel
+ */
+export interface ChatNotificationSetting {
+  /** ALL (every message), MENTIONS (what names the caller) or MUTED (nothing) */
+  level: string;
+}
+
+/**
+ * The people who reacted to a message with one emoji
+ */
+export interface ChatReaction {
+  /** The emoji */
+  emoji: string;
+  /** How many people reacted with it */
+  count: number;
+  /** true when the caller is one of them */
+  isMine: boolean;
+}
+
+/**
+ * « Vu par »: when a member last opened a channel
+ */
+export interface ChatReadReceipt {
+  /** Always "chatReadReceipt" */
+  object: string;
+  /** Who wrote a note, put it in the journal, or is named in it: a person of the organization */
+  user: PersonSummary;
+  /** The member's avatar, or null */
+  avatarUrl: string | null;
+  /** The member's read mark (RFC 3339, UTC): they have seen the messages created at or before it */
+  readAt: string;
+}
+
+/**
+ * The message this one quotes, or null
+ */
+export interface ChatReplyPreview {
+  /** The quoted message (chatMessage_<uuid>) */
+  id: string;
+  /** Its sender's name */
+  senderName: string;
+  /** Its text, already rendered and cut: display text, never markup */
+  excerpt: string;
+  /** true when the quoted message was deleted since */
+  isDeleted: boolean;
+}
+
+/**
+ * An open thread: its root, then its replies, the oldest first (the last 500 at most)
+ */
+export interface ChatThread {
+  /** Always "chatThread" */
+  object: string;
+  /**
+   * A message of a channel. sender: who wrote it (for a service line, the person concerned); mentions: every member
+   * the body names, with the name to show, whether they are still in the channel or not. body keeps its inline
+   * tokens as they are stored: @[u:<userId>] names a member, #[d:<type>:<id>] a document (its stored id). A message
+   * deleted keeps its place with an empty body and isDeleted. A service line (« a rejoint le canal ») has a
+   * systemEvent and no body.
+   */
+  root: ChatMessage;
+  replies: Array<ChatMessage>;
+}
+
+/**
+ * Someone who replied in a thread
+ */
+export interface ChatThreadParticipant {
+  /** Who wrote a note, put it in the journal, or is named in it: a person of the organization */
+  user: PersonSummary;
+  /** Their avatar, or null */
+  avatarUrl: string | null;
+}
+
+/**
+ * On a root with at least one reply: its thread; null otherwise
+ */
+export interface ChatThreadSummary {
+  /** The replies, the deleted ones not counted */
+  replyCount: number;
+  /** When the last reply was written (RFC 3339, UTC), or null */
+  lastReplyAt: string | null;
+  /** The three last people who replied, the most recent first */
+  participants: Array<ChatThreadParticipant>;
+  /** true when the caller follows the thread, explicitly or by having written in it */
+  isFollowing: boolean | null;
+  /** The replies after the caller's read mark of the thread */
+  unreadCount: number;
+}
+
+/**
+ * What the caller has not read in one organization's discussions
+ */
+export interface ChatUnreadOrganization {
+  /** The organization (organization_<uuid>) */
+  organizationId: string;
+  /** The unread messages of its channels */
+  unreadCount: number;
+}
+
+/**
+ * What the caller has not read yet of the channels they see, across their organizations
+ */
+export interface ChatUnreadSummary {
+  /** Always "chatUnreadSummary" */
+  object: string;
+  /** The unread messages, all organizations together */
+  unreadCount: number;
+  /** Among them, the messages that name the caller */
+  mentionCount: number;
+  /** Per organization; one with nothing unread is absent */
+  organizations: Array<ChatUnreadOrganization>;
 }
 
 /**
@@ -762,6 +1401,50 @@ export interface CreateBatchPayments {
 }
 
 /**
+ * A channel to create
+ */
+export interface CreateChatChannel {
+  /** The channel's name, 1 to 60 characters, unique among the organization's live channels */
+  name: string;
+  /** What the channel is about, or absent */
+  topic?: string | null;
+  /** PUBLIC (every member of the organization may join it) or SECRET (members only) */
+  visibility: string;
+  /**
+   * Members to add besides the caller, who is its first administrator (user_<uuid>). Only members of the
+   * organization are added, and not those who blocked the caller: the others are left out without a word
+   */
+  memberIds?: Array<string> | null;
+}
+
+/**
+ * A message to write. Text and/or chatAttachmentIds: a message made of files alone is fine, one made of nothing is
+ * refused.
+ */
+export interface CreateChatMessage {
+  /** The text, at most 4000 characters, with its inline tokens (@[u:<userId>], #[d:<type>:<id>]) */
+  body?: string | null;
+  /**
+   * The root of the thread this message replies in (chatMessage_<uuid>), in this channel. A reply to a reply
+   * attaches to the root. The message then lives in the thread, not in the flow
+   */
+  parentChatMessageId?: string | null;
+  /**
+   * The message this one quotes (chatMessage_<uuid>), in this channel; ignored when parentChatMessageId is sent:
+   * the thread says what one replies to
+   */
+  replyToChatMessageId?: string | null;
+  /** Uploaded files to attach (chatAttachment_<uuid>), at most ten, your own and not yet attached */
+  chatAttachmentIds?: Array<string> | null;
+  /**
+   * A key of the caller's own choosing, at most 80 characters, for an offline queue: the same key from the same
+   * member in this channel answers the message it made, with 200, and nothing is sent twice. It comes back on the
+   * message and on the live event, which is how the client recognizes its own
+   */
+  clientKey?: string | null;
+}
+
+/**
  * A new company. type: BUSINESS_FR (the default; a SIREN, a SIRET or a VAT number is then required), CONSUMER,
  * FOREIGN. headquartersAddress: its registered office; billingAddress: where its invoices are sent, when not to its
  * headquarters. discountPercentage: a decimal string from 0 to 100.
@@ -842,6 +1525,29 @@ export interface CreateInvoice {
   lines: Array<InvoiceLineInput>;
   /** Its own tags */
   tags?: Array<string> | null;
+}
+
+/**
+ * A note to file. Free-standing: body and/or journalAttachmentIds. Consigned: sourceChatMessageId (a chat message),
+ * whose text is the body unless one is sent. A note made of files alone is fine; one made of nothing is refused.
+ */
+export interface CreateJournalNote {
+  /** The text, at most 4000 characters, with its inline tokens (@[u:<userId>], #hashtags…) */
+  body?: string | null;
+  /** The day to file it under (YYYY-MM-DD): today (Paris) when absent, within ten years back and a year ahead */
+  noteDate?: string | null;
+  /**
+   * Consign this chat message (chatMessage_<uuid>): the note takes its text, its author and points at it. A message
+   * is consigned once: asking again answers the first note with 200
+   */
+  sourceChatMessageId?: string | null;
+  /** Uploaded files to attach (journalAttachment_<uuid>), at most ten, your own and not yet attached */
+  journalAttachmentIds?: Array<string> | null;
+  /**
+   * A key of the caller's own choosing, at most 80 characters, for an offline queue: the same key from the same
+   * member answers the note it made, with 200
+   */
+  clientKey?: string | null;
 }
 
 /**
@@ -1660,6 +2366,151 @@ export interface ExtendQuotation {
 }
 
 /**
+ * The financial statements of a period, computed from the ledger
+ */
+export interface FinancialStatements {
+  /** Always "financialStatements" */
+  object: string;
+  /** The first day of the period read (YYYY-MM-DD), or null when the ledger has no fiscal year */
+  entryDateFrom: string | null;
+  /** The last day of the period read (YYYY-MM-DD), or null when the ledger has no fiscal year */
+  entryDateTo: string | null;
+  /** The fiscal year the period lies in (fiscalYear_<uuid>), or null when none holds it */
+  fiscalYearId: string | null;
+  /**
+   * Whether the fiscal year opens on the balances of the one before, carried by its opening entries (« à-nouveaux
+   * »: journal OD, source type ANOUVEAUX, dated its first day). BOOKED: the fiscal year before is closed, the
+   * balance sheet starts from its opening entries and netIncomeForYear is this fiscal year's income.
+   * PREVIOUS_FISCAL_YEAR_OPEN: the fiscal year before is not closed, nothing was carried: the balance sheet sums
+   * the ledger from the day after the last closing (else from its first entry), its balances stay whole, but
+   * netIncomeForYear holds the income of every fiscal year not closed since then, not this one's alone (the income
+   * statement's netIncome is the period's). NO_PREVIOUS_FISCAL_YEAR: no fiscal year before this one in Myle. Null
+   * when the period lies in no fiscal year. An open enum
+   */
+  openingBalances: string | null;
+  /** The income statement. netIncome: totalRevenues less totalExpenses, negative for a loss */
+  incomeStatement: IncomeStatement;
+  /**
+   * The balance sheet. netIncomeForYear: the income of classes 6 and 7 not yet carried into equity by a closing;
+   * totalLiabilities: the liabilities with it
+   */
+  balanceSheet: BalanceSheet;
+  /**
+   * The documents of the period that Myle books and that have no entry in the ledger: the figures leave them out.
+   * Counted: the validated invoices, their payments, the accepted incoming e-invoices, the approved expenses. Not
+   * counted: the Stripe payout fees, known to Stripe only until they are booked. Both zero: none of those documents
+   * is missing
+   */
+  unbookedDocuments: UnbookedDocuments;
+}
+
+/**
+ * A fiscal year (« exercice »): its bounds, OPEN (entries are posted in it) or CLOSED (frozen, NF525)
+ */
+export interface FiscalYear {
+  /** The fiscal year's id (fiscalYear_<uuid>) */
+  id: string;
+  /** Always "fiscalYear" */
+  object: string;
+  /** Its key, the year of its end in the usual case: never assume a calendar year from it */
+  year: number;
+  /** « 2026 », or « 2025-2026 » for a fiscal year across two calendar years */
+  label: string;
+  /** Its first day (YYYY-MM-DD) */
+  startDate: string;
+  /** Its last day (YYYY-MM-DD) */
+  endDate: string;
+  /** OPEN or CLOSED */
+  status: string;
+  /** MYLE (kept in Myle) or IMPORTED (taken over from a FEC, closed at once) */
+  origin: string;
+  /** When it was closed (RFC 3339, UTC), or null */
+  closedAt: string | null;
+  /** The hash of the chain's last entry when it was closed (SHA-256, hex), or null */
+  closingHash: string | null;
+  /** How many journal entries it holds */
+  entryCount: number;
+}
+
+/**
+ * The general ledger of one account. balance: debits less credits
+ */
+export interface GeneralLedger {
+  /** Always "generalLedger" */
+  object: string;
+  /** The account (its number) */
+  accountNumber: string;
+  /** Its label in the chart, or null */
+  accountLabel: string | null;
+  /** The first day of the period read (YYYY-MM-DD), or null when the ledger has no fiscal year */
+  entryDateFrom: string | null;
+  /** The last day of the period read (YYYY-MM-DD), or null when the ledger has no fiscal year */
+  entryDateTo: string | null;
+  /** The fiscal year the period lies in (fiscalYear_<uuid>), or null when none holds it */
+  fiscalYearId: string | null;
+  /**
+   * Whether the fiscal year opens on the balances of the one before, carried by its opening entries (« à-nouveaux
+   * »: journal OD, source type ANOUVEAUX, dated its first day, so only a period from that day holds them). BOOKED:
+   * the fiscal year before is closed, its accounts of classes 1 to 5 were carried into this one.
+   * PREVIOUS_FISCAL_YEAR_OPEN: the fiscal year before is not closed, nothing was carried: the accounts of classes 1
+   * to 5 show this fiscal year's movements only, not their balances, never a balance sheet (GET
+   * …/reports/financial-statements sums them from the last closing). NO_PREVIOUS_FISCAL_YEAR: no fiscal year before
+   * this one in Myle, nothing to carry (unless entries of the year itself open the accounts: a FEC taken over with
+   * its own opening journal, an entry typed by hand). Null when the period lies in no fiscal year. An open enum
+   */
+  openingBalances: string | null;
+  lines: Array<GeneralLedgerLine>;
+  /** An amount of money: a decimal string and its ISO 4217 currency */
+  totalDebit: Money;
+  /** An amount of money: a decimal string and its ISO 4217 currency */
+  totalCredit: Money;
+  /** An amount of money: a decimal string and its ISO 4217 currency */
+  balance: Money;
+  /**
+   * The documents of the period that Myle books and that have no entry in the ledger: the figures leave them out.
+   * Counted: the validated invoices, their payments, the accepted incoming e-invoices, the approved expenses. Not
+   * counted: the Stripe payout fees, known to Stripe only until they are booked. Both zero: none of those documents
+   * is missing
+   */
+  unbookedDocuments: UnbookedDocuments;
+}
+
+/**
+ * One line of the general ledger. runningBalance: the account's debits less its credits from the first line of the
+ * period to this one included, negative on the credit side
+ */
+export interface GeneralLedgerLine {
+  /** The line (journalLine_<uuid>) */
+  journalLineId: string;
+  /** Its entry (journalEntry_<uuid>) */
+  journalEntryId: string;
+  /** Its entry's date (YYYY-MM-DD) */
+  entryDate: string;
+  /** Its entry's journal */
+  journal: string;
+  /** Its entry's number */
+  entryNumber: number;
+  /** Its entry's document reference, or null */
+  documentReference: string | null;
+  /** The line's label, or null */
+  label: string | null;
+  /** The auxiliary account, or null */
+  auxiliaryAccountNumber: string | null;
+  /** The auxiliary account's label, or null */
+  auxiliaryAccountLabel: string | null;
+  /** An amount of money: a decimal string and its ISO 4217 currency */
+  debit: Money;
+  /** An amount of money: a decimal string and its ISO 4217 currency */
+  credit: Money;
+  /** An amount of money: a decimal string and its ISO 4217 currency */
+  runningBalance: Money;
+  /** Its lettering code, or null */
+  letteringCode: string | null;
+  /** When it was lettered (YYYY-MM-DD), or null */
+  letteringDate: string | null;
+}
+
+/**
  * A page hosted by Stripe, to open in a browser: it expires within minutes and works once
  */
 export interface HostedLink {
@@ -1667,6 +2518,20 @@ export interface HostedLink {
   object: string;
   /** The page's address, at Stripe */
   url: string;
+}
+
+/**
+ * The income statement. netIncome: totalRevenues less totalExpenses, negative for a loss
+ */
+export interface IncomeStatement {
+  revenues: Array<StatementLine>;
+  /** An amount of money: a decimal string and its ISO 4217 currency */
+  totalRevenues: Money;
+  expenses: Array<StatementLine>;
+  /** An amount of money: a decimal string and its ISO 4217 currency */
+  totalExpenses: Money;
+  /** An amount of money: a decimal string and its ISO 4217 currency */
+  netIncome: Money;
 }
 
 /**
@@ -2096,6 +2961,464 @@ export interface ItemResultWithCreatedId {
 }
 
 /**
+ * A day of the calendar and how many notes are filed under it
+ */
+export interface JournalActivity {
+  /** The day (YYYY-MM-DD) */
+  day: string;
+  /** The live notes filed under it */
+  noteCount: number;
+}
+
+/**
+ * A file of the logbook, uploaded and not yet sent, or sent with a note
+ */
+export interface JournalAttachment {
+  /** The attachment's id (journalAttachment_<uuid>) */
+  id: string;
+  /** Always "journalAttachment" */
+  object: string;
+  /** Where the file is served from, or null once it is deleted (an ephemeral file after its deadline) */
+  url: string | null;
+  /** The file's name */
+  filename: string;
+  /** The file's type, as detected */
+  contentType: string;
+  /** The file's size in bytes */
+  size: number;
+  /** An image's width in pixels, or null */
+  width: number | null;
+  /** An image's height in pixels, or null */
+  height: number | null;
+  /** Is it an image: a thumbnail rather than a file card */
+  isImage: boolean;
+  /** Has a note sent it: false while it is an upload waiting for its note */
+  isSent: boolean;
+  /** When an ephemeral file is deleted (RFC 3339, UTC), or null: kept for good, or not sent yet */
+  expiresAt: string | null;
+  /** Has the file been deleted already (an ephemeral file after its deadline) */
+  isPurged: boolean;
+  /** When the file was uploaded (RFC 3339, UTC) */
+  createdAt: string;
+}
+
+/**
+ * The detail of this error
+ */
+export interface JournalAttachmentFileTooLargeContext {
+  /** The largest size accepted for this type, in bytes */
+  maxBytes: number;
+  /** The file's type */
+  contentType: string;
+}
+
+/**
+ * The detail of this error
+ */
+export interface JournalAttachmentNoTranscriptContext {
+  /** The attachment (journalAttachment_<uuid>) */
+  journalAttachmentId: string;
+}
+
+/**
+ * The detail of this error
+ */
+export interface JournalAttachmentNotAudioContext {
+  /** The attachment's type */
+  contentType: string;
+}
+
+/**
+ * The detail of this error
+ */
+export interface JournalAttachmentNotRotatableContext {
+  /** The attachment's type */
+  contentType: string;
+}
+
+/**
+ * The detail of this error
+ */
+export interface JournalAttachmentStorageQuotaExceededContext {
+  /** The organization's ceiling, in bytes */
+  quotaBytes: number;
+}
+
+/**
+ * The transcript of a voice note: asked for, then written by the speech-to-text service
+ */
+export interface JournalAttachmentTranscript {
+  /** The attachment (journalAttachment_<uuid>) it transcribes */
+  journalAttachmentId: string;
+  /** Always "journalAttachmentTranscript" */
+  object: string;
+  /** PENDING while it runs, DONE, or FAILED (ask again to retry) */
+  status: string;
+  /** What was said, once DONE; null before */
+  text: string | null;
+  /** The language spoken (ISO 639-1), once DONE, or null */
+  language: string | null;
+  /** The model that transcribed, once DONE, or null */
+  model: string | null;
+}
+
+/**
+ * The detail of this error
+ */
+export interface JournalAttachmentTypeNotAllowedContext {
+  /** The file's type, as detected (its container is checked, not only the one declared) */
+  contentType: string;
+}
+
+/**
+ * A document a note's body refers to with a #[d:type:id] token, as the caller may read it
+ */
+export interface JournalDocumentRef {
+  /** The document's id (invoice_<uuid>, deliveryNote_<uuid>…) */
+  id: string;
+  /** The word of the body's token: invoice, quotation… */
+  type: string;
+  /** Its title, only when the caller may open the document; null otherwise */
+  title: string | null;
+  /** ok, deleted, trashed or restricted (the caller may not open it). An open enum */
+  status: string;
+  /** The title the document had when the note was written, for a deleted or trashed one the caller could open */
+  titleSnapshot: string | null;
+}
+
+/**
+ * A journal entry (« écriture »): a balanced posting of the ledger, numbered in its journal and fiscal year,
+ * chained to the previous one (NF525). Its amounts, accounts and dates never change: a correction is a reversing
+ * entry. Two things move after it is posted: its lines' lettering, and isFrozen, which turns true when its fiscal
+ * year is closed. totalDebit equals totalCredit. source: the document it books when that document is a resource of
+ * this API (an invoice, a payment, an incoming e-invoice), whatever its sourceType (a reversal books the same
+ * document); null otherwise (a manual entry, the à-nouveaux, a till's day, a Stripe payout's fees…)
+ */
+export interface JournalEntry {
+  /** The entry's id (journalEntry_<uuid>) */
+  id: string;
+  /** Always "journalEntry" */
+  object: string;
+  /** The organization it belongs to (organization_<uuid>) */
+  organizationId: string;
+  /** Its fiscal year (fiscalYear_<uuid>), or null */
+  fiscalYearId: string | null;
+  /** VE (sales), AC (purchases), BQ (bank), CA (cash), OD (miscellaneous). An open enum */
+  journal: string;
+  /** Its number in the journal and the fiscal year, from 1, without gap */
+  number: number;
+  /** Its date (YYYY-MM-DD) */
+  entryDate: string;
+  /** Its label */
+  label: string;
+  /** The document it books: its reference (an invoice's number…), or null */
+  documentReference: string | null;
+  /** The document's date (YYYY-MM-DD), or null */
+  documentDate: string | null;
+  /**
+   * What booked it: INVOICE, AVOIR (a credit note), PAYMENT, EINVOICE_IN (an incoming e-invoice), EXPENSE, MANUAL,
+   * ANOUVEAUX (the opening entries of a fiscal year), a _REVERSAL of one of them… An open enum
+   */
+  sourceType: string;
+  /** A document of this API that an entry books: its object and its id */
+  source: SourceDocument | null;
+  /** Typed by hand (a manual entry) */
+  isManual: boolean;
+  /** The entry it reverses (journalEntry_<uuid>), or null */
+  reversalOfId: string | null;
+  /** Its fiscal year is closed (NF525): false until the closing, true from then on, without a new posting */
+  isFrozen: boolean;
+  /** Its lines */
+  lines: Array<JournalLine>;
+  /** An amount of money: a decimal string and its ISO 4217 currency */
+  totalDebit: Money;
+  /** An amount of money: a decimal string and its ISO 4217 currency */
+  totalCredit: Money;
+  /**
+   * When it was posted (RFC 3339, UTC, to the microsecond): entries are posted in this order, one at a time per
+   * organization and at least a microsecond apart, so postedAfter with the largest postedAt seen reads every entry
+   * posted since, and none twice. It reads new entries only: a lettering or a closing (isFrozen) after the posting
+   * does not move it
+   */
+  postedAt: string;
+  /** When it was created: its postedAt, to the second (RFC 3339, UTC) */
+  createdAt: string;
+}
+
+/**
+ * The detail of this error
+ */
+export interface JournalJournalNoteSourceDeletedContext {
+  /** The message refused (chatMessage_<uuid>) */
+  chatMessageId: string;
+}
+
+/**
+ * The detail of this error
+ */
+export interface JournalJournalNoteSourceEphemeralContext {
+  /** The message refused (chatMessage_<uuid>) */
+  chatMessageId: string;
+}
+
+/**
+ * The detail of this error
+ */
+export interface JournalJournalNoteTooManyTagsContext {
+  /** The most tags a note carries */
+  max: number;
+}
+
+/**
+ * A line of a journal entry. debit, credit: one of them is zero
+ */
+export interface JournalLine {
+  /** The line's id (journalLine_<uuid>) */
+  id: string;
+  /** Always "journalLine" */
+  object: string;
+  /** Its entry (journalEntry_<uuid>) */
+  journalEntryId: string;
+  /** The fiscal year of its entry (fiscalYear_<uuid>), or null */
+  fiscalYearId: string | null;
+  /** The journal of its entry: VE (sales), AC (purchases), BQ (bank), CA (cash), OD (miscellaneous) */
+  journal: string;
+  /** Its entry's number in the journal and the fiscal year */
+  entryNumber: number;
+  /** Its entry's date (YYYY-MM-DD) */
+  entryDate: string;
+  /** Its entry's document reference (an invoice's number…), or null */
+  documentReference: string | null;
+  /** Its entry's label */
+  entryLabel: string;
+  /** The account (its number) */
+  accountNumber: string;
+  /** The account's label in the chart, or null */
+  accountLabel: string | null;
+  /** The auxiliary account (a customer's or a supplier's), or null */
+  auxiliaryAccountNumber: string | null;
+  /** The auxiliary account's label, or null */
+  auxiliaryAccountLabel: string | null;
+  /** The line's own label, or null (its entry's then applies) */
+  label: string | null;
+  /** An amount of money: a decimal string and its ISO 4217 currency */
+  debit: Money;
+  /** An amount of money: a decimal string and its ISO 4217 currency */
+  credit: Money;
+  /** The VAT rate the line carries, a decimal string in percent, or null */
+  vatRate: string | null;
+  /** Its lettering code when it is lettered (matched with other lines of the account), or null */
+  letteringCode: string | null;
+  /** When it was lettered (YYYY-MM-DD), or null */
+  letteringDate: string | null;
+  /**
+   * Its entry's fiscal year is closed (NF525): false until the closing, true from then on, without a new posting
+   */
+  isFrozen: boolean;
+}
+
+/**
+ * A note of the organization's journal, filed under one day. author: who wrote it (for a consigned note, the sender
+ * of the chat message); createdBy: who put it in the journal (the author, or the member who consigned the message);
+ * pinnedBy: who pinned it, or null; source: the chat message it consigns, or null for a note written in the
+ * journal. body keeps its inline tokens as they are stored: @[u:<userId>] names a member, #[d:<type>:<id>] a
+ * document (its stored id), and #hashtags are the tags.
+ */
+export interface JournalNote {
+  /** The note's id (journalNote_<uuid>) */
+  id: string;
+  /** Always "journalNote" */
+  object: string;
+  /** The organization it belongs to (organization_<uuid>) */
+  organizationId: string;
+  /** The day it is filed under (YYYY-MM-DD, the organization's calendar) */
+  noteDate: string;
+  /** Who wrote it (for a consigned note, the sender of the chat message). */
+  author: PersonSummary;
+  /** The author's avatar, or null (clients show initials) */
+  authorAvatarUrl: string | null;
+  /** Who put it in the journal (the author, or the member who consigned the message). */
+  createdBy: PersonSummary;
+  /** The text, with its inline tokens; empty for a note made of files, or of a consigned message */
+  body: string;
+  /** The hashtags of the body, lowercase, at most ten */
+  tags: Array<string>;
+  /** The members the body names */
+  mentions: Array<PersonSummary>;
+  /** The documents the body refers to */
+  documentRefs: Array<JournalDocumentRef>;
+  /** The files of the note (and, for a consigned note, of its message) */
+  attachments: Array<JournalNoteAttachment>;
+  reactions: Array<JournalReaction>;
+  /** true while it is on the pinned strip */
+  isPinned: boolean;
+  /** Who pinned it, or null. */
+  pinnedBy: PersonSummary | null;
+  /** When it was pinned (RFC 3339, UTC), or null */
+  pinnedAt: string | null;
+  /** The chat message it consigns, or null for a note written in the journal. */
+  source: JournalNoteSource | null;
+  /** The key the author's offline queue gave it, to recognize the note it drew, or null */
+  clientKey: string | null;
+  /** When it was created (RFC 3339, UTC) */
+  createdAt: string;
+  /** When its body or day was last edited (RFC 3339, UTC), or null if never */
+  editedAt: string | null;
+  /** When it was last edited, else created (RFC 3339, UTC) */
+  updatedAt: string;
+}
+
+/**
+ * A file shown on a journal note. transcript: a voice note's, null until somebody asked for it
+ */
+export interface JournalNoteAttachment {
+  /** journalAttachment_<uuid> for a file the note owns, chatAttachment_<uuid> for one of its source message */
+  id: string;
+  /** journalAttachment, or chatAttachment for a file of the consigned message (it stays chat's) */
+  object: string;
+  /** Where the file is served from; empty once the file expired */
+  url: string;
+  /** The file's name */
+  filename: string;
+  /** Its media type */
+  contentType: string;
+  /** Its size in bytes */
+  size: number;
+  /** The pixel width of an image, or null */
+  width: number | null;
+  /** The pixel height of an image, or null */
+  height: number | null;
+  /** true for an image */
+  isImage: boolean;
+  /** When an ephemeral file is deleted (RFC 3339, UTC), or null for a permanent one */
+  expiresAt: string | null;
+  /** true once the file was deleted: nothing is left to open */
+  isExpired: boolean;
+  /** A voice note's transcript, once somebody asked for it */
+  transcript: JournalTranscript | null;
+}
+
+/**
+ * A prior version of a note's body. editedBy: who wrote that version
+ */
+export interface JournalNoteRevision {
+  /** Always "journalNoteRevision" */
+  object: string;
+  /** The body as it was, with its inline tokens */
+  body: string;
+  /** Who wrote a note, put it in the journal, or is named in it: a person of the organization */
+  editedBy: PersonSummary;
+  /** When that version was replaced (RFC 3339, UTC) */
+  editedAt: string;
+}
+
+/**
+ * The chat message a note consigns, and where it was said
+ */
+export interface JournalNoteSource {
+  /** The discussion the message was said in (chatChannel_<uuid>) */
+  chatChannelId: string;
+  /** The discussion's name */
+  channelName: string;
+  /** The message (chatMessage_<uuid>) */
+  chatMessageId: string;
+  /** true when the message was deleted since: the note outlives it */
+  isMessageDeleted: boolean;
+  /** The message's files, which the note points at without owning them */
+  attachments: Array<JournalNoteAttachment>;
+}
+
+/**
+ * The people who reacted to a note with one emoji
+ */
+export interface JournalReaction {
+  /** The emoji */
+  emoji: string;
+  /** How many people reacted with it */
+  count: number;
+  /** true when the caller is one of them */
+  isMine: boolean;
+}
+
+/**
+ * « Vu par »: when a member last opened the journal. user: the member
+ */
+export interface JournalReadReceipt {
+  /** Always "journalReadReceipt" */
+  object: string;
+  /** Who wrote a note, put it in the journal, or is named in it: a person of the organization */
+  user: PersonSummary;
+  /** The member's avatar, or null */
+  avatarUrl: string | null;
+  /** The creation instant of the newest note the member had seen (RFC 3339, UTC) */
+  readAt: string;
+}
+
+/**
+ * A tag of the journal and how many live notes carry it
+ */
+export interface JournalTag {
+  /** The tag, lowercase, without its # */
+  tag: string;
+  /** The live notes that carry it */
+  noteCount: number;
+}
+
+/**
+ * A voice note's transcript, once somebody asked for it
+ */
+export interface JournalTranscript {
+  /** PENDING, DONE or FAILED. An open enum */
+  status: string;
+  /** The text, once DONE; null otherwise */
+  text: string | null;
+  /** The language detected, or null */
+  language: string | null;
+  /** The model that transcribed it, or null */
+  model: string | null;
+}
+
+/**
+ * What is unread in one organization's journal
+ */
+export interface JournalUnreadOrganization {
+  /** The organization (organization_<uuid>) */
+  organizationId: string;
+  /** The notes written by others since the caller last read the journal */
+  unreadCount: number;
+  /** Among them, the notes that name the caller */
+  mentionCount: number;
+}
+
+/**
+ * What the caller has not read yet of the journals of the organizations it may read them in
+ */
+export interface JournalUnreadSummary {
+  /** Always "journalUnreadSummary" */
+  object: string;
+  /** The unread notes, all organizations together */
+  unreadCount: number;
+  /** Among them, the notes that name the caller */
+  mentionCount: number;
+  /** Per organization; one with nothing unread is absent */
+  organizations: Array<JournalUnreadOrganization>;
+}
+
+/**
+ * The NF525 chain of the ledger, recomputed entry by entry in the order they were posted
+ */
+export interface LedgerIntegrity {
+  /** Always "ledgerIntegrity" */
+  object: string;
+  /** Every entry's hash is what its content and the previous hash give */
+  isIntact: boolean;
+  /** How many entries were checked (up to the first broken one) */
+  entriesChecked: number;
+  /** The first entry whose hash does not match (journalEntry_<uuid>), or null */
+  brokenAtJournalEntryId: string | null;
+}
+
+/**
  * The legal form of a company, as the INSEE registry gives it
  */
 export interface LegalForm {
@@ -2150,6 +3473,22 @@ export interface LocalizedText {
 }
 
 /**
+ * Where the caller has read a channel (or a thread) up to
+ */
+export interface MarkChatRead {
+  /**
+   * The message the caller has read up to (chatMessage_<uuid>): everything written at or before it is read.
+   * Preferred to upTo, whose instants are cut to the second
+   */
+  upToChatMessageId?: string | null;
+  /**
+   * The instant the caller has read up to (RFC 3339, UTC), when upToChatMessageId is absent; now when both are
+   * absent. The mark never moves back, nor past the server's clock
+   */
+  upTo?: string | null;
+}
+
+/**
  * How and when the supplier was paid
  */
 export interface MarkIncomingEinvoicePaid {
@@ -2157,6 +3496,17 @@ export interface MarkIncomingEinvoicePaid {
   method?: string | null;
   /** The payment's date (YYYY-MM-DD); today (Europe/Paris) by default */
   paidAt?: string | null;
+}
+
+/**
+ * Where the caller has read the journal up to
+ */
+export interface MarkJournalRead {
+  /**
+   * The instant the caller has read up to (RFC 3339, UTC): the journal is read up to the newest note created at or
+   * before it. Now when absent. The mark never moves back, nor past the server's clock
+   */
+  upTo?: string | null;
 }
 
 /**
@@ -2576,6 +3926,23 @@ export interface Organization {
 }
 
 /**
+ * Who is there in an organization: the state of each member, with the clock and the two windows the client applies
+ * itself between two reads
+ */
+export interface OrganizationPresence {
+  /** Always "organizationPresence" */
+  object: string;
+  /** The server's clock (RFC 3339, UTC): the origin of every « seen X ago », a client's own clock drifts */
+  serverTime: string;
+  /** A member whose lastSeenAt is older than this many seconds, before serverTime, is not there any more */
+  staleAfterSeconds: number;
+  /** A member with no interaction for this many seconds is IDLE: the app is open, the person is not at it */
+  idleAfterSeconds: number;
+  /** Every member of the organization who has declared a device */
+  entries: Array<Presence>;
+}
+
+/**
  * A submission that failed and waits for an action: the invoice (its total, or null), the failure read (or null)
  */
 export interface OutgoingEinvoiceFailure {
@@ -2751,6 +4118,18 @@ export interface PaymentsCollection {
 }
 
 /**
+ * Who wrote a note, put it in the journal, or is named in it: a person of the organization
+ */
+export interface PersonSummary {
+  /** user_<uuid> */
+  id: string;
+  /** Always "user" */
+  object: string;
+  /** The person's name as the organization shows it */
+  name: string;
+}
+
+/**
  * A postal address of a company. openingHours: its own opening hours, the days with hours, Monday first (the
  * company's shape), [] for none; null when it has none of its own and the company's apply (a delivery reads its
  * address's hours, else its company's).
@@ -2799,6 +4178,38 @@ export interface PostalAddressGeocode {
   longitude: number | null;
   /** When it was located (RFC 3339, UTC), or null */
   geocodedAt: string | null;
+}
+
+/**
+ * Someone's presence, as `GET /organizations/{id}/presence` lists it and `presence.changed` says it changed
+ */
+export interface Presence {
+  /** Always "presence" */
+  object: string;
+  /** The person (user_<uuid>) */
+  userId: string;
+  /** ACTIVE, IDLE or OFFLINE, already corrected for the staleness at the time of the answer */
+  state: string;
+  /** When they last interacted (RFC 3339, UTC), or null */
+  lastActiveAt: string | null;
+  /** When they were last seen by any device (RFC 3339, UTC), or null: the client applies the staleness with it */
+  lastSeenAt: string | null;
+  /** The kinds of device that are active: DESKTOP, MOBILE */
+  activeDeviceTypes: Array<string>;
+  /** true when a push would reach them (a device registered lately) */
+  isReachable: boolean;
+  /** false when they chose not to show their status: state is then OFFLINE for everybody else */
+  isVisible: boolean;
+}
+
+/**
+ * Whether the caller shows their status to the others
+ */
+export interface PresenceSettings {
+  /** Always "presenceSettings" */
+  object: string;
+  /** false when the caller chose not to show their status: they appear OFFLINE to everybody else */
+  isVisible: boolean;
 }
 
 /**
@@ -3128,6 +4539,16 @@ export interface ReplaceRoutingAddress {
 }
 
 /**
+ * A report of a message
+ */
+export interface ReportChatMessage {
+  /** SPAM, ABUSE or OTHER */
+  reason: string;
+  /** What the reporter adds, 500 characters at most */
+  comment?: string | null;
+}
+
+/**
  * A right of the Myle permission model, which a member or an API key holds in an organization
  */
 export interface Right {
@@ -3143,6 +4564,22 @@ export interface Right {
   critical: boolean;
   /** The organization module it belongs to, which the plan must carry, or null */
   module: string | null;
+}
+
+/**
+ * How to turn a photo
+ */
+export interface RotateChatAttachment {
+  /** How many quarter turns clockwise: 1 (90°), 2 (180°) or 3 (270°) */
+  quarterTurns: number;
+}
+
+/**
+ * How to turn a photo
+ */
+export interface RotateJournalAttachment {
+  /** How many quarter turns clockwise: 1 (90°), 2 (180°) or 3 (270°) */
+  quarterTurns: number;
 }
 
 /**
@@ -3371,6 +4808,28 @@ export interface SetCorrectedInvoice {
 }
 
 /**
+ * What a device declares of itself: the state of the person at it, and which device it is
+ */
+export interface SetPresence {
+  /**
+   * ACTIVE (the person is there), IDLE (the app is open, they are not), OFFLINE (the farewell, as the app hides)
+   */
+  state: string;
+  /**
+   * Identifies the tab (web) or the device (mobile): what lets a sleeping phone not switch the desktop off. At most
+   * 64 characters
+   */
+  deviceKey: string;
+  /** DESKTOP or MOBILE, or absent */
+  deviceType?: string | null;
+  /**
+   * Mobile only: whether the operating system lets the app notify. It is written on the device named by
+   * `X-MyleApp-Device-Id`
+   */
+  pushEnabled?: boolean | null;
+}
+
+/**
  * The dates an article's goods carry (French food labelling): useBy, the « date limite de consommation » (DLC);
  * consumeBefore, the « date de consommation recommandée » (DCR); bestBefore, the « date de durabilité minimale »
  * (DDM)
@@ -3433,6 +4892,16 @@ export interface ShelfLifeInput {
 }
 
 /**
+ * A document of this API that an entry books: its object and its id
+ */
+export interface SourceDocument {
+  /** invoice, payment or incomingEinvoice. An open enum */
+  object: string;
+  /** Its id: invoice_<uuid>, payment_<uuid>, incomingEinvoice_<uuid> */
+  id: string;
+}
+
+/**
  * Where Stripe sends the user back once the onboarding is done, and when its link has expired
  */
 export interface StartOnboarding {
@@ -3440,6 +4909,20 @@ export interface StartOnboarding {
   returnUrl: string;
   /** The page Stripe sends to when the link expired or was used: ask a new link there (http(s) URL) */
   refreshUrl: string;
+}
+
+/**
+ * One line of a financial statement: an account, or a group of accounts (customers, suppliers)
+ */
+export interface StatementLine {
+  /** The account's number, or the group's (411, 401, 409, 419) */
+  accountNumber: string;
+  /** The account's or the group's label */
+  accountLabel: string;
+  /** An amount of money: a decimal string and its ISO 4217 currency */
+  amount: Money;
+  /** A group of accounts (every customer account rolled up into « Clients »…), not one account */
+  isGroup: boolean;
 }
 
 /**
@@ -3454,6 +4937,87 @@ export interface StockLot {
   available: string;
   /** What was recorded into it, a decimal string */
   recorded: string;
+}
+
+/**
+ * The trial balance (« balance générale »): per account, the totals of its debits and credits over the period and
+ * the balance on its side, accounts in number order. totalDebit equals totalCredit.
+ */
+export interface TrialBalance {
+  /** Always "trialBalance" */
+  object: string;
+  /** The first day of the period read (YYYY-MM-DD), or null when the ledger has no fiscal year */
+  entryDateFrom: string | null;
+  /** The last day of the period read (YYYY-MM-DD), or null when the ledger has no fiscal year */
+  entryDateTo: string | null;
+  /** The fiscal year the period lies in (fiscalYear_<uuid>), or null when none holds it */
+  fiscalYearId: string | null;
+  /**
+   * Whether the fiscal year opens on the balances of the one before, carried by its opening entries (« à-nouveaux
+   * »: journal OD, source type ANOUVEAUX, dated its first day, so only a period from that day holds them). BOOKED:
+   * the fiscal year before is closed, its accounts of classes 1 to 5 were carried into this one.
+   * PREVIOUS_FISCAL_YEAR_OPEN: the fiscal year before is not closed, nothing was carried: the accounts of classes 1
+   * to 5 show this fiscal year's movements only, not their balances, never a balance sheet (GET
+   * …/reports/financial-statements sums them from the last closing). NO_PREVIOUS_FISCAL_YEAR: no fiscal year before
+   * this one in Myle, nothing to carry (unless entries of the year itself open the accounts: a FEC taken over with
+   * its own opening journal, an entry typed by hand). Null when the period lies in no fiscal year. An open enum
+   */
+  openingBalances: string | null;
+  /** The accounts that moved over the period */
+  rows: Array<TrialBalanceRow>;
+  /** An amount of money: a decimal string and its ISO 4217 currency */
+  totalDebit: Money;
+  /** An amount of money: a decimal string and its ISO 4217 currency */
+  totalCredit: Money;
+  /** An amount of money: a decimal string and its ISO 4217 currency */
+  totalDebitBalance: Money;
+  /** An amount of money: a decimal string and its ISO 4217 currency */
+  totalCreditBalance: Money;
+  /**
+   * The documents of the period that Myle books and that have no entry in the ledger: the figures leave them out.
+   * Counted: the validated invoices, their payments, the accepted incoming e-invoices, the approved expenses. Not
+   * counted: the Stripe payout fees, known to Stripe only until they are booked. Both zero: none of those documents
+   * is missing
+   */
+  unbookedDocuments: UnbookedDocuments;
+}
+
+/**
+ * One account of the trial balance. debit, credit: the totals of its lines over the period; debitBalance,
+ * creditBalance: their difference on its side, the other zero
+ */
+export interface TrialBalanceRow {
+  /** The account (its number) */
+  accountNumber: string;
+  /** Its label in the chart, else the label of its lines' auxiliary account, else empty */
+  accountLabel: string;
+  /** An amount of money: a decimal string and its ISO 4217 currency */
+  debit: Money;
+  /** An amount of money: a decimal string and its ISO 4217 currency */
+  credit: Money;
+  /** An amount of money: a decimal string and its ISO 4217 currency */
+  debitBalance: Money;
+  /** An amount of money: a decimal string and its ISO 4217 currency */
+  creditBalance: Money;
+}
+
+/**
+ * The documents of the period that Myle books and that have no entry in the ledger: the figures leave them out.
+ * Counted: the validated invoices, their payments, the accepted incoming e-invoices, the approved expenses. Not
+ * counted: the Stripe payout fees, known to Stripe only until they are booked. Both zero: none of those documents
+ * is missing
+ */
+export interface UnbookedDocuments {
+  /**
+   * Documents Myle books on its next start: a validated invoice without its sales entry, a payment of such an
+   * invoice, an accepted incoming e-invoice without its purchase entry
+   */
+  pending: number;
+  /**
+   * Documents nothing books any more: dated in a closed fiscal year (the ledger refuses the entry), a payment of an
+   * invoice already booked, an approved expense (both booked when they happen, never caught up later)
+   */
+  missing: number;
 }
 
 /**
@@ -3496,6 +5060,29 @@ export interface UpdateBarcode {
    * article's main barcode is replaced, never removed
    */
   isPrimary?: boolean | null;
+}
+
+/**
+ * A merge patch of a channel (RFC 7396): an absent member is unchanged. A channel administrator (and, on a public
+ * channel, a member who manages the organization's channels) may change it. The default channel keeps its name.
+ */
+export interface UpdateChatChannel {
+  /** The new name, 1 to 60 characters, unique among the organization's live channels; null is refused */
+  name?: string | null;
+  /** The new topic; null (or an empty text) clears it */
+  topic?: string | null;
+  /** Whether external guests may be invited; null is refused */
+  allowExternal?: boolean | null;
+}
+
+/**
+ * The changes to a message
+ */
+export interface UpdateChatMessage {
+  /** The new text, at most 4000 characters: required, a message keeps its text */
+  body: string;
+  /** Uploaded files to ATTACH (chatAttachment_<uuid>), your own and not yet attached, ten at most in all */
+  chatAttachmentIds?: Array<string> | null;
 }
 
 /**
@@ -3579,6 +5166,30 @@ export interface UpdateInvoice {
 }
 
 /**
+ * A merge patch of a journal note (RFC 7396): an absent member is unchanged. Only the note's author and the member
+ * who consigned it may edit it. A patch that changes nothing writes nothing.
+ */
+export interface UpdateJournalNote {
+  /**
+   * The new text, at most 4000 characters; null or empty clears it (only a note that keeps a file, or a consigned
+   * message, can be left without text). The replaced text is kept as a revision
+   */
+  body?: string | null;
+  /**
+   * Tags to ADD, as #hashtags on a last line of the text (a note's tags are the hashtags of its text): the ones it
+   * already carries are skipped; a note carries ten at most. To drop a tag, edit the body. null is refused
+   */
+  tags?: Array<string> | null;
+  /** Refile the note under this day (YYYY-MM-DD, within ten years back and a year ahead); null is refused */
+  noteDate?: string | null;
+  /**
+   * Uploaded files to ATTACH (journalAttachment_<uuid>), your own and not yet attached, ten at most on the note
+   * once added; null is refused
+   */
+  journalAttachmentIds?: Array<string> | null;
+}
+
+/**
  * A merge patch of an order (RFC 7396): an absent member is unchanged. Its lines, customer and delivery address:
  * POST …/edit (the description here too, in any status).
  */
@@ -3648,6 +5259,14 @@ export interface UpdatePostalAddress {
 }
 
 /**
+ * A merge patch of the presence settings: an absent member is unchanged
+ */
+export interface UpdatePresenceSettings {
+  /** false to hide the caller's status from the others, true to show it */
+  isVisible?: boolean | null;
+}
+
+/**
  * A merge patch of a quotation (RFC 7396): an absent member is unchanged. Its lines, customer and description: POST
  * …/edit (the description here too, in any status).
  */
@@ -3695,6 +5314,281 @@ export interface User {
   lastName: string;
   /** When the account was created (RFC 3339, UTC) */
   createdAt: string;
+}
+
+/**
+ * One box of a VAT form. computed: from the ledger; adjustment: the correction typed, or null; exact: both, to the
+ * cent; value: as declared, rounded to the euro
+ */
+export interface VatBox {
+  /** The box's id in Myle's form: 08-base, 0979… */
+  id: string;
+  /** Its column on the paper form, or null */
+  column: string | null;
+  /** Its code on the official form (the DGFiP's), or null */
+  formBoxCode: string | null;
+  /** Where its value comes from: LEDGER, PREVIOUS_CREDIT, FORMULA (a total), MANUAL */
+  source: string;
+  /** The formula of a total, as printed, or null */
+  formula: string | null;
+  /** An amount of money: a decimal string and its ISO 4217 currency */
+  computed: Money;
+  /** An amount of money: a decimal string and its ISO 4217 currency */
+  adjustment: Money | null;
+  /** An amount of money: a decimal string and its ISO 4217 currency */
+  exact: Money;
+  /** An amount of money: a decimal string and its ISO 4217 currency */
+  value: Money;
+  /** The boxes whose negative amount was carried here (credit notes over sales…) */
+  receivedFrom: Array<string>;
+  /** Its lines can be read (GET …/box-sources) */
+  hasSources: boolean;
+}
+
+/**
+ * One line behind a box of a VAT declaration
+ */
+export interface VatBoxSourceLine {
+  /**
+   * LEDGER (a line of the ledger), SERVICES_INVOICED (a service invoiced, its VAT due on payment),
+   * SERVICES_COLLECTED (a payment received for services), REVERSE_CHARGE (a purchase reverse-charged),
+   * PREVIOUS_DECLARATION (the credit carried). An open enum
+   */
+  origin: string;
+  /**
+   * What the line comes from: a journal entry (journalEntry_<uuid>) for LEDGER, a payment, the previous declaration
+   * (vatDeclaration_<uuid>)…
+   */
+  sourceId: string;
+  /** The journal (or the form, for the previous declaration) */
+  journal: string;
+  /** The entry's number, 0 when it is no entry */
+  entryNumber: number;
+  /** Its date (YYYY-MM-DD) */
+  entryDate: string;
+  /** The document reference, or null */
+  documentReference: string | null;
+  /** The label, or null */
+  label: string | null;
+  /** The account (its number, or 70x / 4457 for a service's share) */
+  accountNumber: string;
+  /** The VAT rate, a decimal string in percent, or null */
+  vatRate: string | null;
+  /** An amount of money: a decimal string and its ISO 4217 currency */
+  amount: Money;
+  /** The invoice it concerns (invoice_<uuid>), or null */
+  invoiceId: string | null;
+}
+
+/**
+ * The lines behind a box of a VAT declaration, by date; at most 500 per account (isTruncated then)
+ */
+export interface VatBoxSources {
+  /** Always "vatBoxSources" */
+  object: string;
+  /** The declaration (vatDeclaration_<uuid>) */
+  vatDeclarationId: string;
+  /** The box */
+  boxId: string;
+  /** The declaration is declared: its boxes are frozen, its lines are today's ledger's */
+  isFrozen: boolean;
+  lines: Array<VatBoxSourceLine>;
+  /**
+   * Lines are missing: an account of the box had more lines over the period than the 500 read for it (each read
+   * fetches one more line than it keeps, so this is exact)
+   */
+  isTruncated: boolean;
+}
+
+/**
+ * A VAT declaration of a period, or a period of the year's grid not computed yet (id null, status TO_DECLARE).
+ * amountPaid: paid with it once declared, creditAmount: the credit it carries to the next one, savedAmountDue and
+ * savedCreditToCarry: as saved when its boxes were last computed (frozen once declared); each null when there is
+ * none
+ */
+export interface VatDeclaration {
+  /** The declaration's id (vatDeclaration_<uuid>), or null for a period to declare not computed yet */
+  id: string | null;
+  /** Always "vatDeclaration" */
+  object: string;
+  /** The form: CA3 (monthly or quarterly), CA12 or CA12A (annual). An open enum */
+  form: string;
+  /** Its first day (YYYY-MM-DD) */
+  periodStart: string;
+  /** Its last day (YYYY-MM-DD) */
+  periodEnd: string;
+  /** TO_DECLARE (nothing saved), DRAFT (computed, follows the ledger), DECLARED (frozen) */
+  status: string;
+  /** ON_INVOICE (services' VAT due on invoicing) or ON_PAYMENT (on receipt), or null when not computed */
+  servicesExigibility: string | null;
+  /** When it was marked declared (YYYY-MM-DD), or null */
+  declaredAt: string | null;
+  /** An amount of money: a decimal string and its ISO 4217 currency */
+  amountPaid: Money | null;
+  /** An amount of money: a decimal string and its ISO 4217 currency */
+  creditAmount: Money | null;
+  /** An amount of money: a decimal string and its ISO 4217 currency */
+  savedAmountDue: Money | null;
+  /** An amount of money: a decimal string and its ISO 4217 currency */
+  savedCreditToCarry: Money | null;
+  /** When its boxes were last computed and saved (RFC 3339, UTC), or null */
+  computedAt: string | null;
+  /** The period is not over yet; null off the year's grid */
+  isOpen: boolean | null;
+  /** The period has not started yet; null off the year's grid */
+  isFuture: boolean | null;
+}
+
+/**
+ * A VAT declaration, box by box: the members of the list's items, then its form. savedAmountDue,
+ * savedCreditToCarry: as its last computation saved them. The boxes, grossVat, deductibleVat, amountDue and
+ * creditToCarry: as read now, of a draft recomputed from today's ledger on every read (they may differ from the
+ * saved ones), once declared the snapshot frozen then. unbookedDocuments: for a draft, the documents of the period
+ * without their entry; null once declared
+ */
+export interface VatDeclarationDetail {
+  /** The declaration's id (vatDeclaration_<uuid>) */
+  id: string | null;
+  /** Always "vatDeclaration" */
+  object: string;
+  /** The form: CA3 (monthly or quarterly), CA12 or CA12A (annual). An open enum */
+  form: string;
+  /** Its first day (YYYY-MM-DD) */
+  periodStart: string;
+  /** Its last day (YYYY-MM-DD) */
+  periodEnd: string;
+  /** DRAFT (computed, follows the ledger) or DECLARED (frozen) */
+  status: string;
+  /** ON_INVOICE (services' VAT due on invoicing) or ON_PAYMENT (on receipt) */
+  servicesExigibility: string | null;
+  /** When it was marked declared (YYYY-MM-DD), or null */
+  declaredAt: string | null;
+  /** An amount of money: a decimal string and its ISO 4217 currency */
+  amountPaid: Money | null;
+  /** An amount of money: a decimal string and its ISO 4217 currency */
+  creditAmount: Money | null;
+  /** An amount of money: a decimal string and its ISO 4217 currency */
+  savedAmountDue: Money | null;
+  /** An amount of money: a decimal string and its ISO 4217 currency */
+  savedCreditToCarry: Money | null;
+  /** When its boxes were last computed and saved (RFC 3339, UTC) */
+  computedAt: string | null;
+  /** Always null here: the year's grid says it (GET …/vat-declarations) */
+  isOpen: boolean | null;
+  /** Always null here: the year's grid says it (GET …/vat-declarations) */
+  isFuture: boolean | null;
+  /** The form's CERFA number */
+  cerfa: string;
+  /** The form's name */
+  formName: string;
+  /** Declared: its boxes are the snapshot frozen then, the ledger no longer moves them */
+  isFrozen: boolean;
+  /** The form's sections and lines, each line naming its boxes */
+  sections: Array<VatFormSection>;
+  /** Every box of the form, in the form's order */
+  boxes: Array<VatBox>;
+  /** An amount of money: a decimal string and its ISO 4217 currency */
+  grossVat: Money;
+  /** An amount of money: a decimal string and its ISO 4217 currency */
+  deductibleVat: Money;
+  /** An amount of money: a decimal string and its ISO 4217 currency */
+  amountDue: Money;
+  /** An amount of money: a decimal string and its ISO 4217 currency */
+  creditToCarry: Money;
+  /** The credit carried from the previous declaration (vatDeclaration_<uuid>), or null */
+  previousCreditFromId: string | null;
+  /** An amount of money: a decimal string and its ISO 4217 currency */
+  previousCredit: Money | null;
+  warnings: Array<VatWarning>;
+  /**
+   * The documents of the period that Myle books and that have no entry in the ledger: the figures leave them out.
+   * Counted: the validated invoices, their payments, the accepted incoming e-invoices, the approved expenses. Not
+   * counted: the Stripe payout fees, known to Stripe only until they are booked. Both zero: none of those documents
+   * is missing
+   */
+  unbookedDocuments: UnbookedDocuments | null;
+}
+
+/**
+ * One line of a VAT form, with its boxes
+ */
+export interface VatFormLine {
+  /** The line's number on the form, or null */
+  line: string | null;
+  /** Its label */
+  label: string;
+  /** Its rate, as printed, or null */
+  rate: string | null;
+  /** A line of detail only (not declared) */
+  isDetailOnly: boolean;
+  /** A note printed under it, or null */
+  note: string | null;
+  /** Its boxes, in order: their ids in the declaration's boxes */
+  boxIds: Array<string>;
+}
+
+/**
+ * One section of a VAT form
+ */
+export interface VatFormSection {
+  /** Its key */
+  key: string;
+  /** Its title */
+  title: string;
+  lines: Array<VatFormLine>;
+}
+
+/**
+ * The VAT return. netDue: collected less deductible, negative: a credit
+ */
+export interface VatReturn {
+  /** Always "vatReturn" */
+  object: string;
+  /** The first day of the period read (YYYY-MM-DD), or null when the ledger has no fiscal year */
+  entryDateFrom: string | null;
+  /** The last day of the period read (YYYY-MM-DD), or null when the ledger has no fiscal year */
+  entryDateTo: string | null;
+  /** The fiscal year the period lies in (fiscalYear_<uuid>), or null when none holds it */
+  fiscalYearId: string | null;
+  collected: Array<VatReturnRow>;
+  /** An amount of money: a decimal string and its ISO 4217 currency */
+  totalCollected: Money;
+  deductible: Array<VatReturnRow>;
+  /** An amount of money: a decimal string and its ISO 4217 currency */
+  totalDeductible: Money;
+  /** An amount of money: a decimal string and its ISO 4217 currency */
+  netDue: Money;
+  /**
+   * The documents of the period that Myle books and that have no entry in the ledger: the figures leave them out.
+   * Counted: the validated invoices, their payments, the accepted incoming e-invoices, the approved expenses. Not
+   * counted: the Stripe payout fees, known to Stripe only until they are booked. Both zero: none of those documents
+   * is missing
+   */
+  unbookedDocuments: UnbookedDocuments;
+}
+
+/**
+ * The VAT of one account over the period
+ */
+export interface VatReturnRow {
+  /** The VAT account (its number) */
+  accountNumber: string;
+  /** Its label in the chart, else its number */
+  accountLabel: string;
+  /** Its rate, a decimal string in percent, or null */
+  vatRate: string | null;
+  /** An amount of money: a decimal string and its ISO 4217 currency */
+  amount: Money;
+}
+
+/**
+ * A warning about a computed declaration
+ */
+export interface VatWarning {
+  /** PREVIOUS_NOT_DECLARED… An open enum */
+  code: string;
+  /** What to check, in French */
+  message: string;
 }
 
 /**
@@ -4032,6 +5926,96 @@ export interface SearchDeliveryNotesParams {
 export interface GetMyApiKeyParams {
   /** An organization to compute effectiveRights in */
   organizationId?: string;
+}
+
+/**
+ * The query parameters of `getMeChatInbox` (get what is waiting for the caller).
+ */
+export interface GetMeChatInboxParams {
+  /** How many items to return, 20 by default, 50 at most */
+  limit?: number;
+}
+
+/**
+ * The query parameters of `getMeChatMessages` (search the messages of all the caller's channels).
+ */
+export interface GetMeChatMessagesParams {
+  /** The text to look for, three characters at least */
+  q: string;
+  /** How many messages to return, 20 by default, 50 at most */
+  limit?: number;
+}
+
+/**
+ * The query parameters of `listChatChannelActivity` (count the messages per day).
+ */
+export interface ListChatChannelActivityParams {
+  /** The first day of the window (YYYY-MM-DD, Europe/Paris); the first of the current month when absent */
+  from?: string;
+  /** The last day of the window; a month after from when absent, at most 13 months after it */
+  to?: string;
+  /** Count only the messages whose body contains this text, three characters at least */
+  q?: string;
+}
+
+/**
+ * The query parameters of `listChatMessages` (list a channel's messages).
+ */
+export interface ListChatMessagesParams {
+  /**
+   * Search the channel's messages instead of reading its flow: the text to look for, three characters at least
+   * (below, the answer is empty). Exclusive with the other windows
+   */
+  q?: string;
+  /** The nextCursor of the previous page: the messages before it. Exclusive with the other windows */
+  cursor?: string;
+  /**
+   * The newerCursor of a page: the messages after it, the newest first, to catch up. Exclusive with the other
+   * windows
+   */
+  newerThan?: string;
+  /**
+   * A message (chatMessage_<uuid>): the page is the messages before it, it, and the messages after it, to open a
+   * quote, a result, a mention. A reply in a thread opens around its root. Exclusive with the other windows
+   */
+  around?: string;
+  /**
+   * A day (YYYY-MM-DD, Europe/Paris): the page is the first messages of that day, from midnight. Exclusive with the
+   * other windows
+   */
+  day?: string;
+  /** The page size, 50 by default, 100 at most */
+  limit?: number;
+}
+
+/**
+ * The query parameters of `getChatMessageLinkPreview` (get the card of a link in a message).
+ */
+export interface GetChatMessageLinkPreviewParams {
+  /** The link, as it stands in the message */
+  url: string;
+}
+
+/**
+ * The parameters of `uploadChatAttachment` (upload a file to a channel): the file, its simple fields (sent as text
+ * parts of a `multipart/form-data` body).
+ */
+export interface UploadChatAttachmentParams {
+  /**
+   * The file. Its type is detected from its content, not only from the Content-Type of the part. A `Blob`, bytes, a
+   * stream of bytes or `{ path }`: see `FileInput`.
+   */
+  file: FileInput;
+  /**
+   * The name to keep, as the client knows it. A client that percent-escapes the name of a part (React Native) sends
+   * the real one here; absent, the part's own file name is used
+   */
+  filename?: string;
+  /**
+   * Makes the attachment ephemeral: its file is deleted this many seconds after the message that sends it is
+   * created, clamped to 60 seconds..90 days. Absent: kept for good
+   */
+  ttlSeconds?: number;
 }
 
 /**
@@ -4716,6 +6700,40 @@ export interface ListDeliveryModesParams {
 }
 
 /**
+ * The query parameters of `listJournalNotes` (list the journal's notes).
+ */
+export interface ListJournalNotesParams {
+  /** Notes carrying this tag (case ignored, without the #) */
+  tag?: string;
+  /** true: only the notes that name the caller (« Me concernent ») */
+  mentioned?: boolean;
+  /** Text searched in the notes' bodies, accents and case ignored, at least three characters */
+  q?: string;
+  /** Notes filed on or after this day (YYYY-MM-DD) */
+  from?: string;
+  /** Notes filed on or before this day (YYYY-MM-DD) */
+  to?: string;
+  /** The page size, 50 by default, 200 at most */
+  limit?: number;
+  /** The nextCursor of the previous page */
+  cursor?: string;
+}
+
+/**
+ * The query parameters of `listJournalNoteActivity` (count the notes per day).
+ */
+export interface ListJournalNoteActivityParams {
+  /** The first day of the window (YYYY-MM-DD); the first of the current month when absent */
+  from?: string;
+  /** The last day of the window; a month after from when absent, never before from, at most 13 months after it */
+  to?: string;
+  /** Count only the notes carrying this tag */
+  tag?: string;
+  /** Count only the notes whose body contains this text, three characters at least */
+  q?: string;
+}
+
+/**
  * The query parameters of `listIncomingEinvoices` (list the incoming e-invoices).
  */
 export interface ListIncomingEinvoicesParams {
@@ -4739,4 +6757,239 @@ export interface ListSepaFeesParams {
   limit?: number;
   /** The nextCursor of the previous page */
   cursor?: string;
+}
+
+/**
+ * The query parameters of `listJournalEntries` (list the journal entries).
+ */
+export interface ListJournalEntriesParams {
+  /** Entries of one of these journals (repeat it for several): VE, AC, BQ, CA, OD */
+  journal?: 'VE' | 'AC' | 'BQ' | 'CA' | 'OD' | ReadonlyArray<'VE' | 'AC' | 'BQ' | 'CA' | 'OD'>;
+  /** The fiscal year (fiscalYear_<uuid>): its bounds; not with entryDateFrom or entryDateTo */
+  fiscalYearId?: string;
+  /** The first day (YYYY-MM-DD), included */
+  entryDateFrom?: string;
+  /** The last day (YYYY-MM-DD), included */
+  entryDateTo?: string;
+  /** Lines on an account whose number starts with this (411 for every customer account) */
+  accountNumber?: string;
+  /**
+   * Entries booking one of these documents, their source.id (repeat it for several): invoice_<uuid>,
+   * payment_<uuid>, incomingEinvoice_<uuid>; every booking of it, its reversals and a booking again included
+   */
+  sourceId?: string | ReadonlyArray<string>;
+  /** Entries posted strictly after this instant (RFC 3339): the delta of a synchronization, with sort=postedAt */
+  postedAfter?: string;
+  /** Text searched in the entry's label and document reference */
+  q?: string;
+  /**
+   * entryDate, -entryDate, postedAt, -postedAt; entryDate by default. Ties are broken by the journal, the entry's
+   * number and the id
+   */
+  sort?: 'entryDate' | '-entryDate' | 'postedAt' | '-postedAt';
+  /** The page size, 50 by default, 200 at most */
+  limit?: number;
+  /**
+   * The nextCursor of the previous page, with the same filters and sort (another list's, sort's or filters' cursor:
+   * 400 core.bad-request)
+   */
+  cursor?: string;
+  /** true: the answer gives totalCount (one more count on the server); absent or false: it does not */
+  includeTotal?: boolean;
+}
+
+/**
+ * The query parameters of `listJournalLines` (list the journal lines).
+ */
+export interface ListJournalLinesParams {
+  /** Entries of one of these journals (repeat it for several): VE, AC, BQ, CA, OD */
+  journal?: 'VE' | 'AC' | 'BQ' | 'CA' | 'OD' | ReadonlyArray<'VE' | 'AC' | 'BQ' | 'CA' | 'OD'>;
+  /** The fiscal year (fiscalYear_<uuid>): its bounds; not with entryDateFrom or entryDateTo */
+  fiscalYearId?: string;
+  /** The first day (YYYY-MM-DD), included */
+  entryDateFrom?: string;
+  /** The last day (YYYY-MM-DD), included */
+  entryDateTo?: string;
+  /** Lines on an account whose number starts with this (411 for every customer account) */
+  accountNumber?: string;
+  /**
+   * Entries booking one of these documents, their source.id (repeat it for several): invoice_<uuid>,
+   * payment_<uuid>, incomingEinvoice_<uuid>; every booking of it, its reversals and a booking again included
+   */
+  sourceId?: string | ReadonlyArray<string>;
+  /** Entries posted strictly after this instant (RFC 3339): the delta of a synchronization, with sort=postedAt */
+  postedAfter?: string;
+  /** Text searched in the entry's label and document reference */
+  q?: string;
+  /** true: the lettered lines only; false: the others */
+  isLettered?: boolean;
+  /** entryDate, -entryDate; entryDate by default. Ties are broken by the journal, the entry's number and the id */
+  sort?: 'entryDate' | '-entryDate';
+  /** The page size, 50 by default, 200 at most */
+  limit?: number;
+  /**
+   * The nextCursor of the previous page, with the same filters and sort (another list's, sort's or filters' cursor:
+   * 400 core.bad-request)
+   */
+  cursor?: string;
+  /** true: the answer gives totalCount (one more count on the server); absent or false: it does not */
+  includeTotal?: boolean;
+}
+
+/**
+ * The query parameters of `getTrialBalance` (get the trial balance).
+ */
+export interface GetTrialBalanceParams {
+  /** The fiscal year (fiscalYear_<uuid>): its bounds; not with entryDateFrom or entryDateTo */
+  fiscalYearId?: string;
+  /** The first day (YYYY-MM-DD), included */
+  entryDateFrom?: string;
+  /** The last day (YYYY-MM-DD), included */
+  entryDateTo?: string;
+}
+
+/**
+ * The query parameters of `getGeneralLedger` (get the general ledger of an account).
+ */
+export interface GetGeneralLedgerParams {
+  /** The account (its exact number: 411000) */
+  accountNumber: string;
+  /** The fiscal year (fiscalYear_<uuid>): its bounds; not with entryDateFrom or entryDateTo */
+  fiscalYearId?: string;
+  /** The first day (YYYY-MM-DD), included */
+  entryDateFrom?: string;
+  /** The last day (YYYY-MM-DD), included */
+  entryDateTo?: string;
+}
+
+/**
+ * The query parameters of `getFinancialStatements` (get the financial statements).
+ */
+export interface GetFinancialStatementsParams {
+  /** The fiscal year (fiscalYear_<uuid>): its bounds; not with entryDateFrom or entryDateTo */
+  fiscalYearId?: string;
+  /** The first day (YYYY-MM-DD), included */
+  entryDateFrom?: string;
+  /** The last day (YYYY-MM-DD), included */
+  entryDateTo?: string;
+  /**
+   * The sector the PDF compares with: AGRICOLE, BTP, COMMERCE, INDUSTRIE, TRANSPORT, HOTELLERIE_RESTAURATION,
+   * SERVICES, GENERAL
+   */
+  sector?: 'AGRICOLE' | 'BTP' | 'COMMERCE' | 'INDUSTRIE' | 'TRANSPORT' | 'HOTELLERIE_RESTAURATION' | 'SERVICES' | 'GENERAL';
+  /** true: the file even while documents of the period have no entry (accounting.ledger.incomplete otherwise) */
+  allowIncomplete?: boolean;
+}
+
+/**
+ * The query parameters of `getFinancialStatementsPdf` (get the financial statements as a pdf file).
+ */
+export interface GetFinancialStatementsPdfParams {
+  /** The fiscal year (fiscalYear_<uuid>): its bounds; not with entryDateFrom or entryDateTo */
+  fiscalYearId?: string;
+  /** The first day (YYYY-MM-DD), included */
+  entryDateFrom?: string;
+  /** The last day (YYYY-MM-DD), included */
+  entryDateTo?: string;
+  /**
+   * The sector the PDF compares with: AGRICOLE, BTP, COMMERCE, INDUSTRIE, TRANSPORT, HOTELLERIE_RESTAURATION,
+   * SERVICES, GENERAL
+   */
+  sector?: 'AGRICOLE' | 'BTP' | 'COMMERCE' | 'INDUSTRIE' | 'TRANSPORT' | 'HOTELLERIE_RESTAURATION' | 'SERVICES' | 'GENERAL';
+  /** true: the file even while documents of the period have no entry (accounting.ledger.incomplete otherwise) */
+  allowIncomplete?: boolean;
+}
+
+/**
+ * The query parameters of `getVatReturn` (get the vat return).
+ */
+export interface GetVatReturnParams {
+  /** The fiscal year (fiscalYear_<uuid>): its bounds; not with entryDateFrom or entryDateTo */
+  fiscalYearId?: string;
+  /** The first day (YYYY-MM-DD), included */
+  entryDateFrom?: string;
+  /** The last day (YYYY-MM-DD), included */
+  entryDateTo?: string;
+}
+
+/**
+ * The query parameters of `getFec` (get the fec).
+ */
+export interface GetFecParams {
+  /** The fiscal year (fiscalYear_<uuid>): its bounds; not with entryDateFrom or entryDateTo */
+  fiscalYearId?: string;
+  /** The first day (YYYY-MM-DD), included */
+  entryDateFrom?: string;
+  /** The last day (YYYY-MM-DD), included */
+  entryDateTo?: string;
+  /** true: the file even while documents of the period have no entry (accounting.ledger.incomplete otherwise) */
+  allowIncomplete?: boolean;
+}
+
+/**
+ * The query parameters of `getInvoiceAccountingExport` (export a period's invoices for an accounting software).
+ */
+export interface GetInvoiceAccountingExportParams {
+  /** The format of the file: CEGID, ISACOMPTA, FEC, PENNYLANE, EBP, FULLL, SAGE, CIEL */
+  exportFormat: 'CEGID' | 'ISACOMPTA' | 'FEC' | 'PENNYLANE' | 'EBP' | 'FULLL' | 'SAGE' | 'CIEL';
+  /** The first issue date (YYYY-MM-DD), included */
+  issueDateFrom: string;
+  /** The last issue date (YYYY-MM-DD), included */
+  issueDateTo: string;
+}
+
+/**
+ * The query parameters of `listVatDeclarations` (list a year's vat declarations).
+ */
+export interface ListVatDeclarationsParams {
+  /** The year (2026); this year by default */
+  year?: number;
+}
+
+/**
+ * The query parameters of `getVatDeclarationBoxSources` (get the lines behind a box of a vat declaration).
+ */
+export interface GetVatDeclarationBoxSourcesParams {
+  /** The box's id, as the declaration gives it (0979, 08-base…) */
+  boxId: string;
+}
+
+/**
+ * The parameters of `uploadJournalAttachment` (upload a file to the logbook): the file, its simple fields (sent as
+ * text parts of a `multipart/form-data` body).
+ */
+export interface UploadJournalAttachmentParams {
+  /**
+   * The file. Its type is detected from its content, not only from the Content-Type of the part. A `Blob`, bytes, a
+   * stream of bytes or `{ path }`: see `FileInput`.
+   */
+  file: FileInput;
+  /**
+   * The name to keep, as the client knows it. A client that percent-escapes the name of a part (React Native) sends
+   * the real one here; absent, the part's own file name is used
+   */
+  filename?: string;
+  /**
+   * Makes the attachment ephemeral: its file is deleted this many seconds after the note that sends it is created,
+   * clamped to 60 seconds..90 days. Absent: kept for good
+   */
+  ttlSeconds?: number;
+}
+
+/**
+ * The query parameters of `listChatChannels` (list the organization's channels).
+ */
+export interface ListChatChannelsParams {
+  /** true: the archived channels the caller may restore; the live ones when absent or false */
+  archived?: boolean;
+}
+
+/**
+ * The query parameters of `listChatDocumentReferences` (search the documents a message may refer to).
+ */
+export interface ListChatDocumentReferencesParams {
+  /** The text to look for in the titles, two characters at least */
+  q: string;
+  /** How many to return, 10 by default, 25 at most */
+  limit?: number;
 }

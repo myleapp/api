@@ -77,6 +77,12 @@ final class OrganizationScope
     public readonly DeliveryModes $deliveryModes;
 
     /**
+     * The organization's shared logbook: dated notes written or consigned from a chat message, their tags, reactions,
+     * pins, revisions, and who has read the journal. `/organizations/{id}/journal-notes`.
+     */
+    public readonly JournalNotes $journalNotes;
+
+    /**
      * E-invoicing through the organization's approved platform (SuperPDP): its connection and address, a customer's
      * routing, the e-invoice of an invoice, and the e-invoices suppliers send. `/organizations/{id}/einvoicing`.
      */
@@ -102,6 +108,79 @@ final class OrganizationScope
     public readonly PaymentsAccountResource $paymentsAccount;
 
     /**
+     * The organization's books, read only: the chart of accounts, the journal entries and their lines, the fiscal
+     * years, the trial balance, the general ledger, the financial statements, the VAT return and declarations, the FEC.
+     * `/organizations/{id}/chart-accounts`.
+     */
+    public readonly ChartAccounts $chartAccounts;
+
+    /**
+     * The organization's books, read only: the chart of accounts, the journal entries and their lines, the fiscal
+     * years, the trial balance, the general ledger, the financial statements, the VAT return and declarations, the FEC.
+     * `/organizations/{id}/chart-account-mappings`.
+     */
+    public readonly ChartAccountMappings $chartAccountMappings;
+
+    /**
+     * The organization's books, read only: the chart of accounts, the journal entries and their lines, the fiscal
+     * years, the trial balance, the general ledger, the financial statements, the VAT return and declarations, the FEC.
+     * `/organizations/{id}/journal-entries`.
+     */
+    public readonly JournalEntries $journalEntries;
+
+    /**
+     * The organization's books, read only: the chart of accounts, the journal entries and their lines, the fiscal
+     * years, the trial balance, the general ledger, the financial statements, the VAT return and declarations, the FEC.
+     * `/organizations/{id}/journal-lines`.
+     */
+    public readonly JournalLines $journalLines;
+
+    /**
+     * The organization's books, read only: the chart of accounts, the journal entries and their lines, the fiscal
+     * years, the trial balance, the general ledger, the financial statements, the VAT return and declarations, the FEC.
+     * `/organizations/{id}/fiscal-years`.
+     */
+    public readonly FiscalYears $fiscalYears;
+
+    /**
+     * The organization's books, read only: the chart of accounts, the journal entries and their lines, the fiscal
+     * years, the trial balance, the general ledger, the financial statements, the VAT return and declarations, the FEC.
+     * `/organizations/{id}/reports`.
+     */
+    public readonly Reports $reports;
+
+    /**
+     * The organization's books, read only: the chart of accounts, the journal entries and their lines, the fiscal
+     * years, the trial balance, the general ledger, the financial statements, the VAT return and declarations, the FEC.
+     * `/organizations/{id}/vat-declarations`.
+     */
+    public readonly VatDeclarations $vatDeclarations;
+
+    /**
+     * The files of the logbook (« Journal de bord »): uploaded first, then sent with a note; the transcript of a voice
+     * note and the rotation of a photo. `/organizations/{id}/journal-attachments`.
+     */
+    public readonly JournalAttachments $journalAttachments;
+
+    /**
+     * The organization's discussions: channels and their members, messages, reactions, threads, search, the inbox, the
+     * unread counts and the people the caller blocked. `/organizations/{id}/chat-channels`.
+     */
+    public readonly ChatChannels $chatChannels;
+
+    /**
+     * The organization's discussions: channels and their members, messages, reactions, threads, search, the inbox, the
+     * unread counts and the people the caller blocked. `/organizations/{id}/chat-document-references`.
+     */
+    public readonly ChatDocumentReferences $chatDocumentReferences;
+
+    /**
+     * Who is there: what the caller declares of their devices, whether they show their status, and the presence of an
+     * organization's members. `/organizations/{id}/presence`.
+     */
+    public readonly PresenceResource $presence;
+
+    /**
      * @internal Reached from the client: `$client->organization('organization_…')`.
      */
     public function __construct(private readonly Transport $transport, private readonly string $organizationId)
@@ -115,10 +194,22 @@ final class OrganizationScope
         $this->orders = new Orders($transport, $organizationId);
         $this->deliveryNotes = new DeliveryNotes($transport, $organizationId);
         $this->deliveryModes = new DeliveryModes($transport, $organizationId);
+        $this->journalNotes = new JournalNotes($transport, $organizationId);
         $this->einvoicing = new EinvoicingResource($transport, $organizationId);
         $this->einvoices = new Einvoices($transport, $organizationId);
         $this->incomingEinvoices = new IncomingEinvoices($transport, $organizationId);
         $this->paymentsAccount = new PaymentsAccountResource($transport, $organizationId);
+        $this->chartAccounts = new ChartAccounts($transport, $organizationId);
+        $this->chartAccountMappings = new ChartAccountMappings($transport, $organizationId);
+        $this->journalEntries = new JournalEntries($transport, $organizationId);
+        $this->journalLines = new JournalLines($transport, $organizationId);
+        $this->fiscalYears = new FiscalYears($transport, $organizationId);
+        $this->reports = new Reports($transport, $organizationId);
+        $this->vatDeclarations = new VatDeclarations($transport, $organizationId);
+        $this->journalAttachments = new JournalAttachments($transport, $organizationId);
+        $this->chatChannels = new ChatChannels($transport, $organizationId);
+        $this->chatDocumentReferences = new ChatDocumentReferences($transport, $organizationId);
+        $this->presence = new PresenceResource($transport, $organizationId);
     }
 
     /**

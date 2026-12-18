@@ -65,6 +65,78 @@ pub enum ResourceCommand {
         #[command(subcommand)]
         verb: MyApiKeysVerb,
     },
+    /// The organization's shared logbook: dated notes written or consigned from a chat message, their tags, reactions, pins, revisions, and who has read the journal
+    #[command(name = "my-journal", subcommand_required = true, arg_required_else_help = true)]
+    MyJournal {
+        #[command(subcommand)]
+        verb: MyJournalVerb,
+    },
+    /// The organization's discussions: channels and their members, messages, reactions, threads, search, the inbox, the unread counts and the people the caller blocked
+    #[command(name = "my-chat", subcommand_required = true, arg_required_else_help = true)]
+    MyChat {
+        #[command(subcommand)]
+        verb: MyChatVerb,
+    },
+    /// The blocked users of a chat
+    #[command(name = "my-chat-blocked-users", subcommand_required = true, arg_required_else_help = true)]
+    MyChatBlockedUsers {
+        #[command(subcommand)]
+        verb: MyChatBlockedUsersVerb,
+    },
+    /// The chat messages
+    #[command(name = "my-chat-messages", subcommand_required = true, arg_required_else_help = true)]
+    MyChatMessages {
+        #[command(subcommand)]
+        verb: MyChatMessagesVerb,
+    },
+    /// The chat channels
+    #[command(name = "my-chat-channels", subcommand_required = true, arg_required_else_help = true)]
+    MyChatChannels {
+        #[command(subcommand)]
+        verb: MyChatChannelsVerb,
+    },
+    /// The members of a chat channel
+    #[command(name = "my-chat-channel-members", subcommand_required = true, arg_required_else_help = true)]
+    MyChatChannelMembers {
+        #[command(subcommand)]
+        verb: MyChatChannelMembersVerb,
+    },
+    /// The read receipts of a chat channel
+    #[command(name = "my-chat-channel-read-receipts", subcommand_required = true, arg_required_else_help = true)]
+    MyChatChannelReadReceipts {
+        #[command(subcommand)]
+        verb: MyChatChannelReadReceiptsVerb,
+    },
+    /// The activity of a chat channel
+    #[command(name = "my-chat-channel-activity", subcommand_required = true, arg_required_else_help = true)]
+    MyChatChannelActivity {
+        #[command(subcommand)]
+        verb: MyChatChannelActivityVerb,
+    },
+    /// The messages of a chat channel
+    #[command(name = "my-chat-channel-messages", subcommand_required = true, arg_required_else_help = true)]
+    MyChatChannelMessages {
+        #[command(subcommand)]
+        verb: MyChatChannelMessagesVerb,
+    },
+    /// The reactions of a message
+    #[command(name = "my-chat-channel-message-reactions", subcommand_required = true, arg_required_else_help = true)]
+    MyChatChannelMessageReactions {
+        #[command(subcommand)]
+        verb: MyChatChannelMessageReactionsVerb,
+    },
+    /// The attachments of a chat channel
+    #[command(name = "my-chat-channel-attachments", subcommand_required = true, arg_required_else_help = true)]
+    MyChatChannelAttachments {
+        #[command(subcommand)]
+        verb: MyChatChannelAttachmentsVerb,
+    },
+    /// Who is there: what the caller declares of their devices, whether they show their status, and the presence of an organization's members
+    #[command(name = "my-presence", subcommand_required = true, arg_required_else_help = true)]
+    MyPresence {
+        #[command(subcommand)]
+        verb: MyPresenceVerb,
+    },
     /// The organization itself
     #[command(name = "organizations", subcommand_required = true, arg_required_else_help = true)]
     Organizations {
@@ -185,6 +257,24 @@ pub enum ResourceCommand {
         #[command(subcommand)]
         verb: DeliveryModesVerb,
     },
+    /// The journal notes
+    #[command(name = "journal-notes", subcommand_required = true, arg_required_else_help = true)]
+    JournalNotes {
+        #[command(subcommand)]
+        verb: JournalNotesVerb,
+    },
+    /// The revisions of a journal note
+    #[command(name = "journal-note-revisions", subcommand_required = true, arg_required_else_help = true)]
+    JournalNoteRevisions {
+        #[command(subcommand)]
+        verb: JournalNoteRevisionsVerb,
+    },
+    /// The reactions of a journal note
+    #[command(name = "journal-note-reactions", subcommand_required = true, arg_required_else_help = true)]
+    JournalNoteReactions {
+        #[command(subcommand)]
+        verb: JournalNoteReactionsVerb,
+    },
     /// The einvoicing
     #[command(name = "einvoicing-resource", subcommand_required = true, arg_required_else_help = true)]
     EinvoicingResource {
@@ -209,10 +299,77 @@ pub enum ResourceCommand {
         #[command(subcommand)]
         verb: PaymentsAccountResourceVerb,
     },
+    /// The chart accounts
+    #[command(name = "chart-accounts", subcommand_required = true, arg_required_else_help = true)]
+    ChartAccounts {
+        #[command(subcommand)]
+        verb: ChartAccountsVerb,
+    },
+    /// The chart account mappings
+    #[command(name = "chart-account-mappings", subcommand_required = true, arg_required_else_help = true)]
+    ChartAccountMappings {
+        #[command(subcommand)]
+        verb: ChartAccountMappingsVerb,
+    },
+    /// The journal entries
+    #[command(name = "journal-entries", subcommand_required = true, arg_required_else_help = true)]
+    JournalEntries {
+        #[command(subcommand)]
+        verb: JournalEntriesVerb,
+    },
+    /// The journal lines
+    #[command(name = "journal-lines", subcommand_required = true, arg_required_else_help = true)]
+    JournalLines {
+        #[command(subcommand)]
+        verb: JournalLinesVerb,
+    },
+    /// The fiscal years
+    #[command(name = "fiscal-years", subcommand_required = true, arg_required_else_help = true)]
+    FiscalYears {
+        #[command(subcommand)]
+        verb: FiscalYearsVerb,
+    },
+    /// The reports
+    #[command(name = "reports", subcommand_required = true, arg_required_else_help = true)]
+    Reports {
+        #[command(subcommand)]
+        verb: ReportsVerb,
+    },
+    /// The vat declarations
+    #[command(name = "vat-declarations", subcommand_required = true, arg_required_else_help = true)]
+    VatDeclarations {
+        #[command(subcommand)]
+        verb: VatDeclarationsVerb,
+    },
+    /// The files of the logbook (« Journal de bord »): uploaded first, then sent with a note; the transcript of a voice note and the rotation of a photo
+    #[command(name = "journal-attachments", subcommand_required = true, arg_required_else_help = true)]
+    JournalAttachments {
+        #[command(subcommand)]
+        verb: JournalAttachmentsVerb,
+    },
+    /// The chat channels
+    #[command(name = "chat-channels", subcommand_required = true, arg_required_else_help = true)]
+    ChatChannels {
+        #[command(subcommand)]
+        verb: ChatChannelsVerb,
+    },
+    /// The chat document references
+    #[command(name = "chat-document-references", subcommand_required = true, arg_required_else_help = true)]
+    ChatDocumentReferences {
+        #[command(subcommand)]
+        verb: ChatDocumentReferencesVerb,
+    },
+    /// Who is there: what the caller declares of their devices, whether they show their status, and the presence of an organization's members
+    #[command(name = "presence-resource", subcommand_required = true, arg_required_else_help = true)]
+    PresenceResource {
+        #[command(subcommand)]
+        verb: PresenceResourceVerb,
+    },
 }
 
 /// The operations of `myle rights`.
 #[derive(Debug, Subcommand)]
+#[allow(clippy::large_enum_variant, clippy::enum_variant_names)]
 pub enum RightsVerb {
     /// List the rights
     ///
@@ -225,6 +382,7 @@ pub enum RightsVerb {
 
 /// The operations of `myle search-articles`.
 #[derive(Debug, Subcommand)]
+#[allow(clippy::large_enum_variant, clippy::enum_variant_names)]
 pub enum SearchArticlesVerb {
     /// Search the articles across organizations
     ///
@@ -237,6 +395,7 @@ pub enum SearchArticlesVerb {
 
 /// The operations of `myle search-companies`.
 #[derive(Debug, Subcommand)]
+#[allow(clippy::large_enum_variant, clippy::enum_variant_names)]
 pub enum SearchCompaniesVerb {
     /// Search the companies across organizations
     ///
@@ -249,6 +408,7 @@ pub enum SearchCompaniesVerb {
 
 /// The operations of `myle search-invoices`.
 #[derive(Debug, Subcommand)]
+#[allow(clippy::large_enum_variant, clippy::enum_variant_names)]
 pub enum SearchInvoicesVerb {
     /// Search the invoices across organizations
     ///
@@ -261,6 +421,7 @@ pub enum SearchInvoicesVerb {
 
 /// The operations of `myle search-quotations`.
 #[derive(Debug, Subcommand)]
+#[allow(clippy::large_enum_variant, clippy::enum_variant_names)]
 pub enum SearchQuotationsVerb {
     /// Search the quotations across organizations
     ///
@@ -273,6 +434,7 @@ pub enum SearchQuotationsVerb {
 
 /// The operations of `myle search-orders`.
 #[derive(Debug, Subcommand)]
+#[allow(clippy::large_enum_variant, clippy::enum_variant_names)]
 pub enum SearchOrdersVerb {
     /// Search the orders across organizations
     ///
@@ -285,6 +447,7 @@ pub enum SearchOrdersVerb {
 
 /// The operations of `myle search-delivery-notes`.
 #[derive(Debug, Subcommand)]
+#[allow(clippy::large_enum_variant, clippy::enum_variant_names)]
 pub enum SearchDeliveryNotesVerb {
     /// Search the delivery notes across organizations
     ///
@@ -297,6 +460,7 @@ pub enum SearchDeliveryNotesVerb {
 
 /// The operations of `myle my-api-keys`.
 #[derive(Debug, Subcommand)]
+#[allow(clippy::large_enum_variant, clippy::enum_variant_names)]
 pub enum MyApiKeysVerb {
     /// List my API keys
     ///
@@ -342,8 +506,368 @@ pub enum MyApiKeysVerb {
     Rotate(MyApiKeysRotate),
 }
 
+/// The operations of `myle my-journal`.
+#[derive(Debug, Subcommand)]
+#[allow(clippy::large_enum_variant, clippy::enum_variant_names)]
+pub enum MyJournalVerb {
+    /// Count what the caller has not read in the journals
+    ///
+    /// Returns, across the organizations where the caller may read the journal (an OAuth application: the ones it was granted), the notes written by others since the caller last read it, and among them those that name the caller. Notes the caller put in the journal itself never count. An organization key has no read state: its answer is empty.
+    ///
+    /// GET /me/journal/unread-summary
+    #[command(name = "get-unread-summary")]
+    GetUnreadSummary(MyJournalGetUnreadSummary),
+}
+
+/// The operations of `myle my-chat`.
+#[derive(Debug, Subcommand)]
+#[allow(clippy::large_enum_variant, clippy::enum_variant_names)]
+pub enum MyChatVerb {
+    /// Count what the caller has not read in the discussions
+    ///
+    /// Returns, across the channels the caller sees (an OAuth application: in the organizations it was granted), the unread messages, in total and per organization, and among them the ones that name the caller. The replies of the threads are not counted, a thread has its own.
+    ///
+    /// GET /me/chat/unread-summary
+    #[command(name = "get-me-unread-summary")]
+    GetMeUnreadSummary(MyChatGetMeUnreadSummary),
+    /// Get what is waiting for the caller
+    ///
+    /// « À traiter »: the unread messages that quote the caller (never the channel-wide mentions @canal and @ici), the replies in the threads they follow, and the journal notes that name them, across their organizations, the newest first. An item is done as soon as it is read: the same marks as the badges, so there is nothing to clear. A channel the caller muted adds nothing. total counts every item (up to a bound), items the first ones.
+    ///
+    /// GET /me/chat/inbox
+    #[command(name = "get-me-inbox")]
+    GetMeInbox(MyChatGetMeInbox),
+}
+
+/// The operations of `myle my-chat-blocked-users`.
+#[derive(Debug, Subcommand)]
+#[allow(clippy::large_enum_variant, clippy::enum_variant_names)]
+pub enum MyChatBlockedUsersVerb {
+    /// List the people the caller blocked
+    ///
+    /// Returns the people the caller blocked in the discussions: their messages are hidden from the caller everywhere, they push nothing to them and add them to no channel, and they are never told. All at once: nextCursor is never present.
+    ///
+    /// GET /me/chat/blocked-users
+    #[command(name = "get-me")]
+    GetMe(MyChatBlockedUsersGetMe),
+    /// Block a person
+    ///
+    /// Blocks a person in the discussions (see the list). Blocking someone already blocked changes nothing.
+    ///
+    /// PUT /me/chat/blocked-users/{userId}
+    #[command(name = "block-chat-user")]
+    BlockChatUser(MyChatBlockedUsersBlockChatUser),
+    /// Unblock a person
+    ///
+    /// Unblocks a person; one who was not blocked changes nothing.
+    ///
+    /// DELETE /me/chat/blocked-users/{userId}
+    #[command(name = "unblock-chat-user")]
+    UnblockChatUser(MyChatBlockedUsersUnblockChatUser),
+}
+
+/// The operations of `myle my-chat-messages`.
+#[derive(Debug, Subcommand)]
+#[allow(clippy::large_enum_variant, clippy::enum_variant_names)]
+pub enum MyChatMessagesVerb {
+    /// Search the messages of all the caller's channels
+    ///
+    /// Searches what was said in the channels the caller sees, across their organizations (the public ones they have not joined included, as in the list of their channels): q is at least three characters (below, the answer is empty). At most six channels and five messages from each, the freshest channel first, so one chatty channel does not hide the others; the messages come grouped by channel, each with its chatChannelId. All at once: nextCursor is never present.
+    ///
+    /// GET /me/chat-messages
+    #[command(name = "get-me")]
+    GetMe(MyChatMessagesGetMe),
+}
+
+/// The operations of `myle my-chat-channels`.
+#[derive(Debug, Subcommand)]
+#[allow(clippy::large_enum_variant, clippy::enum_variant_names)]
+pub enum MyChatChannelsVerb {
+    /// List the caller's channels
+    ///
+    /// Returns every channel the caller sees across their organizations (an OAuth application: the ones it was granted): the ones they are in and the public ones they may join, minus the archived ones and the organizations that withdrew their right to the discussions. All at once: nextCursor is never present.
+    ///
+    /// GET /me/chat-channels
+    #[command(name = "get-me")]
+    GetMe(MyChatChannelsGetMe),
+    /// Get a channel
+    ///
+    /// Returns a channel, its members and the caller's own membership. A public channel may be read without being in it; a secret one the caller is not in is a 404.
+    ///
+    /// GET /me/chat-channels/{chatChannelId}
+    #[command(name = "get-me-chat-channel")]
+    GetMeChatChannel(MyChatChannelsGetMeChatChannel),
+    /// Edit a channel
+    ///
+    /// Changes the members sent (a JSON merge patch): the name, the topic (null clears it), whether guests may be invited. A channel administrator, or on a public channel a member who manages the organization's channels. The members are told live.
+    ///
+    /// PATCH /me/chat-channels/{chatChannelId}
+    #[command(name = "update-me")]
+    UpdateMe(MyChatChannelsUpdateMe),
+    /// Archive a channel
+    ///
+    /// Archives a channel: read only and out of the lists until it is restored. A channel administrator, or on a public channel a member who manages the organization's channels. The default channel is not archived.
+    ///
+    /// POST /me/chat-channels/{chatChannelId}/archive
+    #[command(name = "archive")]
+    Archive(MyChatChannelsArchive),
+    /// Restore an archived channel
+    ///
+    /// Restores an archived channel, under the same authorization as archiving it. Refused when a live channel took its name since. A channel that is not archived is answered as it is.
+    ///
+    /// POST /me/chat-channels/{chatChannelId}/unarchive
+    #[command(name = "unarchive")]
+    Unarchive(MyChatChannelsUnarchive),
+    /// Join a public channel
+    ///
+    /// Joins a public channel of an organization the caller belongs to; « a rejoint le canal » is posted in it. Already a member: nothing happens. A secret channel is a 404 to someone who is not in it.
+    ///
+    /// POST /me/chat-channels/{chatChannelId}/join
+    #[command(name = "join")]
+    Join(MyChatChannelsJoin),
+    /// Leave a channel
+    ///
+    /// Leaves a channel; « a quitté le canal » is posted in it. The last member out archives it, and with no administrator left the earliest member becomes one. The default channel is not left. Allowed in an organization without a subscription.
+    ///
+    /// POST /me/chat-channels/{chatChannelId}/leave
+    #[command(name = "leave")]
+    Leave(MyChatChannelsLeave),
+    /// Set the notification level of a channel
+    ///
+    /// Sets the caller's own level on a channel: ALL, MENTIONS (the default) or MUTED. Members only.
+    ///
+    /// PUT /me/chat-channels/{chatChannelId}/notification-level
+    #[command(name = "set-notification-level")]
+    SetNotificationLevel(MyChatChannelsSetNotificationLevel),
+    /// Mark a channel read
+    ///
+    /// Moves the caller's read mark up to a message (or an instant, now by default). Also clears the notifications of the mentions it covers, syncs the caller's other open sessions and moves their avatar in « Vu par » for the other members, live. The mark only moves forward. Members only; allowed in an organization without a subscription.
+    ///
+    /// POST /me/chat-channels/{chatChannelId}/mark-read
+    #[command(name = "mark-read")]
+    MarkRead(MyChatChannelsMarkRead),
+    /// Say the caller is typing in a channel
+    ///
+    /// « X écrit… »: tells the other members, live, as `chat-channel.typing`, that the caller is typing. A client sends it at most once every three seconds while someone types, and a member forgets it four seconds later. Nothing is stored but the caller's activity in the channel (what the `@ici` mention, « the people who are here », reads). Members only, external guests included; allowed in an archived channel and in an organization without a subscription.
+    ///
+    /// POST /me/chat-channels/{chatChannelId}/typing
+    #[command(name = "signal-chat-typing")]
+    SignalChatTyping(MyChatChannelsSignalChatTyping),
+}
+
+/// The operations of `myle my-chat-channel-members`.
+#[derive(Debug, Subcommand)]
+#[allow(clippy::large_enum_variant, clippy::enum_variant_names)]
+pub enum MyChatChannelMembersVerb {
+    /// Add a member to a channel
+    ///
+    /// Adds a member of the channel's organization to it; « a rejoint le canal » is posted. On a public channel any member may add, on a secret one only an administrator. Someone who is not a member of the organization, or who blocked the caller, is left out without a word: the answer is the same. Already in: nothing happens.
+    ///
+    /// PUT /me/chat-channels/{chatChannelId}/members/{userId}
+    #[command(name = "add")]
+    Add(MyChatChannelMembersAdd),
+    /// Remove a member from a channel
+    ///
+    /// Removes a member (a channel administrator), or the caller themselves (as leaving does). The default channel keeps its members. Taking oneself out stays allowed in an organization without a subscription.
+    ///
+    /// DELETE /me/chat-channels/{chatChannelId}/members/{userId}
+    #[command(name = "remove")]
+    Remove(MyChatChannelMembersRemove),
+}
+
+/// The operations of `myle my-chat-channel-read-receipts`.
+#[derive(Debug, Subcommand)]
+#[allow(clippy::large_enum_variant, clippy::enum_variant_names)]
+pub enum MyChatChannelReadReceiptsVerb {
+    /// List who has read a channel
+    ///
+    /// « Vu par »: the members who have opened the channel at least once, with their read mark, external guests included. Members only. All at once: nextCursor is never present.
+    ///
+    /// GET /me/chat-channels/{chatChannelId}/read-receipts
+    #[command(name = "list")]
+    List(MyChatChannelReadReceiptsList),
+}
+
+/// The operations of `myle my-chat-channel-activity`.
+#[derive(Debug, Subcommand)]
+#[allow(clippy::large_enum_variant, clippy::enum_variant_names)]
+pub enum MyChatChannelActivityVerb {
+    /// Count the messages per day
+    ///
+    /// Returns, for each day of a window (Europe/Paris) that has messages, how many were written: the calendar of « Rechercher par dates ». The window defaults to the current month and is at most 13 months; q counts only the messages that contain it. The days with no message are absent. All at once: nextCursor is never present.
+    ///
+    /// GET /me/chat-channels/{chatChannelId}/activity
+    #[command(name = "list")]
+    List(MyChatChannelActivityList),
+}
+
+/// The operations of `myle my-chat-channel-messages`.
+#[derive(Debug, Subcommand)]
+#[allow(clippy::large_enum_variant, clippy::enum_variant_names)]
+pub enum MyChatChannelMessagesVerb {
+    /// List a channel's messages
+    ///
+    /// Returns a page of the channel's flow, the newest first; the replies of the threads are not in the flow (they are in the thread, and the root says how many there are). Windows, exclusive: none (the latest), cursor (the ones before), newerThan (the ones after, to catch up), around a message, from a day; or q, which searches. A page carries nextCursor (older, absent on the oldest) and newerCursor (newer, from its newest message). Who may read the channel may open it anywhere; a deleted message keeps its place, empty.
+    ///
+    /// GET /me/chat-channels/{chatChannelId}/messages
+    #[command(name = "list-chat")]
+    ListChat(MyChatChannelMessagesListChat),
+    /// Write a message
+    ///
+    /// Writes a message in a channel the caller is a member of; the members are told live and by push, the unread counts move. In a thread when parentChatMessageId is sent. A message answers 201; the message this request's clientKey had already made answers 200 and sends nothing again, even if the channel was archived since. Send an Idempotency-Key to retry safely.
+    ///
+    /// POST /me/chat-channels/{chatChannelId}/messages
+    #[command(name = "create-chat")]
+    CreateChat(MyChatChannelMessagesCreateChat),
+    /// Get a message
+    ///
+    /// Returns one message with everything a client needs to show it on its own (to open a link to it). A deleted message is a 404: it has nothing to show.
+    ///
+    /// GET /me/chat-channels/{chatChannelId}/messages/{chatMessageId}
+    #[command(name = "get-chat")]
+    GetChat(MyChatChannelMessagesGetChat),
+    /// Delete a message
+    ///
+    /// Deletes a message (its text is emptied, its files and mentions go): its sender, or a channel administrator. Refused for a service line, and for a message a journal note consigns (delete the note first). Answers the message as it stays, with isDeleted. The members are told live.
+    ///
+    /// DELETE /me/chat-channels/{chatChannelId}/messages/{chatMessageId}
+    #[command(name = "delete-chat")]
+    DeleteChat(MyChatChannelMessagesDeleteChat),
+    /// Edit a message
+    ///
+    /// Replaces the text of the caller's own message, within fifteen minutes of writing it; the replaced text is kept as a revision (« modifié »), mentions and document references are read again, files may be added. The members are told live.
+    ///
+    /// PATCH /me/chat-channels/{chatChannelId}/messages/{chatMessageId}
+    #[command(name = "update-chat")]
+    UpdateChat(MyChatChannelMessagesUpdateChat),
+    /// Report a message
+    ///
+    /// Reports another person's message (not a deleted one, not a service line): it disappears from the caller's own reads, and Myle's team and the channel's administrators are told by e-mail. Reporting the same message again changes nothing. Allowed in an archived channel and in an organization without a subscription.
+    ///
+    /// POST /me/chat-channels/{chatChannelId}/messages/{chatMessageId}/report
+    #[command(name = "report-chat")]
+    ReportChat(MyChatChannelMessagesReportChat),
+    /// Get the card of a link in a message
+    ///
+    /// Returns the card (Open Graph, Twitter card) of an external link posted in a message, computed on demand and cached by address. The link must stand in the body of the message: the server only fetches links actually posted in a channel the caller can read. 204 when there is nothing to show; 429 at the rate limit. Neither is a failure for a client: without a card the link stays bare.
+    ///
+    /// GET /me/chat-channels/{chatChannelId}/messages/{chatMessageId}/link-preview
+    #[command(name = "get-chat-link-preview")]
+    GetChatLinkPreview(MyChatChannelMessagesGetChatLinkPreview),
+    /// Get a thread
+    ///
+    /// Returns a thread: its root, then its replies, the oldest first (the last 500 at most). The id of a reply leads to its thread. A service line opens none.
+    ///
+    /// GET /me/chat-channels/{chatChannelId}/messages/{chatMessageId}/thread
+    #[command(name = "get-chat-thread")]
+    GetChatThread(MyChatChannelMessagesGetChatThread),
+    /// Follow a thread
+    ///
+    /// Follows a thread: its replies count in the caller's unread and in the inbox. An explicit choice, which wins over the implicit follow (writing in it). Members only.
+    ///
+    /// POST /me/chat-channels/{chatChannelId}/messages/{chatMessageId}/follow-thread
+    #[command(name = "follow-chat-thread")]
+    FollowChatThread(MyChatChannelMessagesFollowChatThread),
+    /// Stop following a thread
+    ///
+    /// Stops following a thread, and stays out of it even after writing in it. Members only.
+    ///
+    /// POST /me/chat-channels/{chatChannelId}/messages/{chatMessageId}/unfollow-thread
+    #[command(name = "unfollow-chat-thread")]
+    UnfollowChatThread(MyChatChannelMessagesUnfollowChatThread),
+    /// Mark a thread read
+    ///
+    /// Moves the caller's read mark of a thread up to a message of it (or an instant, now by default). Also clears the notifications of the mentions it covers and syncs the caller's other open sessions, live. Members only.
+    ///
+    /// POST /me/chat-channels/{chatChannelId}/messages/{chatMessageId}/mark-thread-read
+    #[command(name = "mark-chat-thread-read")]
+    MarkChatThreadRead(MyChatChannelMessagesMarkChatThreadRead),
+}
+
+/// The operations of `myle my-chat-channel-message-reactions`.
+#[derive(Debug, Subcommand)]
+#[allow(clippy::large_enum_variant, clippy::enum_variant_names)]
+pub enum MyChatChannelMessageReactionsVerb {
+    /// React to a message
+    ///
+    /// Adds the caller's reaction with this emoji to a message; asking again changes nothing. Members only. The members are told live.
+    ///
+    /// PUT /me/chat-channels/{chatChannelId}/messages/{chatMessageId}/reactions/{reactionId}
+    #[command(name = "add-chat-message")]
+    AddChatMessage(MyChatChannelMessageReactionsAddChatMessage),
+    /// Take back a reaction to a message
+    ///
+    /// Removes the caller's reaction with this emoji from a message; one that was not there changes nothing.
+    ///
+    /// DELETE /me/chat-channels/{chatChannelId}/messages/{chatMessageId}/reactions/{reactionId}
+    #[command(name = "remove-chat-message")]
+    RemoveChatMessage(MyChatChannelMessageReactionsRemoveChatMessage),
+}
+
+/// The operations of `myle my-chat-channel-attachments`.
+#[derive(Debug, Subcommand)]
+#[allow(clippy::large_enum_variant, clippy::enum_variant_names)]
+pub enum MyChatChannelAttachmentsVerb {
+    /// Cancel an upload
+    ///
+    /// Deletes an upload that no message sent yet, and its file, so that its bytes stop counting against the storage quota. Only the member who uploaded it may; an attachment a message sent is never deleted here (it goes with its message), and answers 404 like one that does not exist.
+    ///
+    /// DELETE /me/chat-channels/{chatChannelId}/attachments/{chatAttachmentId}
+    #[command(name = "delete-chat")]
+    DeleteChat(MyChatChannelAttachmentsDeleteChat),
+    /// Read the transcript of a voice note
+    ///
+    /// Reads the transcript of an audio attachment as it stands, without starting anything.
+    ///
+    /// GET /me/chat-channels/{chatChannelId}/attachments/{chatAttachmentId}/transcript
+    #[command(name = "get-chat-transcript")]
+    GetChatTranscript(MyChatChannelAttachmentsGetChatTranscript),
+    /// Transcribe a voice note
+    ///
+    /// Starts the transcription of an audio attachment, or answers where it is: PENDING while the speech-to-text service runs (read it with GET until DONE), DONE with the text, FAILED to ask again. Any member of the channel may ask, and it never runs twice for the same file, whoever asks.
+    ///
+    /// POST /me/chat-channels/{chatChannelId}/attachments/{chatAttachmentId}/transcript
+    #[command(name = "request-chat-transcript")]
+    RequestChatTranscript(MyChatChannelAttachmentsRequestChatTranscript),
+    /// Rotate a photo of a message
+    ///
+    /// Rotates the photo of a message, clockwise by 1 to 3 quarter turns: the rewritten image replaces the original for everybody, under a new URL, and the channel's members are told live, like an edit (so is the journal note that consigns the message). Only the message's sender or a channel administrator. A photo is a JPEG, PNG or WebP image that a message sent. Send an Idempotency-Key to retry safely: each call without one turns the photo again.
+    ///
+    /// POST /me/chat-channels/{chatChannelId}/attachments/{chatAttachmentId}/rotate
+    #[command(name = "rotate-chat")]
+    RotateChat(MyChatChannelAttachmentsRotateChat),
+}
+
+/// The operations of `myle my-presence`.
+#[derive(Debug, Subcommand)]
+#[allow(clippy::large_enum_variant, clippy::enum_variant_names)]
+pub enum MyPresenceVerb {
+    /// Declare a device's presence
+    ///
+    /// The heartbeat of a client: the state of the person at this device, once a minute while the app is in the foreground, and OFFLINE at once when it hides. The server guesses nothing: the presence is declared, and a device not heard for 90 seconds is not there any more. Only a transition (the state, or whether a push would reach them, as seen across all their devices) is told to the others, as `presence.changed`. At most 20 devices are kept per person. The answer is deliberately empty: it is the most frequent call of the API.
+    ///
+    /// PUT /me/presence
+    #[command(name = "set-me")]
+    SetMe(MyPresenceSetMe),
+    /// Get the caller's presence settings
+    ///
+    /// Whether the caller shows their status to the others (« Ne pas afficher mon statut »).
+    ///
+    /// GET /me/presence/settings
+    #[command(name = "get-me-settings")]
+    GetMeSettings(MyPresenceGetMeSettings),
+    /// Change the caller's presence settings
+    ///
+    /// Hides or shows the caller's status (a JSON merge patch). It applies to every organization at once, never to one: nobody hides by halves. Hiding puts the status out for the others at once, as `presence.changed`.
+    ///
+    /// PATCH /me/presence/settings
+    #[command(name = "update-me-settings")]
+    UpdateMeSettings(MyPresenceUpdateMeSettings),
+}
+
 /// The operations of `myle organizations`.
 #[derive(Debug, Subcommand)]
+#[allow(clippy::large_enum_variant, clippy::enum_variant_names)]
 pub enum OrganizationsVerb {
     /// Get an organization
     ///
@@ -356,6 +880,7 @@ pub enum OrganizationsVerb {
 
 /// The operations of `myle api-keys`.
 #[derive(Debug, Subcommand)]
+#[allow(clippy::large_enum_variant, clippy::enum_variant_names)]
 pub enum ApiKeysVerb {
     /// List the organization's API keys
     ///
@@ -403,6 +928,7 @@ pub enum ApiKeysVerb {
 
 /// The operations of `myle articles`.
 #[derive(Debug, Subcommand)]
+#[allow(clippy::large_enum_variant, clippy::enum_variant_names)]
 pub enum ArticlesVerb {
     /// List the articles
     ///
@@ -457,6 +983,7 @@ pub enum ArticlesVerb {
 
 /// The operations of `myle article-barcodes`.
 #[derive(Debug, Subcommand)]
+#[allow(clippy::large_enum_variant, clippy::enum_variant_names)]
 pub enum ArticleBarcodesVerb {
     /// Add a barcode to an article
     ///
@@ -490,6 +1017,7 @@ pub enum ArticleBarcodesVerb {
 
 /// The operations of `myle companies`.
 #[derive(Debug, Subcommand)]
+#[allow(clippy::large_enum_variant, clippy::enum_variant_names)]
 pub enum CompaniesVerb {
     /// List the companies' tags
     ///
@@ -565,6 +1093,7 @@ pub enum CompaniesVerb {
 
 /// The operations of `myle company-email-addresses`.
 #[derive(Debug, Subcommand)]
+#[allow(clippy::large_enum_variant, clippy::enum_variant_names)]
 pub enum CompanyEmailAddressesVerb {
     /// Add an e-mail address to a company
     ///
@@ -598,6 +1127,7 @@ pub enum CompanyEmailAddressesVerb {
 
 /// The operations of `myle company-postal-addresses`.
 #[derive(Debug, Subcommand)]
+#[allow(clippy::large_enum_variant, clippy::enum_variant_names)]
 pub enum CompanyPostalAddressesVerb {
     /// Add a postal address to a company
     ///
@@ -631,6 +1161,7 @@ pub enum CompanyPostalAddressesVerb {
 
 /// The operations of `myle company-sepa-mandate`.
 #[derive(Debug, Subcommand)]
+#[allow(clippy::large_enum_variant, clippy::enum_variant_names)]
 pub enum CompanySepaMandateVerb {
     /// Invite a customer to sign a SEPA mandate
     ///
@@ -650,6 +1181,7 @@ pub enum CompanySepaMandateVerb {
 
 /// The operations of `myle invoices`.
 #[derive(Debug, Subcommand)]
+#[allow(clippy::large_enum_variant, clippy::enum_variant_names)]
 pub enum InvoicesVerb {
     /// List the invoices
     ///
@@ -846,6 +1378,7 @@ pub enum InvoicesVerb {
 
 /// The operations of `myle invoice-credit-notes`.
 #[derive(Debug, Subcommand)]
+#[allow(clippy::large_enum_variant, clippy::enum_variant_names)]
 pub enum InvoiceCreditNotesVerb {
     /// Cancel an invoice with a credit note
     ///
@@ -858,6 +1391,7 @@ pub enum InvoiceCreditNotesVerb {
 
 /// The operations of `myle invoice-correctable-invoices`.
 #[derive(Debug, Subcommand)]
+#[allow(clippy::large_enum_variant, clippy::enum_variant_names)]
 pub enum InvoiceCorrectableInvoicesVerb {
     /// List the invoices a credit note can correct
     ///
@@ -870,6 +1404,7 @@ pub enum InvoiceCorrectableInvoicesVerb {
 
 /// The operations of `myle invoice-status-history`.
 #[derive(Debug, Subcommand)]
+#[allow(clippy::large_enum_variant, clippy::enum_variant_names)]
 pub enum InvoiceStatusHistoryVerb {
     /// List an invoice's status history
     ///
@@ -882,6 +1417,7 @@ pub enum InvoiceStatusHistoryVerb {
 
 /// The operations of `myle invoice-payments`.
 #[derive(Debug, Subcommand)]
+#[allow(clippy::large_enum_variant, clippy::enum_variant_names)]
 pub enum InvoicePaymentsVerb {
     /// List an invoice's payments
     ///
@@ -915,6 +1451,7 @@ pub enum InvoicePaymentsVerb {
 
 /// The operations of `myle quotations`.
 #[derive(Debug, Subcommand)]
+#[allow(clippy::large_enum_variant, clippy::enum_variant_names)]
 pub enum QuotationsVerb {
     /// List the quotations
     ///
@@ -1062,6 +1599,7 @@ pub enum QuotationsVerb {
 
 /// The operations of `myle quotation-status-history`.
 #[derive(Debug, Subcommand)]
+#[allow(clippy::large_enum_variant, clippy::enum_variant_names)]
 pub enum QuotationStatusHistoryVerb {
     /// List a quotation's status history
     ///
@@ -1074,6 +1612,7 @@ pub enum QuotationStatusHistoryVerb {
 
 /// The operations of `myle orders`.
 #[derive(Debug, Subcommand)]
+#[allow(clippy::large_enum_variant, clippy::enum_variant_names)]
 pub enum OrdersVerb {
     /// List the orders
     ///
@@ -1221,6 +1760,7 @@ pub enum OrdersVerb {
 
 /// The operations of `myle order-status-history`.
 #[derive(Debug, Subcommand)]
+#[allow(clippy::large_enum_variant, clippy::enum_variant_names)]
 pub enum OrderStatusHistoryVerb {
     /// List an order's status history
     ///
@@ -1233,6 +1773,7 @@ pub enum OrderStatusHistoryVerb {
 
 /// The operations of `myle delivery-notes`.
 #[derive(Debug, Subcommand)]
+#[allow(clippy::large_enum_variant, clippy::enum_variant_names)]
 pub enum DeliveryNotesVerb {
     /// List the delivery notes
     ///
@@ -1324,6 +1865,7 @@ pub enum DeliveryNotesVerb {
 
 /// The operations of `myle delivery-note-status-history`.
 #[derive(Debug, Subcommand)]
+#[allow(clippy::large_enum_variant, clippy::enum_variant_names)]
 pub enum DeliveryNoteStatusHistoryVerb {
     /// List a delivery note's status history
     ///
@@ -1336,6 +1878,7 @@ pub enum DeliveryNoteStatusHistoryVerb {
 
 /// The operations of `myle delivery-modes`.
 #[derive(Debug, Subcommand)]
+#[allow(clippy::large_enum_variant, clippy::enum_variant_names)]
 pub enum DeliveryModesVerb {
     /// List the delivery modes
     ///
@@ -1353,8 +1896,132 @@ pub enum DeliveryModesVerb {
     Retrieve(DeliveryModesRetrieve),
 }
 
+/// The operations of `myle journal-notes`.
+#[derive(Debug, Subcommand)]
+#[allow(clippy::large_enum_variant, clippy::enum_variant_names)]
+pub enum JournalNotesVerb {
+    /// List the journal's notes
+    ///
+    /// Returns the organization's journal notes, newest day first and, within a day, by descending id (a total order: a cursor never skips nor repeats a note), one page at a time; deleted ones never. Filters: tag, mentioned (the notes that name the caller), q (text search) and a window of days (from, to). Without q the pages are the feed; the day grouping is the client's.
+    ///
+    /// GET /organizations/{id}/journal-notes · requires JOURNAL_ACCESS
+    #[command(name = "list")]
+    List(JournalNotesList),
+    /// File a note in the journal
+    ///
+    /// Files a note under a day (today by default): written by the caller, or consigned from a chat message the caller may read (« Consigner au journal »: the message's text and sender, and a link to it; secret discussions stay invisible, and a message carrying an expiring file is refused). A note made of files alone is fine. The organization's members who may read the journal are told. A note answers 201; the note this request's clientKey, or its message, had already made answers 200 and writes nothing. Send an Idempotency-Key to retry safely.
+    ///
+    /// POST /organizations/{id}/journal-notes · requires JOURNAL_ACCESS
+    #[command(name = "create")]
+    Create(JournalNotesCreate),
+    /// List the pinned notes
+    ///
+    /// Returns the journal's pinned strip: every live pinned note, the most recently pinned first, fifty at most, out of chronology. All at once: nextCursor is never present.
+    ///
+    /// GET /organizations/{id}/journal-notes/pinned · requires JOURNAL_ACCESS
+    #[command(name = "list-pinned")]
+    ListPinned(JournalNotesListPinned),
+    /// List the journal's tags
+    ///
+    /// Returns the tags the live notes carry with their number of notes, most used first, thirty at most: the filter chips. All at once: nextCursor is never present.
+    ///
+    /// GET /organizations/{id}/journal-notes/tags · requires JOURNAL_ACCESS
+    #[command(name = "list-tags")]
+    ListTags(JournalNotesListTags),
+    /// Count the notes per day
+    ///
+    /// Returns, for each day of a window that has notes, how many are filed under it: the calendar. The window defaults to the current month and is at most 13 months; tag and q count only what the list would show with the same filters. The days with no note are absent. All at once: nextCursor is never present.
+    ///
+    /// GET /organizations/{id}/journal-notes/activity · requires JOURNAL_ACCESS
+    #[command(name = "list-activity")]
+    ListActivity(JournalNotesListActivity),
+    /// List who has read the journal
+    ///
+    /// « Vu par »: the members who have opened the journal at least once, the latest reader first, with the instant of the newest note each had seen. A member who left the organization is gone from it. All at once: nextCursor is never present.
+    ///
+    /// GET /organizations/{id}/journal-notes/read-receipts · requires JOURNAL_ACCESS
+    #[command(name = "list-journal-read-receipts")]
+    ListJournalReadReceipts(JournalNotesListJournalReadReceipts),
+    /// Mark the journal read
+    ///
+    /// Moves the caller's read mark up to the newest note created at or before upTo (now by default): « Vu par » shows it to the others, live. The mark only moves forward, and never past the server's clock. Answers the caller's mark. An organization without a subscription may still do it.
+    ///
+    /// POST /organizations/{id}/journal-notes/mark-read · requires JOURNAL_ACCESS
+    #[command(name = "mark-journal-read")]
+    MarkJournalRead(JournalNotesMarkJournalRead),
+    /// Get a journal note
+    ///
+    /// Returns a note of the organization's journal; a deleted or unknown one, or another organization's, is a 404.
+    ///
+    /// GET /organizations/{id}/journal-notes/{journalNoteId} · requires JOURNAL_ACCESS
+    #[command(name = "retrieve")]
+    Retrieve(JournalNotesRetrieve),
+    /// Delete a journal note
+    ///
+    /// Deletes a note, its files with it, and releases the chat message it consigned. Its author, the member who consigned it, or a member who manages the organization's roles; a member who holds the chat right only and is none of them gets a 404. The members who may read the journal are told live.
+    ///
+    /// DELETE /organizations/{id}/journal-notes/{journalNoteId} · requires one of JOURNAL_ACCESS, CHAT_ACCESS, ORGANISATION_MANAGE_ROLES
+    #[command(name = "delete")]
+    Delete(JournalNotesDelete),
+    /// Edit a journal note
+    ///
+    /// Changes the members sent (a JSON merge patch): the body (the replaced text is kept as a revision, « modifié » shows), tags to add as #hashtags, the day, files to attach. Only the note's author and the member who consigned it. The body, the tags and the files are checked together: a note keeps its text, a file or its message. A patch that changes nothing writes nothing. The members who may read the journal are told live.
+    ///
+    /// PATCH /organizations/{id}/journal-notes/{journalNoteId} · requires JOURNAL_ACCESS
+    #[command(name = "update")]
+    Update(JournalNotesUpdate),
+    /// Pin a journal note
+    ///
+    /// Puts a note on the pinned strip, for everyone with the journal's right (the strip is shared, not the author's). A note already pinned stays as it is, with its first pin.
+    ///
+    /// POST /organizations/{id}/journal-notes/{journalNoteId}/pin · requires JOURNAL_ACCESS
+    #[command(name = "pin")]
+    Pin(JournalNotesPin),
+    /// Unpin a journal note
+    ///
+    /// Takes a note off the pinned strip. A note that is not pinned stays as it is.
+    ///
+    /// POST /organizations/{id}/journal-notes/{journalNoteId}/unpin · requires JOURNAL_ACCESS
+    #[command(name = "unpin")]
+    Unpin(JournalNotesUnpin),
+}
+
+/// The operations of `myle journal-note-revisions`.
+#[derive(Debug, Subcommand)]
+#[allow(clippy::large_enum_variant, clippy::enum_variant_names)]
+pub enum JournalNoteRevisionsVerb {
+    /// List a journal note's prior versions
+    ///
+    /// Returns the bodies a note had before its edits, newest first; the live body is the most recent version, which the note itself carries. All at once: nextCursor is never present.
+    ///
+    /// GET /organizations/{id}/journal-notes/{journalNoteId}/revisions · requires JOURNAL_ACCESS
+    #[command(name = "list")]
+    List(JournalNoteRevisionsList),
+}
+
+/// The operations of `myle journal-note-reactions`.
+#[derive(Debug, Subcommand)]
+#[allow(clippy::large_enum_variant, clippy::enum_variant_names)]
+pub enum JournalNoteReactionsVerb {
+    /// React to a journal note
+    ///
+    /// Adds the caller's reaction with this emoji to a note; asking again changes nothing. Anyone who can read the journal can react. The members who may read it are told live.
+    ///
+    /// PUT /organizations/{id}/journal-notes/{journalNoteId}/reactions/{reactionId} · requires JOURNAL_ACCESS
+    #[command(name = "add")]
+    Add(JournalNoteReactionsAdd),
+    /// Take back a reaction to a journal note
+    ///
+    /// Removes the caller's reaction with this emoji from a note; one that was not there changes nothing.
+    ///
+    /// DELETE /organizations/{id}/journal-notes/{journalNoteId}/reactions/{reactionId} · requires JOURNAL_ACCESS
+    #[command(name = "remove")]
+    Remove(JournalNoteReactionsRemove),
+}
+
 /// The operations of `myle einvoicing-resource`.
 #[derive(Debug, Subcommand)]
+#[allow(clippy::large_enum_variant, clippy::enum_variant_names)]
 pub enum EinvoicingResourceVerb {
     /// Get the organization's e-invoicing
     ///
@@ -1402,6 +2069,7 @@ pub enum EinvoicingResourceVerb {
 
 /// The operations of `myle einvoices`.
 #[derive(Debug, Subcommand)]
+#[allow(clippy::large_enum_variant, clippy::enum_variant_names)]
 pub enum EinvoicesVerb {
     /// List the failed submissions
     ///
@@ -1414,6 +2082,7 @@ pub enum EinvoicesVerb {
 
 /// The operations of `myle incoming-einvoices`.
 #[derive(Debug, Subcommand)]
+#[allow(clippy::large_enum_variant, clippy::enum_variant_names)]
 pub enum IncomingEinvoicesVerb {
     /// List the incoming e-invoices
     ///
@@ -1470,6 +2139,7 @@ pub enum IncomingEinvoicesVerb {
 
 /// The operations of `myle payments-account-resource`.
 #[derive(Debug, Subcommand)]
+#[allow(clippy::large_enum_variant, clippy::enum_variant_names)]
 pub enum PaymentsAccountResourceVerb {
     /// Get the organization's Stripe account
     ///
@@ -1520,6 +2190,253 @@ pub enum PaymentsAccountResourceVerb {
     /// GET /organizations/{id}/payments-account/sepa-quota · requires STRIPE_PAYMENTS_COLLECT
     #[command(name = "get-sepa-quota")]
     GetSepaQuota(PaymentsAccountResourceGetSepaQuota),
+}
+
+/// The operations of `myle chart-accounts`.
+#[derive(Debug, Subcommand)]
+#[allow(clippy::large_enum_variant, clippy::enum_variant_names)]
+pub enum ChartAccountsVerb {
+    /// List the chart of accounts
+    ///
+    /// Returns every account of the organization's chart, in number order, all at once (nextCursor is never present). Open to the accountants and to the article editors (an article names the account its sales are booked to).
+    ///
+    /// GET /organizations/{id}/chart-accounts · requires one of ACCOUNTING_VIEW, ACCOUNTING_MANAGE, ARTICLES_LIST, ARTICLES_CREATE, ARTICLES_PATCH
+    #[command(name = "list")]
+    List(ChartAccountsList),
+}
+
+/// The operations of `myle chart-account-mappings`.
+#[derive(Debug, Subcommand)]
+#[allow(clippy::large_enum_variant, clippy::enum_variant_names)]
+pub enum ChartAccountMappingsVerb {
+    /// List the account mappings
+    ///
+    /// Returns which account the ledger books each VAT rate, payment method and the articles by default to, all at once (nextCursor is never present). A mapping absent here takes Myle's default chart.
+    ///
+    /// GET /organizations/{id}/chart-account-mappings · requires one of ACCOUNTING_VIEW, ACCOUNTING_MANAGE
+    #[command(name = "list")]
+    List(ChartAccountMappingsList),
+}
+
+/// The operations of `myle journal-entries`.
+#[derive(Debug, Subcommand)]
+#[allow(clippy::large_enum_variant, clippy::enum_variant_names)]
+pub enum JournalEntriesVerb {
+    /// List the journal entries
+    ///
+    /// Returns the organization's journal entries with their lines, filtered and sorted, one page at a time; the keyset cursor never loses nor repeats an entry, entries of the same day included. For a synchronization: sort=postedAt and postedAfter with the largest postedAt seen (entries are posted one at a time, in that order, at least a microsecond apart). That reads the new entries only: an entry's amounts never change, but its lines' lettering moves and isFrozen turns true at its fiscal year's closing, without a new postedAt; read the entries again to follow those. A parameter sent empty is a 400. A caller with a tag scope is refused (403 accounting.ledger.tag-scoped): the ledger is not tagged. Nothing is written.
+    ///
+    /// GET /organizations/{id}/journal-entries · requires one of ACCOUNTING_VIEW, ACCOUNTING_MANAGE
+    #[command(name = "list")]
+    List(JournalEntriesList),
+    /// Get a journal entry
+    ///
+    /// Returns one journal entry with its lines; another organization's or unknown is a 404. A caller with a tag scope is refused (403 accounting.ledger.tag-scoped).
+    ///
+    /// GET /organizations/{id}/journal-entries/{journalEntryId} · requires one of ACCOUNTING_VIEW, ACCOUNTING_MANAGE
+    #[command(name = "retrieve")]
+    Retrieve(JournalEntriesRetrieve),
+}
+
+/// The operations of `myle journal-lines`.
+#[derive(Debug, Subcommand)]
+#[allow(clippy::large_enum_variant, clippy::enum_variant_names)]
+pub enum JournalLinesVerb {
+    /// List the journal lines
+    ///
+    /// Returns the lines of the organization's journal entries, each with its entry's context, filtered (accountNumber matches the lines' own account) and sorted, one page at a time; the keyset cursor never loses nor repeats a line. A parameter sent empty is a 400. A caller with a tag scope is refused (403 accounting.ledger.tag-scoped). Nothing is written.
+    ///
+    /// GET /organizations/{id}/journal-lines · requires one of ACCOUNTING_VIEW, ACCOUNTING_MANAGE
+    #[command(name = "list")]
+    List(JournalLinesList),
+}
+
+/// The operations of `myle fiscal-years`.
+#[derive(Debug, Subcommand)]
+#[allow(clippy::large_enum_variant, clippy::enum_variant_names)]
+pub enum FiscalYearsVerb {
+    /// List the fiscal years
+    ///
+    /// Returns the organization's fiscal years, the most recent first, all at once (nextCursor is never present). A fiscal year is created by the first entry posted in it, never by a read.
+    ///
+    /// GET /organizations/{id}/fiscal-years · requires one of ACCOUNTING_VIEW, ACCOUNTING_MANAGE
+    #[command(name = "list")]
+    List(FiscalYearsList),
+    /// Get a fiscal year
+    ///
+    /// Returns one of the organization's fiscal years; unknown is a 404.
+    ///
+    /// GET /organizations/{id}/fiscal-years/{fiscalYearId} · requires one of ACCOUNTING_VIEW, ACCOUNTING_MANAGE
+    #[command(name = "retrieve")]
+    Retrieve(FiscalYearsRetrieve),
+}
+
+/// The operations of `myle reports`.
+#[derive(Debug, Subcommand)]
+#[allow(clippy::large_enum_variant, clippy::enum_variant_names)]
+pub enum ReportsVerb {
+    /// Get the trial balance
+    ///
+    /// Returns, per account that moved over the period, the totals of its debits and credits and its balance. The period lies in one fiscal year: fiscalYearId (its bounds); or entryDateFrom and entryDateTo, one of them alone completed by its fiscal year (entryDateFrom alone ends with it, entryDateTo alone starts with it); or nothing, the current fiscal year (the one today falls in, else the latest one). A period over more than one fiscal year is refused (422 accounting.report.period-spans-fiscal-years): after a closing it would count the balances twice. The answer gives the period read (entryDateFrom, entryDateTo, fiscalYearId), and openingBalances: whether its fiscal year opens on the balances of the one before (BOOKED), or not because that one is not closed yet (PREVIOUS_FISCAL_YEAR_OPEN: the accounts of classes 1 to 5 then show the year's movements only). unbookedDocuments counts the documents of the period without their entry, which the figures leave out: pending (Myle books them on its next start), missing (nothing books them any more). Nothing is written. A caller with a tag scope is refused (403 accounting.ledger.tag-scoped).
+    ///
+    /// GET /organizations/{id}/reports/trial-balance · requires one of ACCOUNTING_VIEW, ACCOUNTING_MANAGE
+    #[command(name = "get-trial-balance")]
+    GetTrialBalance(ReportsGetTrialBalance),
+    /// Get the general ledger of an account
+    ///
+    /// Returns the lines of one account over the period, by date, with its running balance; at most 20,000 lines (more: 422 accounting.report.too-large, ask for a shorter period). The period lies in one fiscal year: fiscalYearId (its bounds); or entryDateFrom and entryDateTo, one of them alone completed by its fiscal year (entryDateFrom alone ends with it, entryDateTo alone starts with it); or nothing, the current fiscal year (the one today falls in, else the latest one). A period over more than one fiscal year is refused (422 accounting.report.period-spans-fiscal-years): after a closing it would count the balances twice. The answer gives the period read (entryDateFrom, entryDateTo, fiscalYearId), and openingBalances: whether its fiscal year opens on the balances of the one before (BOOKED), or not because that one is not closed yet (PREVIOUS_FISCAL_YEAR_OPEN: the accounts of classes 1 to 5 then show the year's movements only). unbookedDocuments counts the documents of the period without their entry, which the figures leave out: pending (Myle books them on its next start), missing (nothing books them any more). Nothing is written. A caller with a tag scope is refused (403 accounting.ledger.tag-scoped).
+    ///
+    /// GET /organizations/{id}/reports/general-ledger · requires one of ACCOUNTING_VIEW, ACCOUNTING_MANAGE
+    #[command(name = "get-general-ledger")]
+    GetGeneralLedger(ReportsGetGeneralLedger),
+    /// Get the financial statements
+    ///
+    /// Returns the income statement over the period and the balance sheet at its end (cumulative since the last closing), as JSON by default; with Accept: application/pdf, the PDF report Myle prints (cover, summary, statements, the sector's ratios, notes), its sector the organization's activity code's unless sector is sent. The PDF has no member to say the documents without their entry up to its end: it is refused while there are some (409 accounting.ledger.incomplete, with their counts), unless allowIncomplete=true. The period lies in one fiscal year: fiscalYearId (its bounds); or entryDateFrom and entryDateTo, one of them alone completed by its fiscal year (entryDateFrom alone ends with it, entryDateTo alone starts with it); or nothing, the current fiscal year (the one today falls in, else the latest one). A period over more than one fiscal year is refused (422 accounting.report.period-spans-fiscal-years): after a closing it would count the balances twice. The answer gives the period read (entryDateFrom, entryDateTo, fiscalYearId), and openingBalances: whether its fiscal year opens on the balances of the one before (BOOKED), or not because that one is not closed yet (PREVIOUS_FISCAL_YEAR_OPEN: the accounts of classes 1 to 5 then show the year's movements only). unbookedDocuments counts the documents of the period without their entry, which the figures leave out: pending (Myle books them on its next start), missing (nothing books them any more). Nothing is written. A caller with a tag scope is refused (403 accounting.ledger.tag-scoped).
+    ///
+    /// GET /organizations/{id}/reports/financial-statements · requires one of ACCOUNTING_VIEW, ACCOUNTING_MANAGE
+    ///
+    /// Answers a file too: --format pdf -o <file> (application/pdf); -o - for stdout
+    #[command(name = "get-financial-statements")]
+    GetFinancialStatements(ReportsGetFinancialStatements),
+    /// Get the VAT return
+    ///
+    /// Returns the VAT collected and deductible over the period, per VAT account, as the VAT declarations read the ledger (the opening entries of a fiscal year left out). The period: fiscalYearId (its bounds), or entryDateFrom and entryDateTo (each optional, a VAT period may straddle two fiscal years), or nothing (the current fiscal year); the answer gives the period read. unbookedDocuments counts the documents of the period without their entry, which the figures leave out: pending (Myle books them on its next start), missing (nothing books them any more). Nothing is written. A caller with a tag scope is refused (403 accounting.ledger.tag-scoped).
+    ///
+    /// GET /organizations/{id}/reports/vat-return · requires one of ACCOUNTING_VIEW, ACCOUNTING_MANAGE
+    #[command(name = "get-vat-return")]
+    GetVatReturn(ReportsGetVatReturn),
+    /// Get the FEC
+    ///
+    /// Returns the FEC (« fichier des écritures comptables », art. A47 A-1 of the LPF) as a file, of one fiscal year or of a part of one, in journal order. A fiscal year (fiscalYearId, or its exact bounds): the legal file, its opening entries included, named <SIREN>FEC<last day>.txt. A part (entryDateFrom, entryDateTo: a month's, a quarter's; one alone is completed by its fiscal year): the entries dated there, named <SIREN>FEC-partiel-<first day>-<last day>.txt, never the legal name. A period is required (422 core.validation-failed without one), inside one fiscal year (422 accounting.report.period-spans-fiscal-years: entry numbers restart with each fiscal year). At most 100,000 entries, counted before the file is built (more: 422 accounting.report.too-large). Refused while documents of the period have no entry (409 accounting.ledger.incomplete, with their counts), unless allowIncomplete=true. A caller with a tag scope is refused (403 accounting.ledger.tag-scoped). Nothing is written.
+    ///
+    /// GET /organizations/{id}/reports/fec · requires one of ACCOUNTING_EXPORT, ACCOUNTING_MANAGE
+    ///
+    /// Answers a file only: --format plain -o <file> (text/plain); -o - for stdout
+    #[command(name = "get-fec")]
+    GetFec(ReportsGetFec),
+    /// Check the ledger's integrity
+    ///
+    /// Recomputes the NF525 chain of the organization's entries, in the order they were posted, and says whether every hash matches (an entry changed after it was posted breaks it); the entries are read as a stream, so the check holds on any size of ledger. Nothing is written.
+    ///
+    /// GET /organizations/{id}/reports/ledger-integrity · requires one of ACCOUNTING_VIEW, ACCOUNTING_MANAGE
+    #[command(name = "get-ledger-integrity")]
+    GetLedgerIntegrity(ReportsGetLedgerIntegrity),
+    /// Export a period's invoices for an accounting software
+    ///
+    /// Returns the numbered invoices issued in the period (issueDateFrom, issueDateTo, both included) the caller can see (its invoice tag scope applies), the highest number first, as one file in the format of an accounting software: CEGID, ISACOMPTA, PENNYLANE, EBP, SAGE (CSV), FULLL (CSV without header), FEC (one invoice's entries per line group, tab-separated text), CIEL (XIMPORT text); the rendering of the web app's « Exporter », of the invoices an accountant takes only: numbered, neither a pro forma nor a deleted one. In the delimited formats (all but CIEL, fixed-width), a text field (a name, a number, an account) is protected for a spreadsheet: an apostrophe before a leading =, +, -, @, tab or carriage return, double quotes around a field holding the separator, a double quote or a line break; amounts and dates as they are. At most 10,000 invoices, counted before the file is built (more: 422 accounting.report.too-large). The ledger's own FEC: GET …/reports/fec. Nothing is written.
+    ///
+    /// GET /organizations/{id}/reports/invoice-accounting-export · requires INVOICES_LIST
+    ///
+    /// Answers a file only: --format plain -o <file> (text/plain); -o - for stdout
+    #[command(name = "get-invoice-accounting-export")]
+    GetInvoiceAccountingExport(ReportsGetInvoiceAccountingExport),
+}
+
+/// The operations of `myle vat-declarations`.
+#[derive(Debug, Subcommand)]
+#[allow(clippy::large_enum_variant, clippy::enum_variant_names)]
+pub enum VatDeclarationsVerb {
+    /// List a year's VAT declarations
+    ///
+    /// Returns the year's periods as the organization declares VAT (its form and periodicity), each with its declaration (DRAFT or DECLARED) or TO_DECLARE (id null) when none was computed, then the declarations saved off that grid (another form, a former periodicity); all at once (nextCursor is never present). None for an organization under the VAT franchise. A caller with a tag scope is refused (403 accounting.ledger.tag-scoped).
+    ///
+    /// GET /organizations/{id}/vat-declarations · requires one of ACCOUNTING_VIEW, ACCOUNTING_MANAGE
+    #[command(name = "list")]
+    List(VatDeclarationsList),
+    /// Get a VAT declaration
+    ///
+    /// Returns a VAT declaration: the members of the list's items, then its form box by box. A draft's boxes and totals are recomputed from today's ledger (nothing is saved: savedAmountDue keeps what its last computation saved, unbookedDocuments counts the documents of the period without their entry); a declared one's are the snapshot frozen when it was declared. Unknown is a 404. A caller with a tag scope is refused (403 accounting.ledger.tag-scoped).
+    ///
+    /// GET /organizations/{id}/vat-declarations/{vatDeclarationId} · requires one of ACCOUNTING_VIEW, ACCOUNTING_MANAGE
+    #[command(name = "retrieve")]
+    Retrieve(VatDeclarationsRetrieve),
+    /// Get the lines behind a box of a VAT declaration
+    ///
+    /// Returns the lines of today's ledger behind one box of the declaration (and, for the services' VAT due on payment, the invoices and the payments; for the credit carried, the previous declaration). An unknown box is 422 (?boxId). A caller with a tag scope is refused (403 accounting.ledger.tag-scoped).
+    ///
+    /// GET /organizations/{id}/vat-declarations/{vatDeclarationId}/box-sources · requires one of ACCOUNTING_VIEW, ACCOUNTING_MANAGE
+    #[command(name = "get-box-sources")]
+    GetBoxSources(VatDeclarationsGetBoxSources),
+}
+
+/// The operations of `myle journal-attachments`.
+#[derive(Debug, Subcommand)]
+#[allow(clippy::large_enum_variant, clippy::enum_variant_names)]
+pub enum JournalAttachmentsVerb {
+    /// Cancel an upload
+    ///
+    /// Deletes an upload that no note sent yet, and its file, so that its bytes stop counting against the storage quota. Only the member who uploaded it may; an attachment a note sent is never deleted here (it goes with its note), and answers 404 like one that does not exist.
+    ///
+    /// DELETE /organizations/{id}/journal-attachments/{journalAttachmentId} · requires JOURNAL_ACCESS
+    #[command(name = "delete")]
+    Delete(JournalAttachmentsDelete),
+    /// Read the transcript of a voice note
+    ///
+    /// Reads the transcript of an audio attachment as it stands, without starting anything.
+    ///
+    /// GET /organizations/{id}/journal-attachments/{journalAttachmentId}/transcript · requires JOURNAL_ACCESS
+    #[command(name = "get-transcript")]
+    GetTranscript(JournalAttachmentsGetTranscript),
+    /// Transcribe a voice note
+    ///
+    /// Starts the transcription of an audio attachment, or answers where it is: PENDING while the speech-to-text service runs (read it with GET until DONE), DONE with the text, FAILED to ask again. Never runs twice for the same file, whoever asks.
+    ///
+    /// POST /organizations/{id}/journal-attachments/{journalAttachmentId}/transcript · requires JOURNAL_ACCESS
+    #[command(name = "request-transcript")]
+    RequestTranscript(JournalAttachmentsRequestTranscript),
+    /// Rotate a photo of a note
+    ///
+    /// Rotates the photo of a note, clockwise by 1 to 3 quarter turns: the rewritten image replaces the original for everybody, under a new URL, and the logbook's readers are told. Only the note's author, the member who filed it, or a member who manages roles. A photo is a JPEG, PNG or WebP image that a note sent. Send an Idempotency-Key to retry safely: each call without one turns the photo again.
+    ///
+    /// POST /organizations/{id}/journal-attachments/{journalAttachmentId}/rotate · requires JOURNAL_ACCESS
+    #[command(name = "rotate")]
+    Rotate(JournalAttachmentsRotate),
+}
+
+/// The operations of `myle chat-channels`.
+#[derive(Debug, Subcommand)]
+#[allow(clippy::large_enum_variant, clippy::enum_variant_names)]
+pub enum ChatChannelsVerb {
+    /// List the organization's channels
+    ///
+    /// Returns the organization's channels as the caller sees them: the channels they are in, and the public ones they may join (a secret channel the caller is not in is invisible), each with what the caller has of it (their role, their level, what they have not read). archived=true lists the archived ones the caller may restore instead. All at once: nextCursor is never present.
+    ///
+    /// GET /organizations/{id}/chat-channels · requires CHAT_ACCESS
+    #[command(name = "list")]
+    List(ChatChannelsList),
+    /// Create a channel
+    ///
+    /// Creates a channel; the caller is its first administrator. A member of the organization who blocked the caller is not added. The creation is audited. Send an Idempotency-Key to retry safely.
+    ///
+    /// POST /organizations/{id}/chat-channels · requires CHAT_MANAGE_CHANNELS
+    #[command(name = "create")]
+    Create(ChatChannelsCreate),
+}
+
+/// The operations of `myle chat-document-references`.
+#[derive(Debug, Subcommand)]
+#[allow(clippy::large_enum_variant, clippy::enum_variant_names)]
+pub enum ChatDocumentReferencesVerb {
+    /// Search the documents a message may refer to
+    ///
+    /// The composer's `#` autocomplete: the organization's documents (invoices, quotations, customers…) whose title contains q (two characters at least; below, nothing is searched), restricted to what the caller could open themselves (their rights, their tag scope, the plan). A member who may open none of them gets an empty list. External guests have no access to the organization's documents, so they cannot call this. All at once: nextCursor is never present.
+    ///
+    /// GET /organizations/{id}/chat-document-references
+    #[command(name = "list")]
+    List(ChatDocumentReferencesList),
+}
+
+/// The operations of `myle presence-resource`.
+#[derive(Debug, Subcommand)]
+#[allow(clippy::large_enum_variant, clippy::enum_variant_names)]
+pub enum PresenceResourceVerb {
+    /// Get who is there in an organization
+    ///
+    /// The state of every member who has declared a device, in one read per opening of the discussions; the changes then arrive on the stream as `presence.changed`. Carried by the right to use the discussions, the one that opens the screens these dots are shown on.
+    ///
+    /// GET /organizations/{id}/presence · requires CHAT_ACCESS
+    #[command(name = "get-organization")]
+    GetOrganization(PresenceResourceGetOrganization),
 }
 
 #[derive(Debug, Args)]
@@ -2354,6 +3271,954 @@ impl MyApiKeysRotate {
 }
 
 #[derive(Debug, Args)]
+pub struct MyJournalGetUnreadSummary {
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl MyJournalGetUnreadSummary {
+    fn invocation(self) -> Invocation {
+        Invocation::new(&OPS[14], self.call)
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct MyChatGetMeUnreadSummary {
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl MyChatGetMeUnreadSummary {
+    fn invocation(self) -> Invocation {
+        Invocation::new(&OPS[15], self.call)
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct MyChatGetMeInbox {
+    /// How many items to return, 20 by default, 50 at most
+    #[arg(long = "limit", value_name = "LIMIT")]
+    pub limit: Option<i64>,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl MyChatGetMeInbox {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[16], self.call);
+        if let Some(value) = self.limit {
+            inv.query("limit", serde_json::json!(value));
+        }
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct MyChatBlockedUsersGetMe {
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl MyChatBlockedUsersGetMe {
+    fn invocation(self) -> Invocation {
+        Invocation::new(&OPS[17], self.call)
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct MyChatBlockedUsersBlockChatUser {
+    /// The user's id (user_<uuid>)
+    #[arg(value_name = "USER_ID")]
+    pub user_id: String,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl MyChatBlockedUsersBlockChatUser {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[18], self.call);
+        inv.ids.push(("userId", self.user_id));
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct MyChatBlockedUsersUnblockChatUser {
+    /// The user's id (user_<uuid>)
+    #[arg(value_name = "USER_ID")]
+    pub user_id: String,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl MyChatBlockedUsersUnblockChatUser {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[19], self.call);
+        inv.ids.push(("userId", self.user_id));
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct MyChatMessagesGetMe {
+    /// The text to look for, three characters at least
+    #[arg(long = "q", value_name = "Q")]
+    pub q: Option<String>,
+    /// How many messages to return, 20 by default, 50 at most
+    #[arg(long = "limit", value_name = "LIMIT")]
+    pub limit: Option<i64>,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl MyChatMessagesGetMe {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[20], self.call);
+        if let Some(value) = self.q {
+            inv.query("q", serde_json::json!(value));
+        }
+        if let Some(value) = self.limit {
+            inv.query("limit", serde_json::json!(value));
+        }
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct MyChatChannelsGetMe {
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl MyChatChannelsGetMe {
+    fn invocation(self) -> Invocation {
+        Invocation::new(&OPS[21], self.call)
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct MyChatChannelsGetMeChatChannel {
+    /// The chatChannel's id (chatChannel_<uuid>)
+    #[arg(value_name = "CHAT_CHANNEL_ID")]
+    pub chat_channel_id: String,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl MyChatChannelsGetMeChatChannel {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[22], self.call);
+        inv.ids.push(("chatChannelId", self.chat_channel_id));
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct MyChatChannelsUpdateMe {
+    /// The chatChannel's id (chatChannel_<uuid>)
+    #[arg(value_name = "CHAT_CHANNEL_ID")]
+    pub chat_channel_id: String,
+    /// The new name, 1 to 60 characters, unique among the organization's live channels; null is refused
+    #[arg(long = "name", value_name = "NAME")]
+    pub name: Option<String>,
+    /// The new topic; null (or an empty text) clears it
+    #[arg(long = "topic", value_name = "TOPIC")]
+    pub topic: Option<String>,
+    /// Whether external guests may be invited; null is refused
+    #[arg(long = "allow-external", value_name = "true|false", action = ArgAction::Set)]
+    pub allow_external: Option<bool>,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl MyChatChannelsUpdateMe {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[23], self.call);
+        inv.ids.push(("chatChannelId", self.chat_channel_id));
+        if let Some(value) = self.name {
+            inv.body("name", serde_json::json!(value));
+        }
+        if let Some(value) = self.topic {
+            inv.body("topic", serde_json::json!(value));
+        }
+        if let Some(value) = self.allow_external {
+            inv.body("allowExternal", serde_json::json!(value));
+        }
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct MyChatChannelsArchive {
+    /// The chatChannel's id (chatChannel_<uuid>)
+    #[arg(value_name = "CHAT_CHANNEL_ID")]
+    pub chat_channel_id: String,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl MyChatChannelsArchive {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[24], self.call);
+        inv.ids.push(("chatChannelId", self.chat_channel_id));
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct MyChatChannelsUnarchive {
+    /// The chatChannel's id (chatChannel_<uuid>)
+    #[arg(value_name = "CHAT_CHANNEL_ID")]
+    pub chat_channel_id: String,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl MyChatChannelsUnarchive {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[25], self.call);
+        inv.ids.push(("chatChannelId", self.chat_channel_id));
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct MyChatChannelsJoin {
+    /// The chatChannel's id (chatChannel_<uuid>)
+    #[arg(value_name = "CHAT_CHANNEL_ID")]
+    pub chat_channel_id: String,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl MyChatChannelsJoin {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[26], self.call);
+        inv.ids.push(("chatChannelId", self.chat_channel_id));
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct MyChatChannelsLeave {
+    /// The chatChannel's id (chatChannel_<uuid>)
+    #[arg(value_name = "CHAT_CHANNEL_ID")]
+    pub chat_channel_id: String,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl MyChatChannelsLeave {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[27], self.call);
+        inv.ids.push(("chatChannelId", self.chat_channel_id));
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct MyChatChannelsSetNotificationLevel {
+    /// The chatChannel's id (chatChannel_<uuid>)
+    #[arg(value_name = "CHAT_CHANNEL_ID")]
+    pub chat_channel_id: String,
+    /// Required. ALL (every message), MENTIONS (what names the caller) or MUTED (nothing)
+    #[arg(long = "level", value_name = "LEVEL")]
+    pub level: Option<String>,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl MyChatChannelsSetNotificationLevel {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[28], self.call);
+        inv.ids.push(("chatChannelId", self.chat_channel_id));
+        if let Some(value) = self.level {
+            inv.body("level", serde_json::json!(value));
+        }
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct MyChatChannelsMarkRead {
+    /// The chatChannel's id (chatChannel_<uuid>)
+    #[arg(value_name = "CHAT_CHANNEL_ID")]
+    pub chat_channel_id: String,
+    /// The message the caller has read up to (chatMessage_<uuid>): everything written at or before it is read. Preferred to upTo, whose instants are cut to the second
+    #[arg(long = "up-to-chat-message-id", value_name = "UP_TO_CHAT_MESSAGE_ID")]
+    pub up_to_chat_message_id: Option<String>,
+    /// The instant the caller has read up to (RFC 3339, UTC), when upToChatMessageId is absent; now when both are absent. The mark never moves back, nor past the server's clock
+    #[arg(long = "up-to", value_name = "UP_TO")]
+    pub up_to: Option<String>,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl MyChatChannelsMarkRead {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[29], self.call);
+        inv.ids.push(("chatChannelId", self.chat_channel_id));
+        if let Some(value) = self.up_to_chat_message_id {
+            inv.body("upToChatMessageId", serde_json::json!(value));
+        }
+        if let Some(value) = self.up_to {
+            inv.body("upTo", serde_json::json!(value));
+        }
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct MyChatChannelsSignalChatTyping {
+    /// The chatChannel's id (chatChannel_<uuid>)
+    #[arg(value_name = "CHAT_CHANNEL_ID")]
+    pub chat_channel_id: String,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl MyChatChannelsSignalChatTyping {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[30], self.call);
+        inv.ids.push(("chatChannelId", self.chat_channel_id));
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct MyChatChannelMembersAdd {
+    /// The chatChannel's id (chatChannel_<uuid>)
+    #[arg(value_name = "CHAT_CHANNEL_ID")]
+    pub chat_channel_id: String,
+    /// The user's id (user_<uuid>)
+    #[arg(value_name = "USER_ID")]
+    pub user_id: String,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl MyChatChannelMembersAdd {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[31], self.call);
+        inv.ids.push(("chatChannelId", self.chat_channel_id));
+        inv.ids.push(("userId", self.user_id));
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct MyChatChannelMembersRemove {
+    /// The chatChannel's id (chatChannel_<uuid>)
+    #[arg(value_name = "CHAT_CHANNEL_ID")]
+    pub chat_channel_id: String,
+    /// The user's id (user_<uuid>)
+    #[arg(value_name = "USER_ID")]
+    pub user_id: String,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl MyChatChannelMembersRemove {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[32], self.call);
+        inv.ids.push(("chatChannelId", self.chat_channel_id));
+        inv.ids.push(("userId", self.user_id));
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct MyChatChannelReadReceiptsList {
+    /// The chatChannel's id (chatChannel_<uuid>)
+    #[arg(value_name = "CHAT_CHANNEL_ID")]
+    pub chat_channel_id: String,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl MyChatChannelReadReceiptsList {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[33], self.call);
+        inv.ids.push(("chatChannelId", self.chat_channel_id));
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct MyChatChannelActivityList {
+    /// The chatChannel's id (chatChannel_<uuid>)
+    #[arg(value_name = "CHAT_CHANNEL_ID")]
+    pub chat_channel_id: String,
+    /// The first day of the window (YYYY-MM-DD, Europe/Paris); the first of the current month when absent
+    #[arg(long = "from", value_name = "FROM")]
+    pub from: Option<String>,
+    /// The last day of the window; a month after from when absent, at most 13 months after it
+    #[arg(long = "to", value_name = "TO")]
+    pub to: Option<String>,
+    /// Count only the messages whose body contains this text, three characters at least
+    #[arg(long = "q", value_name = "Q")]
+    pub q: Option<String>,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl MyChatChannelActivityList {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[34], self.call);
+        inv.ids.push(("chatChannelId", self.chat_channel_id));
+        if let Some(value) = self.from {
+            inv.query("from", serde_json::json!(value));
+        }
+        if let Some(value) = self.to {
+            inv.query("to", serde_json::json!(value));
+        }
+        if let Some(value) = self.q {
+            inv.query("q", serde_json::json!(value));
+        }
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct MyChatChannelMessagesListChat {
+    /// The chatChannel's id (chatChannel_<uuid>)
+    #[arg(value_name = "CHAT_CHANNEL_ID")]
+    pub chat_channel_id: String,
+    /// Search the channel's messages instead of reading its flow: the text to look for, three characters at least (below, the answer is empty). Exclusive with the other windows
+    #[arg(long = "q", value_name = "Q")]
+    pub q: Option<String>,
+    /// The nextCursor of the previous page: the messages before it. Exclusive with the other windows
+    #[arg(long = "cursor", value_name = "CURSOR")]
+    pub cursor: Option<String>,
+    /// The newerCursor of a page: the messages after it, the newest first, to catch up. Exclusive with the other windows
+    #[arg(long = "newer-than", value_name = "NEWER_THAN")]
+    pub newer_than: Option<String>,
+    /// A message (chatMessage_<uuid>): the page is the messages before it, it, and the messages after it, to open a quote, a result, a mention. A reply in a thread opens around its root. Exclusive with the other windows
+    #[arg(long = "around", value_name = "AROUND")]
+    pub around: Option<String>,
+    /// A day (YYYY-MM-DD, Europe/Paris): the page is the first messages of that day, from midnight. Exclusive with the other windows
+    #[arg(long = "day", value_name = "DAY")]
+    pub day: Option<String>,
+    /// The page size, 50 by default, 100 at most
+    #[arg(long = "limit", value_name = "LIMIT")]
+    pub limit: Option<i64>,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl MyChatChannelMessagesListChat {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[35], self.call);
+        inv.ids.push(("chatChannelId", self.chat_channel_id));
+        if let Some(value) = self.q {
+            inv.query("q", serde_json::json!(value));
+        }
+        if let Some(value) = self.cursor {
+            inv.query("cursor", serde_json::json!(value));
+        }
+        if let Some(value) = self.newer_than {
+            inv.query("newerThan", serde_json::json!(value));
+        }
+        if let Some(value) = self.around {
+            inv.query("around", serde_json::json!(value));
+        }
+        if let Some(value) = self.day {
+            inv.query("day", serde_json::json!(value));
+        }
+        if let Some(value) = self.limit {
+            inv.query("limit", serde_json::json!(value));
+        }
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct MyChatChannelMessagesCreateChat {
+    /// The chatChannel's id (chatChannel_<uuid>)
+    #[arg(value_name = "CHAT_CHANNEL_ID")]
+    pub chat_channel_id: String,
+    /// The text, at most 4000 characters, with its inline tokens (@[u:<userId>], #[d:<type>:<id>])
+    #[arg(long = "body", value_name = "BODY")]
+    pub body: Option<String>,
+    /// The root of the thread this message replies in (chatMessage_<uuid>), in this channel. A reply to a reply attaches to the root. The message then lives in the thread, not in the flow
+    #[arg(long = "parent-chat-message-id", value_name = "PARENT_CHAT_MESSAGE_ID")]
+    pub parent_chat_message_id: Option<String>,
+    /// The message this one quotes (chatMessage_<uuid>), in this channel; ignored when parentChatMessageId is sent: the thread says what one replies to
+    #[arg(long = "reply-to-chat-message-id", value_name = "REPLY_TO_CHAT_MESSAGE_ID")]
+    pub reply_to_chat_message_id: Option<String>,
+    /// Uploaded files to attach (chatAttachment_<uuid>), at most ten, your own and not yet attached Repeat it for several
+    #[arg(long = "chat-attachment-ids", value_name = "CHAT_ATTACHMENT_IDS")]
+    pub chat_attachment_ids: Vec<String>,
+    /// A key of the caller's own choosing, at most 80 characters, for an offline queue: the same key from the same member in this channel answers the message it made, with 200, and nothing is sent twice. It comes back on the message and on the live event, which is how the client recognizes its own
+    #[arg(long = "client-key", value_name = "CLIENT_KEY")]
+    pub client_key: Option<String>,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl MyChatChannelMessagesCreateChat {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[36], self.call);
+        inv.ids.push(("chatChannelId", self.chat_channel_id));
+        if let Some(value) = self.body {
+            inv.body("body", serde_json::json!(value));
+        }
+        if let Some(value) = self.parent_chat_message_id {
+            inv.body("parentChatMessageId", serde_json::json!(value));
+        }
+        if let Some(value) = self.reply_to_chat_message_id {
+            inv.body("replyToChatMessageId", serde_json::json!(value));
+        }
+        if !self.chat_attachment_ids.is_empty() {
+            inv.body("chatAttachmentIds", serde_json::json!(self.chat_attachment_ids));
+        }
+        if let Some(value) = self.client_key {
+            inv.body("clientKey", serde_json::json!(value));
+        }
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct MyChatChannelMessagesGetChat {
+    /// The chatChannel's id (chatChannel_<uuid>)
+    #[arg(value_name = "CHAT_CHANNEL_ID")]
+    pub chat_channel_id: String,
+    /// The chatMessage's id (chatMessage_<uuid>)
+    #[arg(value_name = "CHAT_MESSAGE_ID")]
+    pub chat_message_id: String,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl MyChatChannelMessagesGetChat {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[37], self.call);
+        inv.ids.push(("chatChannelId", self.chat_channel_id));
+        inv.ids.push(("chatMessageId", self.chat_message_id));
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct MyChatChannelMessagesDeleteChat {
+    /// The chatChannel's id (chatChannel_<uuid>)
+    #[arg(value_name = "CHAT_CHANNEL_ID")]
+    pub chat_channel_id: String,
+    /// The chatMessage's id (chatMessage_<uuid>)
+    #[arg(value_name = "CHAT_MESSAGE_ID")]
+    pub chat_message_id: String,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl MyChatChannelMessagesDeleteChat {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[38], self.call);
+        inv.ids.push(("chatChannelId", self.chat_channel_id));
+        inv.ids.push(("chatMessageId", self.chat_message_id));
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct MyChatChannelMessagesUpdateChat {
+    /// The chatChannel's id (chatChannel_<uuid>)
+    #[arg(value_name = "CHAT_CHANNEL_ID")]
+    pub chat_channel_id: String,
+    /// The chatMessage's id (chatMessage_<uuid>)
+    #[arg(value_name = "CHAT_MESSAGE_ID")]
+    pub chat_message_id: String,
+    /// Required. The new text, at most 4000 characters: required, a message keeps its text
+    #[arg(long = "body", value_name = "BODY")]
+    pub body: Option<String>,
+    /// Uploaded files to ATTACH (chatAttachment_<uuid>), your own and not yet attached, ten at most in all Repeat it for several
+    #[arg(long = "chat-attachment-ids", value_name = "CHAT_ATTACHMENT_IDS")]
+    pub chat_attachment_ids: Vec<String>,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl MyChatChannelMessagesUpdateChat {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[39], self.call);
+        inv.ids.push(("chatChannelId", self.chat_channel_id));
+        inv.ids.push(("chatMessageId", self.chat_message_id));
+        if let Some(value) = self.body {
+            inv.body("body", serde_json::json!(value));
+        }
+        if !self.chat_attachment_ids.is_empty() {
+            inv.body("chatAttachmentIds", serde_json::json!(self.chat_attachment_ids));
+        }
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct MyChatChannelMessagesReportChat {
+    /// The chatChannel's id (chatChannel_<uuid>)
+    #[arg(value_name = "CHAT_CHANNEL_ID")]
+    pub chat_channel_id: String,
+    /// The chatMessage's id (chatMessage_<uuid>)
+    #[arg(value_name = "CHAT_MESSAGE_ID")]
+    pub chat_message_id: String,
+    /// Required. SPAM, ABUSE or OTHER
+    #[arg(long = "reason", value_name = "REASON")]
+    pub reason: Option<String>,
+    /// What the reporter adds, 500 characters at most
+    #[arg(long = "comment", value_name = "COMMENT")]
+    pub comment: Option<String>,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl MyChatChannelMessagesReportChat {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[40], self.call);
+        inv.ids.push(("chatChannelId", self.chat_channel_id));
+        inv.ids.push(("chatMessageId", self.chat_message_id));
+        if let Some(value) = self.reason {
+            inv.body("reason", serde_json::json!(value));
+        }
+        if let Some(value) = self.comment {
+            inv.body("comment", serde_json::json!(value));
+        }
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct MyChatChannelMessagesGetChatLinkPreview {
+    /// The chatChannel's id (chatChannel_<uuid>)
+    #[arg(value_name = "CHAT_CHANNEL_ID")]
+    pub chat_channel_id: String,
+    /// The chatMessage's id (chatMessage_<uuid>)
+    #[arg(value_name = "CHAT_MESSAGE_ID")]
+    pub chat_message_id: String,
+    /// The link, as it stands in the message
+    #[arg(long = "url", value_name = "URL")]
+    pub url: Option<String>,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl MyChatChannelMessagesGetChatLinkPreview {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[41], self.call);
+        inv.ids.push(("chatChannelId", self.chat_channel_id));
+        inv.ids.push(("chatMessageId", self.chat_message_id));
+        if let Some(value) = self.url {
+            inv.query("url", serde_json::json!(value));
+        }
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct MyChatChannelMessagesGetChatThread {
+    /// The chatChannel's id (chatChannel_<uuid>)
+    #[arg(value_name = "CHAT_CHANNEL_ID")]
+    pub chat_channel_id: String,
+    /// The chatMessage's id (chatMessage_<uuid>)
+    #[arg(value_name = "CHAT_MESSAGE_ID")]
+    pub chat_message_id: String,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl MyChatChannelMessagesGetChatThread {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[42], self.call);
+        inv.ids.push(("chatChannelId", self.chat_channel_id));
+        inv.ids.push(("chatMessageId", self.chat_message_id));
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct MyChatChannelMessagesFollowChatThread {
+    /// The chatChannel's id (chatChannel_<uuid>)
+    #[arg(value_name = "CHAT_CHANNEL_ID")]
+    pub chat_channel_id: String,
+    /// The chatMessage's id (chatMessage_<uuid>)
+    #[arg(value_name = "CHAT_MESSAGE_ID")]
+    pub chat_message_id: String,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl MyChatChannelMessagesFollowChatThread {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[43], self.call);
+        inv.ids.push(("chatChannelId", self.chat_channel_id));
+        inv.ids.push(("chatMessageId", self.chat_message_id));
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct MyChatChannelMessagesUnfollowChatThread {
+    /// The chatChannel's id (chatChannel_<uuid>)
+    #[arg(value_name = "CHAT_CHANNEL_ID")]
+    pub chat_channel_id: String,
+    /// The chatMessage's id (chatMessage_<uuid>)
+    #[arg(value_name = "CHAT_MESSAGE_ID")]
+    pub chat_message_id: String,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl MyChatChannelMessagesUnfollowChatThread {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[44], self.call);
+        inv.ids.push(("chatChannelId", self.chat_channel_id));
+        inv.ids.push(("chatMessageId", self.chat_message_id));
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct MyChatChannelMessagesMarkChatThreadRead {
+    /// The chatChannel's id (chatChannel_<uuid>)
+    #[arg(value_name = "CHAT_CHANNEL_ID")]
+    pub chat_channel_id: String,
+    /// The chatMessage's id (chatMessage_<uuid>)
+    #[arg(value_name = "CHAT_MESSAGE_ID")]
+    pub chat_message_id: String,
+    /// The message the caller has read up to (chatMessage_<uuid>): everything written at or before it is read. Preferred to upTo, whose instants are cut to the second
+    #[arg(long = "up-to-chat-message-id", value_name = "UP_TO_CHAT_MESSAGE_ID")]
+    pub up_to_chat_message_id: Option<String>,
+    /// The instant the caller has read up to (RFC 3339, UTC), when upToChatMessageId is absent; now when both are absent. The mark never moves back, nor past the server's clock
+    #[arg(long = "up-to", value_name = "UP_TO")]
+    pub up_to: Option<String>,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl MyChatChannelMessagesMarkChatThreadRead {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[45], self.call);
+        inv.ids.push(("chatChannelId", self.chat_channel_id));
+        inv.ids.push(("chatMessageId", self.chat_message_id));
+        if let Some(value) = self.up_to_chat_message_id {
+            inv.body("upToChatMessageId", serde_json::json!(value));
+        }
+        if let Some(value) = self.up_to {
+            inv.body("upTo", serde_json::json!(value));
+        }
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct MyChatChannelMessageReactionsAddChatMessage {
+    /// The chatChannel's id (chatChannel_<uuid>)
+    #[arg(value_name = "CHAT_CHANNEL_ID")]
+    pub chat_channel_id: String,
+    /// The chatMessage's id (chatMessage_<uuid>)
+    #[arg(value_name = "CHAT_MESSAGE_ID")]
+    pub chat_message_id: String,
+    /// The emoji, percent-encoded in the path: sixteen characters at most
+    #[arg(value_name = "REACTION_ID")]
+    pub reaction_id: String,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl MyChatChannelMessageReactionsAddChatMessage {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[46], self.call);
+        inv.ids.push(("chatChannelId", self.chat_channel_id));
+        inv.ids.push(("chatMessageId", self.chat_message_id));
+        inv.ids.push(("reactionId", self.reaction_id));
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct MyChatChannelMessageReactionsRemoveChatMessage {
+    /// The chatChannel's id (chatChannel_<uuid>)
+    #[arg(value_name = "CHAT_CHANNEL_ID")]
+    pub chat_channel_id: String,
+    /// The chatMessage's id (chatMessage_<uuid>)
+    #[arg(value_name = "CHAT_MESSAGE_ID")]
+    pub chat_message_id: String,
+    /// The emoji, percent-encoded in the path: sixteen characters at most
+    #[arg(value_name = "REACTION_ID")]
+    pub reaction_id: String,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl MyChatChannelMessageReactionsRemoveChatMessage {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[47], self.call);
+        inv.ids.push(("chatChannelId", self.chat_channel_id));
+        inv.ids.push(("chatMessageId", self.chat_message_id));
+        inv.ids.push(("reactionId", self.reaction_id));
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct MyChatChannelAttachmentsDeleteChat {
+    /// The chatChannel's id (chatChannel_<uuid>)
+    #[arg(value_name = "CHAT_CHANNEL_ID")]
+    pub chat_channel_id: String,
+    /// The chatAttachment's id (chatAttachment_<uuid>)
+    #[arg(value_name = "CHAT_ATTACHMENT_ID")]
+    pub chat_attachment_id: String,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl MyChatChannelAttachmentsDeleteChat {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[48], self.call);
+        inv.ids.push(("chatChannelId", self.chat_channel_id));
+        inv.ids.push(("chatAttachmentId", self.chat_attachment_id));
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct MyChatChannelAttachmentsGetChatTranscript {
+    /// The chatChannel's id (chatChannel_<uuid>)
+    #[arg(value_name = "CHAT_CHANNEL_ID")]
+    pub chat_channel_id: String,
+    /// The chatAttachment's id (chatAttachment_<uuid>)
+    #[arg(value_name = "CHAT_ATTACHMENT_ID")]
+    pub chat_attachment_id: String,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl MyChatChannelAttachmentsGetChatTranscript {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[49], self.call);
+        inv.ids.push(("chatChannelId", self.chat_channel_id));
+        inv.ids.push(("chatAttachmentId", self.chat_attachment_id));
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct MyChatChannelAttachmentsRequestChatTranscript {
+    /// The chatChannel's id (chatChannel_<uuid>)
+    #[arg(value_name = "CHAT_CHANNEL_ID")]
+    pub chat_channel_id: String,
+    /// The chatAttachment's id (chatAttachment_<uuid>)
+    #[arg(value_name = "CHAT_ATTACHMENT_ID")]
+    pub chat_attachment_id: String,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl MyChatChannelAttachmentsRequestChatTranscript {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[50], self.call);
+        inv.ids.push(("chatChannelId", self.chat_channel_id));
+        inv.ids.push(("chatAttachmentId", self.chat_attachment_id));
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct MyChatChannelAttachmentsRotateChat {
+    /// The chatChannel's id (chatChannel_<uuid>)
+    #[arg(value_name = "CHAT_CHANNEL_ID")]
+    pub chat_channel_id: String,
+    /// The chatAttachment's id (chatAttachment_<uuid>)
+    #[arg(value_name = "CHAT_ATTACHMENT_ID")]
+    pub chat_attachment_id: String,
+    /// Required. How many quarter turns clockwise: 1 (90°), 2 (180°) or 3 (270°)
+    #[arg(long = "quarter-turns", value_name = "QUARTER_TURNS")]
+    pub quarter_turns: Option<i64>,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl MyChatChannelAttachmentsRotateChat {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[51], self.call);
+        inv.ids.push(("chatChannelId", self.chat_channel_id));
+        inv.ids.push(("chatAttachmentId", self.chat_attachment_id));
+        if let Some(value) = self.quarter_turns {
+            inv.body("quarterTurns", serde_json::json!(value));
+        }
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct MyPresenceSetMe {
+    /// Required. ACTIVE (the person is there), IDLE (the app is open, they are not), OFFLINE (the farewell, as the app hides)
+    #[arg(long = "state", value_name = "STATE")]
+    pub state: Option<String>,
+    /// Required. Identifies the tab (web) or the device (mobile): what lets a sleeping phone not switch the desktop off. At most 64 characters
+    #[arg(long = "device-key", value_name = "DEVICE_KEY")]
+    pub device_key: Option<String>,
+    /// DESKTOP or MOBILE, or absent
+    #[arg(long = "device-type", value_name = "DEVICE_TYPE")]
+    pub device_type: Option<String>,
+    /// Mobile only: whether the operating system lets the app notify. It is written on the device named by `X-MyleApp-Device-Id`
+    #[arg(long = "push-enabled", value_name = "true|false", action = ArgAction::Set)]
+    pub push_enabled: Option<bool>,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl MyPresenceSetMe {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[52], self.call);
+        if let Some(value) = self.state {
+            inv.body("state", serde_json::json!(value));
+        }
+        if let Some(value) = self.device_key {
+            inv.body("deviceKey", serde_json::json!(value));
+        }
+        if let Some(value) = self.device_type {
+            inv.body("deviceType", serde_json::json!(value));
+        }
+        if let Some(value) = self.push_enabled {
+            inv.body("pushEnabled", serde_json::json!(value));
+        }
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct MyPresenceGetMeSettings {
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl MyPresenceGetMeSettings {
+    fn invocation(self) -> Invocation {
+        Invocation::new(&OPS[53], self.call)
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct MyPresenceUpdateMeSettings {
+    /// false to hide the caller's status from the others, true to show it
+    #[arg(long = "is-visible", value_name = "true|false", action = ArgAction::Set)]
+    pub is_visible: Option<bool>,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl MyPresenceUpdateMeSettings {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[54], self.call);
+        if let Some(value) = self.is_visible {
+            inv.body("isVisible", serde_json::json!(value));
+        }
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
 pub struct OrganizationsRetrieve {
     /// The organization (organization_…); default: --organization, else the project's
     #[arg(value_name = "ORGANIZATION_ID")]
@@ -2364,7 +4229,7 @@ pub struct OrganizationsRetrieve {
 
 impl OrganizationsRetrieve {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[14], self.call);
+        let mut inv = Invocation::new(&OPS[55], self.call);
         inv.organization = self.organization_id;
         inv
     }
@@ -2378,7 +4243,7 @@ pub struct ApiKeysList {
 
 impl ApiKeysList {
     fn invocation(self) -> Invocation {
-        Invocation::new(&OPS[15], self.call)
+        Invocation::new(&OPS[56], self.call)
     }
 }
 
@@ -2402,7 +4267,7 @@ pub struct ApiKeysCreate {
 
 impl ApiKeysCreate {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[16], self.call);
+        let mut inv = Invocation::new(&OPS[57], self.call);
         if let Some(value) = self.name {
             inv.body("name", serde_json::json!(value));
         }
@@ -2430,7 +4295,7 @@ pub struct ApiKeysRetrieve {
 
 impl ApiKeysRetrieve {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[17], self.call);
+        let mut inv = Invocation::new(&OPS[58], self.call);
         inv.ids.push(("apiKeyId", self.api_key_id));
         inv
     }
@@ -2447,7 +4312,7 @@ pub struct ApiKeysRevoke {
 
 impl ApiKeysRevoke {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[18], self.call);
+        let mut inv = Invocation::new(&OPS[59], self.call);
         inv.ids.push(("apiKeyId", self.api_key_id));
         inv
     }
@@ -2473,7 +4338,7 @@ pub struct ApiKeysUpdate {
 
 impl ApiKeysUpdate {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[19], self.call);
+        let mut inv = Invocation::new(&OPS[60], self.call);
         inv.ids.push(("apiKeyId", self.api_key_id));
         if let Some(value) = self.name {
             inv.body("name", serde_json::json!(value));
@@ -2499,7 +4364,7 @@ pub struct ApiKeysRotate {
 
 impl ApiKeysRotate {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[20], self.call);
+        let mut inv = Invocation::new(&OPS[61], self.call);
         inv.ids.push(("apiKeyId", self.api_key_id));
         inv
     }
@@ -2564,7 +4429,7 @@ pub struct ArticlesList {
 
 impl ArticlesList {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[21], self.call);
+        let mut inv = Invocation::new(&OPS[62], self.call);
         if let Some(value) = self.q {
             inv.query("q", serde_json::json!(value));
         }
@@ -2652,7 +4517,7 @@ pub struct ArticlesCreate {
 
 impl ArticlesCreate {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[22], self.call);
+        let mut inv = Invocation::new(&OPS[63], self.call);
         if let Some(value) = self.number {
             inv.body("number", serde_json::json!(value));
         }
@@ -2689,7 +4554,7 @@ pub struct ArticlesListTags {
 
 impl ArticlesListTags {
     fn invocation(self) -> Invocation {
-        Invocation::new(&OPS[23], self.call)
+        Invocation::new(&OPS[64], self.call)
     }
 }
 
@@ -2704,7 +4569,7 @@ pub struct ArticlesRetrieve {
 
 impl ArticlesRetrieve {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[24], self.call);
+        let mut inv = Invocation::new(&OPS[65], self.call);
         inv.ids.push(("articleId", self.article_id));
         inv
     }
@@ -2721,7 +4586,7 @@ pub struct ArticlesDelete {
 
 impl ArticlesDelete {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[25], self.call);
+        let mut inv = Invocation::new(&OPS[66], self.call);
         inv.ids.push(("articleId", self.article_id));
         inv
     }
@@ -2762,7 +4627,7 @@ pub struct ArticlesUpdate {
 
 impl ArticlesUpdate {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[26], self.call);
+        let mut inv = Invocation::new(&OPS[67], self.call);
         inv.ids.push(("articleId", self.article_id));
         if let Some(value) = self.number {
             inv.body("number", serde_json::json!(value));
@@ -2845,7 +4710,7 @@ pub struct ArticlesGetNeighbors {
 
 impl ArticlesGetNeighbors {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[27], self.call);
+        let mut inv = Invocation::new(&OPS[68], self.call);
         inv.ids.push(("articleId", self.article_id));
         if let Some(value) = self.q {
             inv.query("q", serde_json::json!(value));
@@ -2910,7 +4775,7 @@ pub struct ArticleBarcodesCreate {
 
 impl ArticleBarcodesCreate {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[28], self.call);
+        let mut inv = Invocation::new(&OPS[69], self.call);
         inv.ids.push(("articleId", self.article_id));
         if let Some(value) = self.value {
             inv.body("value", serde_json::json!(value));
@@ -2936,7 +4801,7 @@ pub struct ArticleBarcodesRetrieve {
 
 impl ArticleBarcodesRetrieve {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[29], self.call);
+        let mut inv = Invocation::new(&OPS[70], self.call);
         inv.ids.push(("articleId", self.article_id));
         inv.ids.push(("barcodeId", self.barcode_id));
         inv
@@ -2957,7 +4822,7 @@ pub struct ArticleBarcodesDelete {
 
 impl ArticleBarcodesDelete {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[30], self.call);
+        let mut inv = Invocation::new(&OPS[71], self.call);
         inv.ids.push(("articleId", self.article_id));
         inv.ids.push(("barcodeId", self.barcode_id));
         inv
@@ -2981,7 +4846,7 @@ pub struct ArticleBarcodesUpdate {
 
 impl ArticleBarcodesUpdate {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[31], self.call);
+        let mut inv = Invocation::new(&OPS[72], self.call);
         inv.ids.push(("articleId", self.article_id));
         inv.ids.push(("barcodeId", self.barcode_id));
         if let Some(value) = self.is_primary {
@@ -2999,7 +4864,7 @@ pub struct CompaniesListTags {
 
 impl CompaniesListTags {
     fn invocation(self) -> Invocation {
-        Invocation::new(&OPS[32], self.call)
+        Invocation::new(&OPS[73], self.call)
     }
 }
 
@@ -3056,7 +4921,7 @@ pub struct CompaniesGetNeighbors {
 
 impl CompaniesGetNeighbors {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[33], self.call);
+        let mut inv = Invocation::new(&OPS[74], self.call);
         inv.ids.push(("companyId", self.company_id));
         if let Some(value) = self.q {
             inv.query("q", serde_json::json!(value));
@@ -3163,7 +5028,7 @@ pub struct CompaniesList {
 
 impl CompaniesList {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[34], self.call);
+        let mut inv = Invocation::new(&OPS[75], self.call);
         if let Some(value) = self.q {
             inv.query("q", serde_json::json!(value));
         }
@@ -3263,7 +5128,7 @@ pub struct CompaniesCreate {
 
 impl CompaniesCreate {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[35], self.call);
+        let mut inv = Invocation::new(&OPS[76], self.call);
         if let Some(value) = self.number {
             inv.body("number", serde_json::json!(value));
         }
@@ -3315,7 +5180,7 @@ pub struct CompaniesRetrieve {
 
 impl CompaniesRetrieve {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[36], self.call);
+        let mut inv = Invocation::new(&OPS[77], self.call);
         inv.ids.push(("companyId", self.company_id));
         inv
     }
@@ -3332,7 +5197,7 @@ pub struct CompaniesDelete {
 
 impl CompaniesDelete {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[37], self.call);
+        let mut inv = Invocation::new(&OPS[78], self.call);
         inv.ids.push(("companyId", self.company_id));
         inv
     }
@@ -3391,7 +5256,7 @@ pub struct CompaniesUpdate {
 
 impl CompaniesUpdate {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[38], self.call);
+        let mut inv = Invocation::new(&OPS[79], self.call);
         inv.ids.push(("companyId", self.company_id));
         if let Some(value) = self.number {
             inv.body("number", serde_json::json!(value));
@@ -3450,7 +5315,7 @@ pub struct CompaniesGetEinvoicingRouting {
 
 impl CompaniesGetEinvoicingRouting {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[39], self.call);
+        let mut inv = Invocation::new(&OPS[80], self.call);
         inv.ids.push(("companyId", self.company_id));
         inv
     }
@@ -3470,7 +5335,7 @@ pub struct CompaniesReplaceEinvoicingRouting {
 
 impl CompaniesReplaceEinvoicingRouting {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[40], self.call);
+        let mut inv = Invocation::new(&OPS[81], self.call);
         inv.ids.push(("companyId", self.company_id));
         if let Some(value) = self.identifier {
             inv.body("identifier", serde_json::json!(value));
@@ -3490,7 +5355,7 @@ pub struct CompaniesGetSepaMandate {
 
 impl CompaniesGetSepaMandate {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[41], self.call);
+        let mut inv = Invocation::new(&OPS[82], self.call);
         inv.ids.push(("companyId", self.company_id));
         inv
     }
@@ -3516,7 +5381,7 @@ pub struct CompanyEmailAddressesCreate {
 
 impl CompanyEmailAddressesCreate {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[42], self.call);
+        let mut inv = Invocation::new(&OPS[83], self.call);
         inv.ids.push(("companyId", self.company_id));
         if let Some(value) = self.address {
             inv.body("address", serde_json::json!(value));
@@ -3545,7 +5410,7 @@ pub struct CompanyEmailAddressesDelete {
 
 impl CompanyEmailAddressesDelete {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[43], self.call);
+        let mut inv = Invocation::new(&OPS[84], self.call);
         inv.ids.push(("companyId", self.company_id));
         inv.ids.push(("companyEmailAddressId", self.company_email_address_id));
         inv
@@ -3572,7 +5437,7 @@ pub struct CompanyEmailAddressesUpdate {
 
 impl CompanyEmailAddressesUpdate {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[44], self.call);
+        let mut inv = Invocation::new(&OPS[85], self.call);
         inv.ids.push(("companyId", self.company_id));
         inv.ids.push(("companyEmailAddressId", self.company_email_address_id));
         if let Some(value) = self.label {
@@ -3599,7 +5464,7 @@ pub struct CompanyEmailAddressesResubscribe {
 
 impl CompanyEmailAddressesResubscribe {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[45], self.call);
+        let mut inv = Invocation::new(&OPS[86], self.call);
         inv.ids.push(("companyId", self.company_id));
         inv.ids.push(("companyEmailAddressId", self.company_email_address_id));
         inv
@@ -3638,7 +5503,7 @@ pub struct CompanyPostalAddressesCreate {
 
 impl CompanyPostalAddressesCreate {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[46], self.call);
+        let mut inv = Invocation::new(&OPS[87], self.call);
         inv.ids.push(("companyId", self.company_id));
         if let Some(value) = self.label {
             inv.body("label", serde_json::json!(value));
@@ -3679,7 +5544,7 @@ pub struct CompanyPostalAddressesRetrieve {
 
 impl CompanyPostalAddressesRetrieve {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[47], self.call);
+        let mut inv = Invocation::new(&OPS[88], self.call);
         inv.ids.push(("companyId", self.company_id));
         inv.ids.push(("postalAddressId", self.postal_address_id));
         inv
@@ -3700,7 +5565,7 @@ pub struct CompanyPostalAddressesDelete {
 
 impl CompanyPostalAddressesDelete {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[48], self.call);
+        let mut inv = Invocation::new(&OPS[89], self.call);
         inv.ids.push(("companyId", self.company_id));
         inv.ids.push(("postalAddressId", self.postal_address_id));
         inv
@@ -3742,7 +5607,7 @@ pub struct CompanyPostalAddressesUpdate {
 
 impl CompanyPostalAddressesUpdate {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[49], self.call);
+        let mut inv = Invocation::new(&OPS[90], self.call);
         inv.ids.push(("companyId", self.company_id));
         inv.ids.push(("postalAddressId", self.postal_address_id));
         if let Some(value) = self.label {
@@ -3790,7 +5655,7 @@ pub struct CompanySepaMandateCreateInvitation {
 
 impl CompanySepaMandateCreateInvitation {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[50], self.call);
+        let mut inv = Invocation::new(&OPS[91], self.call);
         inv.ids.push(("companyId", self.company_id));
         if let Some(value) = self.send_email {
             inv.body("sendEmail", serde_json::json!(value));
@@ -3816,7 +5681,7 @@ pub struct CompanySepaMandateRevoke {
 
 impl CompanySepaMandateRevoke {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[51], self.call);
+        let mut inv = Invocation::new(&OPS[92], self.call);
         inv.ids.push(("companyId", self.company_id));
         inv
     }
@@ -3863,7 +5728,7 @@ pub struct InvoicesList {
 
 impl InvoicesList {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[52], self.call);
+        let mut inv = Invocation::new(&OPS[93], self.call);
         if !self.status.is_empty() {
             inv.query("status", serde_json::json!(self.status));
         }
@@ -3918,7 +5783,7 @@ pub struct InvoicesCreate {
 
 impl InvoicesCreate {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[53], self.call);
+        let mut inv = Invocation::new(&OPS[94], self.call);
         if let Some(value) = self.company_id {
             inv.body("companyId", serde_json::json!(value));
         }
@@ -3940,7 +5805,7 @@ pub struct InvoicesListTags {
 
 impl InvoicesListTags {
     fn invocation(self) -> Invocation {
-        Invocation::new(&OPS[54], self.call)
+        Invocation::new(&OPS[95], self.call)
     }
 }
 
@@ -3976,7 +5841,7 @@ pub struct InvoicesGetEligibility {
 
 impl InvoicesGetEligibility {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[55], self.call);
+        let mut inv = Invocation::new(&OPS[96], self.call);
         if !self.status.is_empty() {
             inv.query("status", serde_json::json!(self.status));
         }
@@ -4016,7 +5881,7 @@ pub struct InvoicesRetrieve {
 
 impl InvoicesRetrieve {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[56], self.call);
+        let mut inv = Invocation::new(&OPS[97], self.call);
         inv.ids.push(("invoiceId", self.invoice_id));
         inv
     }
@@ -4033,7 +5898,7 @@ pub struct InvoicesDelete {
 
 impl InvoicesDelete {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[57], self.call);
+        let mut inv = Invocation::new(&OPS[98], self.call);
         inv.ids.push(("invoiceId", self.invoice_id));
         inv
     }
@@ -4053,7 +5918,7 @@ pub struct InvoicesUpdate {
 
 impl InvoicesUpdate {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[58], self.call);
+        let mut inv = Invocation::new(&OPS[99], self.call);
         inv.ids.push(("invoiceId", self.invoice_id));
         if !self.tags.is_empty() {
             inv.body("tags", serde_json::json!(self.tags));
@@ -4100,7 +5965,7 @@ pub struct InvoicesGetNeighbors {
 
 impl InvoicesGetNeighbors {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[59], self.call);
+        let mut inv = Invocation::new(&OPS[100], self.call);
         inv.ids.push(("invoiceId", self.invoice_id));
         if !self.status.is_empty() {
             inv.query("status", serde_json::json!(self.status));
@@ -4144,7 +6009,7 @@ pub struct InvoicesValidate {
 
 impl InvoicesValidate {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[60], self.call);
+        let mut inv = Invocation::new(&OPS[101], self.call);
         inv.ids.push(("invoiceId", self.invoice_id));
         inv
     }
@@ -4161,7 +6026,7 @@ pub struct InvoicesBatchValidate {
 
 impl InvoicesBatchValidate {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[61], self.call);
+        let mut inv = Invocation::new(&OPS[102], self.call);
         if !self.ids_.is_empty() {
             inv.body("ids", serde_json::json!(self.ids_));
         }
@@ -4183,7 +6048,7 @@ pub struct InvoicesBatchShare {
 
 impl InvoicesBatchShare {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[62], self.call);
+        let mut inv = Invocation::new(&OPS[103], self.call);
         if !self.ids_.is_empty() {
             inv.body("ids", serde_json::json!(self.ids_));
         }
@@ -4214,7 +6079,7 @@ pub struct InvoicesBatchCreatePayments {
 
 impl InvoicesBatchCreatePayments {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[63], self.call);
+        let mut inv = Invocation::new(&OPS[104], self.call);
         if let Some(value) = self.method {
             inv.body("method", serde_json::json!(value));
         }
@@ -4242,7 +6107,7 @@ pub struct InvoicesBatchCreateCreditNotes {
 
 impl InvoicesBatchCreateCreditNotes {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[64], self.call);
+        let mut inv = Invocation::new(&OPS[105], self.call);
         if !self.ids_.is_empty() {
             inv.body("ids", serde_json::json!(self.ids_));
         }
@@ -4261,7 +6126,7 @@ pub struct InvoicesBatchDuplicate {
 
 impl InvoicesBatchDuplicate {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[65], self.call);
+        let mut inv = Invocation::new(&OPS[106], self.call);
         if !self.ids_.is_empty() {
             inv.body("ids", serde_json::json!(self.ids_));
         }
@@ -4283,7 +6148,7 @@ pub struct InvoicesSend {
 
 impl InvoicesSend {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[66], self.call);
+        let mut inv = Invocation::new(&OPS[107], self.call);
         inv.ids.push(("invoiceId", self.invoice_id));
         if !self.to.is_empty() {
             inv.body("to", serde_json::json!(self.to));
@@ -4309,7 +6174,7 @@ pub struct InvoicesEdit {
 
 impl InvoicesEdit {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[67], self.call);
+        let mut inv = Invocation::new(&OPS[108], self.call);
         inv.ids.push(("invoiceId", self.invoice_id));
         if let Some(value) = self.company_id {
             inv.body("companyId", serde_json::json!(value));
@@ -4332,7 +6197,7 @@ pub struct InvoicesGetEditability {
 
 impl InvoicesGetEditability {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[68], self.call);
+        let mut inv = Invocation::new(&OPS[109], self.call);
         inv.ids.push(("invoiceId", self.invoice_id));
         inv
     }
@@ -4352,7 +6217,7 @@ pub struct InvoicesShare {
 
 impl InvoicesShare {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[69], self.call);
+        let mut inv = Invocation::new(&OPS[110], self.call);
         inv.ids.push(("invoiceId", self.invoice_id));
         if let Some(value) = self.force {
             inv.query("force", serde_json::json!(value));
@@ -4372,7 +6237,7 @@ pub struct InvoicesMarkLost {
 
 impl InvoicesMarkLost {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[70], self.call);
+        let mut inv = Invocation::new(&OPS[111], self.call);
         inv.ids.push(("invoiceId", self.invoice_id));
         inv
     }
@@ -4389,7 +6254,7 @@ pub struct InvoicesUnpay {
 
 impl InvoicesUnpay {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[71], self.call);
+        let mut inv = Invocation::new(&OPS[112], self.call);
         inv.ids.push(("invoiceId", self.invoice_id));
         inv
     }
@@ -4406,7 +6271,7 @@ pub struct InvoicesReinvoice {
 
 impl InvoicesReinvoice {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[72], self.call);
+        let mut inv = Invocation::new(&OPS[113], self.call);
         inv.ids.push(("invoiceId", self.invoice_id));
         inv
     }
@@ -4426,7 +6291,7 @@ pub struct InvoicesSetCorrectedInvoice {
 
 impl InvoicesSetCorrectedInvoice {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[73], self.call);
+        let mut inv = Invocation::new(&OPS[114], self.call);
         inv.ids.push(("invoiceId", self.invoice_id));
         if let Some(value) = self.corrects_invoice_id {
             inv.body("correctsInvoiceId", serde_json::json!(value));
@@ -4446,7 +6311,7 @@ pub struct InvoicesGetEinvoice {
 
 impl InvoicesGetEinvoice {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[74], self.call);
+        let mut inv = Invocation::new(&OPS[115], self.call);
         inv.ids.push(("invoiceId", self.invoice_id));
         inv
     }
@@ -4463,7 +6328,7 @@ pub struct InvoicesSubmitEinvoice {
 
 impl InvoicesSubmitEinvoice {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[75], self.call);
+        let mut inv = Invocation::new(&OPS[116], self.call);
         inv.ids.push(("invoiceId", self.invoice_id));
         inv
     }
@@ -4480,7 +6345,7 @@ pub struct InvoicesDebit {
 
 impl InvoicesDebit {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[76], self.call);
+        let mut inv = Invocation::new(&OPS[117], self.call);
         inv.ids.push(("invoiceId", self.invoice_id));
         inv
     }
@@ -4497,7 +6362,7 @@ pub struct InvoicesRefund {
 
 impl InvoicesRefund {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[77], self.call);
+        let mut inv = Invocation::new(&OPS[118], self.call);
         inv.ids.push(("invoiceId", self.invoice_id));
         inv
     }
@@ -4514,7 +6379,7 @@ pub struct InvoicesGetPaymentStatus {
 
 impl InvoicesGetPaymentStatus {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[78], self.call);
+        let mut inv = Invocation::new(&OPS[119], self.call);
         inv.ids.push(("invoiceId", self.invoice_id));
         inv
     }
@@ -4531,7 +6396,7 @@ pub struct InvoiceCreditNotesCreate {
 
 impl InvoiceCreditNotesCreate {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[79], self.call);
+        let mut inv = Invocation::new(&OPS[120], self.call);
         inv.ids.push(("invoiceId", self.invoice_id));
         inv
     }
@@ -4551,7 +6416,7 @@ pub struct InvoiceCorrectableInvoicesList {
 
 impl InvoiceCorrectableInvoicesList {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[80], self.call);
+        let mut inv = Invocation::new(&OPS[121], self.call);
         inv.ids.push(("invoiceId", self.invoice_id));
         if let Some(value) = self.q {
             inv.query("q", serde_json::json!(value));
@@ -4571,7 +6436,7 @@ pub struct InvoiceStatusHistoryList {
 
 impl InvoiceStatusHistoryList {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[81], self.call);
+        let mut inv = Invocation::new(&OPS[122], self.call);
         inv.ids.push(("invoiceId", self.invoice_id));
         inv
     }
@@ -4588,7 +6453,7 @@ pub struct InvoicePaymentsList {
 
 impl InvoicePaymentsList {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[82], self.call);
+        let mut inv = Invocation::new(&OPS[123], self.call);
         inv.ids.push(("invoiceId", self.invoice_id));
         inv
     }
@@ -4617,7 +6482,7 @@ pub struct InvoicePaymentsCreate {
 
 impl InvoicePaymentsCreate {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[83], self.call);
+        let mut inv = Invocation::new(&OPS[124], self.call);
         inv.ids.push(("invoiceId", self.invoice_id));
         if let Some(value) = self.method {
             inv.body("method", serde_json::json!(value));
@@ -4649,7 +6514,7 @@ pub struct InvoicePaymentsRetrieve {
 
 impl InvoicePaymentsRetrieve {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[84], self.call);
+        let mut inv = Invocation::new(&OPS[125], self.call);
         inv.ids.push(("invoiceId", self.invoice_id));
         inv.ids.push(("paymentId", self.payment_id));
         inv
@@ -4670,7 +6535,7 @@ pub struct InvoicePaymentsDelete {
 
 impl InvoicePaymentsDelete {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[85], self.call);
+        let mut inv = Invocation::new(&OPS[126], self.call);
         inv.ids.push(("invoiceId", self.invoice_id));
         inv.ids.push(("paymentId", self.payment_id));
         inv
@@ -4730,7 +6595,7 @@ pub struct QuotationsList {
 
 impl QuotationsList {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[86], self.call);
+        let mut inv = Invocation::new(&OPS[127], self.call);
         if !self.status.is_empty() {
             inv.query("status", serde_json::json!(self.status));
         }
@@ -4809,7 +6674,7 @@ pub struct QuotationsCreate {
 
 impl QuotationsCreate {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[87], self.call);
+        let mut inv = Invocation::new(&OPS[128], self.call);
         if let Some(value) = self.company_id {
             inv.body("companyId", serde_json::json!(value));
         }
@@ -4843,7 +6708,7 @@ pub struct QuotationsListTags {
 
 impl QuotationsListTags {
     fn invocation(self) -> Invocation {
-        Invocation::new(&OPS[88], self.call)
+        Invocation::new(&OPS[129], self.call)
     }
 }
 
@@ -4888,7 +6753,7 @@ pub struct QuotationsGetEligibility {
 
 impl QuotationsGetEligibility {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[89], self.call);
+        let mut inv = Invocation::new(&OPS[130], self.call);
         if !self.status.is_empty() {
             inv.query("status", serde_json::json!(self.status));
         }
@@ -4937,7 +6802,7 @@ pub struct QuotationsRetrieve {
 
 impl QuotationsRetrieve {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[90], self.call);
+        let mut inv = Invocation::new(&OPS[131], self.call);
         inv.ids.push(("quotationId", self.quotation_id));
         inv
     }
@@ -4954,7 +6819,7 @@ pub struct QuotationsDelete {
 
 impl QuotationsDelete {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[91], self.call);
+        let mut inv = Invocation::new(&OPS[132], self.call);
         inv.ids.push(("quotationId", self.quotation_id));
         inv
     }
@@ -4989,7 +6854,7 @@ pub struct QuotationsUpdate {
 
 impl QuotationsUpdate {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[92], self.call);
+        let mut inv = Invocation::new(&OPS[133], self.call);
         inv.ids.push(("quotationId", self.quotation_id));
         if let Some(value) = self.issue_date {
             inv.body("issueDate", serde_json::json!(value));
@@ -5060,7 +6925,7 @@ pub struct QuotationsGetNeighbors {
 
 impl QuotationsGetNeighbors {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[93], self.call);
+        let mut inv = Invocation::new(&OPS[134], self.call);
         inv.ids.push(("quotationId", self.quotation_id));
         if !self.status.is_empty() {
             inv.query("status", serde_json::json!(self.status));
@@ -5119,7 +6984,7 @@ pub struct QuotationsEdit {
 
 impl QuotationsEdit {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[94], self.call);
+        let mut inv = Invocation::new(&OPS[135], self.call);
         inv.ids.push(("quotationId", self.quotation_id));
         if let Some(value) = self.company_id {
             inv.body("companyId", serde_json::json!(value));
@@ -5142,7 +7007,7 @@ pub struct QuotationsGetEditability {
 
 impl QuotationsGetEditability {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[95], self.call);
+        let mut inv = Invocation::new(&OPS[136], self.call);
         inv.ids.push(("quotationId", self.quotation_id));
         inv
     }
@@ -5159,7 +7024,7 @@ pub struct QuotationsShare {
 
 impl QuotationsShare {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[96], self.call);
+        let mut inv = Invocation::new(&OPS[137], self.call);
         inv.ids.push(("quotationId", self.quotation_id));
         inv
     }
@@ -5176,7 +7041,7 @@ pub struct QuotationsApprove {
 
 impl QuotationsApprove {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[97], self.call);
+        let mut inv = Invocation::new(&OPS[138], self.call);
         inv.ids.push(("quotationId", self.quotation_id));
         inv
     }
@@ -5193,7 +7058,7 @@ pub struct QuotationsBatchShare {
 
 impl QuotationsBatchShare {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[98], self.call);
+        let mut inv = Invocation::new(&OPS[139], self.call);
         if !self.ids_.is_empty() {
             inv.body("ids", serde_json::json!(self.ids_));
         }
@@ -5212,7 +7077,7 @@ pub struct QuotationsBatchApprove {
 
 impl QuotationsBatchApprove {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[99], self.call);
+        let mut inv = Invocation::new(&OPS[140], self.call);
         if !self.ids_.is_empty() {
             inv.body("ids", serde_json::json!(self.ids_));
         }
@@ -5231,7 +7096,7 @@ pub struct QuotationsBatchOrder {
 
 impl QuotationsBatchOrder {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[100], self.call);
+        let mut inv = Invocation::new(&OPS[141], self.call);
         if !self.ids_.is_empty() {
             inv.body("ids", serde_json::json!(self.ids_));
         }
@@ -5250,7 +7115,7 @@ pub struct QuotationsCancel {
 
 impl QuotationsCancel {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[101], self.call);
+        let mut inv = Invocation::new(&OPS[142], self.call);
         inv.ids.push(("quotationId", self.quotation_id));
         inv
     }
@@ -5270,7 +7135,7 @@ pub struct QuotationsExtend {
 
 impl QuotationsExtend {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[102], self.call);
+        let mut inv = Invocation::new(&OPS[143], self.call);
         inv.ids.push(("quotationId", self.quotation_id));
         if let Some(value) = self.expiry_date {
             inv.body("expiryDate", serde_json::json!(value));
@@ -5290,7 +7155,7 @@ pub struct QuotationsOrder {
 
 impl QuotationsOrder {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[103], self.call);
+        let mut inv = Invocation::new(&OPS[144], self.call);
         inv.ids.push(("quotationId", self.quotation_id));
         inv
     }
@@ -5307,7 +7172,7 @@ pub struct QuotationsInvoice {
 
 impl QuotationsInvoice {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[104], self.call);
+        let mut inv = Invocation::new(&OPS[145], self.call);
         inv.ids.push(("quotationId", self.quotation_id));
         inv
     }
@@ -5327,7 +7192,7 @@ pub struct QuotationsSend {
 
 impl QuotationsSend {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[105], self.call);
+        let mut inv = Invocation::new(&OPS[146], self.call);
         inv.ids.push(("quotationId", self.quotation_id));
         if !self.to.is_empty() {
             inv.body("to", serde_json::json!(self.to));
@@ -5347,7 +7212,7 @@ pub struct QuotationStatusHistoryList {
 
 impl QuotationStatusHistoryList {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[106], self.call);
+        let mut inv = Invocation::new(&OPS[147], self.call);
         inv.ids.push(("quotationId", self.quotation_id));
         inv
     }
@@ -5412,7 +7277,7 @@ pub struct OrdersList {
 
 impl OrdersList {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[107], self.call);
+        let mut inv = Invocation::new(&OPS[148], self.call);
         if !self.status.is_empty() {
             inv.query("status", serde_json::json!(self.status));
         }
@@ -5488,7 +7353,7 @@ pub struct OrdersCreate {
 
 impl OrdersCreate {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[108], self.call);
+        let mut inv = Invocation::new(&OPS[149], self.call);
         if let Some(value) = self.company_id {
             inv.body("companyId", serde_json::json!(value));
         }
@@ -5513,7 +7378,7 @@ pub struct OrdersListTags {
 
 impl OrdersListTags {
     fn invocation(self) -> Invocation {
-        Invocation::new(&OPS[109], self.call)
+        Invocation::new(&OPS[150], self.call)
     }
 }
 
@@ -5564,7 +7429,7 @@ pub struct OrdersGetEligibility {
 
 impl OrdersGetEligibility {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[110], self.call);
+        let mut inv = Invocation::new(&OPS[151], self.call);
         if !self.status.is_empty() {
             inv.query("status", serde_json::json!(self.status));
         }
@@ -5619,7 +7484,7 @@ pub struct OrdersRetrieve {
 
 impl OrdersRetrieve {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[111], self.call);
+        let mut inv = Invocation::new(&OPS[152], self.call);
         inv.ids.push(("orderId", self.order_id));
         inv
     }
@@ -5636,7 +7501,7 @@ pub struct OrdersDelete {
 
 impl OrdersDelete {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[112], self.call);
+        let mut inv = Invocation::new(&OPS[153], self.call);
         inv.ids.push(("orderId", self.order_id));
         inv
     }
@@ -5662,7 +7527,7 @@ pub struct OrdersUpdate {
 
 impl OrdersUpdate {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[113], self.call);
+        let mut inv = Invocation::new(&OPS[154], self.call);
         inv.ids.push(("orderId", self.order_id));
         if let Some(value) = self.issue_date {
             inv.body("issueDate", serde_json::json!(value));
@@ -5730,7 +7595,7 @@ pub struct OrdersGetNeighbors {
 
 impl OrdersGetNeighbors {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[114], self.call);
+        let mut inv = Invocation::new(&OPS[155], self.call);
         inv.ids.push(("orderId", self.order_id));
         if !self.status.is_empty() {
             inv.query("status", serde_json::json!(self.status));
@@ -5798,7 +7663,7 @@ pub struct OrdersEdit {
 
 impl OrdersEdit {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[115], self.call);
+        let mut inv = Invocation::new(&OPS[156], self.call);
         inv.ids.push(("orderId", self.order_id));
         if let Some(value) = self.company_id {
             inv.body("companyId", serde_json::json!(value));
@@ -5824,7 +7689,7 @@ pub struct OrdersGetEditability {
 
 impl OrdersGetEditability {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[116], self.call);
+        let mut inv = Invocation::new(&OPS[157], self.call);
         inv.ids.push(("orderId", self.order_id));
         inv
     }
@@ -5841,7 +7706,7 @@ pub struct OrdersShare {
 
 impl OrdersShare {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[117], self.call);
+        let mut inv = Invocation::new(&OPS[158], self.call);
         inv.ids.push(("orderId", self.order_id));
         inv
     }
@@ -5858,7 +7723,7 @@ pub struct OrdersApprove {
 
 impl OrdersApprove {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[118], self.call);
+        let mut inv = Invocation::new(&OPS[159], self.call);
         inv.ids.push(("orderId", self.order_id));
         inv
     }
@@ -5875,7 +7740,7 @@ pub struct OrdersMarkWaitingForDelivery {
 
 impl OrdersMarkWaitingForDelivery {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[119], self.call);
+        let mut inv = Invocation::new(&OPS[160], self.call);
         inv.ids.push(("orderId", self.order_id));
         inv
     }
@@ -5892,7 +7757,7 @@ pub struct OrdersCancel {
 
 impl OrdersCancel {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[120], self.call);
+        let mut inv = Invocation::new(&OPS[161], self.call);
         inv.ids.push(("orderId", self.order_id));
         inv
     }
@@ -5909,7 +7774,7 @@ pub struct OrdersBatchShare {
 
 impl OrdersBatchShare {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[121], self.call);
+        let mut inv = Invocation::new(&OPS[162], self.call);
         if !self.ids_.is_empty() {
             inv.body("ids", serde_json::json!(self.ids_));
         }
@@ -5928,7 +7793,7 @@ pub struct OrdersBatchApprove {
 
 impl OrdersBatchApprove {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[122], self.call);
+        let mut inv = Invocation::new(&OPS[163], self.call);
         if !self.ids_.is_empty() {
             inv.body("ids", serde_json::json!(self.ids_));
         }
@@ -5947,7 +7812,7 @@ pub struct OrdersGetStockAvailability {
 
 impl OrdersGetStockAvailability {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[123], self.call);
+        let mut inv = Invocation::new(&OPS[164], self.call);
         inv.ids.push(("orderId", self.order_id));
         inv
     }
@@ -5964,7 +7829,7 @@ pub struct OrdersDeliver {
 
 impl OrdersDeliver {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[124], self.call);
+        let mut inv = Invocation::new(&OPS[165], self.call);
         inv.ids.push(("orderId", self.order_id));
         inv
     }
@@ -5981,7 +7846,7 @@ pub struct OrdersInvoice {
 
 impl OrdersInvoice {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[125], self.call);
+        let mut inv = Invocation::new(&OPS[166], self.call);
         inv.ids.push(("orderId", self.order_id));
         inv
     }
@@ -6001,7 +7866,7 @@ pub struct OrdersSend {
 
 impl OrdersSend {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[126], self.call);
+        let mut inv = Invocation::new(&OPS[167], self.call);
         inv.ids.push(("orderId", self.order_id));
         if !self.to.is_empty() {
             inv.body("to", serde_json::json!(self.to));
@@ -6021,7 +7886,7 @@ pub struct OrderStatusHistoryList {
 
 impl OrderStatusHistoryList {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[127], self.call);
+        let mut inv = Invocation::new(&OPS[168], self.call);
         inv.ids.push(("orderId", self.order_id));
         inv
     }
@@ -6080,7 +7945,7 @@ pub struct DeliveryNotesList {
 
 impl DeliveryNotesList {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[128], self.call);
+        let mut inv = Invocation::new(&OPS[169], self.call);
         if !self.status.is_empty() {
             inv.query("status", serde_json::json!(self.status));
         }
@@ -6156,7 +8021,7 @@ pub struct DeliveryNotesCreate {
 
 impl DeliveryNotesCreate {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[129], self.call);
+        let mut inv = Invocation::new(&OPS[170], self.call);
         if let Some(value) = self.company_id {
             inv.body("companyId", serde_json::json!(value));
         }
@@ -6187,7 +8052,7 @@ pub struct DeliveryNotesListTags {
 
 impl DeliveryNotesListTags {
     fn invocation(self) -> Invocation {
-        Invocation::new(&OPS[130], self.call)
+        Invocation::new(&OPS[171], self.call)
     }
 }
 
@@ -6202,7 +8067,7 @@ pub struct DeliveryNotesBatchInvoice {
 
 impl DeliveryNotesBatchInvoice {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[131], self.call);
+        let mut inv = Invocation::new(&OPS[172], self.call);
         if !self.ids_.is_empty() {
             inv.body("ids", serde_json::json!(self.ids_));
         }
@@ -6221,7 +8086,7 @@ pub struct DeliveryNotesRetrieve {
 
 impl DeliveryNotesRetrieve {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[132], self.call);
+        let mut inv = Invocation::new(&OPS[173], self.call);
         inv.ids.push(("deliveryNoteId", self.delivery_note_id));
         inv
     }
@@ -6238,7 +8103,7 @@ pub struct DeliveryNotesDelete {
 
 impl DeliveryNotesDelete {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[133], self.call);
+        let mut inv = Invocation::new(&OPS[174], self.call);
         inv.ids.push(("deliveryNoteId", self.delivery_note_id));
         inv
     }
@@ -6261,7 +8126,7 @@ pub struct DeliveryNotesUpdate {
 
 impl DeliveryNotesUpdate {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[134], self.call);
+        let mut inv = Invocation::new(&OPS[175], self.call);
         inv.ids.push(("deliveryNoteId", self.delivery_note_id));
         if let Some(value) = self.delivery_date {
             inv.body("deliveryDate", serde_json::json!(value));
@@ -6320,7 +8185,7 @@ pub struct DeliveryNotesGetNeighbors {
 
 impl DeliveryNotesGetNeighbors {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[135], self.call);
+        let mut inv = Invocation::new(&OPS[176], self.call);
         inv.ids.push(("deliveryNoteId", self.delivery_note_id));
         if !self.status.is_empty() {
             inv.query("status", serde_json::json!(self.status));
@@ -6385,7 +8250,7 @@ pub struct DeliveryNotesEdit {
 
 impl DeliveryNotesEdit {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[136], self.call);
+        let mut inv = Invocation::new(&OPS[177], self.call);
         inv.ids.push(("deliveryNoteId", self.delivery_note_id));
         if let Some(value) = self.company_id {
             inv.body("companyId", serde_json::json!(value));
@@ -6414,7 +8279,7 @@ pub struct DeliveryNotesGetEditability {
 
 impl DeliveryNotesGetEditability {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[137], self.call);
+        let mut inv = Invocation::new(&OPS[178], self.call);
         inv.ids.push(("deliveryNoteId", self.delivery_note_id));
         inv
     }
@@ -6431,7 +8296,7 @@ pub struct DeliveryNotesInvoice {
 
 impl DeliveryNotesInvoice {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[138], self.call);
+        let mut inv = Invocation::new(&OPS[179], self.call);
         inv.ids.push(("deliveryNoteId", self.delivery_note_id));
         inv
     }
@@ -6451,7 +8316,7 @@ pub struct DeliveryNotesSend {
 
 impl DeliveryNotesSend {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[139], self.call);
+        let mut inv = Invocation::new(&OPS[180], self.call);
         inv.ids.push(("deliveryNoteId", self.delivery_note_id));
         if !self.to.is_empty() {
             inv.body("to", serde_json::json!(self.to));
@@ -6471,7 +8336,7 @@ pub struct DeliveryNoteStatusHistoryList {
 
 impl DeliveryNoteStatusHistoryList {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[140], self.call);
+        let mut inv = Invocation::new(&OPS[181], self.call);
         inv.ids.push(("deliveryNoteId", self.delivery_note_id));
         inv
     }
@@ -6488,7 +8353,7 @@ pub struct DeliveryModesList {
 
 impl DeliveryModesList {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[141], self.call);
+        let mut inv = Invocation::new(&OPS[182], self.call);
         if let Some(value) = self.include_inactive {
             inv.query("includeInactive", serde_json::json!(value));
         }
@@ -6507,8 +8372,366 @@ pub struct DeliveryModesRetrieve {
 
 impl DeliveryModesRetrieve {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[142], self.call);
+        let mut inv = Invocation::new(&OPS[183], self.call);
         inv.ids.push(("deliveryModeId", self.delivery_mode_id));
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct JournalNotesList {
+    /// Notes carrying this tag (case ignored, without the #)
+    #[arg(long = "tag", value_name = "TAG")]
+    pub tag: Option<String>,
+    /// true: only the notes that name the caller (« Me concernent »)
+    #[arg(long = "mentioned", value_name = "true|false", action = ArgAction::Set)]
+    pub mentioned: Option<bool>,
+    /// Text searched in the notes' bodies, accents and case ignored, at least three characters
+    #[arg(long = "q", value_name = "Q")]
+    pub q: Option<String>,
+    /// Notes filed on or after this day (YYYY-MM-DD)
+    #[arg(long = "from", value_name = "FROM")]
+    pub from: Option<String>,
+    /// Notes filed on or before this day (YYYY-MM-DD)
+    #[arg(long = "to", value_name = "TO")]
+    pub to: Option<String>,
+    /// The page size, 50 by default, 200 at most
+    #[arg(long = "limit", value_name = "LIMIT")]
+    pub limit: Option<i64>,
+    /// The nextCursor of the previous page
+    #[arg(long = "cursor", value_name = "CURSOR")]
+    pub cursor: Option<String>,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl JournalNotesList {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[184], self.call);
+        if let Some(value) = self.tag {
+            inv.query("tag", serde_json::json!(value));
+        }
+        if let Some(value) = self.mentioned {
+            inv.query("mentioned", serde_json::json!(value));
+        }
+        if let Some(value) = self.q {
+            inv.query("q", serde_json::json!(value));
+        }
+        if let Some(value) = self.from {
+            inv.query("from", serde_json::json!(value));
+        }
+        if let Some(value) = self.to {
+            inv.query("to", serde_json::json!(value));
+        }
+        if let Some(value) = self.limit {
+            inv.query("limit", serde_json::json!(value));
+        }
+        if let Some(value) = self.cursor {
+            inv.query("cursor", serde_json::json!(value));
+        }
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct JournalNotesCreate {
+    /// The text, at most 4000 characters, with its inline tokens (@[u:<userId>], #hashtags…)
+    #[arg(long = "body", value_name = "BODY")]
+    pub body: Option<String>,
+    /// The day to file it under (YYYY-MM-DD): today (Paris) when absent, within ten years back and a year ahead
+    #[arg(long = "note-date", value_name = "NOTE_DATE")]
+    pub note_date: Option<String>,
+    /// Consign this chat message (chatMessage_<uuid>): the note takes its text, its author and points at it. A message is consigned once: asking again answers the first note with 200
+    #[arg(long = "source-chat-message-id", value_name = "SOURCE_CHAT_MESSAGE_ID")]
+    pub source_chat_message_id: Option<String>,
+    /// Uploaded files to attach (journalAttachment_<uuid>), at most ten, your own and not yet attached Repeat it for several
+    #[arg(long = "journal-attachment-ids", value_name = "JOURNAL_ATTACHMENT_IDS")]
+    pub journal_attachment_ids: Vec<String>,
+    /// A key of the caller's own choosing, at most 80 characters, for an offline queue: the same key from the same member answers the note it made, with 200
+    #[arg(long = "client-key", value_name = "CLIENT_KEY")]
+    pub client_key: Option<String>,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl JournalNotesCreate {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[185], self.call);
+        if let Some(value) = self.body {
+            inv.body("body", serde_json::json!(value));
+        }
+        if let Some(value) = self.note_date {
+            inv.body("noteDate", serde_json::json!(value));
+        }
+        if let Some(value) = self.source_chat_message_id {
+            inv.body("sourceChatMessageId", serde_json::json!(value));
+        }
+        if !self.journal_attachment_ids.is_empty() {
+            inv.body("journalAttachmentIds", serde_json::json!(self.journal_attachment_ids));
+        }
+        if let Some(value) = self.client_key {
+            inv.body("clientKey", serde_json::json!(value));
+        }
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct JournalNotesListPinned {
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl JournalNotesListPinned {
+    fn invocation(self) -> Invocation {
+        Invocation::new(&OPS[186], self.call)
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct JournalNotesListTags {
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl JournalNotesListTags {
+    fn invocation(self) -> Invocation {
+        Invocation::new(&OPS[187], self.call)
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct JournalNotesListActivity {
+    /// The first day of the window (YYYY-MM-DD); the first of the current month when absent
+    #[arg(long = "from", value_name = "FROM")]
+    pub from: Option<String>,
+    /// The last day of the window; a month after from when absent, never before from, at most 13 months after it
+    #[arg(long = "to", value_name = "TO")]
+    pub to: Option<String>,
+    /// Count only the notes carrying this tag
+    #[arg(long = "tag", value_name = "TAG")]
+    pub tag: Option<String>,
+    /// Count only the notes whose body contains this text, three characters at least
+    #[arg(long = "q", value_name = "Q")]
+    pub q: Option<String>,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl JournalNotesListActivity {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[188], self.call);
+        if let Some(value) = self.from {
+            inv.query("from", serde_json::json!(value));
+        }
+        if let Some(value) = self.to {
+            inv.query("to", serde_json::json!(value));
+        }
+        if let Some(value) = self.tag {
+            inv.query("tag", serde_json::json!(value));
+        }
+        if let Some(value) = self.q {
+            inv.query("q", serde_json::json!(value));
+        }
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct JournalNotesListJournalReadReceipts {
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl JournalNotesListJournalReadReceipts {
+    fn invocation(self) -> Invocation {
+        Invocation::new(&OPS[189], self.call)
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct JournalNotesMarkJournalRead {
+    /// The instant the caller has read up to (RFC 3339, UTC): the journal is read up to the newest note created at or before it. Now when absent. The mark never moves back, nor past the server's clock
+    #[arg(long = "up-to", value_name = "UP_TO")]
+    pub up_to: Option<String>,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl JournalNotesMarkJournalRead {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[190], self.call);
+        if let Some(value) = self.up_to {
+            inv.body("upTo", serde_json::json!(value));
+        }
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct JournalNotesRetrieve {
+    /// The journalNote's id (journalNote_<uuid>)
+    #[arg(value_name = "JOURNAL_NOTE_ID")]
+    pub journal_note_id: String,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl JournalNotesRetrieve {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[191], self.call);
+        inv.ids.push(("journalNoteId", self.journal_note_id));
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct JournalNotesDelete {
+    /// The journalNote's id (journalNote_<uuid>)
+    #[arg(value_name = "JOURNAL_NOTE_ID")]
+    pub journal_note_id: String,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl JournalNotesDelete {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[192], self.call);
+        inv.ids.push(("journalNoteId", self.journal_note_id));
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct JournalNotesUpdate {
+    /// The journalNote's id (journalNote_<uuid>)
+    #[arg(value_name = "JOURNAL_NOTE_ID")]
+    pub journal_note_id: String,
+    /// The new text, at most 4000 characters; null or empty clears it (only a note that keeps a file, or a consigned message, can be left without text). The replaced text is kept as a revision
+    #[arg(long = "body", value_name = "BODY")]
+    pub body: Option<String>,
+    /// Tags to ADD, as #hashtags on a last line of the text (a note's tags are the hashtags of its text): the ones it already carries are skipped; a note carries ten at most. To drop a tag, edit the body. null is refused Repeat it for several
+    #[arg(long = "tags", value_name = "TAGS")]
+    pub tags: Vec<String>,
+    /// Refile the note under this day (YYYY-MM-DD, within ten years back and a year ahead); null is refused
+    #[arg(long = "note-date", value_name = "NOTE_DATE")]
+    pub note_date: Option<String>,
+    /// Uploaded files to ATTACH (journalAttachment_<uuid>), your own and not yet attached, ten at most on the note once added; null is refused Repeat it for several
+    #[arg(long = "journal-attachment-ids", value_name = "JOURNAL_ATTACHMENT_IDS")]
+    pub journal_attachment_ids: Vec<String>,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl JournalNotesUpdate {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[193], self.call);
+        inv.ids.push(("journalNoteId", self.journal_note_id));
+        if let Some(value) = self.body {
+            inv.body("body", serde_json::json!(value));
+        }
+        if !self.tags.is_empty() {
+            inv.body("tags", serde_json::json!(self.tags));
+        }
+        if let Some(value) = self.note_date {
+            inv.body("noteDate", serde_json::json!(value));
+        }
+        if !self.journal_attachment_ids.is_empty() {
+            inv.body("journalAttachmentIds", serde_json::json!(self.journal_attachment_ids));
+        }
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct JournalNotesPin {
+    /// The journalNote's id (journalNote_<uuid>)
+    #[arg(value_name = "JOURNAL_NOTE_ID")]
+    pub journal_note_id: String,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl JournalNotesPin {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[194], self.call);
+        inv.ids.push(("journalNoteId", self.journal_note_id));
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct JournalNotesUnpin {
+    /// The journalNote's id (journalNote_<uuid>)
+    #[arg(value_name = "JOURNAL_NOTE_ID")]
+    pub journal_note_id: String,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl JournalNotesUnpin {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[195], self.call);
+        inv.ids.push(("journalNoteId", self.journal_note_id));
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct JournalNoteRevisionsList {
+    /// The journalNote's id (journalNote_<uuid>)
+    #[arg(value_name = "JOURNAL_NOTE_ID")]
+    pub journal_note_id: String,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl JournalNoteRevisionsList {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[196], self.call);
+        inv.ids.push(("journalNoteId", self.journal_note_id));
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct JournalNoteReactionsAdd {
+    /// The journalNote's id (journalNote_<uuid>)
+    #[arg(value_name = "JOURNAL_NOTE_ID")]
+    pub journal_note_id: String,
+    /// The emoji, percent-encoded in the path: sixteen characters at most
+    #[arg(value_name = "REACTION_ID")]
+    pub reaction_id: String,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl JournalNoteReactionsAdd {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[197], self.call);
+        inv.ids.push(("journalNoteId", self.journal_note_id));
+        inv.ids.push(("reactionId", self.reaction_id));
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct JournalNoteReactionsRemove {
+    /// The journalNote's id (journalNote_<uuid>)
+    #[arg(value_name = "JOURNAL_NOTE_ID")]
+    pub journal_note_id: String,
+    /// The emoji, percent-encoded in the path: sixteen characters at most
+    #[arg(value_name = "REACTION_ID")]
+    pub reaction_id: String,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl JournalNoteReactionsRemove {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[198], self.call);
+        inv.ids.push(("journalNoteId", self.journal_note_id));
+        inv.ids.push(("reactionId", self.reaction_id));
         inv
     }
 }
@@ -6521,7 +8744,7 @@ pub struct EinvoicingResourceRetrieve {
 
 impl EinvoicingResourceRetrieve {
     fn invocation(self) -> Invocation {
-        Invocation::new(&OPS[143], self.call)
+        Invocation::new(&OPS[199], self.call)
     }
 }
 
@@ -6533,7 +8756,7 @@ pub struct EinvoicingResourceConnect {
 
 impl EinvoicingResourceConnect {
     fn invocation(self) -> Invocation {
-        Invocation::new(&OPS[144], self.call)
+        Invocation::new(&OPS[200], self.call)
     }
 }
 
@@ -6545,7 +8768,7 @@ pub struct EinvoicingResourceDisconnect {
 
 impl EinvoicingResourceDisconnect {
     fn invocation(self) -> Invocation {
-        Invocation::new(&OPS[145], self.call)
+        Invocation::new(&OPS[201], self.call)
     }
 }
 
@@ -6557,7 +8780,7 @@ pub struct EinvoicingResourceSync {
 
 impl EinvoicingResourceSync {
     fn invocation(self) -> Invocation {
-        Invocation::new(&OPS[146], self.call)
+        Invocation::new(&OPS[202], self.call)
     }
 }
 
@@ -6569,7 +8792,7 @@ pub struct EinvoicingResourceGetAddress {
 
 impl EinvoicingResourceGetAddress {
     fn invocation(self) -> Invocation {
-        Invocation::new(&OPS[147], self.call)
+        Invocation::new(&OPS[203], self.call)
     }
 }
 
@@ -6584,7 +8807,7 @@ pub struct EinvoicingResourceReplaceAddress {
 
 impl EinvoicingResourceReplaceAddress {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[148], self.call);
+        let mut inv = Invocation::new(&OPS[204], self.call);
         if let Some(value) = self.identifier {
             inv.body("identifier", serde_json::json!(value));
         }
@@ -6600,7 +8823,7 @@ pub struct EinvoicesListOutgoingFailures {
 
 impl EinvoicesListOutgoingFailures {
     fn invocation(self) -> Invocation {
-        Invocation::new(&OPS[149], self.call)
+        Invocation::new(&OPS[205], self.call)
     }
 }
 
@@ -6627,7 +8850,7 @@ pub struct IncomingEinvoicesList {
 
 impl IncomingEinvoicesList {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[150], self.call);
+        let mut inv = Invocation::new(&OPS[206], self.call);
         if !self.status.is_empty() {
             inv.query("status", serde_json::json!(self.status));
         }
@@ -6658,7 +8881,7 @@ pub struct IncomingEinvoicesRetrieve {
 
 impl IncomingEinvoicesRetrieve {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[151], self.call);
+        let mut inv = Invocation::new(&OPS[207], self.call);
         inv.ids.push(("incomingEinvoiceId", self.incoming_einvoice_id));
         inv
     }
@@ -6675,7 +8898,7 @@ pub struct IncomingEinvoicesAccept {
 
 impl IncomingEinvoicesAccept {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[152], self.call);
+        let mut inv = Invocation::new(&OPS[208], self.call);
         inv.ids.push(("incomingEinvoiceId", self.incoming_einvoice_id));
         inv
     }
@@ -6698,7 +8921,7 @@ pub struct IncomingEinvoicesRefuse {
 
 impl IncomingEinvoicesRefuse {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[153], self.call);
+        let mut inv = Invocation::new(&OPS[209], self.call);
         inv.ids.push(("incomingEinvoiceId", self.incoming_einvoice_id));
         if let Some(value) = self.reason_code {
             inv.body("reasonCode", serde_json::json!(value));
@@ -6724,7 +8947,7 @@ pub struct IncomingEinvoicesDispute {
 
 impl IncomingEinvoicesDispute {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[154], self.call);
+        let mut inv = Invocation::new(&OPS[210], self.call);
         inv.ids.push(("incomingEinvoiceId", self.incoming_einvoice_id));
         if let Some(value) = self.reason {
             inv.body("reason", serde_json::json!(value));
@@ -6747,7 +8970,7 @@ pub struct IncomingEinvoicesAcceptPartially {
 
 impl IncomingEinvoicesAcceptPartially {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[155], self.call);
+        let mut inv = Invocation::new(&OPS[211], self.call);
         inv.ids.push(("incomingEinvoiceId", self.incoming_einvoice_id));
         if let Some(value) = self.reason {
             inv.body("reason", serde_json::json!(value));
@@ -6773,7 +8996,7 @@ pub struct IncomingEinvoicesMarkPaid {
 
 impl IncomingEinvoicesMarkPaid {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[156], self.call);
+        let mut inv = Invocation::new(&OPS[212], self.call);
         inv.ids.push(("incomingEinvoiceId", self.incoming_einvoice_id));
         if let Some(value) = self.method {
             inv.body("method", serde_json::json!(value));
@@ -6793,7 +9016,7 @@ pub struct PaymentsAccountResourceRetrieve {
 
 impl PaymentsAccountResourceRetrieve {
     fn invocation(self) -> Invocation {
-        Invocation::new(&OPS[157], self.call)
+        Invocation::new(&OPS[213], self.call)
     }
 }
 
@@ -6811,7 +9034,7 @@ pub struct PaymentsAccountResourceStartOnboarding {
 
 impl PaymentsAccountResourceStartOnboarding {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[158], self.call);
+        let mut inv = Invocation::new(&OPS[214], self.call);
         if let Some(value) = self.return_url {
             inv.body("returnUrl", serde_json::json!(value));
         }
@@ -6830,7 +9053,7 @@ pub struct PaymentsAccountResourceCreateDashboardLink {
 
 impl PaymentsAccountResourceCreateDashboardLink {
     fn invocation(self) -> Invocation {
-        Invocation::new(&OPS[159], self.call)
+        Invocation::new(&OPS[215], self.call)
     }
 }
 
@@ -6842,7 +9065,7 @@ pub struct PaymentsAccountResourceGetOnlinePaymentSetting {
 
 impl PaymentsAccountResourceGetOnlinePaymentSetting {
     fn invocation(self) -> Invocation {
-        Invocation::new(&OPS[160], self.call)
+        Invocation::new(&OPS[216], self.call)
     }
 }
 
@@ -6857,7 +9080,7 @@ pub struct PaymentsAccountResourceReplaceOnlinePaymentSetting {
 
 impl PaymentsAccountResourceReplaceOnlinePaymentSetting {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[161], self.call);
+        let mut inv = Invocation::new(&OPS[217], self.call);
         if let Some(value) = self.is_enabled {
             inv.body("isEnabled", serde_json::json!(value));
         }
@@ -6879,7 +9102,7 @@ pub struct PaymentsAccountResourceListSepaFees {
 
 impl PaymentsAccountResourceListSepaFees {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[162], self.call);
+        let mut inv = Invocation::new(&OPS[218], self.call);
         if let Some(value) = self.limit {
             inv.query("limit", serde_json::json!(value));
         }
@@ -6898,7 +9121,701 @@ pub struct PaymentsAccountResourceGetSepaQuota {
 
 impl PaymentsAccountResourceGetSepaQuota {
     fn invocation(self) -> Invocation {
-        Invocation::new(&OPS[163], self.call)
+        Invocation::new(&OPS[219], self.call)
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct ChartAccountsList {
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl ChartAccountsList {
+    fn invocation(self) -> Invocation {
+        Invocation::new(&OPS[220], self.call)
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct ChartAccountMappingsList {
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl ChartAccountMappingsList {
+    fn invocation(self) -> Invocation {
+        Invocation::new(&OPS[221], self.call)
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct JournalEntriesList {
+    /// Entries of one of these journals (repeat it for several): VE, AC, BQ, CA, OD Repeat it for several
+    #[arg(long = "journal", value_parser = ["VE", "AC", "BQ", "CA", "OD"], value_name = "JOURNAL")]
+    pub journal: Vec<String>,
+    /// The fiscal year (fiscalYear_<uuid>): its bounds; not with entryDateFrom or entryDateTo
+    #[arg(long = "fiscal-year-id", value_name = "FISCAL_YEAR_ID")]
+    pub fiscal_year_id: Option<String>,
+    /// The first day (YYYY-MM-DD), included
+    #[arg(long = "entry-date-from", value_name = "ENTRY_DATE_FROM")]
+    pub entry_date_from: Option<String>,
+    /// The last day (YYYY-MM-DD), included
+    #[arg(long = "entry-date-to", value_name = "ENTRY_DATE_TO")]
+    pub entry_date_to: Option<String>,
+    /// Lines on an account whose number starts with this (411 for every customer account)
+    #[arg(long = "account-number", value_name = "ACCOUNT_NUMBER")]
+    pub account_number: Option<String>,
+    /// Entries booking one of these documents, their source.id (repeat it for several): invoice_<uuid>, payment_<uuid>, incomingEinvoice_<uuid>; every booking of it, its reversals and a booking again included Repeat it for several
+    #[arg(long = "source-id", value_name = "SOURCE_ID")]
+    pub source_id: Vec<String>,
+    /// Entries posted strictly after this instant (RFC 3339): the delta of a synchronization, with sort=postedAt
+    #[arg(long = "posted-after", value_name = "POSTED_AFTER")]
+    pub posted_after: Option<String>,
+    /// Text searched in the entry's label and document reference
+    #[arg(long = "q", value_name = "Q")]
+    pub q: Option<String>,
+    /// entryDate, -entryDate, postedAt, -postedAt; entryDate by default. Ties are broken by the journal, the entry's number and the id
+    #[arg(long = "sort", value_parser = ["entryDate", "-entryDate", "postedAt", "-postedAt"], value_name = "SORT")]
+    pub sort: Option<String>,
+    /// The page size, 50 by default, 200 at most
+    #[arg(long = "limit", value_name = "LIMIT")]
+    pub limit: Option<i64>,
+    /// The nextCursor of the previous page, with the same filters and sort (another list's, sort's or filters' cursor: 400 core.bad-request)
+    #[arg(long = "cursor", value_name = "CURSOR")]
+    pub cursor: Option<String>,
+    /// true: the answer gives totalCount (one more count on the server); absent or false: it does not
+    #[arg(long = "include-total", value_name = "true|false", action = ArgAction::Set)]
+    pub include_total: Option<bool>,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl JournalEntriesList {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[222], self.call);
+        if !self.journal.is_empty() {
+            inv.query("journal", serde_json::json!(self.journal));
+        }
+        if let Some(value) = self.fiscal_year_id {
+            inv.query("fiscalYearId", serde_json::json!(value));
+        }
+        if let Some(value) = self.entry_date_from {
+            inv.query("entryDateFrom", serde_json::json!(value));
+        }
+        if let Some(value) = self.entry_date_to {
+            inv.query("entryDateTo", serde_json::json!(value));
+        }
+        if let Some(value) = self.account_number {
+            inv.query("accountNumber", serde_json::json!(value));
+        }
+        if !self.source_id.is_empty() {
+            inv.query("sourceId", serde_json::json!(self.source_id));
+        }
+        if let Some(value) = self.posted_after {
+            inv.query("postedAfter", serde_json::json!(value));
+        }
+        if let Some(value) = self.q {
+            inv.query("q", serde_json::json!(value));
+        }
+        if let Some(value) = self.sort {
+            inv.query("sort", serde_json::json!(value));
+        }
+        if let Some(value) = self.limit {
+            inv.query("limit", serde_json::json!(value));
+        }
+        if let Some(value) = self.cursor {
+            inv.query("cursor", serde_json::json!(value));
+        }
+        if let Some(value) = self.include_total {
+            inv.query("includeTotal", serde_json::json!(value));
+        }
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct JournalEntriesRetrieve {
+    /// The journalEntry's id (journalEntry_<uuid>)
+    #[arg(value_name = "JOURNAL_ENTRY_ID")]
+    pub journal_entry_id: String,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl JournalEntriesRetrieve {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[223], self.call);
+        inv.ids.push(("journalEntryId", self.journal_entry_id));
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct JournalLinesList {
+    /// Entries of one of these journals (repeat it for several): VE, AC, BQ, CA, OD Repeat it for several
+    #[arg(long = "journal", value_parser = ["VE", "AC", "BQ", "CA", "OD"], value_name = "JOURNAL")]
+    pub journal: Vec<String>,
+    /// The fiscal year (fiscalYear_<uuid>): its bounds; not with entryDateFrom or entryDateTo
+    #[arg(long = "fiscal-year-id", value_name = "FISCAL_YEAR_ID")]
+    pub fiscal_year_id: Option<String>,
+    /// The first day (YYYY-MM-DD), included
+    #[arg(long = "entry-date-from", value_name = "ENTRY_DATE_FROM")]
+    pub entry_date_from: Option<String>,
+    /// The last day (YYYY-MM-DD), included
+    #[arg(long = "entry-date-to", value_name = "ENTRY_DATE_TO")]
+    pub entry_date_to: Option<String>,
+    /// Lines on an account whose number starts with this (411 for every customer account)
+    #[arg(long = "account-number", value_name = "ACCOUNT_NUMBER")]
+    pub account_number: Option<String>,
+    /// Entries booking one of these documents, their source.id (repeat it for several): invoice_<uuid>, payment_<uuid>, incomingEinvoice_<uuid>; every booking of it, its reversals and a booking again included Repeat it for several
+    #[arg(long = "source-id", value_name = "SOURCE_ID")]
+    pub source_id: Vec<String>,
+    /// Entries posted strictly after this instant (RFC 3339): the delta of a synchronization, with sort=postedAt
+    #[arg(long = "posted-after", value_name = "POSTED_AFTER")]
+    pub posted_after: Option<String>,
+    /// Text searched in the entry's label and document reference
+    #[arg(long = "q", value_name = "Q")]
+    pub q: Option<String>,
+    /// true: the lettered lines only; false: the others
+    #[arg(long = "is-lettered", value_name = "true|false", action = ArgAction::Set)]
+    pub is_lettered: Option<bool>,
+    /// entryDate, -entryDate; entryDate by default. Ties are broken by the journal, the entry's number and the id
+    #[arg(long = "sort", value_parser = ["entryDate", "-entryDate"], value_name = "SORT")]
+    pub sort: Option<String>,
+    /// The page size, 50 by default, 200 at most
+    #[arg(long = "limit", value_name = "LIMIT")]
+    pub limit: Option<i64>,
+    /// The nextCursor of the previous page, with the same filters and sort (another list's, sort's or filters' cursor: 400 core.bad-request)
+    #[arg(long = "cursor", value_name = "CURSOR")]
+    pub cursor: Option<String>,
+    /// true: the answer gives totalCount (one more count on the server); absent or false: it does not
+    #[arg(long = "include-total", value_name = "true|false", action = ArgAction::Set)]
+    pub include_total: Option<bool>,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl JournalLinesList {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[224], self.call);
+        if !self.journal.is_empty() {
+            inv.query("journal", serde_json::json!(self.journal));
+        }
+        if let Some(value) = self.fiscal_year_id {
+            inv.query("fiscalYearId", serde_json::json!(value));
+        }
+        if let Some(value) = self.entry_date_from {
+            inv.query("entryDateFrom", serde_json::json!(value));
+        }
+        if let Some(value) = self.entry_date_to {
+            inv.query("entryDateTo", serde_json::json!(value));
+        }
+        if let Some(value) = self.account_number {
+            inv.query("accountNumber", serde_json::json!(value));
+        }
+        if !self.source_id.is_empty() {
+            inv.query("sourceId", serde_json::json!(self.source_id));
+        }
+        if let Some(value) = self.posted_after {
+            inv.query("postedAfter", serde_json::json!(value));
+        }
+        if let Some(value) = self.q {
+            inv.query("q", serde_json::json!(value));
+        }
+        if let Some(value) = self.is_lettered {
+            inv.query("isLettered", serde_json::json!(value));
+        }
+        if let Some(value) = self.sort {
+            inv.query("sort", serde_json::json!(value));
+        }
+        if let Some(value) = self.limit {
+            inv.query("limit", serde_json::json!(value));
+        }
+        if let Some(value) = self.cursor {
+            inv.query("cursor", serde_json::json!(value));
+        }
+        if let Some(value) = self.include_total {
+            inv.query("includeTotal", serde_json::json!(value));
+        }
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct FiscalYearsList {
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl FiscalYearsList {
+    fn invocation(self) -> Invocation {
+        Invocation::new(&OPS[225], self.call)
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct FiscalYearsRetrieve {
+    /// The fiscalYear's id (fiscalYear_<uuid>)
+    #[arg(value_name = "FISCAL_YEAR_ID")]
+    pub fiscal_year_id: String,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl FiscalYearsRetrieve {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[226], self.call);
+        inv.ids.push(("fiscalYearId", self.fiscal_year_id));
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct ReportsGetTrialBalance {
+    /// The fiscal year (fiscalYear_<uuid>): its bounds; not with entryDateFrom or entryDateTo
+    #[arg(long = "fiscal-year-id", value_name = "FISCAL_YEAR_ID")]
+    pub fiscal_year_id: Option<String>,
+    /// The first day (YYYY-MM-DD), included
+    #[arg(long = "entry-date-from", value_name = "ENTRY_DATE_FROM")]
+    pub entry_date_from: Option<String>,
+    /// The last day (YYYY-MM-DD), included
+    #[arg(long = "entry-date-to", value_name = "ENTRY_DATE_TO")]
+    pub entry_date_to: Option<String>,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl ReportsGetTrialBalance {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[227], self.call);
+        if let Some(value) = self.fiscal_year_id {
+            inv.query("fiscalYearId", serde_json::json!(value));
+        }
+        if let Some(value) = self.entry_date_from {
+            inv.query("entryDateFrom", serde_json::json!(value));
+        }
+        if let Some(value) = self.entry_date_to {
+            inv.query("entryDateTo", serde_json::json!(value));
+        }
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct ReportsGetGeneralLedger {
+    /// The account (its exact number: 411000)
+    #[arg(long = "account-number", value_name = "ACCOUNT_NUMBER")]
+    pub account_number: Option<String>,
+    /// The fiscal year (fiscalYear_<uuid>): its bounds; not with entryDateFrom or entryDateTo
+    #[arg(long = "fiscal-year-id", value_name = "FISCAL_YEAR_ID")]
+    pub fiscal_year_id: Option<String>,
+    /// The first day (YYYY-MM-DD), included
+    #[arg(long = "entry-date-from", value_name = "ENTRY_DATE_FROM")]
+    pub entry_date_from: Option<String>,
+    /// The last day (YYYY-MM-DD), included
+    #[arg(long = "entry-date-to", value_name = "ENTRY_DATE_TO")]
+    pub entry_date_to: Option<String>,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl ReportsGetGeneralLedger {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[228], self.call);
+        if let Some(value) = self.account_number {
+            inv.query("accountNumber", serde_json::json!(value));
+        }
+        if let Some(value) = self.fiscal_year_id {
+            inv.query("fiscalYearId", serde_json::json!(value));
+        }
+        if let Some(value) = self.entry_date_from {
+            inv.query("entryDateFrom", serde_json::json!(value));
+        }
+        if let Some(value) = self.entry_date_to {
+            inv.query("entryDateTo", serde_json::json!(value));
+        }
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct ReportsGetFinancialStatements {
+    /// The fiscal year (fiscalYear_<uuid>): its bounds; not with entryDateFrom or entryDateTo
+    #[arg(long = "fiscal-year-id", value_name = "FISCAL_YEAR_ID")]
+    pub fiscal_year_id: Option<String>,
+    /// The first day (YYYY-MM-DD), included
+    #[arg(long = "entry-date-from", value_name = "ENTRY_DATE_FROM")]
+    pub entry_date_from: Option<String>,
+    /// The last day (YYYY-MM-DD), included
+    #[arg(long = "entry-date-to", value_name = "ENTRY_DATE_TO")]
+    pub entry_date_to: Option<String>,
+    /// The sector the PDF compares with: AGRICOLE, BTP, COMMERCE, INDUSTRIE, TRANSPORT, HOTELLERIE_RESTAURATION, SERVICES, GENERAL
+    #[arg(long = "sector", value_parser = ["AGRICOLE", "BTP", "COMMERCE", "INDUSTRIE", "TRANSPORT", "HOTELLERIE_RESTAURATION", "SERVICES", "GENERAL"], value_name = "SECTOR")]
+    pub sector: Option<String>,
+    /// true: the file even while documents of the period have no entry (accounting.ledger.incomplete otherwise)
+    #[arg(long = "allow-incomplete", value_name = "true|false", action = ArgAction::Set)]
+    pub allow_incomplete: Option<bool>,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl ReportsGetFinancialStatements {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[229], self.call);
+        if let Some(value) = self.fiscal_year_id {
+            inv.query("fiscalYearId", serde_json::json!(value));
+        }
+        if let Some(value) = self.entry_date_from {
+            inv.query("entryDateFrom", serde_json::json!(value));
+        }
+        if let Some(value) = self.entry_date_to {
+            inv.query("entryDateTo", serde_json::json!(value));
+        }
+        if let Some(value) = self.sector {
+            inv.query("sector", serde_json::json!(value));
+        }
+        if let Some(value) = self.allow_incomplete {
+            inv.query("allowIncomplete", serde_json::json!(value));
+        }
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct ReportsGetVatReturn {
+    /// The fiscal year (fiscalYear_<uuid>): its bounds; not with entryDateFrom or entryDateTo
+    #[arg(long = "fiscal-year-id", value_name = "FISCAL_YEAR_ID")]
+    pub fiscal_year_id: Option<String>,
+    /// The first day (YYYY-MM-DD), included
+    #[arg(long = "entry-date-from", value_name = "ENTRY_DATE_FROM")]
+    pub entry_date_from: Option<String>,
+    /// The last day (YYYY-MM-DD), included
+    #[arg(long = "entry-date-to", value_name = "ENTRY_DATE_TO")]
+    pub entry_date_to: Option<String>,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl ReportsGetVatReturn {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[230], self.call);
+        if let Some(value) = self.fiscal_year_id {
+            inv.query("fiscalYearId", serde_json::json!(value));
+        }
+        if let Some(value) = self.entry_date_from {
+            inv.query("entryDateFrom", serde_json::json!(value));
+        }
+        if let Some(value) = self.entry_date_to {
+            inv.query("entryDateTo", serde_json::json!(value));
+        }
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct ReportsGetFec {
+    /// The fiscal year (fiscalYear_<uuid>): its bounds; not with entryDateFrom or entryDateTo
+    #[arg(long = "fiscal-year-id", value_name = "FISCAL_YEAR_ID")]
+    pub fiscal_year_id: Option<String>,
+    /// The first day (YYYY-MM-DD), included
+    #[arg(long = "entry-date-from", value_name = "ENTRY_DATE_FROM")]
+    pub entry_date_from: Option<String>,
+    /// The last day (YYYY-MM-DD), included
+    #[arg(long = "entry-date-to", value_name = "ENTRY_DATE_TO")]
+    pub entry_date_to: Option<String>,
+    /// true: the file even while documents of the period have no entry (accounting.ledger.incomplete otherwise)
+    #[arg(long = "allow-incomplete", value_name = "true|false", action = ArgAction::Set)]
+    pub allow_incomplete: Option<bool>,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl ReportsGetFec {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[231], self.call);
+        if let Some(value) = self.fiscal_year_id {
+            inv.query("fiscalYearId", serde_json::json!(value));
+        }
+        if let Some(value) = self.entry_date_from {
+            inv.query("entryDateFrom", serde_json::json!(value));
+        }
+        if let Some(value) = self.entry_date_to {
+            inv.query("entryDateTo", serde_json::json!(value));
+        }
+        if let Some(value) = self.allow_incomplete {
+            inv.query("allowIncomplete", serde_json::json!(value));
+        }
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct ReportsGetLedgerIntegrity {
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl ReportsGetLedgerIntegrity {
+    fn invocation(self) -> Invocation {
+        Invocation::new(&OPS[232], self.call)
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct ReportsGetInvoiceAccountingExport {
+    /// The format of the file: CEGID, ISACOMPTA, FEC, PENNYLANE, EBP, FULLL, SAGE, CIEL
+    #[arg(long = "export-format", value_parser = ["CEGID", "ISACOMPTA", "FEC", "PENNYLANE", "EBP", "FULLL", "SAGE", "CIEL"], value_name = "EXPORT_FORMAT")]
+    pub export_format: Option<String>,
+    /// The first issue date (YYYY-MM-DD), included
+    #[arg(long = "issue-date-from", value_name = "ISSUE_DATE_FROM")]
+    pub issue_date_from: Option<String>,
+    /// The last issue date (YYYY-MM-DD), included
+    #[arg(long = "issue-date-to", value_name = "ISSUE_DATE_TO")]
+    pub issue_date_to: Option<String>,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl ReportsGetInvoiceAccountingExport {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[233], self.call);
+        if let Some(value) = self.export_format {
+            inv.query("exportFormat", serde_json::json!(value));
+        }
+        if let Some(value) = self.issue_date_from {
+            inv.query("issueDateFrom", serde_json::json!(value));
+        }
+        if let Some(value) = self.issue_date_to {
+            inv.query("issueDateTo", serde_json::json!(value));
+        }
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct VatDeclarationsList {
+    /// The year (2026); this year by default
+    #[arg(long = "year", value_name = "YEAR")]
+    pub year: Option<i64>,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl VatDeclarationsList {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[234], self.call);
+        if let Some(value) = self.year {
+            inv.query("year", serde_json::json!(value));
+        }
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct VatDeclarationsRetrieve {
+    /// The vatDeclaration's id (vatDeclaration_<uuid>)
+    #[arg(value_name = "VAT_DECLARATION_ID")]
+    pub vat_declaration_id: String,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl VatDeclarationsRetrieve {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[235], self.call);
+        inv.ids.push(("vatDeclarationId", self.vat_declaration_id));
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct VatDeclarationsGetBoxSources {
+    /// The vatDeclaration's id (vatDeclaration_<uuid>)
+    #[arg(value_name = "VAT_DECLARATION_ID")]
+    pub vat_declaration_id: String,
+    /// The box's id, as the declaration gives it (0979, 08-base…)
+    #[arg(long = "box-id", value_name = "BOX_ID")]
+    pub box_id: Option<String>,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl VatDeclarationsGetBoxSources {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[236], self.call);
+        inv.ids.push(("vatDeclarationId", self.vat_declaration_id));
+        if let Some(value) = self.box_id {
+            inv.query("boxId", serde_json::json!(value));
+        }
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct JournalAttachmentsDelete {
+    /// The journalAttachment's id (journalAttachment_<uuid>)
+    #[arg(value_name = "JOURNAL_ATTACHMENT_ID")]
+    pub journal_attachment_id: String,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl JournalAttachmentsDelete {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[237], self.call);
+        inv.ids.push(("journalAttachmentId", self.journal_attachment_id));
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct JournalAttachmentsGetTranscript {
+    /// The journalAttachment's id (journalAttachment_<uuid>)
+    #[arg(value_name = "JOURNAL_ATTACHMENT_ID")]
+    pub journal_attachment_id: String,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl JournalAttachmentsGetTranscript {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[238], self.call);
+        inv.ids.push(("journalAttachmentId", self.journal_attachment_id));
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct JournalAttachmentsRequestTranscript {
+    /// The journalAttachment's id (journalAttachment_<uuid>)
+    #[arg(value_name = "JOURNAL_ATTACHMENT_ID")]
+    pub journal_attachment_id: String,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl JournalAttachmentsRequestTranscript {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[239], self.call);
+        inv.ids.push(("journalAttachmentId", self.journal_attachment_id));
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct JournalAttachmentsRotate {
+    /// The journalAttachment's id (journalAttachment_<uuid>)
+    #[arg(value_name = "JOURNAL_ATTACHMENT_ID")]
+    pub journal_attachment_id: String,
+    /// Required. How many quarter turns clockwise: 1 (90°), 2 (180°) or 3 (270°)
+    #[arg(long = "quarter-turns", value_name = "QUARTER_TURNS")]
+    pub quarter_turns: Option<i64>,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl JournalAttachmentsRotate {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[240], self.call);
+        inv.ids.push(("journalAttachmentId", self.journal_attachment_id));
+        if let Some(value) = self.quarter_turns {
+            inv.body("quarterTurns", serde_json::json!(value));
+        }
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct ChatChannelsList {
+    /// true: the archived channels the caller may restore; the live ones when absent or false
+    #[arg(long = "archived", value_name = "true|false", action = ArgAction::Set)]
+    pub archived: Option<bool>,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl ChatChannelsList {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[241], self.call);
+        if let Some(value) = self.archived {
+            inv.query("archived", serde_json::json!(value));
+        }
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct ChatChannelsCreate {
+    /// Required. The channel's name, 1 to 60 characters, unique among the organization's live channels
+    #[arg(long = "name", value_name = "NAME")]
+    pub name: Option<String>,
+    /// What the channel is about, or absent
+    #[arg(long = "topic", value_name = "TOPIC")]
+    pub topic: Option<String>,
+    /// Required. PUBLIC (every member of the organization may join it) or SECRET (members only)
+    #[arg(long = "visibility", value_name = "VISIBILITY")]
+    pub visibility: Option<String>,
+    /// Members to add besides the caller, who is its first administrator (user_<uuid>). Only members of the organization are added, and not those who blocked the caller: the others are left out without a word Repeat it for several
+    #[arg(long = "member-ids", value_name = "MEMBER_IDS")]
+    pub member_ids: Vec<String>,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl ChatChannelsCreate {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[242], self.call);
+        if let Some(value) = self.name {
+            inv.body("name", serde_json::json!(value));
+        }
+        if let Some(value) = self.topic {
+            inv.body("topic", serde_json::json!(value));
+        }
+        if let Some(value) = self.visibility {
+            inv.body("visibility", serde_json::json!(value));
+        }
+        if !self.member_ids.is_empty() {
+            inv.body("memberIds", serde_json::json!(self.member_ids));
+        }
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct ChatDocumentReferencesList {
+    /// The text to look for in the titles, two characters at least
+    #[arg(long = "q", value_name = "Q")]
+    pub q: Option<String>,
+    /// How many to return, 10 by default, 25 at most
+    #[arg(long = "limit", value_name = "LIMIT")]
+    pub limit: Option<i64>,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl ChatDocumentReferencesList {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[243], self.call);
+        if let Some(value) = self.q {
+            inv.query("q", serde_json::json!(value));
+        }
+        if let Some(value) = self.limit {
+            inv.query("limit", serde_json::json!(value));
+        }
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct PresenceResourceGetOrganization {
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl PresenceResourceGetOrganization {
+    fn invocation(self) -> Invocation {
+        Invocation::new(&OPS[244], self.call)
     }
 }
 
@@ -6935,6 +9852,71 @@ impl ResourceCommand {
                 MyApiKeysVerb::Revoke(args) => args.invocation(),
                 MyApiKeysVerb::Update(args) => args.invocation(),
                 MyApiKeysVerb::Rotate(args) => args.invocation(),
+            },
+            ResourceCommand::MyJournal { verb } => match verb {
+                MyJournalVerb::GetUnreadSummary(args) => args.invocation(),
+            },
+            ResourceCommand::MyChat { verb } => match verb {
+                MyChatVerb::GetMeUnreadSummary(args) => args.invocation(),
+                MyChatVerb::GetMeInbox(args) => args.invocation(),
+            },
+            ResourceCommand::MyChatBlockedUsers { verb } => match verb {
+                MyChatBlockedUsersVerb::GetMe(args) => args.invocation(),
+                MyChatBlockedUsersVerb::BlockChatUser(args) => args.invocation(),
+                MyChatBlockedUsersVerb::UnblockChatUser(args) => args.invocation(),
+            },
+            ResourceCommand::MyChatMessages { verb } => match verb {
+                MyChatMessagesVerb::GetMe(args) => args.invocation(),
+            },
+            ResourceCommand::MyChatChannels { verb } => match verb {
+                MyChatChannelsVerb::GetMe(args) => args.invocation(),
+                MyChatChannelsVerb::GetMeChatChannel(args) => args.invocation(),
+                MyChatChannelsVerb::UpdateMe(args) => args.invocation(),
+                MyChatChannelsVerb::Archive(args) => args.invocation(),
+                MyChatChannelsVerb::Unarchive(args) => args.invocation(),
+                MyChatChannelsVerb::Join(args) => args.invocation(),
+                MyChatChannelsVerb::Leave(args) => args.invocation(),
+                MyChatChannelsVerb::SetNotificationLevel(args) => args.invocation(),
+                MyChatChannelsVerb::MarkRead(args) => args.invocation(),
+                MyChatChannelsVerb::SignalChatTyping(args) => args.invocation(),
+            },
+            ResourceCommand::MyChatChannelMembers { verb } => match verb {
+                MyChatChannelMembersVerb::Add(args) => args.invocation(),
+                MyChatChannelMembersVerb::Remove(args) => args.invocation(),
+            },
+            ResourceCommand::MyChatChannelReadReceipts { verb } => match verb {
+                MyChatChannelReadReceiptsVerb::List(args) => args.invocation(),
+            },
+            ResourceCommand::MyChatChannelActivity { verb } => match verb {
+                MyChatChannelActivityVerb::List(args) => args.invocation(),
+            },
+            ResourceCommand::MyChatChannelMessages { verb } => match verb {
+                MyChatChannelMessagesVerb::ListChat(args) => args.invocation(),
+                MyChatChannelMessagesVerb::CreateChat(args) => args.invocation(),
+                MyChatChannelMessagesVerb::GetChat(args) => args.invocation(),
+                MyChatChannelMessagesVerb::DeleteChat(args) => args.invocation(),
+                MyChatChannelMessagesVerb::UpdateChat(args) => args.invocation(),
+                MyChatChannelMessagesVerb::ReportChat(args) => args.invocation(),
+                MyChatChannelMessagesVerb::GetChatLinkPreview(args) => args.invocation(),
+                MyChatChannelMessagesVerb::GetChatThread(args) => args.invocation(),
+                MyChatChannelMessagesVerb::FollowChatThread(args) => args.invocation(),
+                MyChatChannelMessagesVerb::UnfollowChatThread(args) => args.invocation(),
+                MyChatChannelMessagesVerb::MarkChatThreadRead(args) => args.invocation(),
+            },
+            ResourceCommand::MyChatChannelMessageReactions { verb } => match verb {
+                MyChatChannelMessageReactionsVerb::AddChatMessage(args) => args.invocation(),
+                MyChatChannelMessageReactionsVerb::RemoveChatMessage(args) => args.invocation(),
+            },
+            ResourceCommand::MyChatChannelAttachments { verb } => match verb {
+                MyChatChannelAttachmentsVerb::DeleteChat(args) => args.invocation(),
+                MyChatChannelAttachmentsVerb::GetChatTranscript(args) => args.invocation(),
+                MyChatChannelAttachmentsVerb::RequestChatTranscript(args) => args.invocation(),
+                MyChatChannelAttachmentsVerb::RotateChat(args) => args.invocation(),
+            },
+            ResourceCommand::MyPresence { verb } => match verb {
+                MyPresenceVerb::SetMe(args) => args.invocation(),
+                MyPresenceVerb::GetMeSettings(args) => args.invocation(),
+                MyPresenceVerb::UpdateMeSettings(args) => args.invocation(),
             },
             ResourceCommand::Organizations { verb } => match verb {
                 OrganizationsVerb::Retrieve(args) => args.invocation(),
@@ -7105,6 +10087,27 @@ impl ResourceCommand {
                 DeliveryModesVerb::List(args) => args.invocation(),
                 DeliveryModesVerb::Retrieve(args) => args.invocation(),
             },
+            ResourceCommand::JournalNotes { verb } => match verb {
+                JournalNotesVerb::List(args) => args.invocation(),
+                JournalNotesVerb::Create(args) => args.invocation(),
+                JournalNotesVerb::ListPinned(args) => args.invocation(),
+                JournalNotesVerb::ListTags(args) => args.invocation(),
+                JournalNotesVerb::ListActivity(args) => args.invocation(),
+                JournalNotesVerb::ListJournalReadReceipts(args) => args.invocation(),
+                JournalNotesVerb::MarkJournalRead(args) => args.invocation(),
+                JournalNotesVerb::Retrieve(args) => args.invocation(),
+                JournalNotesVerb::Delete(args) => args.invocation(),
+                JournalNotesVerb::Update(args) => args.invocation(),
+                JournalNotesVerb::Pin(args) => args.invocation(),
+                JournalNotesVerb::Unpin(args) => args.invocation(),
+            },
+            ResourceCommand::JournalNoteRevisions { verb } => match verb {
+                JournalNoteRevisionsVerb::List(args) => args.invocation(),
+            },
+            ResourceCommand::JournalNoteReactions { verb } => match verb {
+                JournalNoteReactionsVerb::Add(args) => args.invocation(),
+                JournalNoteReactionsVerb::Remove(args) => args.invocation(),
+            },
             ResourceCommand::EinvoicingResource { verb } => match verb {
                 EinvoicingResourceVerb::Retrieve(args) => args.invocation(),
                 EinvoicingResourceVerb::Connect(args) => args.invocation(),
@@ -7133,6 +10136,53 @@ impl ResourceCommand {
                 PaymentsAccountResourceVerb::ReplaceOnlinePaymentSetting(args) => args.invocation(),
                 PaymentsAccountResourceVerb::ListSepaFees(args) => args.invocation(),
                 PaymentsAccountResourceVerb::GetSepaQuota(args) => args.invocation(),
+            },
+            ResourceCommand::ChartAccounts { verb } => match verb {
+                ChartAccountsVerb::List(args) => args.invocation(),
+            },
+            ResourceCommand::ChartAccountMappings { verb } => match verb {
+                ChartAccountMappingsVerb::List(args) => args.invocation(),
+            },
+            ResourceCommand::JournalEntries { verb } => match verb {
+                JournalEntriesVerb::List(args) => args.invocation(),
+                JournalEntriesVerb::Retrieve(args) => args.invocation(),
+            },
+            ResourceCommand::JournalLines { verb } => match verb {
+                JournalLinesVerb::List(args) => args.invocation(),
+            },
+            ResourceCommand::FiscalYears { verb } => match verb {
+                FiscalYearsVerb::List(args) => args.invocation(),
+                FiscalYearsVerb::Retrieve(args) => args.invocation(),
+            },
+            ResourceCommand::Reports { verb } => match verb {
+                ReportsVerb::GetTrialBalance(args) => args.invocation(),
+                ReportsVerb::GetGeneralLedger(args) => args.invocation(),
+                ReportsVerb::GetFinancialStatements(args) => args.invocation(),
+                ReportsVerb::GetVatReturn(args) => args.invocation(),
+                ReportsVerb::GetFec(args) => args.invocation(),
+                ReportsVerb::GetLedgerIntegrity(args) => args.invocation(),
+                ReportsVerb::GetInvoiceAccountingExport(args) => args.invocation(),
+            },
+            ResourceCommand::VatDeclarations { verb } => match verb {
+                VatDeclarationsVerb::List(args) => args.invocation(),
+                VatDeclarationsVerb::Retrieve(args) => args.invocation(),
+                VatDeclarationsVerb::GetBoxSources(args) => args.invocation(),
+            },
+            ResourceCommand::JournalAttachments { verb } => match verb {
+                JournalAttachmentsVerb::Delete(args) => args.invocation(),
+                JournalAttachmentsVerb::GetTranscript(args) => args.invocation(),
+                JournalAttachmentsVerb::RequestTranscript(args) => args.invocation(),
+                JournalAttachmentsVerb::Rotate(args) => args.invocation(),
+            },
+            ResourceCommand::ChatChannels { verb } => match verb {
+                ChatChannelsVerb::List(args) => args.invocation(),
+                ChatChannelsVerb::Create(args) => args.invocation(),
+            },
+            ResourceCommand::ChatDocumentReferences { verb } => match verb {
+                ChatDocumentReferencesVerb::List(args) => args.invocation(),
+            },
+            ResourceCommand::PresenceResource { verb } => match verb {
+                PresenceResourceVerb::GetOrganization(args) => args.invocation(),
             },
         }
     }
@@ -7416,6 +10466,826 @@ pub static OPS: &[Op] = &[
         merge_patch: false,
         session_only: true,
         body: None,
+        query: &[],
+        files: &[],
+        files_only: false,
+    },
+    Op {
+        id: "getJournalUnreadSummary",
+        resource: "my-journal",
+        verb: "get-unread-summary",
+        method: "GET",
+        path: "/me/journal/unread-summary",
+        organization: false,
+        summary: "Count what the caller has not read in the journals",
+        list: None,
+        idempotent: false,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: None,
+        query: &[],
+        files: &[],
+        files_only: false,
+    },
+    Op {
+        id: "getMeChatUnreadSummary",
+        resource: "my-chat",
+        verb: "get-me-unread-summary",
+        method: "GET",
+        path: "/me/chat/unread-summary",
+        organization: false,
+        summary: "Count what the caller has not read in the discussions",
+        list: None,
+        idempotent: false,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: None,
+        query: &[],
+        files: &[],
+        files_only: false,
+    },
+    Op {
+        id: "getMeChatInbox",
+        resource: "my-chat",
+        verb: "get-me-inbox",
+        method: "GET",
+        path: "/me/chat/inbox",
+        organization: false,
+        summary: "Get what is waiting for the caller",
+        list: None,
+        idempotent: false,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: None,
+        query: &[Member { name: "limit", kind: Kind::Integer, required: false }],
+        files: &[],
+        files_only: false,
+    },
+    Op {
+        id: "getMeChatBlockedUsers",
+        resource: "my-chat-blocked-users",
+        verb: "get-me",
+        method: "GET",
+        path: "/me/chat/blocked-users",
+        organization: false,
+        summary: "List the people the caller blocked",
+        list: Some(false),
+        idempotent: false,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: None,
+        query: &[],
+        files: &[],
+        files_only: false,
+    },
+    Op {
+        id: "blockChatUser",
+        resource: "my-chat-blocked-users",
+        verb: "block-chat-user",
+        method: "PUT",
+        path: "/me/chat/blocked-users/{userId}",
+        organization: false,
+        summary: "Block a person",
+        list: None,
+        idempotent: false,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: None,
+        query: &[],
+        files: &[],
+        files_only: false,
+    },
+    Op {
+        id: "unblockChatUser",
+        resource: "my-chat-blocked-users",
+        verb: "unblock-chat-user",
+        method: "DELETE",
+        path: "/me/chat/blocked-users/{userId}",
+        organization: false,
+        summary: "Unblock a person",
+        list: None,
+        idempotent: false,
+        if_match: false,
+        authenticated: true,
+        destructive: true,
+        merge_patch: false,
+        session_only: false,
+        body: None,
+        query: &[],
+        files: &[],
+        files_only: false,
+    },
+    Op {
+        id: "getMeChatMessages",
+        resource: "my-chat-messages",
+        verb: "get-me",
+        method: "GET",
+        path: "/me/chat-messages",
+        organization: false,
+        summary: "Search the messages of all the caller's channels",
+        list: Some(false),
+        idempotent: false,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: None,
+        query: &[Member { name: "q", kind: Kind::String, required: true }, Member { name: "limit", kind: Kind::Integer, required: false }],
+        files: &[],
+        files_only: false,
+    },
+    Op {
+        id: "getMeChatChannels",
+        resource: "my-chat-channels",
+        verb: "get-me",
+        method: "GET",
+        path: "/me/chat-channels",
+        organization: false,
+        summary: "List the caller's channels",
+        list: Some(false),
+        idempotent: false,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: None,
+        query: &[],
+        files: &[],
+        files_only: false,
+    },
+    Op {
+        id: "getMeChatChannel",
+        resource: "my-chat-channels",
+        verb: "get-me-chat-channel",
+        method: "GET",
+        path: "/me/chat-channels/{chatChannelId}",
+        organization: false,
+        summary: "Get a channel",
+        list: None,
+        idempotent: false,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: None,
+        query: &[],
+        files: &[],
+        files_only: false,
+    },
+    Op {
+        id: "updateMeChatChannel",
+        resource: "my-chat-channels",
+        verb: "update-me",
+        method: "PATCH",
+        path: "/me/chat-channels/{chatChannelId}",
+        organization: false,
+        summary: "Edit a channel",
+        list: None,
+        idempotent: false,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: true,
+        session_only: false,
+        body: Some(M_UPDATE_CHAT_CHANNEL),
+        query: &[],
+        files: &[],
+        files_only: false,
+    },
+    Op {
+        id: "archiveChatChannel",
+        resource: "my-chat-channels",
+        verb: "archive",
+        method: "POST",
+        path: "/me/chat-channels/{chatChannelId}/archive",
+        organization: false,
+        summary: "Archive a channel",
+        list: None,
+        idempotent: true,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: None,
+        query: &[],
+        files: &[],
+        files_only: false,
+    },
+    Op {
+        id: "unarchiveChatChannel",
+        resource: "my-chat-channels",
+        verb: "unarchive",
+        method: "POST",
+        path: "/me/chat-channels/{chatChannelId}/unarchive",
+        organization: false,
+        summary: "Restore an archived channel",
+        list: None,
+        idempotent: true,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: None,
+        query: &[],
+        files: &[],
+        files_only: false,
+    },
+    Op {
+        id: "joinChatChannel",
+        resource: "my-chat-channels",
+        verb: "join",
+        method: "POST",
+        path: "/me/chat-channels/{chatChannelId}/join",
+        organization: false,
+        summary: "Join a public channel",
+        list: None,
+        idempotent: true,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: None,
+        query: &[],
+        files: &[],
+        files_only: false,
+    },
+    Op {
+        id: "leaveChatChannel",
+        resource: "my-chat-channels",
+        verb: "leave",
+        method: "POST",
+        path: "/me/chat-channels/{chatChannelId}/leave",
+        organization: false,
+        summary: "Leave a channel",
+        list: None,
+        idempotent: true,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: None,
+        query: &[],
+        files: &[],
+        files_only: false,
+    },
+    Op {
+        id: "setChatChannelNotificationLevel",
+        resource: "my-chat-channels",
+        verb: "set-notification-level",
+        method: "PUT",
+        path: "/me/chat-channels/{chatChannelId}/notification-level",
+        organization: false,
+        summary: "Set the notification level of a channel",
+        list: None,
+        idempotent: false,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: Some(M_CHAT_NOTIFICATION_SETTING),
+        query: &[],
+        files: &[],
+        files_only: false,
+    },
+    Op {
+        id: "markChatChannelRead",
+        resource: "my-chat-channels",
+        verb: "mark-read",
+        method: "POST",
+        path: "/me/chat-channels/{chatChannelId}/mark-read",
+        organization: false,
+        summary: "Mark a channel read",
+        list: None,
+        idempotent: true,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: Some(M_MARK_CHAT_READ),
+        query: &[],
+        files: &[],
+        files_only: false,
+    },
+    Op {
+        id: "signalChatTyping",
+        resource: "my-chat-channels",
+        verb: "signal-chat-typing",
+        method: "POST",
+        path: "/me/chat-channels/{chatChannelId}/typing",
+        organization: false,
+        summary: "Say the caller is typing in a channel",
+        list: None,
+        idempotent: true,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: None,
+        query: &[],
+        files: &[],
+        files_only: false,
+    },
+    Op {
+        id: "addChatChannelMember",
+        resource: "my-chat-channel-members",
+        verb: "add",
+        method: "PUT",
+        path: "/me/chat-channels/{chatChannelId}/members/{userId}",
+        organization: false,
+        summary: "Add a member to a channel",
+        list: None,
+        idempotent: false,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: None,
+        query: &[],
+        files: &[],
+        files_only: false,
+    },
+    Op {
+        id: "removeChatChannelMember",
+        resource: "my-chat-channel-members",
+        verb: "remove",
+        method: "DELETE",
+        path: "/me/chat-channels/{chatChannelId}/members/{userId}",
+        organization: false,
+        summary: "Remove a member from a channel",
+        list: None,
+        idempotent: false,
+        if_match: false,
+        authenticated: true,
+        destructive: true,
+        merge_patch: false,
+        session_only: false,
+        body: None,
+        query: &[],
+        files: &[],
+        files_only: false,
+    },
+    Op {
+        id: "listChatChannelReadReceipts",
+        resource: "my-chat-channel-read-receipts",
+        verb: "list",
+        method: "GET",
+        path: "/me/chat-channels/{chatChannelId}/read-receipts",
+        organization: false,
+        summary: "List who has read a channel",
+        list: Some(false),
+        idempotent: false,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: None,
+        query: &[],
+        files: &[],
+        files_only: false,
+    },
+    Op {
+        id: "listChatChannelActivity",
+        resource: "my-chat-channel-activity",
+        verb: "list",
+        method: "GET",
+        path: "/me/chat-channels/{chatChannelId}/activity",
+        organization: false,
+        summary: "Count the messages per day",
+        list: Some(false),
+        idempotent: false,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: None,
+        query: &[Member { name: "from", kind: Kind::String, required: false }, Member { name: "to", kind: Kind::String, required: false }, Member { name: "q", kind: Kind::String, required: false }],
+        files: &[],
+        files_only: false,
+    },
+    Op {
+        id: "listChatMessages",
+        resource: "my-chat-channel-messages",
+        verb: "list-chat",
+        method: "GET",
+        path: "/me/chat-channels/{chatChannelId}/messages",
+        organization: false,
+        summary: "List a channel's messages",
+        list: None,
+        idempotent: false,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: None,
+        query: &[Member { name: "q", kind: Kind::String, required: false }, Member { name: "cursor", kind: Kind::String, required: false }, Member { name: "newerThan", kind: Kind::String, required: false }, Member { name: "around", kind: Kind::String, required: false }, Member { name: "day", kind: Kind::String, required: false }, Member { name: "limit", kind: Kind::Integer, required: false }],
+        files: &[],
+        files_only: false,
+    },
+    Op {
+        id: "createChatMessage",
+        resource: "my-chat-channel-messages",
+        verb: "create-chat",
+        method: "POST",
+        path: "/me/chat-channels/{chatChannelId}/messages",
+        organization: false,
+        summary: "Write a message",
+        list: None,
+        idempotent: true,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: Some(M_CREATE_CHAT_MESSAGE),
+        query: &[],
+        files: &[],
+        files_only: false,
+    },
+    Op {
+        id: "getChatMessage",
+        resource: "my-chat-channel-messages",
+        verb: "get-chat",
+        method: "GET",
+        path: "/me/chat-channels/{chatChannelId}/messages/{chatMessageId}",
+        organization: false,
+        summary: "Get a message",
+        list: None,
+        idempotent: false,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: None,
+        query: &[],
+        files: &[],
+        files_only: false,
+    },
+    Op {
+        id: "deleteChatMessage",
+        resource: "my-chat-channel-messages",
+        verb: "delete-chat",
+        method: "DELETE",
+        path: "/me/chat-channels/{chatChannelId}/messages/{chatMessageId}",
+        organization: false,
+        summary: "Delete a message",
+        list: None,
+        idempotent: false,
+        if_match: false,
+        authenticated: true,
+        destructive: true,
+        merge_patch: false,
+        session_only: false,
+        body: None,
+        query: &[],
+        files: &[],
+        files_only: false,
+    },
+    Op {
+        id: "updateChatMessage",
+        resource: "my-chat-channel-messages",
+        verb: "update-chat",
+        method: "PATCH",
+        path: "/me/chat-channels/{chatChannelId}/messages/{chatMessageId}",
+        organization: false,
+        summary: "Edit a message",
+        list: None,
+        idempotent: false,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: true,
+        session_only: false,
+        body: Some(M_UPDATE_CHAT_MESSAGE),
+        query: &[],
+        files: &[],
+        files_only: false,
+    },
+    Op {
+        id: "reportChatMessage",
+        resource: "my-chat-channel-messages",
+        verb: "report-chat",
+        method: "POST",
+        path: "/me/chat-channels/{chatChannelId}/messages/{chatMessageId}/report",
+        organization: false,
+        summary: "Report a message",
+        list: None,
+        idempotent: true,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: Some(M_REPORT_CHAT_MESSAGE),
+        query: &[],
+        files: &[],
+        files_only: false,
+    },
+    Op {
+        id: "getChatMessageLinkPreview",
+        resource: "my-chat-channel-messages",
+        verb: "get-chat-link-preview",
+        method: "GET",
+        path: "/me/chat-channels/{chatChannelId}/messages/{chatMessageId}/link-preview",
+        organization: false,
+        summary: "Get the card of a link in a message",
+        list: None,
+        idempotent: false,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: None,
+        query: &[Member { name: "url", kind: Kind::String, required: true }],
+        files: &[],
+        files_only: false,
+    },
+    Op {
+        id: "getChatThread",
+        resource: "my-chat-channel-messages",
+        verb: "get-chat-thread",
+        method: "GET",
+        path: "/me/chat-channels/{chatChannelId}/messages/{chatMessageId}/thread",
+        organization: false,
+        summary: "Get a thread",
+        list: None,
+        idempotent: false,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: None,
+        query: &[],
+        files: &[],
+        files_only: false,
+    },
+    Op {
+        id: "followChatThread",
+        resource: "my-chat-channel-messages",
+        verb: "follow-chat-thread",
+        method: "POST",
+        path: "/me/chat-channels/{chatChannelId}/messages/{chatMessageId}/follow-thread",
+        organization: false,
+        summary: "Follow a thread",
+        list: None,
+        idempotent: true,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: None,
+        query: &[],
+        files: &[],
+        files_only: false,
+    },
+    Op {
+        id: "unfollowChatThread",
+        resource: "my-chat-channel-messages",
+        verb: "unfollow-chat-thread",
+        method: "POST",
+        path: "/me/chat-channels/{chatChannelId}/messages/{chatMessageId}/unfollow-thread",
+        organization: false,
+        summary: "Stop following a thread",
+        list: None,
+        idempotent: true,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: None,
+        query: &[],
+        files: &[],
+        files_only: false,
+    },
+    Op {
+        id: "markChatThreadRead",
+        resource: "my-chat-channel-messages",
+        verb: "mark-chat-thread-read",
+        method: "POST",
+        path: "/me/chat-channels/{chatChannelId}/messages/{chatMessageId}/mark-thread-read",
+        organization: false,
+        summary: "Mark a thread read",
+        list: None,
+        idempotent: true,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: Some(M_MARK_CHAT_READ),
+        query: &[],
+        files: &[],
+        files_only: false,
+    },
+    Op {
+        id: "addChatMessageReaction",
+        resource: "my-chat-channel-message-reactions",
+        verb: "add-chat-message",
+        method: "PUT",
+        path: "/me/chat-channels/{chatChannelId}/messages/{chatMessageId}/reactions/{reactionId}",
+        organization: false,
+        summary: "React to a message",
+        list: None,
+        idempotent: false,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: None,
+        query: &[],
+        files: &[],
+        files_only: false,
+    },
+    Op {
+        id: "removeChatMessageReaction",
+        resource: "my-chat-channel-message-reactions",
+        verb: "remove-chat-message",
+        method: "DELETE",
+        path: "/me/chat-channels/{chatChannelId}/messages/{chatMessageId}/reactions/{reactionId}",
+        organization: false,
+        summary: "Take back a reaction to a message",
+        list: None,
+        idempotent: false,
+        if_match: false,
+        authenticated: true,
+        destructive: true,
+        merge_patch: false,
+        session_only: false,
+        body: None,
+        query: &[],
+        files: &[],
+        files_only: false,
+    },
+    Op {
+        id: "deleteChatAttachment",
+        resource: "my-chat-channel-attachments",
+        verb: "delete-chat",
+        method: "DELETE",
+        path: "/me/chat-channels/{chatChannelId}/attachments/{chatAttachmentId}",
+        organization: false,
+        summary: "Cancel an upload",
+        list: None,
+        idempotent: false,
+        if_match: false,
+        authenticated: true,
+        destructive: true,
+        merge_patch: false,
+        session_only: false,
+        body: None,
+        query: &[],
+        files: &[],
+        files_only: false,
+    },
+    Op {
+        id: "getChatAttachmentTranscript",
+        resource: "my-chat-channel-attachments",
+        verb: "get-chat-transcript",
+        method: "GET",
+        path: "/me/chat-channels/{chatChannelId}/attachments/{chatAttachmentId}/transcript",
+        organization: false,
+        summary: "Read the transcript of a voice note",
+        list: None,
+        idempotent: false,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: None,
+        query: &[],
+        files: &[],
+        files_only: false,
+    },
+    Op {
+        id: "requestChatAttachmentTranscript",
+        resource: "my-chat-channel-attachments",
+        verb: "request-chat-transcript",
+        method: "POST",
+        path: "/me/chat-channels/{chatChannelId}/attachments/{chatAttachmentId}/transcript",
+        organization: false,
+        summary: "Transcribe a voice note",
+        list: None,
+        idempotent: true,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: None,
+        query: &[],
+        files: &[],
+        files_only: false,
+    },
+    Op {
+        id: "rotateChatAttachment",
+        resource: "my-chat-channel-attachments",
+        verb: "rotate-chat",
+        method: "POST",
+        path: "/me/chat-channels/{chatChannelId}/attachments/{chatAttachmentId}/rotate",
+        organization: false,
+        summary: "Rotate a photo of a message",
+        list: None,
+        idempotent: true,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: Some(M_ROTATE_CHAT_ATTACHMENT),
+        query: &[],
+        files: &[],
+        files_only: false,
+    },
+    Op {
+        id: "setMePresence",
+        resource: "my-presence",
+        verb: "set-me",
+        method: "PUT",
+        path: "/me/presence",
+        organization: false,
+        summary: "Declare a device's presence",
+        list: None,
+        idempotent: false,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: Some(M_SET_PRESENCE),
+        query: &[],
+        files: &[],
+        files_only: false,
+    },
+    Op {
+        id: "getMePresenceSettings",
+        resource: "my-presence",
+        verb: "get-me-settings",
+        method: "GET",
+        path: "/me/presence/settings",
+        organization: false,
+        summary: "Get the caller's presence settings",
+        list: None,
+        idempotent: false,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: None,
+        query: &[],
+        files: &[],
+        files_only: false,
+    },
+    Op {
+        id: "updateMePresenceSettings",
+        resource: "my-presence",
+        verb: "update-me-settings",
+        method: "PATCH",
+        path: "/me/presence/settings",
+        organization: false,
+        summary: "Change the caller's presence settings",
+        list: None,
+        idempotent: false,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: true,
+        session_only: false,
+        body: Some(M_UPDATE_PRESENCE_SETTINGS),
         query: &[],
         files: &[],
         files_only: false,
@@ -10001,6 +13871,306 @@ pub static OPS: &[Op] = &[
         files_only: false,
     },
     Op {
+        id: "listJournalNotes",
+        resource: "journal-notes",
+        verb: "list",
+        method: "GET",
+        path: "/organizations/{id}/journal-notes",
+        organization: true,
+        summary: "List the journal's notes",
+        list: Some(true),
+        idempotent: false,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: None,
+        query: &[Member { name: "tag", kind: Kind::String, required: false }, Member { name: "mentioned", kind: Kind::Boolean, required: false }, Member { name: "q", kind: Kind::String, required: false }, Member { name: "from", kind: Kind::String, required: false }, Member { name: "to", kind: Kind::String, required: false }, Member { name: "limit", kind: Kind::Integer, required: false }, Member { name: "cursor", kind: Kind::String, required: false }],
+        files: &[],
+        files_only: false,
+    },
+    Op {
+        id: "createJournalNote",
+        resource: "journal-notes",
+        verb: "create",
+        method: "POST",
+        path: "/organizations/{id}/journal-notes",
+        organization: true,
+        summary: "File a note in the journal",
+        list: None,
+        idempotent: true,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: Some(M_CREATE_JOURNAL_NOTE),
+        query: &[],
+        files: &[],
+        files_only: false,
+    },
+    Op {
+        id: "listPinnedJournalNotes",
+        resource: "journal-notes",
+        verb: "list-pinned",
+        method: "GET",
+        path: "/organizations/{id}/journal-notes/pinned",
+        organization: true,
+        summary: "List the pinned notes",
+        list: Some(false),
+        idempotent: false,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: None,
+        query: &[],
+        files: &[],
+        files_only: false,
+    },
+    Op {
+        id: "listJournalNoteTags",
+        resource: "journal-notes",
+        verb: "list-tags",
+        method: "GET",
+        path: "/organizations/{id}/journal-notes/tags",
+        organization: true,
+        summary: "List the journal's tags",
+        list: Some(false),
+        idempotent: false,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: None,
+        query: &[],
+        files: &[],
+        files_only: false,
+    },
+    Op {
+        id: "listJournalNoteActivity",
+        resource: "journal-notes",
+        verb: "list-activity",
+        method: "GET",
+        path: "/organizations/{id}/journal-notes/activity",
+        organization: true,
+        summary: "Count the notes per day",
+        list: Some(false),
+        idempotent: false,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: None,
+        query: &[Member { name: "from", kind: Kind::String, required: false }, Member { name: "to", kind: Kind::String, required: false }, Member { name: "tag", kind: Kind::String, required: false }, Member { name: "q", kind: Kind::String, required: false }],
+        files: &[],
+        files_only: false,
+    },
+    Op {
+        id: "listJournalReadReceipts",
+        resource: "journal-notes",
+        verb: "list-journal-read-receipts",
+        method: "GET",
+        path: "/organizations/{id}/journal-notes/read-receipts",
+        organization: true,
+        summary: "List who has read the journal",
+        list: Some(false),
+        idempotent: false,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: None,
+        query: &[],
+        files: &[],
+        files_only: false,
+    },
+    Op {
+        id: "markJournalRead",
+        resource: "journal-notes",
+        verb: "mark-journal-read",
+        method: "POST",
+        path: "/organizations/{id}/journal-notes/mark-read",
+        organization: true,
+        summary: "Mark the journal read",
+        list: None,
+        idempotent: true,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: Some(M_MARK_JOURNAL_READ),
+        query: &[],
+        files: &[],
+        files_only: false,
+    },
+    Op {
+        id: "getJournalNote",
+        resource: "journal-notes",
+        verb: "retrieve",
+        method: "GET",
+        path: "/organizations/{id}/journal-notes/{journalNoteId}",
+        organization: true,
+        summary: "Get a journal note",
+        list: None,
+        idempotent: false,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: None,
+        query: &[],
+        files: &[],
+        files_only: false,
+    },
+    Op {
+        id: "deleteJournalNote",
+        resource: "journal-notes",
+        verb: "delete",
+        method: "DELETE",
+        path: "/organizations/{id}/journal-notes/{journalNoteId}",
+        organization: true,
+        summary: "Delete a journal note",
+        list: None,
+        idempotent: false,
+        if_match: false,
+        authenticated: true,
+        destructive: true,
+        merge_patch: false,
+        session_only: false,
+        body: None,
+        query: &[],
+        files: &[],
+        files_only: false,
+    },
+    Op {
+        id: "updateJournalNote",
+        resource: "journal-notes",
+        verb: "update",
+        method: "PATCH",
+        path: "/organizations/{id}/journal-notes/{journalNoteId}",
+        organization: true,
+        summary: "Edit a journal note",
+        list: None,
+        idempotent: false,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: true,
+        session_only: false,
+        body: Some(M_UPDATE_JOURNAL_NOTE),
+        query: &[],
+        files: &[],
+        files_only: false,
+    },
+    Op {
+        id: "pinJournalNote",
+        resource: "journal-notes",
+        verb: "pin",
+        method: "POST",
+        path: "/organizations/{id}/journal-notes/{journalNoteId}/pin",
+        organization: true,
+        summary: "Pin a journal note",
+        list: None,
+        idempotent: true,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: None,
+        query: &[],
+        files: &[],
+        files_only: false,
+    },
+    Op {
+        id: "unpinJournalNote",
+        resource: "journal-notes",
+        verb: "unpin",
+        method: "POST",
+        path: "/organizations/{id}/journal-notes/{journalNoteId}/unpin",
+        organization: true,
+        summary: "Unpin a journal note",
+        list: None,
+        idempotent: true,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: None,
+        query: &[],
+        files: &[],
+        files_only: false,
+    },
+    Op {
+        id: "listJournalNoteRevisions",
+        resource: "journal-note-revisions",
+        verb: "list",
+        method: "GET",
+        path: "/organizations/{id}/journal-notes/{journalNoteId}/revisions",
+        organization: true,
+        summary: "List a journal note's prior versions",
+        list: Some(false),
+        idempotent: false,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: None,
+        query: &[],
+        files: &[],
+        files_only: false,
+    },
+    Op {
+        id: "addJournalNoteReaction",
+        resource: "journal-note-reactions",
+        verb: "add",
+        method: "PUT",
+        path: "/organizations/{id}/journal-notes/{journalNoteId}/reactions/{reactionId}",
+        organization: true,
+        summary: "React to a journal note",
+        list: None,
+        idempotent: false,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: None,
+        query: &[],
+        files: &[],
+        files_only: false,
+    },
+    Op {
+        id: "removeJournalNoteReaction",
+        resource: "journal-note-reactions",
+        verb: "remove",
+        method: "DELETE",
+        path: "/organizations/{id}/journal-notes/{journalNoteId}/reactions/{reactionId}",
+        organization: true,
+        summary: "Take back a reaction to a journal note",
+        list: None,
+        idempotent: false,
+        if_match: false,
+        authenticated: true,
+        destructive: true,
+        merge_patch: false,
+        session_only: false,
+        body: None,
+        query: &[],
+        files: &[],
+        files_only: false,
+    },
+    Op {
         id: "getEinvoicing",
         resource: "einvoicing-resource",
         verb: "retrieve",
@@ -10420,10 +14590,510 @@ pub static OPS: &[Op] = &[
         files: &[],
         files_only: false,
     },
+    Op {
+        id: "listChartAccounts",
+        resource: "chart-accounts",
+        verb: "list",
+        method: "GET",
+        path: "/organizations/{id}/chart-accounts",
+        organization: true,
+        summary: "List the chart of accounts",
+        list: Some(false),
+        idempotent: false,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: None,
+        query: &[],
+        files: &[],
+        files_only: false,
+    },
+    Op {
+        id: "listChartAccountMappings",
+        resource: "chart-account-mappings",
+        verb: "list",
+        method: "GET",
+        path: "/organizations/{id}/chart-account-mappings",
+        organization: true,
+        summary: "List the account mappings",
+        list: Some(false),
+        idempotent: false,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: None,
+        query: &[],
+        files: &[],
+        files_only: false,
+    },
+    Op {
+        id: "listJournalEntries",
+        resource: "journal-entries",
+        verb: "list",
+        method: "GET",
+        path: "/organizations/{id}/journal-entries",
+        organization: true,
+        summary: "List the journal entries",
+        list: Some(true),
+        idempotent: false,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: None,
+        query: &[Member { name: "journal", kind: Kind::Array(&Kind::Enum(&["VE", "AC", "BQ", "CA", "OD"])), required: false }, Member { name: "fiscalYearId", kind: Kind::String, required: false }, Member { name: "entryDateFrom", kind: Kind::String, required: false }, Member { name: "entryDateTo", kind: Kind::String, required: false }, Member { name: "accountNumber", kind: Kind::String, required: false }, Member { name: "sourceId", kind: Kind::Array(&Kind::String), required: false }, Member { name: "postedAfter", kind: Kind::String, required: false }, Member { name: "q", kind: Kind::String, required: false }, Member { name: "sort", kind: Kind::Enum(&["entryDate", "-entryDate", "postedAt", "-postedAt"]), required: false }, Member { name: "limit", kind: Kind::Integer, required: false }, Member { name: "cursor", kind: Kind::String, required: false }, Member { name: "includeTotal", kind: Kind::Boolean, required: false }],
+        files: &[],
+        files_only: false,
+    },
+    Op {
+        id: "getJournalEntry",
+        resource: "journal-entries",
+        verb: "retrieve",
+        method: "GET",
+        path: "/organizations/{id}/journal-entries/{journalEntryId}",
+        organization: true,
+        summary: "Get a journal entry",
+        list: None,
+        idempotent: false,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: None,
+        query: &[],
+        files: &[],
+        files_only: false,
+    },
+    Op {
+        id: "listJournalLines",
+        resource: "journal-lines",
+        verb: "list",
+        method: "GET",
+        path: "/organizations/{id}/journal-lines",
+        organization: true,
+        summary: "List the journal lines",
+        list: Some(true),
+        idempotent: false,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: None,
+        query: &[Member { name: "journal", kind: Kind::Array(&Kind::Enum(&["VE", "AC", "BQ", "CA", "OD"])), required: false }, Member { name: "fiscalYearId", kind: Kind::String, required: false }, Member { name: "entryDateFrom", kind: Kind::String, required: false }, Member { name: "entryDateTo", kind: Kind::String, required: false }, Member { name: "accountNumber", kind: Kind::String, required: false }, Member { name: "sourceId", kind: Kind::Array(&Kind::String), required: false }, Member { name: "postedAfter", kind: Kind::String, required: false }, Member { name: "q", kind: Kind::String, required: false }, Member { name: "isLettered", kind: Kind::Boolean, required: false }, Member { name: "sort", kind: Kind::Enum(&["entryDate", "-entryDate"]), required: false }, Member { name: "limit", kind: Kind::Integer, required: false }, Member { name: "cursor", kind: Kind::String, required: false }, Member { name: "includeTotal", kind: Kind::Boolean, required: false }],
+        files: &[],
+        files_only: false,
+    },
+    Op {
+        id: "listFiscalYears",
+        resource: "fiscal-years",
+        verb: "list",
+        method: "GET",
+        path: "/organizations/{id}/fiscal-years",
+        organization: true,
+        summary: "List the fiscal years",
+        list: Some(false),
+        idempotent: false,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: None,
+        query: &[],
+        files: &[],
+        files_only: false,
+    },
+    Op {
+        id: "getFiscalYear",
+        resource: "fiscal-years",
+        verb: "retrieve",
+        method: "GET",
+        path: "/organizations/{id}/fiscal-years/{fiscalYearId}",
+        organization: true,
+        summary: "Get a fiscal year",
+        list: None,
+        idempotent: false,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: None,
+        query: &[],
+        files: &[],
+        files_only: false,
+    },
+    Op {
+        id: "getTrialBalance",
+        resource: "reports",
+        verb: "get-trial-balance",
+        method: "GET",
+        path: "/organizations/{id}/reports/trial-balance",
+        organization: true,
+        summary: "Get the trial balance",
+        list: None,
+        idempotent: false,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: None,
+        query: &[Member { name: "fiscalYearId", kind: Kind::String, required: false }, Member { name: "entryDateFrom", kind: Kind::String, required: false }, Member { name: "entryDateTo", kind: Kind::String, required: false }],
+        files: &[],
+        files_only: false,
+    },
+    Op {
+        id: "getGeneralLedger",
+        resource: "reports",
+        verb: "get-general-ledger",
+        method: "GET",
+        path: "/organizations/{id}/reports/general-ledger",
+        organization: true,
+        summary: "Get the general ledger of an account",
+        list: None,
+        idempotent: false,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: None,
+        query: &[Member { name: "accountNumber", kind: Kind::String, required: true }, Member { name: "fiscalYearId", kind: Kind::String, required: false }, Member { name: "entryDateFrom", kind: Kind::String, required: false }, Member { name: "entryDateTo", kind: Kind::String, required: false }],
+        files: &[],
+        files_only: false,
+    },
+    Op {
+        id: "getFinancialStatements",
+        resource: "reports",
+        verb: "get-financial-statements",
+        method: "GET",
+        path: "/organizations/{id}/reports/financial-statements",
+        organization: true,
+        summary: "Get the financial statements",
+        list: None,
+        idempotent: false,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: None,
+        query: &[Member { name: "fiscalYearId", kind: Kind::String, required: false }, Member { name: "entryDateFrom", kind: Kind::String, required: false }, Member { name: "entryDateTo", kind: Kind::String, required: false }, Member { name: "sector", kind: Kind::Enum(&["AGRICOLE", "BTP", "COMMERCE", "INDUSTRIE", "TRANSPORT", "HOTELLERIE_RESTAURATION", "SERVICES", "GENERAL"]), required: false }, Member { name: "allowIncomplete", kind: Kind::Boolean, required: false }],
+        files: &[FileOp { accept: "application/pdf", extension: "pdf", selector: None }],
+        files_only: false,
+    },
+    Op {
+        id: "getVatReturn",
+        resource: "reports",
+        verb: "get-vat-return",
+        method: "GET",
+        path: "/organizations/{id}/reports/vat-return",
+        organization: true,
+        summary: "Get the VAT return",
+        list: None,
+        idempotent: false,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: None,
+        query: &[Member { name: "fiscalYearId", kind: Kind::String, required: false }, Member { name: "entryDateFrom", kind: Kind::String, required: false }, Member { name: "entryDateTo", kind: Kind::String, required: false }],
+        files: &[],
+        files_only: false,
+    },
+    Op {
+        id: "getFec",
+        resource: "reports",
+        verb: "get-fec",
+        method: "GET",
+        path: "/organizations/{id}/reports/fec",
+        organization: true,
+        summary: "Get the FEC",
+        list: None,
+        idempotent: false,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: None,
+        query: &[Member { name: "fiscalYearId", kind: Kind::String, required: false }, Member { name: "entryDateFrom", kind: Kind::String, required: false }, Member { name: "entryDateTo", kind: Kind::String, required: false }, Member { name: "allowIncomplete", kind: Kind::Boolean, required: false }],
+        files: &[FileOp { accept: "text/plain", extension: "plain", selector: None }],
+        files_only: true,
+    },
+    Op {
+        id: "getLedgerIntegrity",
+        resource: "reports",
+        verb: "get-ledger-integrity",
+        method: "GET",
+        path: "/organizations/{id}/reports/ledger-integrity",
+        organization: true,
+        summary: "Check the ledger's integrity",
+        list: None,
+        idempotent: false,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: None,
+        query: &[],
+        files: &[],
+        files_only: false,
+    },
+    Op {
+        id: "getInvoiceAccountingExport",
+        resource: "reports",
+        verb: "get-invoice-accounting-export",
+        method: "GET",
+        path: "/organizations/{id}/reports/invoice-accounting-export",
+        organization: true,
+        summary: "Export a period's invoices for an accounting software",
+        list: None,
+        idempotent: false,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: None,
+        query: &[Member { name: "exportFormat", kind: Kind::Enum(&["CEGID", "ISACOMPTA", "FEC", "PENNYLANE", "EBP", "FULLL", "SAGE", "CIEL"]), required: true }, Member { name: "issueDateFrom", kind: Kind::String, required: true }, Member { name: "issueDateTo", kind: Kind::String, required: true }],
+        files: &[FileOp { accept: "text/plain", extension: "plain", selector: None }],
+        files_only: true,
+    },
+    Op {
+        id: "listVatDeclarations",
+        resource: "vat-declarations",
+        verb: "list",
+        method: "GET",
+        path: "/organizations/{id}/vat-declarations",
+        organization: true,
+        summary: "List a year's VAT declarations",
+        list: Some(false),
+        idempotent: false,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: None,
+        query: &[Member { name: "year", kind: Kind::Integer, required: false }],
+        files: &[],
+        files_only: false,
+    },
+    Op {
+        id: "getVatDeclaration",
+        resource: "vat-declarations",
+        verb: "retrieve",
+        method: "GET",
+        path: "/organizations/{id}/vat-declarations/{vatDeclarationId}",
+        organization: true,
+        summary: "Get a VAT declaration",
+        list: None,
+        idempotent: false,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: None,
+        query: &[],
+        files: &[],
+        files_only: false,
+    },
+    Op {
+        id: "getVatDeclarationBoxSources",
+        resource: "vat-declarations",
+        verb: "get-box-sources",
+        method: "GET",
+        path: "/organizations/{id}/vat-declarations/{vatDeclarationId}/box-sources",
+        organization: true,
+        summary: "Get the lines behind a box of a VAT declaration",
+        list: None,
+        idempotent: false,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: None,
+        query: &[Member { name: "boxId", kind: Kind::String, required: true }],
+        files: &[],
+        files_only: false,
+    },
+    Op {
+        id: "deleteJournalAttachment",
+        resource: "journal-attachments",
+        verb: "delete",
+        method: "DELETE",
+        path: "/organizations/{id}/journal-attachments/{journalAttachmentId}",
+        organization: true,
+        summary: "Cancel an upload",
+        list: None,
+        idempotent: false,
+        if_match: false,
+        authenticated: true,
+        destructive: true,
+        merge_patch: false,
+        session_only: false,
+        body: None,
+        query: &[],
+        files: &[],
+        files_only: false,
+    },
+    Op {
+        id: "getJournalAttachmentTranscript",
+        resource: "journal-attachments",
+        verb: "get-transcript",
+        method: "GET",
+        path: "/organizations/{id}/journal-attachments/{journalAttachmentId}/transcript",
+        organization: true,
+        summary: "Read the transcript of a voice note",
+        list: None,
+        idempotent: false,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: None,
+        query: &[],
+        files: &[],
+        files_only: false,
+    },
+    Op {
+        id: "requestJournalAttachmentTranscript",
+        resource: "journal-attachments",
+        verb: "request-transcript",
+        method: "POST",
+        path: "/organizations/{id}/journal-attachments/{journalAttachmentId}/transcript",
+        organization: true,
+        summary: "Transcribe a voice note",
+        list: None,
+        idempotent: true,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: None,
+        query: &[],
+        files: &[],
+        files_only: false,
+    },
+    Op {
+        id: "rotateJournalAttachment",
+        resource: "journal-attachments",
+        verb: "rotate",
+        method: "POST",
+        path: "/organizations/{id}/journal-attachments/{journalAttachmentId}/rotate",
+        organization: true,
+        summary: "Rotate a photo of a note",
+        list: None,
+        idempotent: true,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: Some(M_ROTATE_JOURNAL_ATTACHMENT),
+        query: &[],
+        files: &[],
+        files_only: false,
+    },
+    Op {
+        id: "listChatChannels",
+        resource: "chat-channels",
+        verb: "list",
+        method: "GET",
+        path: "/organizations/{id}/chat-channels",
+        organization: true,
+        summary: "List the organization's channels",
+        list: Some(false),
+        idempotent: false,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: None,
+        query: &[Member { name: "archived", kind: Kind::Boolean, required: false }],
+        files: &[],
+        files_only: false,
+    },
+    Op {
+        id: "createChatChannel",
+        resource: "chat-channels",
+        verb: "create",
+        method: "POST",
+        path: "/organizations/{id}/chat-channels",
+        organization: true,
+        summary: "Create a channel",
+        list: None,
+        idempotent: true,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: Some(M_CREATE_CHAT_CHANNEL),
+        query: &[],
+        files: &[],
+        files_only: false,
+    },
+    Op {
+        id: "listChatDocumentReferences",
+        resource: "chat-document-references",
+        verb: "list",
+        method: "GET",
+        path: "/organizations/{id}/chat-document-references",
+        organization: true,
+        summary: "Search the documents a message may refer to",
+        list: Some(false),
+        idempotent: false,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: None,
+        query: &[Member { name: "q", kind: Kind::String, required: true }, Member { name: "limit", kind: Kind::Integer, required: false }],
+        files: &[],
+        files_only: false,
+    },
+    Op {
+        id: "getOrganizationPresence",
+        resource: "presence-resource",
+        verb: "get-organization",
+        method: "GET",
+        path: "/organizations/{id}/presence",
+        organization: true,
+        summary: "Get who is there in an organization",
+        list: None,
+        idempotent: false,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: None,
+        query: &[],
+        files: &[],
+        files_only: false,
+    },
 ];
 
 /// The `--format` values naming a file some command answers (`--format pdf -o invoice.pdf`).
-pub static FILE_FORMATS: &[&str] = &["pdf", "facturx", "xml"];
+pub static FILE_FORMATS: &[&str] = &["pdf", "facturx", "xml", "plain"];
 
 const M_CREATE_USER_API_KEY: &[Member] = &[
     Member { name: "name", kind: Kind::String, required: true },
@@ -10436,6 +15106,54 @@ const M_UPDATE_USER_API_KEY: &[Member] = &[
     Member { name: "name", kind: Kind::String, required: false },
     Member { name: "organizationIds", kind: Kind::Array(&Kind::String), required: false },
     Member { name: "rights", kind: Kind::Array(&Kind::String), required: false },
+];
+
+const M_UPDATE_CHAT_CHANNEL: &[Member] = &[
+    Member { name: "name", kind: Kind::String, required: false },
+    Member { name: "topic", kind: Kind::String, required: false },
+    Member { name: "allowExternal", kind: Kind::Boolean, required: false },
+];
+
+const M_CHAT_NOTIFICATION_SETTING: &[Member] = &[
+    Member { name: "level", kind: Kind::String, required: true },
+];
+
+const M_MARK_CHAT_READ: &[Member] = &[
+    Member { name: "upToChatMessageId", kind: Kind::String, required: false },
+    Member { name: "upTo", kind: Kind::String, required: false },
+];
+
+const M_CREATE_CHAT_MESSAGE: &[Member] = &[
+    Member { name: "body", kind: Kind::String, required: false },
+    Member { name: "parentChatMessageId", kind: Kind::String, required: false },
+    Member { name: "replyToChatMessageId", kind: Kind::String, required: false },
+    Member { name: "chatAttachmentIds", kind: Kind::Array(&Kind::String), required: false },
+    Member { name: "clientKey", kind: Kind::String, required: false },
+];
+
+const M_UPDATE_CHAT_MESSAGE: &[Member] = &[
+    Member { name: "body", kind: Kind::String, required: true },
+    Member { name: "chatAttachmentIds", kind: Kind::Array(&Kind::String), required: false },
+];
+
+const M_REPORT_CHAT_MESSAGE: &[Member] = &[
+    Member { name: "reason", kind: Kind::String, required: true },
+    Member { name: "comment", kind: Kind::String, required: false },
+];
+
+const M_ROTATE_CHAT_ATTACHMENT: &[Member] = &[
+    Member { name: "quarterTurns", kind: Kind::Integer, required: true },
+];
+
+const M_SET_PRESENCE: &[Member] = &[
+    Member { name: "state", kind: Kind::String, required: true },
+    Member { name: "deviceKey", kind: Kind::String, required: true },
+    Member { name: "deviceType", kind: Kind::String, required: false },
+    Member { name: "pushEnabled", kind: Kind::Boolean, required: false },
+];
+
+const M_UPDATE_PRESENCE_SETTINGS: &[Member] = &[
+    Member { name: "isVisible", kind: Kind::Boolean, required: false },
 ];
 
 const M_CREATE_ORGANIZATION_API_KEY: &[Member] = &[
@@ -10860,6 +15578,25 @@ const M_SEND_DELIVERY_NOTE: &[Member] = &[
     Member { name: "to", kind: Kind::Array(&Kind::String), required: true },
 ];
 
+const M_CREATE_JOURNAL_NOTE: &[Member] = &[
+    Member { name: "body", kind: Kind::String, required: false },
+    Member { name: "noteDate", kind: Kind::String, required: false },
+    Member { name: "sourceChatMessageId", kind: Kind::String, required: false },
+    Member { name: "journalAttachmentIds", kind: Kind::Array(&Kind::String), required: false },
+    Member { name: "clientKey", kind: Kind::String, required: false },
+];
+
+const M_MARK_JOURNAL_READ: &[Member] = &[
+    Member { name: "upTo", kind: Kind::String, required: false },
+];
+
+const M_UPDATE_JOURNAL_NOTE: &[Member] = &[
+    Member { name: "body", kind: Kind::String, required: false },
+    Member { name: "tags", kind: Kind::Array(&Kind::String), required: false },
+    Member { name: "noteDate", kind: Kind::String, required: false },
+    Member { name: "journalAttachmentIds", kind: Kind::Array(&Kind::String), required: false },
+];
+
 const M_REFUSE_INCOMING_EINVOICE: &[Member] = &[
     Member { name: "reasonCode", kind: Kind::String, required: false },
     Member { name: "note", kind: Kind::String, required: false },
@@ -10881,4 +15618,15 @@ const M_START_ONBOARDING: &[Member] = &[
 
 const M_REPLACE_ONLINE_PAYMENT_SETTING: &[Member] = &[
     Member { name: "isEnabled", kind: Kind::Boolean, required: true },
+];
+
+const M_ROTATE_JOURNAL_ATTACHMENT: &[Member] = &[
+    Member { name: "quarterTurns", kind: Kind::Integer, required: true },
+];
+
+const M_CREATE_CHAT_CHANNEL: &[Member] = &[
+    Member { name: "name", kind: Kind::String, required: true },
+    Member { name: "topic", kind: Kind::String, required: false },
+    Member { name: "visibility", kind: Kind::String, required: true },
+    Member { name: "memberIds", kind: Kind::Array(&Kind::String), required: false },
 ];

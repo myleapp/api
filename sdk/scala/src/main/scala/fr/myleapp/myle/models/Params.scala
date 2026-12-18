@@ -3,6 +3,7 @@
 package fr.myleapp.myle.models
 
 import fr.myleapp.myle.Request
+import fr.myleapp.myle.{FileUpload, MultipartBody}
 
 /** The query parameters of `searchArticles` (GET /articles).
   *
@@ -290,6 +291,96 @@ final case class GetMyApiKeyParams(
     organizationId: Option[String] = None
 ) {
   private[myle] def toQuery: List[(String, String)] = Request.query("organizationId" -> organizationId)
+}
+
+/** The query parameters of `getMeChatInbox` (GET /me/chat/inbox).
+  *
+  * @param limit How many items to return, 20 by default, 50 at most
+  */
+final case class GetMeChatInboxParams(
+    limit: Option[Int] = None
+) {
+  private[myle] def toQuery: List[(String, String)] = Request.query("limit" -> limit)
+}
+
+/** The query parameters of `getMeChatMessages` (GET /me/chat-messages).
+  *
+  * @param q The text to look for, three characters at least
+  * @param limit How many messages to return, 20 by default, 50 at most
+  */
+final case class GetMeChatMessagesParams(
+    q: String,
+    limit: Option[Int] = None
+) {
+  private[myle] def toQuery: List[(String, String)] = Request.query("q" -> q, "limit" -> limit)
+}
+
+/** The query parameters of `listChatChannelActivity` (GET /me/chat-channels/{chatChannelId}/activity).
+  *
+  * @param from The first day of the window (YYYY-MM-DD, Europe/Paris); the first of the current month when absent
+  * @param to The last day of the window; a month after from when absent, at most 13 months after it
+  * @param q Count only the messages whose body contains this text, three characters at least
+  */
+final case class ListChatChannelActivityParams(
+    from: Option[String] = None,
+    to: Option[String] = None,
+    q: Option[String] = None
+) {
+  private[myle] def toQuery: List[(String, String)] = Request.query("from" -> from, "to" -> to, "q" -> q)
+}
+
+/** The query parameters of `listChatMessages` (GET /me/chat-channels/{chatChannelId}/messages).
+  *
+  * @param q Search the channel's messages instead of reading its flow: the text to look for, three characters at
+  *   least (below, the answer is empty). Exclusive with the other windows
+  * @param cursor The nextCursor of the previous page: the messages before it. Exclusive with the other windows
+  * @param newerThan The newerCursor of a page: the messages after it, the newest first, to catch up. Exclusive with
+  *   the other windows
+  * @param around A message (chatMessage_<uuid>): the page is the messages before it, it, and the messages after it,
+  *   to open a quote, a result, a mention. A reply in a thread opens around its root. Exclusive with the other windows
+  * @param day A day (YYYY-MM-DD, Europe/Paris): the page is the first messages of that day, from midnight. Exclusive
+  *   with the other windows
+  * @param limit The page size, 50 by default, 100 at most
+  */
+final case class ListChatMessagesParams(
+    q: Option[String] = None,
+    cursor: Option[String] = None,
+    newerThan: Option[String] = None,
+    around: Option[String] = None,
+    day: Option[String] = None,
+    limit: Option[Int] = None
+) {
+  private[myle] def toQuery: List[(String, String)] = Request.query("q" -> q, "cursor" -> cursor, "newerThan" -> newerThan, "around" -> around, "day" -> day, "limit" -> limit)
+}
+
+/** The query parameters of `getChatMessageLinkPreview` (GET
+  * /me/chat-channels/{chatChannelId}/messages/{chatMessageId}/link-preview).
+  *
+  * @param url The link, as it stands in the message
+  */
+final case class GetChatMessageLinkPreviewParams(
+    url: String
+) {
+  private[myle] def toQuery: List[(String, String)] = Request.query("url" -> url)
+}
+
+/** The parameters of `uploadChatAttachment` (POST /me/chat-channels/{chatChannelId}/attachments): the file and its
+  * fields, sent as a `multipart/form-data` body.
+  *
+  * @param file The file. Its type is detected from its content, not only from the Content-Type of the part (a
+  *   `FileUpload`)
+  * @param filename The name to keep, as the client knows it. A client that percent-escapes the name of a part (React
+  *   Native) sends the real one here; absent, the part's own file name is used
+  * @param ttlSeconds Makes the attachment ephemeral: its file is deleted this many seconds after the message that
+  *   sends it is created, clamped to 60 seconds..90 days. Absent: kept for good
+  */
+final case class UploadChatAttachmentParams(
+    file: FileUpload,
+    filename: Option[String] = None,
+    ttlSeconds: Option[Int] = None
+) {
+  private[myle] def toMultipart: MultipartBody =
+    MultipartBody("file", file, Request.query("filename" -> filename, "ttlSeconds" -> ttlSeconds))
 }
 
 /** The query parameters of `listArticles` (GET /organizations/{id}/articles).
@@ -910,6 +1001,45 @@ final case class ListDeliveryModesParams(
   private[myle] def toQuery: List[(String, String)] = Request.query("includeInactive" -> includeInactive)
 }
 
+/** The query parameters of `listJournalNotes` (GET /organizations/{id}/journal-notes).
+  *
+  * @param tag Notes carrying this tag (case ignored, without the #)
+  * @param mentioned true: only the notes that name the caller (« Me concernent »)
+  * @param q Text searched in the notes' bodies, accents and case ignored, at least three characters
+  * @param from Notes filed on or after this day (YYYY-MM-DD)
+  * @param to Notes filed on or before this day (YYYY-MM-DD)
+  * @param limit The page size, 50 by default, 200 at most
+  * @param cursor The nextCursor of the previous page
+  */
+final case class ListJournalNotesParams(
+    tag: Option[String] = None,
+    mentioned: Option[Boolean] = None,
+    q: Option[String] = None,
+    from: Option[String] = None,
+    to: Option[String] = None,
+    limit: Option[Int] = None,
+    cursor: Option[String] = None
+) {
+  private[myle] def toQuery: List[(String, String)] = Request.query("tag" -> tag, "mentioned" -> mentioned, "q" -> q, "from" -> from, "to" -> to, "limit" -> limit, "cursor" -> cursor)
+}
+
+/** The query parameters of `listJournalNoteActivity` (GET /organizations/{id}/journal-notes/activity).
+  *
+  * @param from The first day of the window (YYYY-MM-DD); the first of the current month when absent
+  * @param to The last day of the window; a month after from when absent, never before from, at most 13 months after
+  *   it
+  * @param tag Count only the notes carrying this tag
+  * @param q Count only the notes whose body contains this text, three characters at least
+  */
+final case class ListJournalNoteActivityParams(
+    from: Option[String] = None,
+    to: Option[String] = None,
+    tag: Option[String] = None,
+    q: Option[String] = None
+) {
+  private[myle] def toQuery: List[(String, String)] = Request.query("from" -> from, "to" -> to, "tag" -> tag, "q" -> q)
+}
+
 /** The query parameters of `listIncomingEinvoices` (GET /organizations/{id}/incoming-einvoices).
   *
   * @param status E-invoices of one of these statuses (repeat it for several): RECEIVED, APPROVED, REFUSED…
@@ -938,4 +1068,259 @@ final case class ListSepaFeesParams(
     cursor: Option[String] = None
 ) {
   private[myle] def toQuery: List[(String, String)] = Request.query("limit" -> limit, "cursor" -> cursor)
+}
+
+/** The query parameters of `listJournalEntries` (GET /organizations/{id}/journal-entries).
+  *
+  * @param journal Entries of one of these journals (repeat it for several): VE, AC, BQ, CA, OD
+  * @param fiscalYearId The fiscal year (fiscalYear_<uuid>): its bounds; not with entryDateFrom or entryDateTo
+  * @param entryDateFrom The first day (YYYY-MM-DD), included
+  * @param entryDateTo The last day (YYYY-MM-DD), included
+  * @param accountNumber Lines on an account whose number starts with this (411 for every customer account)
+  * @param sourceId Entries booking one of these documents, their source.id (repeat it for several): invoice_<uuid>,
+  *   payment_<uuid>, incomingEinvoice_<uuid>; every booking of it, its reversals and a booking again included
+  * @param postedAfter Entries posted strictly after this instant (RFC 3339): the delta of a synchronization, with
+  *   sort=postedAt
+  * @param q Text searched in the entry's label and document reference
+  * @param sort entryDate, -entryDate, postedAt, -postedAt; entryDate by default. Ties are broken by the journal, the
+  *   entry's number and the id
+  * @param limit The page size, 50 by default, 200 at most
+  * @param cursor The nextCursor of the previous page, with the same filters and sort (another list's, sort's or
+  *   filters' cursor: 400 core.bad-request)
+  * @param includeTotal true: the answer gives totalCount (one more count on the server); absent or false: it does
+  *   not
+  */
+final case class ListJournalEntriesParams(
+    journal: List[JournalEntryJournal] = Nil,
+    fiscalYearId: Option[String] = None,
+    entryDateFrom: Option[String] = None,
+    entryDateTo: Option[String] = None,
+    accountNumber: Option[String] = None,
+    sourceId: List[String] = Nil,
+    postedAfter: Option[String] = None,
+    q: Option[String] = None,
+    sort: Option[JournalEntrySort] = None,
+    limit: Option[Int] = None,
+    cursor: Option[String] = None,
+    includeTotal: Option[Boolean] = None
+) {
+  private[myle] def toQuery: List[(String, String)] = Request.query("journal" -> journal, "fiscalYearId" -> fiscalYearId, "entryDateFrom" -> entryDateFrom, "entryDateTo" -> entryDateTo, "accountNumber" -> accountNumber, "sourceId" -> sourceId, "postedAfter" -> postedAfter, "q" -> q, "sort" -> sort, "limit" -> limit, "cursor" -> cursor, "includeTotal" -> includeTotal)
+}
+
+/** The query parameters of `listJournalLines` (GET /organizations/{id}/journal-lines).
+  *
+  * @param journal Entries of one of these journals (repeat it for several): VE, AC, BQ, CA, OD
+  * @param fiscalYearId The fiscal year (fiscalYear_<uuid>): its bounds; not with entryDateFrom or entryDateTo
+  * @param entryDateFrom The first day (YYYY-MM-DD), included
+  * @param entryDateTo The last day (YYYY-MM-DD), included
+  * @param accountNumber Lines on an account whose number starts with this (411 for every customer account)
+  * @param sourceId Entries booking one of these documents, their source.id (repeat it for several): invoice_<uuid>,
+  *   payment_<uuid>, incomingEinvoice_<uuid>; every booking of it, its reversals and a booking again included
+  * @param postedAfter Entries posted strictly after this instant (RFC 3339): the delta of a synchronization, with
+  *   sort=postedAt
+  * @param q Text searched in the entry's label and document reference
+  * @param isLettered true: the lettered lines only; false: the others
+  * @param sort entryDate, -entryDate; entryDate by default. Ties are broken by the journal, the entry's number and
+  *   the id
+  * @param limit The page size, 50 by default, 200 at most
+  * @param cursor The nextCursor of the previous page, with the same filters and sort (another list's, sort's or
+  *   filters' cursor: 400 core.bad-request)
+  * @param includeTotal true: the answer gives totalCount (one more count on the server); absent or false: it does
+  *   not
+  */
+final case class ListJournalLinesParams(
+    journal: List[JournalLineJournal] = Nil,
+    fiscalYearId: Option[String] = None,
+    entryDateFrom: Option[String] = None,
+    entryDateTo: Option[String] = None,
+    accountNumber: Option[String] = None,
+    sourceId: List[String] = Nil,
+    postedAfter: Option[String] = None,
+    q: Option[String] = None,
+    isLettered: Option[Boolean] = None,
+    sort: Option[JournalLineSort] = None,
+    limit: Option[Int] = None,
+    cursor: Option[String] = None,
+    includeTotal: Option[Boolean] = None
+) {
+  private[myle] def toQuery: List[(String, String)] = Request.query("journal" -> journal, "fiscalYearId" -> fiscalYearId, "entryDateFrom" -> entryDateFrom, "entryDateTo" -> entryDateTo, "accountNumber" -> accountNumber, "sourceId" -> sourceId, "postedAfter" -> postedAfter, "q" -> q, "isLettered" -> isLettered, "sort" -> sort, "limit" -> limit, "cursor" -> cursor, "includeTotal" -> includeTotal)
+}
+
+/** The query parameters of `getTrialBalance` (GET /organizations/{id}/reports/trial-balance).
+  *
+  * @param fiscalYearId The fiscal year (fiscalYear_<uuid>): its bounds; not with entryDateFrom or entryDateTo
+  * @param entryDateFrom The first day (YYYY-MM-DD), included
+  * @param entryDateTo The last day (YYYY-MM-DD), included
+  */
+final case class GetTrialBalanceParams(
+    fiscalYearId: Option[String] = None,
+    entryDateFrom: Option[String] = None,
+    entryDateTo: Option[String] = None
+) {
+  private[myle] def toQuery: List[(String, String)] = Request.query("fiscalYearId" -> fiscalYearId, "entryDateFrom" -> entryDateFrom, "entryDateTo" -> entryDateTo)
+}
+
+/** The query parameters of `getGeneralLedger` (GET /organizations/{id}/reports/general-ledger).
+  *
+  * @param accountNumber The account (its exact number: 411000)
+  * @param fiscalYearId The fiscal year (fiscalYear_<uuid>): its bounds; not with entryDateFrom or entryDateTo
+  * @param entryDateFrom The first day (YYYY-MM-DD), included
+  * @param entryDateTo The last day (YYYY-MM-DD), included
+  */
+final case class GetGeneralLedgerParams(
+    accountNumber: String,
+    fiscalYearId: Option[String] = None,
+    entryDateFrom: Option[String] = None,
+    entryDateTo: Option[String] = None
+) {
+  private[myle] def toQuery: List[(String, String)] = Request.query("accountNumber" -> accountNumber, "fiscalYearId" -> fiscalYearId, "entryDateFrom" -> entryDateFrom, "entryDateTo" -> entryDateTo)
+}
+
+/** The query parameters of `getFinancialStatements` (GET /organizations/{id}/reports/financial-statements).
+  *
+  * @param fiscalYearId The fiscal year (fiscalYear_<uuid>): its bounds; not with entryDateFrom or entryDateTo
+  * @param entryDateFrom The first day (YYYY-MM-DD), included
+  * @param entryDateTo The last day (YYYY-MM-DD), included
+  * @param sector The sector the PDF compares with: AGRICOLE, BTP, COMMERCE, INDUSTRIE, TRANSPORT,
+  *   HOTELLERIE_RESTAURATION, SERVICES, GENERAL
+  * @param allowIncomplete true: the file even while documents of the period have no entry
+  *   (accounting.ledger.incomplete otherwise)
+  */
+final case class GetFinancialStatementsParams(
+    fiscalYearId: Option[String] = None,
+    entryDateFrom: Option[String] = None,
+    entryDateTo: Option[String] = None,
+    sector: Option[ReportSector] = None,
+    allowIncomplete: Option[Boolean] = None
+) {
+  private[myle] def toQuery: List[(String, String)] = Request.query("fiscalYearId" -> fiscalYearId, "entryDateFrom" -> entryDateFrom, "entryDateTo" -> entryDateTo, "sector" -> sector, "allowIncomplete" -> allowIncomplete)
+}
+
+/** The query parameters of `downloadPdf` (`getFinancialStatements`, GET
+  * /organizations/{id}/reports/financial-statements with `Accept: application/pdf`).
+  *
+  * @param fiscalYearId The fiscal year (fiscalYear_<uuid>): its bounds; not with entryDateFrom or entryDateTo
+  * @param entryDateFrom The first day (YYYY-MM-DD), included
+  * @param entryDateTo The last day (YYYY-MM-DD), included
+  * @param sector The sector the PDF compares with: AGRICOLE, BTP, COMMERCE, INDUSTRIE, TRANSPORT,
+  *   HOTELLERIE_RESTAURATION, SERVICES, GENERAL
+  * @param allowIncomplete true: the file even while documents of the period have no entry
+  *   (accounting.ledger.incomplete otherwise)
+  */
+final case class GetFinancialStatementsPdfParams(
+    fiscalYearId: Option[String] = None,
+    entryDateFrom: Option[String] = None,
+    entryDateTo: Option[String] = None,
+    sector: Option[ReportSector] = None,
+    allowIncomplete: Option[Boolean] = None
+) {
+  private[myle] def toQuery: List[(String, String)] = Request.query("fiscalYearId" -> fiscalYearId, "entryDateFrom" -> entryDateFrom, "entryDateTo" -> entryDateTo, "sector" -> sector, "allowIncomplete" -> allowIncomplete)
+}
+
+/** The query parameters of `getVatReturn` (GET /organizations/{id}/reports/vat-return).
+  *
+  * @param fiscalYearId The fiscal year (fiscalYear_<uuid>): its bounds; not with entryDateFrom or entryDateTo
+  * @param entryDateFrom The first day (YYYY-MM-DD), included
+  * @param entryDateTo The last day (YYYY-MM-DD), included
+  */
+final case class GetVatReturnParams(
+    fiscalYearId: Option[String] = None,
+    entryDateFrom: Option[String] = None,
+    entryDateTo: Option[String] = None
+) {
+  private[myle] def toQuery: List[(String, String)] = Request.query("fiscalYearId" -> fiscalYearId, "entryDateFrom" -> entryDateFrom, "entryDateTo" -> entryDateTo)
+}
+
+/** The query parameters of `getFec` (`getFec`, GET /organizations/{id}/reports/fec with `Accept: text/plain`).
+  *
+  * @param fiscalYearId The fiscal year (fiscalYear_<uuid>): its bounds; not with entryDateFrom or entryDateTo
+  * @param entryDateFrom The first day (YYYY-MM-DD), included
+  * @param entryDateTo The last day (YYYY-MM-DD), included
+  * @param allowIncomplete true: the file even while documents of the period have no entry
+  *   (accounting.ledger.incomplete otherwise)
+  */
+final case class GetFecParams(
+    fiscalYearId: Option[String] = None,
+    entryDateFrom: Option[String] = None,
+    entryDateTo: Option[String] = None,
+    allowIncomplete: Option[Boolean] = None
+) {
+  private[myle] def toQuery: List[(String, String)] = Request.query("fiscalYearId" -> fiscalYearId, "entryDateFrom" -> entryDateFrom, "entryDateTo" -> entryDateTo, "allowIncomplete" -> allowIncomplete)
+}
+
+/** The query parameters of `getInvoiceAccountingExport` (`getInvoiceAccountingExport`, GET
+  * /organizations/{id}/reports/invoice-accounting-export with `Accept: text/plain`).
+  *
+  * @param exportFormat The format of the file: CEGID, ISACOMPTA, FEC, PENNYLANE, EBP, FULLL, SAGE, CIEL
+  * @param issueDateFrom The first issue date (YYYY-MM-DD), included
+  * @param issueDateTo The last issue date (YYYY-MM-DD), included
+  */
+final case class GetInvoiceAccountingExportParams(
+    exportFormat: ReportExportFormat,
+    issueDateFrom: String,
+    issueDateTo: String
+) {
+  private[myle] def toQuery: List[(String, String)] = Request.query("exportFormat" -> exportFormat, "issueDateFrom" -> issueDateFrom, "issueDateTo" -> issueDateTo)
+}
+
+/** The query parameters of `listVatDeclarations` (GET /organizations/{id}/vat-declarations).
+  *
+  * @param year The year (2026); this year by default
+  */
+final case class ListVatDeclarationsParams(
+    year: Option[Int] = None
+) {
+  private[myle] def toQuery: List[(String, String)] = Request.query("year" -> year)
+}
+
+/** The query parameters of `getVatDeclarationBoxSources` (GET
+  * /organizations/{id}/vat-declarations/{vatDeclarationId}/box-sources).
+  *
+  * @param boxId The box's id, as the declaration gives it (0979, 08-base…)
+  */
+final case class GetVatDeclarationBoxSourcesParams(
+    boxId: String
+) {
+  private[myle] def toQuery: List[(String, String)] = Request.query("boxId" -> boxId)
+}
+
+/** The parameters of `uploadJournalAttachment` (POST /organizations/{id}/journal-attachments): the file and its fields,
+  * sent as a `multipart/form-data` body.
+  *
+  * @param file The file. Its type is detected from its content, not only from the Content-Type of the part (a
+  *   `FileUpload`)
+  * @param filename The name to keep, as the client knows it. A client that percent-escapes the name of a part (React
+  *   Native) sends the real one here; absent, the part's own file name is used
+  * @param ttlSeconds Makes the attachment ephemeral: its file is deleted this many seconds after the note that sends
+  *   it is created, clamped to 60 seconds..90 days. Absent: kept for good
+  */
+final case class UploadJournalAttachmentParams(
+    file: FileUpload,
+    filename: Option[String] = None,
+    ttlSeconds: Option[Int] = None
+) {
+  private[myle] def toMultipart: MultipartBody =
+    MultipartBody("file", file, Request.query("filename" -> filename, "ttlSeconds" -> ttlSeconds))
+}
+
+/** The query parameters of `listChatChannels` (GET /organizations/{id}/chat-channels).
+  *
+  * @param archived true: the archived channels the caller may restore; the live ones when absent or false
+  */
+final case class ListChatChannelsParams(
+    archived: Option[Boolean] = None
+) {
+  private[myle] def toQuery: List[(String, String)] = Request.query("archived" -> archived)
+}
+
+/** The query parameters of `listChatDocumentReferences` (GET /organizations/{id}/chat-document-references).
+  *
+  * @param q The text to look for in the titles, two characters at least
+  * @param limit How many to return, 10 by default, 25 at most
+  */
+final case class ListChatDocumentReferencesParams(
+    q: String,
+    limit: Option[Int] = None
+) {
+  private[myle] def toQuery: List[(String, String)] = Request.query("q" -> q, "limit" -> limit)
 }

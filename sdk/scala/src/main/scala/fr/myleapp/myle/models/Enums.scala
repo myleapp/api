@@ -689,3 +689,163 @@ object IncomingEinvoiceStatus {
   implicit val decoder: Decoder[IncomingEinvoiceStatus] = Decoder.decodeString.map(IncomingEinvoiceStatus(_))
   implicit val encoder: Encoder[IncomingEinvoiceStatus] = Encoder.encodeString.contramap(_.value)
 }
+
+/** Entries of one of these journals (repeat it for several): VE, AC, BQ, CA, OD.
+  *
+  * Open: a value this SDK does not know yet may arrive and is kept (`isKnown` is false), so match with a default case.
+  */
+final case class JournalEntryJournal(value: String) {
+
+  /** Whether this SDK knows the value. */
+  def isKnown: Boolean = JournalEntryJournal.values.contains(this)
+
+  override def toString: String = value
+}
+
+object JournalEntryJournal {
+  val Ve: JournalEntryJournal = JournalEntryJournal("VE")
+  val Ac: JournalEntryJournal = JournalEntryJournal("AC")
+  val Bq: JournalEntryJournal = JournalEntryJournal("BQ")
+  val Ca: JournalEntryJournal = JournalEntryJournal("CA")
+  val Od: JournalEntryJournal = JournalEntryJournal("OD")
+
+  /** The values this SDK knows. */
+  val values: List[JournalEntryJournal] = List(Ve, Ac, Bq, Ca, Od)
+
+  implicit val decoder: Decoder[JournalEntryJournal] = Decoder.decodeString.map(JournalEntryJournal(_))
+  implicit val encoder: Encoder[JournalEntryJournal] = Encoder.encodeString.contramap(_.value)
+}
+
+/** entryDate, -entryDate, postedAt, -postedAt; entryDate by default. Ties are broken by the journal, the entry's number
+  * and the id.
+  *
+  * Open: a value this SDK does not know yet may arrive and is kept (`isKnown` is false), so match with a default case.
+  */
+final case class JournalEntrySort(value: String) {
+
+  /** Whether this SDK knows the value. */
+  def isKnown: Boolean = JournalEntrySort.values.contains(this)
+
+  override def toString: String = value
+}
+
+object JournalEntrySort {
+  val EntryDate: JournalEntrySort = JournalEntrySort("entryDate")
+  val EntryDateDesc: JournalEntrySort = JournalEntrySort("-entryDate")
+  val PostedAt: JournalEntrySort = JournalEntrySort("postedAt")
+  val PostedAtDesc: JournalEntrySort = JournalEntrySort("-postedAt")
+
+  /** The values this SDK knows. */
+  val values: List[JournalEntrySort] = List(EntryDate, EntryDateDesc, PostedAt, PostedAtDesc)
+
+  implicit val decoder: Decoder[JournalEntrySort] = Decoder.decodeString.map(JournalEntrySort(_))
+  implicit val encoder: Encoder[JournalEntrySort] = Encoder.encodeString.contramap(_.value)
+}
+
+/** Entries of one of these journals (repeat it for several): VE, AC, BQ, CA, OD.
+  *
+  * Open: a value this SDK does not know yet may arrive and is kept (`isKnown` is false), so match with a default case.
+  */
+final case class JournalLineJournal(value: String) {
+
+  /** Whether this SDK knows the value. */
+  def isKnown: Boolean = JournalLineJournal.values.contains(this)
+
+  override def toString: String = value
+}
+
+object JournalLineJournal {
+  val Ve: JournalLineJournal = JournalLineJournal("VE")
+  val Ac: JournalLineJournal = JournalLineJournal("AC")
+  val Bq: JournalLineJournal = JournalLineJournal("BQ")
+  val Ca: JournalLineJournal = JournalLineJournal("CA")
+  val Od: JournalLineJournal = JournalLineJournal("OD")
+
+  /** The values this SDK knows. */
+  val values: List[JournalLineJournal] = List(Ve, Ac, Bq, Ca, Od)
+
+  implicit val decoder: Decoder[JournalLineJournal] = Decoder.decodeString.map(JournalLineJournal(_))
+  implicit val encoder: Encoder[JournalLineJournal] = Encoder.encodeString.contramap(_.value)
+}
+
+/** entryDate, -entryDate; entryDate by default. Ties are broken by the journal, the entry's number and the id.
+  *
+  * Open: a value this SDK does not know yet may arrive and is kept (`isKnown` is false), so match with a default case.
+  */
+final case class JournalLineSort(value: String) {
+
+  /** Whether this SDK knows the value. */
+  def isKnown: Boolean = JournalLineSort.values.contains(this)
+
+  override def toString: String = value
+}
+
+object JournalLineSort {
+  val EntryDate: JournalLineSort = JournalLineSort("entryDate")
+  val EntryDateDesc: JournalLineSort = JournalLineSort("-entryDate")
+
+  /** The values this SDK knows. */
+  val values: List[JournalLineSort] = List(EntryDate, EntryDateDesc)
+
+  implicit val decoder: Decoder[JournalLineSort] = Decoder.decodeString.map(JournalLineSort(_))
+  implicit val encoder: Encoder[JournalLineSort] = Encoder.encodeString.contramap(_.value)
+}
+
+/** The sector the PDF compares with: AGRICOLE, BTP, COMMERCE, INDUSTRIE, TRANSPORT, HOTELLERIE_RESTAURATION, SERVICES,
+  * GENERAL.
+  *
+  * Open: a value this SDK does not know yet may arrive and is kept (`isKnown` is false), so match with a default case.
+  */
+final case class ReportSector(value: String) {
+
+  /** Whether this SDK knows the value. */
+  def isKnown: Boolean = ReportSector.values.contains(this)
+
+  override def toString: String = value
+}
+
+object ReportSector {
+  val Agricole: ReportSector = ReportSector("AGRICOLE")
+  val Btp: ReportSector = ReportSector("BTP")
+  val Commerce: ReportSector = ReportSector("COMMERCE")
+  val Industrie: ReportSector = ReportSector("INDUSTRIE")
+  val Transport: ReportSector = ReportSector("TRANSPORT")
+  val HotellerieRestauration: ReportSector = ReportSector("HOTELLERIE_RESTAURATION")
+  val Services: ReportSector = ReportSector("SERVICES")
+  val General: ReportSector = ReportSector("GENERAL")
+
+  /** The values this SDK knows. */
+  val values: List[ReportSector] = List(Agricole, Btp, Commerce, Industrie, Transport, HotellerieRestauration, Services, General)
+
+  implicit val decoder: Decoder[ReportSector] = Decoder.decodeString.map(ReportSector(_))
+  implicit val encoder: Encoder[ReportSector] = Encoder.encodeString.contramap(_.value)
+}
+
+/** The format of the file: CEGID, ISACOMPTA, FEC, PENNYLANE, EBP, FULLL, SAGE, CIEL.
+  *
+  * Open: a value this SDK does not know yet may arrive and is kept (`isKnown` is false), so match with a default case.
+  */
+final case class ReportExportFormat(value: String) {
+
+  /** Whether this SDK knows the value. */
+  def isKnown: Boolean = ReportExportFormat.values.contains(this)
+
+  override def toString: String = value
+}
+
+object ReportExportFormat {
+  val Cegid: ReportExportFormat = ReportExportFormat("CEGID")
+  val Isacompta: ReportExportFormat = ReportExportFormat("ISACOMPTA")
+  val Fec: ReportExportFormat = ReportExportFormat("FEC")
+  val Pennylane: ReportExportFormat = ReportExportFormat("PENNYLANE")
+  val Ebp: ReportExportFormat = ReportExportFormat("EBP")
+  val Fulll: ReportExportFormat = ReportExportFormat("FULLL")
+  val Sage: ReportExportFormat = ReportExportFormat("SAGE")
+  val Ciel: ReportExportFormat = ReportExportFormat("CIEL")
+
+  /** The values this SDK knows. */
+  val values: List[ReportExportFormat] = List(Cegid, Isacompta, Fec, Pennylane, Ebp, Fulll, Sage, Ciel)
+
+  implicit val decoder: Decoder[ReportExportFormat] = Decoder.decodeString.map(ReportExportFormat(_))
+  implicit val encoder: Encoder[ReportExportFormat] = Encoder.encodeString.contramap(_.value)
+}

@@ -8,6 +8,7 @@ use Myle\Core\ErrorFactory;
 use Myle\Exception\ApiException;
 use Myle\Exception\ErrorClasses;
 use Myle\FileDownload;
+use Myle\FileUpload;
 use Myle\MyleObject;
 use Myle\Page;
 use Myle\Paginator;
@@ -43,11 +44,18 @@ final class OperationsTest extends TestCase
     private function call(array $op): mixed
     {
         $call = Fixtures::map($op['call']);
+        $params = Fixtures::map($call['params']);
+        if (isset($op['upload'])) {
+            // The file is the fixture's bytes; the other members are its text fields.
+            $upload = Fixtures::map($op['upload']);
+            $params = [Fixtures::string($upload['fileField']) => FileUpload::fromContents(UploadTest::bytes($upload))]
+                + Fixtures::map($upload['fields']);
+        }
         $result = self::invoke(
             self::resourceOf($this->client(['maxRetries' => 0]), $op),
             Fixtures::string($call['method']),
             Fixtures::list($call['ids']),
-            Fixtures::map($call['params']),
+            $params,
         );
         if ($call['kind'] === 'list') {
             self::assertInstanceOf(Paginator::class, $result);
@@ -72,10 +80,15 @@ final class OperationsTest extends TestCase
         self::assertSame(Fixtures::apiVersion(), $request->getHeaderLine('Myle-API-Version'));
         self::assertStringStartsWith('sdk-php/', $request->getHeaderLine('Myle-Client'));
         self::assertSame('application/json', $request->getHeaderLine('Accept'));
-        // Objects as stdClass on both sides: an empty body must be `{}`, not `[]`.
-        self::assertEquals(Fixtures::bodyAsObjects(Fixtures::string($op['id'])), $this->mock->body(0));
-        if (Fixtures::string($op['method']) === 'PATCH' && $this->mock->body(0) !== null) {
-            self::assertSame('application/merge-patch+json', $request->getHeaderLine('Content-Type'));
+        if (isset($op['upload'])) {
+            UploadTest::assertUpload($request, Fixtures::map($op['upload']));
+            self::assertNotSame('', $request->getHeaderLine('Idempotency-Key'));
+        } else {
+            // Objects as stdClass on both sides: an empty body must be `{}`, not `[]`.
+            self::assertEquals(Fixtures::bodyAsObjects(Fixtures::string($op['id'])), $this->mock->body(0));
+            if (Fixtures::string($op['method']) === 'PATCH' && $this->mock->body(0) !== null) {
+                self::assertSame('application/merge-patch+json', $request->getHeaderLine('Content-Type'));
+            }
         }
 
         $success = Fixtures::map($op['success']);
@@ -136,7 +149,8 @@ final class OperationsTest extends TestCase
             self::assertSame(self::phpName(Fixtures::string($irName), $code), (new \ReflectionClass($class))->getShortName());
             self::assertSame($code, $class::CODE);
             $status = $class::STATUS;
-            $parent = is_int($status) ? ErrorFactory::STATUS_CLASSES[$status] : ApiException::class;
+            // A status without a class of its own (410) extends ApiException.
+            $parent = is_int($status) ? (ErrorFactory::STATUS_CLASSES[$status] ?? ApiException::class) : ApiException::class;
             self::assertSame($parent, get_parent_class($class), "{$class} extends {$parent} directly");
         }
     }

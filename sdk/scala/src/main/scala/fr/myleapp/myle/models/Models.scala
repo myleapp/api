@@ -6,6 +6,84 @@ import io.circe.{Decoder, Encoder, Json, JsonObject}
 
 import fr.myleapp.myle.{Codecs, MyleObject, Patch}
 
+/** The detail of this error.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param pending Documents of the period without their entry that Myle books on its next start
+  * @param missing Documents of the period without their entry that nothing books any more
+  */
+final case class AccountingLedgerIncompleteContext(
+    pending: Long,
+    missing: Long
+) extends MyleObject
+
+object AccountingLedgerIncompleteContext {
+  implicit lazy val decoder: Decoder[AccountingLedgerIncompleteContext] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[Long]("pending")
+      v1 <- c.get[Long]("missing")
+    } yield MyleObject.keep(AccountingLedgerIncompleteContext(v0, v1), c.value)
+  }
+}
+
+/** The detail of this error.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param categories The categories the caller's scope restricts: invoice, company…
+  */
+final case class AccountingLedgerTagScopedContext(
+    categories: List[String]
+) extends MyleObject
+
+object AccountingLedgerTagScopedContext {
+  implicit lazy val decoder: Decoder[AccountingLedgerTagScopedContext] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[List[String]]("categories")
+    } yield MyleObject.keep(AccountingLedgerTagScopedContext(v0), c.value)
+  }
+}
+
+/** The detail of this error.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param fiscalYearIds The fiscal years the period meets (fiscalYear_<uuid>), the oldest first
+  */
+final case class AccountingReportPeriodSpansFiscalYearsContext(
+    fiscalYearIds: List[String]
+) extends MyleObject
+
+object AccountingReportPeriodSpansFiscalYearsContext {
+  implicit lazy val decoder: Decoder[AccountingReportPeriodSpansFiscalYearsContext] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[List[String]]("fiscalYearIds")
+    } yield MyleObject.keep(AccountingReportPeriodSpansFiscalYearsContext(v0), c.value)
+  }
+}
+
+/** The detail of this error.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param limit The most it answers at once
+  * @param count How many the period holds
+  */
+final case class AccountingReportTooLargeContext(
+    limit: Long,
+    count: Long
+) extends MyleObject
+
+object AccountingReportTooLargeContext {
+  implicit lazy val decoder: Decoder[AccountingReportTooLargeContext] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[Long]("limit")
+      v1 <- c.get[Long]("count")
+    } yield MyleObject.keep(AccountingReportTooLargeContext(v0, v1), c.value)
+  }
+}
+
 /** A postal address to give a company.
   *
   * @param line1 The street
@@ -379,6 +457,37 @@ object Author {
   }
 }
 
+/** The balance sheet. netIncomeForYear: the income of classes 6 and 7 not yet carried into equity by a closing;
+  * totalLiabilities: the liabilities with it.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param assets assets
+  * @param totalAssets An amount of money: a decimal string and its ISO 4217 currency
+  * @param liabilities liabilities
+  * @param netIncomeForYear An amount of money: a decimal string and its ISO 4217 currency
+  * @param totalLiabilities An amount of money: a decimal string and its ISO 4217 currency
+  */
+final case class BalanceSheet(
+    assets: List[StatementLine],
+    totalAssets: Money,
+    liabilities: List[StatementLine],
+    netIncomeForYear: Money,
+    totalLiabilities: Money
+) extends MyleObject
+
+object BalanceSheet {
+  implicit lazy val decoder: Decoder[BalanceSheet] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[List[StatementLine]]("assets")
+      v1 <- c.get[Money]("totalAssets")
+      v2 <- c.get[List[StatementLine]]("liabilities")
+      v3 <- c.get[Money]("netIncomeForYear")
+      v4 <- c.get[Money]("totalLiabilities")
+    } yield MyleObject.keep(BalanceSheet(v0, v1, v2, v3, v4), c.value)
+  }
+}
+
 /** A barcode of an article (EAN-13, GTIN…).
   *
   * `raw` gives the JSON as received (unknown members included).
@@ -715,6 +824,38 @@ object BillingInvoiceRecipientUnsubscribedContext {
   *
   * `raw` gives the JSON as received (unknown members included).
   *
+  * @param reason Why: NOT_A_CREDIT_NOTE (no credit note issued here to cancel an invoice), NOT_NEGATIVE (its total
+  *   is not negative), STATUS (a draft, or a status that is not re-billed), STRIPE (imported from Stripe); with
+  *   issueAndSettle only: ALREADY_PAID (paid, even partly), NOT_PAYABLE (its status takes no settlement), EINVOICING
+  *   (it, or its customer, goes through the e-invoicing network: re-bill it as a draft), AMOUNT_MISMATCH (the new
+  *   invoice would not equal the credit note to the cent), NO_OTHER_CREDIT_NOTE (no second credit note cancels the
+  *   same invoice), TWIN_USED (that second credit note is used already, or by this same batch), TWIN_OUT_OF_SCOPE (it
+  *   is outside the caller's tag scope); an open list
+  * @param creditNoteAmount AMOUNT_MISMATCH: what the credit note refunds, all taxes included, positive; null for the
+  *   other reasons
+  * @param invoiceAmount AMOUNT_MISMATCH: what the new invoice would be worth, all taxes included; null for the other
+  *   reasons
+  */
+final case class BillingInvoiceReinvoiceSkippedContext(
+    reason: String,
+    creditNoteAmount: Option[Money],
+    invoiceAmount: Option[Money]
+) extends MyleObject
+
+object BillingInvoiceReinvoiceSkippedContext {
+  implicit lazy val decoder: Decoder[BillingInvoiceReinvoiceSkippedContext] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("reason")
+      v1 <- c.get[Option[Money]]("creditNoteAmount")
+      v2 <- c.get[Option[Money]]("invoiceAmount")
+    } yield MyleObject.keep(BillingInvoiceReinvoiceSkippedContext(v0, v1, v2), c.value)
+  }
+}
+
+/** The detail of this error.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
   * @param status The invoice's status (DRAFT, VALIDATED, PAID…)
   * @param to The status asked (SHARED, LOST, UNPAID)
   */
@@ -747,6 +888,1088 @@ object BillingPaymentNotRemovableContext {
     for {
       v0 <- c.get[String]("status")
     } yield MyleObject.keep(BillingPaymentNotRemovableContext(v0), c.value)
+  }
+}
+
+/** An account of the organization's chart of accounts (« plan comptable »).
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param id The account's id (chartAccount_<uuid>)
+  * @param object Always "chartAccount"
+  * @param number Its number, as entries carry it: 411000, 706000, 445710…
+  * @param label Its label, or null (an account taken from a FEC or typed on the fly often has only its number)
+  * @param accountClass Its class in the French chart (PCG), 1 to 8
+  * @param kind What it is used for: RECEIVABLE, PAYABLE, REVENUE, EXPENSE, VAT_COLLECTED, VAT_DEDUCTIBLE, TREASURY,
+  *   OTHER. An open enum
+  * @param vatRate The VAT rate of a VAT account, a decimal string in percent, or null
+  * @param isDefault Seeded from Myle's default chart (true) or added by the organization (false)
+  * @param createdAt When it was created (RFC 3339, UTC); an account carries no change date
+  */
+final case class ChartAccount(
+    id: String,
+    `object`: String,
+    number: String,
+    label: Option[String],
+    accountClass: Int,
+    kind: String,
+    vatRate: Option[String],
+    isDefault: Boolean,
+    createdAt: String
+) extends MyleObject
+
+object ChartAccount {
+  implicit lazy val decoder: Decoder[ChartAccount] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("id")
+      v1 <- c.get[String]("object")
+      v2 <- c.get[String]("number")
+      v3 <- c.get[Option[String]]("label")
+      v4 <- c.get[Int]("accountClass")
+      v5 <- c.get[String]("kind")
+      v6 <- c.get[Option[String]]("vatRate")
+      v7 <- c.get[Boolean]("isDefault")
+      v8 <- c.get[String]("createdAt")
+    } yield MyleObject.keep(ChartAccount(v0, v1, v2, v3, v4, v5, v6, v7, v8), c.value)
+  }
+}
+
+/** Which account the ledger books something to: a VAT rate, a payment method, the articles by default.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param id The mapping's id (chartAccountMapping_<uuid>)
+  * @param object Always "chartAccountMapping"
+  * @param type What is mapped: VAT_RATE (key: the rate, 20), VAT_DEDUCTIBLE (key: DEFAULT), PAYMENT_METHOD (key: the
+  *   method), PRODUCT_DEFAULT (key: DEFAULT, the articles without an account of their own). An open enum
+  * @param key The key mapped, as described by type
+  * @param accountNumber The account it is booked to (its number)
+  * @param createdAt When it was created (RFC 3339, UTC); a mapping carries no change date
+  */
+final case class ChartAccountMapping(
+    id: String,
+    `object`: String,
+    `type`: String,
+    key: String,
+    accountNumber: String,
+    createdAt: String
+) extends MyleObject
+
+object ChartAccountMapping {
+  implicit lazy val decoder: Decoder[ChartAccountMapping] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("id")
+      v1 <- c.get[String]("object")
+      v2 <- c.get[String]("type")
+      v3 <- c.get[String]("key")
+      v4 <- c.get[String]("accountNumber")
+      v5 <- c.get[String]("createdAt")
+    } yield MyleObject.keep(ChartAccountMapping(v0, v1, v2, v3, v4, v5), c.value)
+  }
+}
+
+/** A day of a channel's calendar and how many messages were written on it.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param day The day (YYYY-MM-DD, Europe/Paris)
+  * @param messageCount The messages written on it, the replies of threads included
+  */
+final case class ChatActivityDay(
+    day: String,
+    messageCount: Long
+) extends MyleObject
+
+object ChatActivityDay {
+  implicit lazy val decoder: Decoder[ChatActivityDay] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("day")
+      v1 <- c.get[Long]("messageCount")
+    } yield MyleObject.keep(ChatActivityDay(v0, v1), c.value)
+  }
+}
+
+/** The detail of this error.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param maxBytes The largest size accepted for this type, in bytes
+  * @param contentType The file's type
+  */
+final case class ChatAttachmentFileTooLargeContext(
+    maxBytes: Long,
+    contentType: String
+) extends MyleObject
+
+object ChatAttachmentFileTooLargeContext {
+  implicit lazy val decoder: Decoder[ChatAttachmentFileTooLargeContext] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[Long]("maxBytes")
+      v1 <- c.get[String]("contentType")
+    } yield MyleObject.keep(ChatAttachmentFileTooLargeContext(v0, v1), c.value)
+  }
+}
+
+/** The detail of this error.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param chatAttachmentId The attachment (chatAttachment_<uuid>)
+  */
+final case class ChatAttachmentNoTranscriptContext(
+    chatAttachmentId: String
+) extends MyleObject
+
+object ChatAttachmentNoTranscriptContext {
+  implicit lazy val decoder: Decoder[ChatAttachmentNoTranscriptContext] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("chatAttachmentId")
+    } yield MyleObject.keep(ChatAttachmentNoTranscriptContext(v0), c.value)
+  }
+}
+
+/** The detail of this error.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param contentType The attachment's type
+  */
+final case class ChatAttachmentNotAudioContext(
+    contentType: String
+) extends MyleObject
+
+object ChatAttachmentNotAudioContext {
+  implicit lazy val decoder: Decoder[ChatAttachmentNotAudioContext] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("contentType")
+    } yield MyleObject.keep(ChatAttachmentNotAudioContext(v0), c.value)
+  }
+}
+
+/** The detail of this error.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param contentType The attachment's type
+  */
+final case class ChatAttachmentNotRotatableContext(
+    contentType: String
+) extends MyleObject
+
+object ChatAttachmentNotRotatableContext {
+  implicit lazy val decoder: Decoder[ChatAttachmentNotRotatableContext] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("contentType")
+    } yield MyleObject.keep(ChatAttachmentNotRotatableContext(v0), c.value)
+  }
+}
+
+/** The detail of this error.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param quotaBytes The organization's ceiling, in bytes
+  */
+final case class ChatAttachmentStorageQuotaExceededContext(
+    quotaBytes: Long
+) extends MyleObject
+
+object ChatAttachmentStorageQuotaExceededContext {
+  implicit lazy val decoder: Decoder[ChatAttachmentStorageQuotaExceededContext] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[Long]("quotaBytes")
+    } yield MyleObject.keep(ChatAttachmentStorageQuotaExceededContext(v0), c.value)
+  }
+}
+
+/** The transcript of a voice note: asked for, then written by the speech-to-text service.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param chatAttachmentId The attachment (chatAttachment_<uuid>) it transcribes
+  * @param object Always "chatAttachmentTranscript"
+  * @param status PENDING while it runs, DONE, or FAILED (ask again to retry)
+  * @param text What was said, once DONE; null before
+  * @param language The language spoken (ISO 639-1), once DONE, or null
+  * @param model The model that transcribed, once DONE, or null
+  */
+final case class ChatAttachmentTranscript(
+    chatAttachmentId: String,
+    `object`: String,
+    status: String,
+    text: Option[String],
+    language: Option[String],
+    model: Option[String]
+) extends MyleObject
+
+object ChatAttachmentTranscript {
+  implicit lazy val decoder: Decoder[ChatAttachmentTranscript] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("chatAttachmentId")
+      v1 <- c.get[String]("object")
+      v2 <- c.get[String]("status")
+      v3 <- c.get[Option[String]]("text")
+      v4 <- c.get[Option[String]]("language")
+      v5 <- c.get[Option[String]]("model")
+    } yield MyleObject.keep(ChatAttachmentTranscript(v0, v1, v2, v3, v4, v5), c.value)
+  }
+}
+
+/** The detail of this error.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param contentType The file's type, as detected (its container is checked, not only the one declared)
+  */
+final case class ChatAttachmentTypeNotAllowedContext(
+    contentType: String
+) extends MyleObject
+
+object ChatAttachmentTypeNotAllowedContext {
+  implicit lazy val decoder: Decoder[ChatAttachmentTypeNotAllowedContext] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("contentType")
+    } yield MyleObject.keep(ChatAttachmentTypeNotAllowedContext(v0), c.value)
+  }
+}
+
+/** A person the caller blocked: their messages are hidden from the caller, they push nothing to them.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param object Always "chatBlockedUser"
+  * @param user Who wrote a note, put it in the journal, or is named in it: a person of the organization
+  * @param avatarUrl Their avatar, or null
+  */
+final case class ChatBlockedUser(
+    `object`: String,
+    user: PersonSummary,
+    avatarUrl: Option[String]
+) extends MyleObject
+
+object ChatBlockedUser {
+  implicit lazy val decoder: Decoder[ChatBlockedUser] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("object")
+      v1 <- c.get[PersonSummary]("user")
+      v2 <- c.get[Option[String]]("avatarUrl")
+    } yield MyleObject.keep(ChatBlockedUser(v0, v1, v2), c.value)
+  }
+}
+
+/** A discussion channel, as a creation, an edit, an archiving or a restoring answers it.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param id The channel's id (chatChannel_<uuid>)
+  * @param object Always "chatChannel"
+  * @param organizationId The organization it belongs to (organization_<uuid>)
+  * @param name The channel's name, unique among the organization's live channels
+  * @param topic What the channel is about, or null
+  * @param visibility PUBLIC (every member of the organization may join it) or SECRET (members only, invisible to
+  *   others)
+  * @param allowExternal true when external guests may be invited
+  * @param isArchived true while archived: read only, out of the lists
+  * @param isDefault true for the organization's default channel, which is never archived nor left
+  * @param createdById Who created it (user_<uuid>)
+  * @param createdAt When it was created (RFC 3339, UTC)
+  */
+final case class ChatChannel(
+    id: String,
+    `object`: String,
+    organizationId: String,
+    name: String,
+    topic: Option[String],
+    visibility: String,
+    allowExternal: Boolean,
+    isArchived: Boolean,
+    isDefault: Boolean,
+    createdById: String,
+    createdAt: String
+) extends MyleObject
+
+object ChatChannel {
+  implicit lazy val decoder: Decoder[ChatChannel] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("id")
+      v1 <- c.get[String]("object")
+      v2 <- c.get[String]("organizationId")
+      v3 <- c.get[String]("name")
+      v4 <- c.get[Option[String]]("topic")
+      v5 <- c.get[String]("visibility")
+      v6 <- c.get[Boolean]("allowExternal")
+      v7 <- c.get[Boolean]("isArchived")
+      v8 <- c.get[Boolean]("isDefault")
+      v9 <- c.get[String]("createdById")
+      v10 <- c.get[String]("createdAt")
+    } yield MyleObject.keep(ChatChannel(v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10), c.value)
+  }
+}
+
+/** A channel, its members and the caller's own membership.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param channel A discussion channel, as a creation, an edit, an archiving or a restoring answers it
+  * @param members members
+  * @param myRole ADMIN or MEMBER; null when the caller has not joined this public channel
+  * @param myNotificationLevel ALL, MENTIONS or MUTED; null when the caller has not joined
+  * @param myLastReadAt The caller's read mark (RFC 3339, UTC): where « nouveaux messages » starts. null: never read,
+  *   or not a member
+  */
+final case class ChatChannelDetail(
+    channel: ChatChannel,
+    members: List[ChatMember],
+    myRole: Option[String],
+    myNotificationLevel: Option[String],
+    myLastReadAt: Option[String]
+) extends MyleObject
+
+object ChatChannelDetail {
+  implicit lazy val decoder: Decoder[ChatChannelDetail] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[ChatChannel]("channel")
+      v1 <- c.get[List[ChatMember]]("members")
+      v2 <- c.get[Option[String]]("myRole")
+      v3 <- c.get[Option[String]]("myNotificationLevel")
+      v4 <- c.get[Option[String]]("myLastReadAt")
+    } yield MyleObject.keep(ChatChannelDetail(v0, v1, v2, v3, v4), c.value)
+  }
+}
+
+/** A row of a channel list: the channel with what the caller has of it (their role, their level, what they have not
+  * read). The caller's fields are null for a public channel they have not joined.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param id The channel's id (chatChannel_<uuid>)
+  * @param object Always "chatChannel"
+  * @param organizationId The organization it belongs to (organization_<uuid>)
+  * @param organizationName The organization's name, or null
+  * @param organizationLogoUrl The organization's logo, or null
+  * @param organizationColorPalette The organization's colors, [primary, dark, light], or null
+  * @param name name
+  * @param topic topic
+  * @param visibility PUBLIC or SECRET
+  * @param allowExternal allowExternal
+  * @param isArchived isArchived
+  * @param isDefault isDefault
+  * @param myRole ADMIN or MEMBER; null when the caller is not a member
+  * @param myNotificationLevel ALL, MENTIONS or MUTED; null when the caller is not a member
+  * @param isExternalMember true when the caller's membership is an external guest's; null when they are not a member
+  * @param unreadCount The messages after the caller's read mark, the replies of the threads left out
+  * @param unreadMentionCount Among them, the messages that name the caller
+  * @param firstUnreadMentionChatMessageId The oldest of them (chatMessage_<uuid>), or null
+  * @param memberCount memberCount
+  * @param lastMessageAt When the last message was written (RFC 3339, UTC), or null for an empty channel
+  * @param lastMessagePreview The last message as the list shows it, or null
+  * @param canManage true when the caller may rename, archive and restore the channel
+  */
+final case class ChatChannelSummary(
+    id: String,
+    `object`: String,
+    organizationId: String,
+    organizationName: Option[String],
+    organizationLogoUrl: Option[String],
+    organizationColorPalette: Option[List[String]],
+    name: String,
+    topic: Option[String],
+    visibility: String,
+    allowExternal: Boolean,
+    isArchived: Boolean,
+    isDefault: Boolean,
+    myRole: Option[String],
+    myNotificationLevel: Option[String],
+    isExternalMember: Option[Boolean],
+    unreadCount: Long,
+    unreadMentionCount: Long,
+    firstUnreadMentionChatMessageId: Option[String],
+    memberCount: Long,
+    lastMessageAt: Option[String],
+    lastMessagePreview: Option[String],
+    canManage: Option[Boolean]
+) extends MyleObject
+
+object ChatChannelSummary {
+  implicit lazy val decoder: Decoder[ChatChannelSummary] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("id")
+      v1 <- c.get[String]("object")
+      v2 <- c.get[String]("organizationId")
+      v3 <- c.get[Option[String]]("organizationName")
+      v4 <- c.get[Option[String]]("organizationLogoUrl")
+      v5 <- c.get[Option[List[String]]]("organizationColorPalette")
+      v6 <- c.get[String]("name")
+      v7 <- c.get[Option[String]]("topic")
+      v8 <- c.get[String]("visibility")
+      v9 <- c.get[Boolean]("allowExternal")
+      v10 <- c.get[Boolean]("isArchived")
+      v11 <- c.get[Boolean]("isDefault")
+      v12 <- c.get[Option[String]]("myRole")
+      v13 <- c.get[Option[String]]("myNotificationLevel")
+      v14 <- c.get[Option[Boolean]]("isExternalMember")
+      v15 <- c.get[Long]("unreadCount")
+      v16 <- c.get[Long]("unreadMentionCount")
+      v17 <- c.get[Option[String]]("firstUnreadMentionChatMessageId")
+      v18 <- c.get[Long]("memberCount")
+      v19 <- c.get[Option[String]]("lastMessageAt")
+      v20 <- c.get[Option[String]]("lastMessagePreview")
+      v21 <- c.get[Option[Boolean]]("canManage")
+    } yield MyleObject.keep(ChatChannelSummary(v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14, v15, v16, v17, v18, v19, v20, v21), c.value)
+  }
+}
+
+/** A document a message's body refers to with a #[d:type:id] token, as the caller may read it.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param id The document's id (invoice_<uuid>, deliveryNote_<uuid>…)
+  * @param type The word of the body's token: invoice, quotation…
+  * @param title Its title, only when the caller may open the document; null otherwise
+  * @param status ok, deleted, trashed or restricted (the caller may not open it). An open enum
+  * @param titleSnapshot The title the document had when the message was written, for a deleted or trashed one the
+  *   caller could open
+  */
+final case class ChatDocumentRef(
+    id: String,
+    `type`: String,
+    title: Option[String],
+    status: String,
+    titleSnapshot: Option[String]
+) extends MyleObject
+
+object ChatDocumentRef {
+  implicit lazy val decoder: Decoder[ChatDocumentRef] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("id")
+      v1 <- c.get[String]("type")
+      v2 <- c.get[Option[String]]("title")
+      v3 <- c.get[String]("status")
+      v4 <- c.get[Option[String]]("titleSnapshot")
+    } yield MyleObject.keep(ChatDocumentRef(v0, v1, v2, v3, v4), c.value)
+  }
+}
+
+/** A document the composer may refer to with `#`.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param object Always "chatDocumentReference"
+  * @param id The document's id (invoice_<uuid>, company_<uuid>…)
+  * @param type What it is: invoice, quotation, company… (the word of the #[d:type:id] token)
+  * @param title title
+  * @param subtitle A second line, or null
+  * @param meta A third line (an amount, a date), or null
+  */
+final case class ChatDocumentReference(
+    `object`: String,
+    id: String,
+    `type`: String,
+    title: String,
+    subtitle: Option[String],
+    meta: Option[String]
+) extends MyleObject
+
+object ChatDocumentReference {
+  implicit lazy val decoder: Decoder[ChatDocumentReference] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("object")
+      v1 <- c.get[String]("id")
+      v2 <- c.get[String]("type")
+      v3 <- c.get[String]("title")
+      v4 <- c.get[Option[String]]("subtitle")
+      v5 <- c.get[Option[String]]("meta")
+    } yield MyleObject.keep(ChatDocumentReference(v0, v1, v2, v3, v4, v5), c.value)
+  }
+}
+
+/** « À traiter »: what is waiting for the caller, newest first.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param object Always "chatInbox"
+  * @param items The first items, 20 by default, 50 at most
+  * @param total How many items there are in all (up to a bound)
+  */
+final case class ChatInbox(
+    `object`: String,
+    items: List[ChatInboxItem],
+    total: Int
+) extends MyleObject
+
+object ChatInbox {
+  implicit lazy val decoder: Decoder[ChatInbox] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("object")
+      v1 <- c.get[List[ChatInboxItem]]("items")
+      v2 <- c.get[Int]("total")
+    } yield MyleObject.keep(ChatInbox(v0, v1, v2), c.value)
+  }
+}
+
+/** One thing waiting for the caller: a message that quotes them, a reply in a thread they follow, a journal note that
+  * names them.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param kind mention, threadReply or journalMention. An open enum
+  * @param chatChannelId The channel (chatChannel_<uuid>); null for a journal note
+  * @param organizationId The organization (organization_<uuid>)
+  * @param organizationName organizationName
+  * @param chatMessageId The message (chatMessage_<uuid>); null for a journal note
+  * @param journalNoteId The journal note (journalNote_<uuid>); null for a message
+  * @param threadRootChatMessageId The root of the thread (chatMessage_<uuid>), for a reply or a quote inside a
+  *   thread; else null
+  * @param author Who wrote a note, put it in the journal, or is named in it: a person of the organization
+  * @param authorAvatarUrl authorAvatarUrl
+  * @param bodyPreview The text as the lists show it, names for the @ tokens, cut at 120 characters
+  * @param createdAt When it was written (RFC 3339, UTC)
+  */
+final case class ChatInboxItem(
+    kind: String,
+    chatChannelId: Option[String],
+    organizationId: String,
+    organizationName: String,
+    chatMessageId: Option[String],
+    journalNoteId: Option[String],
+    threadRootChatMessageId: Option[String],
+    author: PersonSummary,
+    authorAvatarUrl: Option[String],
+    bodyPreview: String,
+    createdAt: String
+) extends MyleObject
+
+object ChatInboxItem {
+  implicit lazy val decoder: Decoder[ChatInboxItem] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("kind")
+      v1 <- c.get[Option[String]]("chatChannelId")
+      v2 <- c.get[String]("organizationId")
+      v3 <- c.get[String]("organizationName")
+      v4 <- c.get[Option[String]]("chatMessageId")
+      v5 <- c.get[Option[String]]("journalNoteId")
+      v6 <- c.get[Option[String]]("threadRootChatMessageId")
+      v7 <- c.get[PersonSummary]("author")
+      v8 <- c.get[Option[String]]("authorAvatarUrl")
+      v9 <- c.get[String]("bodyPreview")
+      v10 <- c.get[String]("createdAt")
+    } yield MyleObject.keep(ChatInboxItem(v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10), c.value)
+  }
+}
+
+/** The card of a link posted in a message.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param url The link
+  * @param siteName siteName
+  * @param title title
+  * @param description description
+  * @param imageUrl An image of the page, or null
+  * @param faviconUrl The site's icon, or null
+  */
+final case class ChatLinkPreview(
+    url: String,
+    siteName: Option[String],
+    title: Option[String],
+    description: Option[String],
+    imageUrl: Option[String],
+    faviconUrl: Option[String]
+) extends MyleObject
+
+object ChatLinkPreview {
+  implicit lazy val decoder: Decoder[ChatLinkPreview] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("url")
+      v1 <- c.get[Option[String]]("siteName")
+      v2 <- c.get[Option[String]]("title")
+      v3 <- c.get[Option[String]]("description")
+      v4 <- c.get[Option[String]]("imageUrl")
+      v5 <- c.get[Option[String]]("faviconUrl")
+    } yield MyleObject.keep(ChatLinkPreview(v0, v1, v2, v3, v4, v5), c.value)
+  }
+}
+
+/** A member of a channel.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param object Always "chatMember"
+  * @param user Who wrote a note, put it in the journal, or is named in it: a person of the organization
+  * @param avatarUrl The member's avatar, or null (clients show initials)
+  * @param role ADMIN or MEMBER
+  * @param isExternal true for an external guest, who holds no membership of the organization
+  */
+final case class ChatMember(
+    `object`: String,
+    user: PersonSummary,
+    avatarUrl: Option[String],
+    role: String,
+    isExternal: Boolean
+) extends MyleObject
+
+object ChatMember {
+  implicit lazy val decoder: Decoder[ChatMember] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("object")
+      v1 <- c.get[PersonSummary]("user")
+      v2 <- c.get[Option[String]]("avatarUrl")
+      v3 <- c.get[String]("role")
+      v4 <- c.get[Boolean]("isExternal")
+    } yield MyleObject.keep(ChatMember(v0, v1, v2, v3, v4), c.value)
+  }
+}
+
+/** A message of a channel. sender: who wrote it (for a service line, the person concerned); mentions: every member the
+  * body names, with the name to show, whether they are still in the channel or not. body keeps its inline tokens as
+  * they are stored: @[u:<userId>] names a member, #[d:<type>:<id>] a document (its stored id). A message deleted keeps
+  * its place with an empty body and isDeleted. A service line (« a rejoint le canal ») has a systemEvent and no body.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param id The message's id (chatMessage_<uuid>)
+  * @param object Always "chatMessage"
+  * @param chatChannelId The channel it was written in (chatChannel_<uuid>)
+  * @param organizationId The channel's organization (organization_<uuid>)
+  * @param sender Who wrote it (for a service line, the person concerned).
+  * @param senderAvatarUrl The sender's avatar, or null (clients show initials)
+  * @param isSenderExternal true when the sender is an external guest
+  * @param body The text, with its inline tokens; empty for a message made of files, or deleted
+  * @param replyTo The message this one quotes, or null
+  * @param mentions Every member the body names, with the name to show, whether they are still in the channel or not.
+  * @param notifiedUserIds Among them, the people the message notified: the members of the channel when it was
+  *   written
+  * @param documentRefs documentRefs
+  * @param attachments attachments
+  * @param reactions reactions
+  * @param createdAt When it was written (RFC 3339, UTC)
+  * @param editedAt When its body was last edited (RFC 3339, UTC), or null if never
+  * @param journalNote The journal note that consigns it, or null; withheld from a reader without the journal's right
+  * @param isDeleted isDeleted
+  * @param systemEvent JOINED or LEFT for a service line, null for a message. An open enum
+  * @param clientKey The key the sender's offline queue gave it, to recognize the message it drew, or null
+  * @param parentChatMessageId For a reply in a thread, the thread's root (chatMessage_<uuid>); null for a message of
+  *   the flow
+  * @param thread On a root with at least one reply: its thread; null otherwise
+  */
+final case class ChatMessage(
+    id: String,
+    `object`: String,
+    chatChannelId: String,
+    organizationId: String,
+    sender: PersonSummary,
+    senderAvatarUrl: Option[String],
+    isSenderExternal: Boolean,
+    body: String,
+    replyTo: Option[ChatReplyPreview],
+    mentions: List[PersonSummary],
+    notifiedUserIds: List[String],
+    documentRefs: List[ChatDocumentRef],
+    attachments: List[ChatMessageAttachment],
+    reactions: List[ChatReaction],
+    createdAt: String,
+    editedAt: Option[String],
+    journalNote: Option[ChatMessageJournalLink],
+    isDeleted: Boolean,
+    systemEvent: Option[String],
+    clientKey: Option[String],
+    parentChatMessageId: Option[String],
+    thread: Option[ChatThreadSummary]
+) extends MyleObject
+
+object ChatMessage {
+  implicit lazy val decoder: Decoder[ChatMessage] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("id")
+      v1 <- c.get[String]("object")
+      v2 <- c.get[String]("chatChannelId")
+      v3 <- c.get[String]("organizationId")
+      v4 <- c.get[PersonSummary]("sender")
+      v5 <- c.get[Option[String]]("senderAvatarUrl")
+      v6 <- c.get[Boolean]("isSenderExternal")
+      v7 <- c.get[String]("body")
+      v8 <- c.get[Option[ChatReplyPreview]]("replyTo")
+      v9 <- c.get[List[PersonSummary]]("mentions")
+      v10 <- c.get[List[String]]("notifiedUserIds")
+      v11 <- c.get[List[ChatDocumentRef]]("documentRefs")
+      v12 <- c.get[List[ChatMessageAttachment]]("attachments")
+      v13 <- c.get[List[ChatReaction]]("reactions")
+      v14 <- c.get[String]("createdAt")
+      v15 <- c.get[Option[String]]("editedAt")
+      v16 <- c.get[Option[ChatMessageJournalLink]]("journalNote")
+      v17 <- c.get[Boolean]("isDeleted")
+      v18 <- c.get[Option[String]]("systemEvent")
+      v19 <- c.get[Option[String]]("clientKey")
+      v20 <- c.get[Option[String]]("parentChatMessageId")
+      v21 <- c.get[Option[ChatThreadSummary]]("thread")
+    } yield MyleObject.keep(ChatMessage(v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14, v15, v16, v17, v18, v19, v20, v21), c.value)
+  }
+}
+
+/** A file shown on a message.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param id chatAttachment_<uuid>
+  * @param object Always "chatAttachment"
+  * @param url Where the file is served from; empty once the file expired
+  * @param filename The file's name
+  * @param contentType Its media type
+  * @param size Its size in bytes
+  * @param width The pixel width of an image, or null
+  * @param height The pixel height of an image, or null
+  * @param isImage true for an image
+  * @param expiresAt When an ephemeral file is deleted (RFC 3339, UTC), or null for a permanent one
+  * @param isExpired true once the file was deleted: nothing is left to open
+  * @param transcript A voice note's transcript, once somebody asked for it
+  */
+final case class ChatMessageAttachment(
+    id: String,
+    `object`: String,
+    url: String,
+    filename: String,
+    contentType: String,
+    size: Long,
+    width: Option[Int],
+    height: Option[Int],
+    isImage: Boolean,
+    expiresAt: Option[String],
+    isExpired: Boolean,
+    transcript: Option[JournalTranscript]
+) extends MyleObject
+
+object ChatMessageAttachment {
+  implicit lazy val decoder: Decoder[ChatMessageAttachment] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("id")
+      v1 <- c.get[String]("object")
+      v2 <- c.get[String]("url")
+      v3 <- c.get[String]("filename")
+      v4 <- c.get[String]("contentType")
+      v5 <- c.get[Long]("size")
+      v6 <- c.get[Option[Int]]("width")
+      v7 <- c.get[Option[Int]]("height")
+      v8 <- c.get[Boolean]("isImage")
+      v9 <- c.get[Option[String]]("expiresAt")
+      v10 <- c.get[Boolean]("isExpired")
+      v11 <- c.get[Option[JournalTranscript]]("transcript")
+    } yield MyleObject.keep(ChatMessageAttachment(v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11), c.value)
+  }
+}
+
+/** The detail of this error.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param journalNoteId The note that consigns it (journalNote_<uuid>)
+  */
+final case class ChatMessageConsignedInJournalContext(
+    journalNoteId: String
+) extends MyleObject
+
+object ChatMessageConsignedInJournalContext {
+  implicit lazy val decoder: Decoder[ChatMessageConsignedInJournalContext] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("journalNoteId")
+    } yield MyleObject.keep(ChatMessageConsignedInJournalContext(v0), c.value)
+  }
+}
+
+/** The detail of this error.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param minutes How long a message may be edited, in minutes
+  */
+final case class ChatMessageEditWindowExpiredContext(
+    minutes: Long
+) extends MyleObject
+
+object ChatMessageEditWindowExpiredContext {
+  implicit lazy val decoder: Decoder[ChatMessageEditWindowExpiredContext] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[Long]("minutes")
+    } yield MyleObject.keep(ChatMessageEditWindowExpiredContext(v0), c.value)
+  }
+}
+
+/** The journal note that consigns it, or null; withheld from a reader without the journal's right.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param journalNoteId The note (journalNote_<uuid>)
+  * @param consignedBy Who wrote a note, put it in the journal, or is named in it: a person of the organization
+  * @param consignedAt When it was consigned (RFC 3339, UTC)
+  */
+final case class ChatMessageJournalLink(
+    journalNoteId: String,
+    consignedBy: PersonSummary,
+    consignedAt: String
+) extends MyleObject
+
+object ChatMessageJournalLink {
+  implicit lazy val decoder: Decoder[ChatMessageJournalLink] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("journalNoteId")
+      v1 <- c.get[PersonSummary]("consignedBy")
+      v2 <- c.get[String]("consignedAt")
+    } yield MyleObject.keep(ChatMessageJournalLink(v0, v1, v2), c.value)
+  }
+}
+
+/** A page of a channel's flow, the newest message first. nextCursor goes back in time (the cursor query), absent on the
+  * oldest page; newerCursor goes forward (the newerThan query) from the newest message of the page.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param data data
+  * @param nextCursor Pass it as `cursor` to read the messages before this page; absent when there are none
+  * @param newerCursor Pass it as `newerThan` to read the messages after this page; absent for an empty page
+  */
+final case class ChatMessagePage(
+    data: List[ChatMessage],
+    nextCursor: Option[String],
+    newerCursor: Option[String]
+) extends MyleObject
+
+object ChatMessagePage {
+  implicit lazy val decoder: Decoder[ChatMessagePage] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[List[ChatMessage]]("data")
+      v1 <- c.get[Option[String]]("nextCursor")
+      v2 <- c.get[Option[String]]("newerCursor")
+    } yield MyleObject.keep(ChatMessagePage(v0, v1, v2), c.value)
+  }
+}
+
+/** The caller's notification level on a channel.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param level ALL (every message), MENTIONS (what names the caller) or MUTED (nothing)
+  */
+final case class ChatNotificationSetting(
+    level: String
+) extends MyleObject
+
+object ChatNotificationSetting {
+  implicit lazy val decoder: Decoder[ChatNotificationSetting] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("level")
+    } yield MyleObject.keep(ChatNotificationSetting(v0), c.value)
+  }
+
+  implicit lazy val encoder: Encoder.AsObject[ChatNotificationSetting] = Encoder.AsObject.instance { v =>
+    JsonObject.fromIterable(
+      List(
+        Codecs.required("level", v.level),
+      ).flatten
+    )
+  }
+}
+
+/** The people who reacted to a message with one emoji.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param emoji The emoji
+  * @param count How many people reacted with it
+  * @param isMine true when the caller is one of them
+  */
+final case class ChatReaction(
+    emoji: String,
+    count: Long,
+    isMine: Boolean
+) extends MyleObject
+
+object ChatReaction {
+  implicit lazy val decoder: Decoder[ChatReaction] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("emoji")
+      v1 <- c.get[Long]("count")
+      v2 <- c.get[Boolean]("isMine")
+    } yield MyleObject.keep(ChatReaction(v0, v1, v2), c.value)
+  }
+}
+
+/** « Vu par »: when a member last opened a channel.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param object Always "chatReadReceipt"
+  * @param user Who wrote a note, put it in the journal, or is named in it: a person of the organization
+  * @param avatarUrl The member's avatar, or null
+  * @param readAt The member's read mark (RFC 3339, UTC): they have seen the messages created at or before it
+  */
+final case class ChatReadReceipt(
+    `object`: String,
+    user: PersonSummary,
+    avatarUrl: Option[String],
+    readAt: String
+) extends MyleObject
+
+object ChatReadReceipt {
+  implicit lazy val decoder: Decoder[ChatReadReceipt] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("object")
+      v1 <- c.get[PersonSummary]("user")
+      v2 <- c.get[Option[String]]("avatarUrl")
+      v3 <- c.get[String]("readAt")
+    } yield MyleObject.keep(ChatReadReceipt(v0, v1, v2, v3), c.value)
+  }
+}
+
+/** The message this one quotes, or null.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param id The quoted message (chatMessage_<uuid>)
+  * @param senderName Its sender's name
+  * @param excerpt Its text, already rendered and cut: display text, never markup
+  * @param isDeleted true when the quoted message was deleted since
+  */
+final case class ChatReplyPreview(
+    id: String,
+    senderName: String,
+    excerpt: String,
+    isDeleted: Boolean
+) extends MyleObject
+
+object ChatReplyPreview {
+  implicit lazy val decoder: Decoder[ChatReplyPreview] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("id")
+      v1 <- c.get[String]("senderName")
+      v2 <- c.get[String]("excerpt")
+      v3 <- c.get[Boolean]("isDeleted")
+    } yield MyleObject.keep(ChatReplyPreview(v0, v1, v2, v3), c.value)
+  }
+}
+
+/** An open thread: its root, then its replies, the oldest first (the last 500 at most).
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param object Always "chatThread"
+  * @param root A message of a channel. sender: who wrote it (for a service line, the person concerned); mentions:
+  *   every member the body names, with the name to show, whether they are still in the channel or not. body keeps its
+  *   inline tokens as they are stored: @[u:<userId>] names a member, #[d:<type>:<id>] a document (its stored id). A
+  *   message deleted keeps its place with an empty body and isDeleted. A service line (« a rejoint le canal ») has a
+  *   systemEvent and no body.
+  * @param replies replies
+  */
+final case class ChatThread(
+    `object`: String,
+    root: ChatMessage,
+    replies: List[ChatMessage]
+) extends MyleObject
+
+object ChatThread {
+  implicit lazy val decoder: Decoder[ChatThread] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("object")
+      v1 <- c.get[ChatMessage]("root")
+      v2 <- c.get[List[ChatMessage]]("replies")
+    } yield MyleObject.keep(ChatThread(v0, v1, v2), c.value)
+  }
+}
+
+/** Someone who replied in a thread.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param user Who wrote a note, put it in the journal, or is named in it: a person of the organization
+  * @param avatarUrl Their avatar, or null
+  */
+final case class ChatThreadParticipant(
+    user: PersonSummary,
+    avatarUrl: Option[String]
+) extends MyleObject
+
+object ChatThreadParticipant {
+  implicit lazy val decoder: Decoder[ChatThreadParticipant] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[PersonSummary]("user")
+      v1 <- c.get[Option[String]]("avatarUrl")
+    } yield MyleObject.keep(ChatThreadParticipant(v0, v1), c.value)
+  }
+}
+
+/** On a root with at least one reply: its thread; null otherwise.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param replyCount The replies, the deleted ones not counted
+  * @param lastReplyAt When the last reply was written (RFC 3339, UTC), or null
+  * @param participants The three last people who replied, the most recent first
+  * @param isFollowing true when the caller follows the thread, explicitly or by having written in it
+  * @param unreadCount The replies after the caller's read mark of the thread
+  */
+final case class ChatThreadSummary(
+    replyCount: Long,
+    lastReplyAt: Option[String],
+    participants: List[ChatThreadParticipant],
+    isFollowing: Option[Boolean],
+    unreadCount: Long
+) extends MyleObject
+
+object ChatThreadSummary {
+  implicit lazy val decoder: Decoder[ChatThreadSummary] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[Long]("replyCount")
+      v1 <- c.get[Option[String]]("lastReplyAt")
+      v2 <- c.get[List[ChatThreadParticipant]]("participants")
+      v3 <- c.get[Option[Boolean]]("isFollowing")
+      v4 <- c.get[Long]("unreadCount")
+    } yield MyleObject.keep(ChatThreadSummary(v0, v1, v2, v3, v4), c.value)
+  }
+}
+
+/** What the caller has not read in one organization's discussions.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param organizationId The organization (organization_<uuid>)
+  * @param unreadCount The unread messages of its channels
+  */
+final case class ChatUnreadOrganization(
+    organizationId: String,
+    unreadCount: Long
+) extends MyleObject
+
+object ChatUnreadOrganization {
+  implicit lazy val decoder: Decoder[ChatUnreadOrganization] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("organizationId")
+      v1 <- c.get[Long]("unreadCount")
+    } yield MyleObject.keep(ChatUnreadOrganization(v0, v1), c.value)
+  }
+}
+
+/** What the caller has not read yet of the channels they see, across their organizations.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param object Always "chatUnreadSummary"
+  * @param unreadCount The unread messages, all organizations together
+  * @param mentionCount Among them, the messages that name the caller
+  * @param organizations Per organization; one with nothing unread is absent
+  */
+final case class ChatUnreadSummary(
+    `object`: String,
+    unreadCount: Long,
+    mentionCount: Long,
+    organizations: List[ChatUnreadOrganization]
+) extends MyleObject
+
+object ChatUnreadSummary {
+  implicit lazy val decoder: Decoder[ChatUnreadSummary] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("object")
+      v1 <- c.get[Long]("unreadCount")
+      v2 <- c.get[Long]("mentionCount")
+      v3 <- c.get[List[ChatUnreadOrganization]]("organizations")
+    } yield MyleObject.keep(ChatUnreadSummary(v0, v1, v2, v3), c.value)
   }
 }
 
@@ -1349,6 +2572,70 @@ object CreateBatchPayments {
   }
 }
 
+/** A channel to create.
+  *
+  * @param name The channel's name, 1 to 60 characters, unique among the organization's live channels
+  * @param visibility PUBLIC (every member of the organization may join it) or SECRET (members only)
+  * @param topic What the channel is about, or absent
+  * @param memberIds Members to add besides the caller, who is its first administrator (user_<uuid>). Only members of
+  *   the organization are added, and not those who blocked the caller: the others are left out without a word
+  */
+final case class CreateChatChannel(
+    name: String,
+    visibility: String,
+    topic: Option[String] = None,
+    memberIds: Option[List[String]] = None
+)
+
+object CreateChatChannel {
+  implicit lazy val encoder: Encoder.AsObject[CreateChatChannel] = Encoder.AsObject.instance { v =>
+    JsonObject.fromIterable(
+      List(
+        Codecs.required("name", v.name),
+        Codecs.required("visibility", v.visibility),
+        Codecs.optional("topic", v.topic),
+        Codecs.optional("memberIds", v.memberIds),
+      ).flatten
+    )
+  }
+}
+
+/** A message to write. Text and/or chatAttachmentIds: a message made of files alone is fine, one made of nothing is
+  * refused.
+  *
+  * @param body The text, at most 4000 characters, with its inline tokens (@[u:<userId>], #[d:<type>:<id>])
+  * @param parentChatMessageId The root of the thread this message replies in (chatMessage_<uuid>), in this channel.
+  *   A reply to a reply attaches to the root. The message then lives in the thread, not in the flow
+  * @param replyToChatMessageId The message this one quotes (chatMessage_<uuid>), in this channel; ignored when
+  *   parentChatMessageId is sent: the thread says what one replies to
+  * @param chatAttachmentIds Uploaded files to attach (chatAttachment_<uuid>), at most ten, your own and not yet
+  *   attached
+  * @param clientKey A key of the caller's own choosing, at most 80 characters, for an offline queue: the same key
+  *   from the same member in this channel answers the message it made, with 200, and nothing is sent twice. It comes
+  *   back on the message and on the live event, which is how the client recognizes its own
+  */
+final case class CreateChatMessage(
+    body: Option[String] = None,
+    parentChatMessageId: Option[String] = None,
+    replyToChatMessageId: Option[String] = None,
+    chatAttachmentIds: Option[List[String]] = None,
+    clientKey: Option[String] = None
+)
+
+object CreateChatMessage {
+  implicit lazy val encoder: Encoder.AsObject[CreateChatMessage] = Encoder.AsObject.instance { v =>
+    JsonObject.fromIterable(
+      List(
+        Codecs.optional("body", v.body),
+        Codecs.optional("parentChatMessageId", v.parentChatMessageId),
+        Codecs.optional("replyToChatMessageId", v.replyToChatMessageId),
+        Codecs.optional("chatAttachmentIds", v.chatAttachmentIds),
+        Codecs.optional("clientKey", v.clientKey),
+      ).flatten
+    )
+  }
+}
+
 /** A new company. type: BUSINESS_FR (the default; a SIREN, a SIRET or a VAT number is then required), CONSUMER,
   * FOREIGN. headquartersAddress: its registered office; billingAddress: where its invoices are sent, when not to its
   * headquarters. discountPercentage: a decimal string from 0 to 100.
@@ -1481,6 +2768,41 @@ object CreateInvoice {
         Codecs.required("lines", v.lines),
         Codecs.optional("description", v.description),
         Codecs.optional("tags", v.tags),
+      ).flatten
+    )
+  }
+}
+
+/** A note to file. Free-standing: body and/or journalAttachmentIds. Consigned: sourceChatMessageId (a chat message),
+  * whose text is the body unless one is sent. A note made of files alone is fine; one made of nothing is refused.
+  *
+  * @param body The text, at most 4000 characters, with its inline tokens (@[u:<userId>], #hashtags…)
+  * @param noteDate The day to file it under (YYYY-MM-DD): today (Paris) when absent, within ten years back and a
+  *   year ahead
+  * @param sourceChatMessageId Consign this chat message (chatMessage_<uuid>): the note takes its text, its author
+  *   and points at it. A message is consigned once: asking again answers the first note with 200
+  * @param journalAttachmentIds Uploaded files to attach (journalAttachment_<uuid>), at most ten, your own and not
+  *   yet attached
+  * @param clientKey A key of the caller's own choosing, at most 80 characters, for an offline queue: the same key
+  *   from the same member answers the note it made, with 200
+  */
+final case class CreateJournalNote(
+    body: Option[String] = None,
+    noteDate: Option[String] = None,
+    sourceChatMessageId: Option[String] = None,
+    journalAttachmentIds: Option[List[String]] = None,
+    clientKey: Option[String] = None
+)
+
+object CreateJournalNote {
+  implicit lazy val encoder: Encoder.AsObject[CreateJournalNote] = Encoder.AsObject.instance { v =>
+    JsonObject.fromIterable(
+      List(
+        Codecs.optional("body", v.body),
+        Codecs.optional("noteDate", v.noteDate),
+        Codecs.optional("sourceChatMessageId", v.sourceChatMessageId),
+        Codecs.optional("journalAttachmentIds", v.journalAttachmentIds),
+        Codecs.optional("clientKey", v.clientKey),
       ).flatten
     )
   }
@@ -2953,6 +4275,223 @@ object ExtendQuotation {
   }
 }
 
+/** The financial statements of a period, computed from the ledger.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param object Always "financialStatements"
+  * @param entryDateFrom The first day of the period read (YYYY-MM-DD), or null when the ledger has no fiscal year
+  * @param entryDateTo The last day of the period read (YYYY-MM-DD), or null when the ledger has no fiscal year
+  * @param fiscalYearId The fiscal year the period lies in (fiscalYear_<uuid>), or null when none holds it
+  * @param openingBalances Whether the fiscal year opens on the balances of the one before, carried by its opening
+  *   entries (« à-nouveaux »: journal OD, source type ANOUVEAUX, dated its first day). BOOKED: the fiscal year before
+  *   is closed, the balance sheet starts from its opening entries and netIncomeForYear is this fiscal year's income.
+  *   PREVIOUS_FISCAL_YEAR_OPEN: the fiscal year before is not closed, nothing was carried: the balance sheet sums the
+  *   ledger from the day after the last closing (else from its first entry), its balances stay whole, but
+  *   netIncomeForYear holds the income of every fiscal year not closed since then, not this one's alone (the income
+  *   statement's netIncome is the period's). NO_PREVIOUS_FISCAL_YEAR: no fiscal year before this one in Myle. Null
+  *   when the period lies in no fiscal year. An open enum
+  * @param incomeStatement The income statement. netIncome: totalRevenues less totalExpenses, negative for a loss
+  * @param balanceSheet The balance sheet. netIncomeForYear: the income of classes 6 and 7 not yet carried into
+  *   equity by a closing; totalLiabilities: the liabilities with it
+  * @param unbookedDocuments The documents of the period that Myle books and that have no entry in the ledger: the
+  *   figures leave them out. Counted: the validated invoices, their payments, the accepted incoming e-invoices, the
+  *   approved expenses. Not counted: the Stripe payout fees, known to Stripe only until they are booked. Both zero:
+  *   none of those documents is missing
+  */
+final case class FinancialStatements(
+    `object`: String,
+    entryDateFrom: Option[String],
+    entryDateTo: Option[String],
+    fiscalYearId: Option[String],
+    openingBalances: Option[String],
+    incomeStatement: IncomeStatement,
+    balanceSheet: BalanceSheet,
+    unbookedDocuments: UnbookedDocuments
+) extends MyleObject
+
+object FinancialStatements {
+  implicit lazy val decoder: Decoder[FinancialStatements] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("object")
+      v1 <- c.get[Option[String]]("entryDateFrom")
+      v2 <- c.get[Option[String]]("entryDateTo")
+      v3 <- c.get[Option[String]]("fiscalYearId")
+      v4 <- c.get[Option[String]]("openingBalances")
+      v5 <- c.get[IncomeStatement]("incomeStatement")
+      v6 <- c.get[BalanceSheet]("balanceSheet")
+      v7 <- c.get[UnbookedDocuments]("unbookedDocuments")
+    } yield MyleObject.keep(FinancialStatements(v0, v1, v2, v3, v4, v5, v6, v7), c.value)
+  }
+}
+
+/** A fiscal year (« exercice »): its bounds, OPEN (entries are posted in it) or CLOSED (frozen, NF525).
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param id The fiscal year's id (fiscalYear_<uuid>)
+  * @param object Always "fiscalYear"
+  * @param year Its key, the year of its end in the usual case: never assume a calendar year from it
+  * @param label « 2026 », or « 2025-2026 » for a fiscal year across two calendar years
+  * @param startDate Its first day (YYYY-MM-DD)
+  * @param endDate Its last day (YYYY-MM-DD)
+  * @param status OPEN or CLOSED
+  * @param origin MYLE (kept in Myle) or IMPORTED (taken over from a FEC, closed at once)
+  * @param closedAt When it was closed (RFC 3339, UTC), or null
+  * @param closingHash The hash of the chain's last entry when it was closed (SHA-256, hex), or null
+  * @param entryCount How many journal entries it holds
+  */
+final case class FiscalYear(
+    id: String,
+    `object`: String,
+    year: Int,
+    label: String,
+    startDate: String,
+    endDate: String,
+    status: String,
+    origin: String,
+    closedAt: Option[String],
+    closingHash: Option[String],
+    entryCount: Long
+) extends MyleObject
+
+object FiscalYear {
+  implicit lazy val decoder: Decoder[FiscalYear] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("id")
+      v1 <- c.get[String]("object")
+      v2 <- c.get[Int]("year")
+      v3 <- c.get[String]("label")
+      v4 <- c.get[String]("startDate")
+      v5 <- c.get[String]("endDate")
+      v6 <- c.get[String]("status")
+      v7 <- c.get[String]("origin")
+      v8 <- c.get[Option[String]]("closedAt")
+      v9 <- c.get[Option[String]]("closingHash")
+      v10 <- c.get[Long]("entryCount")
+    } yield MyleObject.keep(FiscalYear(v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10), c.value)
+  }
+}
+
+/** The general ledger of one account. balance: debits less credits.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param object Always "generalLedger"
+  * @param accountNumber The account (its number)
+  * @param accountLabel Its label in the chart, or null
+  * @param entryDateFrom The first day of the period read (YYYY-MM-DD), or null when the ledger has no fiscal year
+  * @param entryDateTo The last day of the period read (YYYY-MM-DD), or null when the ledger has no fiscal year
+  * @param fiscalYearId The fiscal year the period lies in (fiscalYear_<uuid>), or null when none holds it
+  * @param openingBalances Whether the fiscal year opens on the balances of the one before, carried by its opening
+  *   entries (« à-nouveaux »: journal OD, source type ANOUVEAUX, dated its first day, so only a period from that day
+  *   holds them). BOOKED: the fiscal year before is closed, its accounts of classes 1 to 5 were carried into this one.
+  *   PREVIOUS_FISCAL_YEAR_OPEN: the fiscal year before is not closed, nothing was carried: the accounts of classes 1
+  *   to 5 show this fiscal year's movements only, not their balances, never a balance sheet (GET
+  *   …/reports/financial-statements sums them from the last closing). NO_PREVIOUS_FISCAL_YEAR: no fiscal year before
+  *   this one in Myle, nothing to carry (unless entries of the year itself open the accounts: a FEC taken over with
+  *   its own opening journal, an entry typed by hand). Null when the period lies in no fiscal year. An open enum
+  * @param lines lines
+  * @param totalDebit An amount of money: a decimal string and its ISO 4217 currency
+  * @param totalCredit An amount of money: a decimal string and its ISO 4217 currency
+  * @param balance An amount of money: a decimal string and its ISO 4217 currency
+  * @param unbookedDocuments The documents of the period that Myle books and that have no entry in the ledger: the
+  *   figures leave them out. Counted: the validated invoices, their payments, the accepted incoming e-invoices, the
+  *   approved expenses. Not counted: the Stripe payout fees, known to Stripe only until they are booked. Both zero:
+  *   none of those documents is missing
+  */
+final case class GeneralLedger(
+    `object`: String,
+    accountNumber: String,
+    accountLabel: Option[String],
+    entryDateFrom: Option[String],
+    entryDateTo: Option[String],
+    fiscalYearId: Option[String],
+    openingBalances: Option[String],
+    lines: List[GeneralLedgerLine],
+    totalDebit: Money,
+    totalCredit: Money,
+    balance: Money,
+    unbookedDocuments: UnbookedDocuments
+) extends MyleObject
+
+object GeneralLedger {
+  implicit lazy val decoder: Decoder[GeneralLedger] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("object")
+      v1 <- c.get[String]("accountNumber")
+      v2 <- c.get[Option[String]]("accountLabel")
+      v3 <- c.get[Option[String]]("entryDateFrom")
+      v4 <- c.get[Option[String]]("entryDateTo")
+      v5 <- c.get[Option[String]]("fiscalYearId")
+      v6 <- c.get[Option[String]]("openingBalances")
+      v7 <- c.get[List[GeneralLedgerLine]]("lines")
+      v8 <- c.get[Money]("totalDebit")
+      v9 <- c.get[Money]("totalCredit")
+      v10 <- c.get[Money]("balance")
+      v11 <- c.get[UnbookedDocuments]("unbookedDocuments")
+    } yield MyleObject.keep(GeneralLedger(v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11), c.value)
+  }
+}
+
+/** One line of the general ledger. runningBalance: the account's debits less its credits from the first line of the
+  * period to this one included, negative on the credit side.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param journalLineId The line (journalLine_<uuid>)
+  * @param journalEntryId Its entry (journalEntry_<uuid>)
+  * @param entryDate Its entry's date (YYYY-MM-DD)
+  * @param journal Its entry's journal
+  * @param entryNumber Its entry's number
+  * @param documentReference Its entry's document reference, or null
+  * @param label The line's label, or null
+  * @param auxiliaryAccountNumber The auxiliary account, or null
+  * @param auxiliaryAccountLabel The auxiliary account's label, or null
+  * @param debit An amount of money: a decimal string and its ISO 4217 currency
+  * @param credit An amount of money: a decimal string and its ISO 4217 currency
+  * @param runningBalance An amount of money: a decimal string and its ISO 4217 currency
+  * @param letteringCode Its lettering code, or null
+  * @param letteringDate When it was lettered (YYYY-MM-DD), or null
+  */
+final case class GeneralLedgerLine(
+    journalLineId: String,
+    journalEntryId: String,
+    entryDate: String,
+    journal: String,
+    entryNumber: Long,
+    documentReference: Option[String],
+    label: Option[String],
+    auxiliaryAccountNumber: Option[String],
+    auxiliaryAccountLabel: Option[String],
+    debit: Money,
+    credit: Money,
+    runningBalance: Money,
+    letteringCode: Option[String],
+    letteringDate: Option[String]
+) extends MyleObject
+
+object GeneralLedgerLine {
+  implicit lazy val decoder: Decoder[GeneralLedgerLine] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("journalLineId")
+      v1 <- c.get[String]("journalEntryId")
+      v2 <- c.get[String]("entryDate")
+      v3 <- c.get[String]("journal")
+      v4 <- c.get[Long]("entryNumber")
+      v5 <- c.get[Option[String]]("documentReference")
+      v6 <- c.get[Option[String]]("label")
+      v7 <- c.get[Option[String]]("auxiliaryAccountNumber")
+      v8 <- c.get[Option[String]]("auxiliaryAccountLabel")
+      v9 <- c.get[Money]("debit")
+      v10 <- c.get[Money]("credit")
+      v11 <- c.get[Money]("runningBalance")
+      v12 <- c.get[Option[String]]("letteringCode")
+      v13 <- c.get[Option[String]]("letteringDate")
+    } yield MyleObject.keep(GeneralLedgerLine(v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13), c.value)
+  }
+}
+
 /** A page hosted by Stripe, to open in a browser: it expires within minutes and works once.
   *
   * `raw` gives the JSON as received (unknown members included).
@@ -2971,6 +4510,36 @@ object HostedLink {
       v0 <- c.get[String]("object")
       v1 <- c.get[String]("url")
     } yield MyleObject.keep(HostedLink(v0, v1), c.value)
+  }
+}
+
+/** The income statement. netIncome: totalRevenues less totalExpenses, negative for a loss.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param revenues revenues
+  * @param totalRevenues An amount of money: a decimal string and its ISO 4217 currency
+  * @param expenses expenses
+  * @param totalExpenses An amount of money: a decimal string and its ISO 4217 currency
+  * @param netIncome An amount of money: a decimal string and its ISO 4217 currency
+  */
+final case class IncomeStatement(
+    revenues: List[StatementLine],
+    totalRevenues: Money,
+    expenses: List[StatementLine],
+    totalExpenses: Money,
+    netIncome: Money
+) extends MyleObject
+
+object IncomeStatement {
+  implicit lazy val decoder: Decoder[IncomeStatement] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[List[StatementLine]]("revenues")
+      v1 <- c.get[Money]("totalRevenues")
+      v2 <- c.get[List[StatementLine]]("expenses")
+      v3 <- c.get[Money]("totalExpenses")
+      v4 <- c.get[Money]("netIncome")
+    } yield MyleObject.keep(IncomeStatement(v0, v1, v2, v3, v4), c.value)
   }
 }
 
@@ -3722,6 +5291,838 @@ object ItemResultWithCreatedId {
   }
 }
 
+/** A day of the calendar and how many notes are filed under it.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param day The day (YYYY-MM-DD)
+  * @param noteCount The live notes filed under it
+  */
+final case class JournalActivity(
+    day: String,
+    noteCount: Long
+) extends MyleObject
+
+object JournalActivity {
+  implicit lazy val decoder: Decoder[JournalActivity] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("day")
+      v1 <- c.get[Long]("noteCount")
+    } yield MyleObject.keep(JournalActivity(v0, v1), c.value)
+  }
+}
+
+/** A file of the logbook, uploaded and not yet sent, or sent with a note.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param id The attachment's id (journalAttachment_<uuid>)
+  * @param object Always "journalAttachment"
+  * @param url Where the file is served from, or null once it is deleted (an ephemeral file after its deadline)
+  * @param filename The file's name
+  * @param contentType The file's type, as detected
+  * @param size The file's size in bytes
+  * @param width An image's width in pixels, or null
+  * @param height An image's height in pixels, or null
+  * @param isImage Is it an image: a thumbnail rather than a file card
+  * @param isSent Has a note sent it: false while it is an upload waiting for its note
+  * @param expiresAt When an ephemeral file is deleted (RFC 3339, UTC), or null: kept for good, or not sent yet
+  * @param isPurged Has the file been deleted already (an ephemeral file after its deadline)
+  * @param createdAt When the file was uploaded (RFC 3339, UTC)
+  */
+final case class JournalAttachment(
+    id: String,
+    `object`: String,
+    url: Option[String],
+    filename: String,
+    contentType: String,
+    size: Long,
+    width: Option[Int],
+    height: Option[Int],
+    isImage: Boolean,
+    isSent: Boolean,
+    expiresAt: Option[String],
+    isPurged: Boolean,
+    createdAt: String
+) extends MyleObject
+
+object JournalAttachment {
+  implicit lazy val decoder: Decoder[JournalAttachment] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("id")
+      v1 <- c.get[String]("object")
+      v2 <- c.get[Option[String]]("url")
+      v3 <- c.get[String]("filename")
+      v4 <- c.get[String]("contentType")
+      v5 <- c.get[Long]("size")
+      v6 <- c.get[Option[Int]]("width")
+      v7 <- c.get[Option[Int]]("height")
+      v8 <- c.get[Boolean]("isImage")
+      v9 <- c.get[Boolean]("isSent")
+      v10 <- c.get[Option[String]]("expiresAt")
+      v11 <- c.get[Boolean]("isPurged")
+      v12 <- c.get[String]("createdAt")
+    } yield MyleObject.keep(JournalAttachment(v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12), c.value)
+  }
+}
+
+/** The detail of this error.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param maxBytes The largest size accepted for this type, in bytes
+  * @param contentType The file's type
+  */
+final case class JournalAttachmentFileTooLargeContext(
+    maxBytes: Long,
+    contentType: String
+) extends MyleObject
+
+object JournalAttachmentFileTooLargeContext {
+  implicit lazy val decoder: Decoder[JournalAttachmentFileTooLargeContext] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[Long]("maxBytes")
+      v1 <- c.get[String]("contentType")
+    } yield MyleObject.keep(JournalAttachmentFileTooLargeContext(v0, v1), c.value)
+  }
+}
+
+/** The detail of this error.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param journalAttachmentId The attachment (journalAttachment_<uuid>)
+  */
+final case class JournalAttachmentNoTranscriptContext(
+    journalAttachmentId: String
+) extends MyleObject
+
+object JournalAttachmentNoTranscriptContext {
+  implicit lazy val decoder: Decoder[JournalAttachmentNoTranscriptContext] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("journalAttachmentId")
+    } yield MyleObject.keep(JournalAttachmentNoTranscriptContext(v0), c.value)
+  }
+}
+
+/** The detail of this error.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param contentType The attachment's type
+  */
+final case class JournalAttachmentNotAudioContext(
+    contentType: String
+) extends MyleObject
+
+object JournalAttachmentNotAudioContext {
+  implicit lazy val decoder: Decoder[JournalAttachmentNotAudioContext] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("contentType")
+    } yield MyleObject.keep(JournalAttachmentNotAudioContext(v0), c.value)
+  }
+}
+
+/** The detail of this error.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param contentType The attachment's type
+  */
+final case class JournalAttachmentNotRotatableContext(
+    contentType: String
+) extends MyleObject
+
+object JournalAttachmentNotRotatableContext {
+  implicit lazy val decoder: Decoder[JournalAttachmentNotRotatableContext] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("contentType")
+    } yield MyleObject.keep(JournalAttachmentNotRotatableContext(v0), c.value)
+  }
+}
+
+/** The detail of this error.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param quotaBytes The organization's ceiling, in bytes
+  */
+final case class JournalAttachmentStorageQuotaExceededContext(
+    quotaBytes: Long
+) extends MyleObject
+
+object JournalAttachmentStorageQuotaExceededContext {
+  implicit lazy val decoder: Decoder[JournalAttachmentStorageQuotaExceededContext] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[Long]("quotaBytes")
+    } yield MyleObject.keep(JournalAttachmentStorageQuotaExceededContext(v0), c.value)
+  }
+}
+
+/** The transcript of a voice note: asked for, then written by the speech-to-text service.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param journalAttachmentId The attachment (journalAttachment_<uuid>) it transcribes
+  * @param object Always "journalAttachmentTranscript"
+  * @param status PENDING while it runs, DONE, or FAILED (ask again to retry)
+  * @param text What was said, once DONE; null before
+  * @param language The language spoken (ISO 639-1), once DONE, or null
+  * @param model The model that transcribed, once DONE, or null
+  */
+final case class JournalAttachmentTranscript(
+    journalAttachmentId: String,
+    `object`: String,
+    status: String,
+    text: Option[String],
+    language: Option[String],
+    model: Option[String]
+) extends MyleObject
+
+object JournalAttachmentTranscript {
+  implicit lazy val decoder: Decoder[JournalAttachmentTranscript] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("journalAttachmentId")
+      v1 <- c.get[String]("object")
+      v2 <- c.get[String]("status")
+      v3 <- c.get[Option[String]]("text")
+      v4 <- c.get[Option[String]]("language")
+      v5 <- c.get[Option[String]]("model")
+    } yield MyleObject.keep(JournalAttachmentTranscript(v0, v1, v2, v3, v4, v5), c.value)
+  }
+}
+
+/** The detail of this error.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param contentType The file's type, as detected (its container is checked, not only the one declared)
+  */
+final case class JournalAttachmentTypeNotAllowedContext(
+    contentType: String
+) extends MyleObject
+
+object JournalAttachmentTypeNotAllowedContext {
+  implicit lazy val decoder: Decoder[JournalAttachmentTypeNotAllowedContext] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("contentType")
+    } yield MyleObject.keep(JournalAttachmentTypeNotAllowedContext(v0), c.value)
+  }
+}
+
+/** A document a note's body refers to with a #[d:type:id] token, as the caller may read it.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param id The document's id (invoice_<uuid>, deliveryNote_<uuid>…)
+  * @param type The word of the body's token: invoice, quotation…
+  * @param title Its title, only when the caller may open the document; null otherwise
+  * @param status ok, deleted, trashed or restricted (the caller may not open it). An open enum
+  * @param titleSnapshot The title the document had when the note was written, for a deleted or trashed one the
+  *   caller could open
+  */
+final case class JournalDocumentRef(
+    id: String,
+    `type`: String,
+    title: Option[String],
+    status: String,
+    titleSnapshot: Option[String]
+) extends MyleObject
+
+object JournalDocumentRef {
+  implicit lazy val decoder: Decoder[JournalDocumentRef] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("id")
+      v1 <- c.get[String]("type")
+      v2 <- c.get[Option[String]]("title")
+      v3 <- c.get[String]("status")
+      v4 <- c.get[Option[String]]("titleSnapshot")
+    } yield MyleObject.keep(JournalDocumentRef(v0, v1, v2, v3, v4), c.value)
+  }
+}
+
+/** A journal entry (« écriture »): a balanced posting of the ledger, numbered in its journal and fiscal year, chained
+  * to the previous one (NF525). Its amounts, accounts and dates never change: a correction is a reversing entry. Two
+  * things move after it is posted: its lines' lettering, and isFrozen, which turns true when its fiscal year is closed.
+  * totalDebit equals totalCredit. source: the document it books when that document is a resource of this API (an
+  * invoice, a payment, an incoming e-invoice), whatever its sourceType (a reversal books the same document); null
+  * otherwise (a manual entry, the à-nouveaux, a till's day, a Stripe payout's fees…).
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param id The entry's id (journalEntry_<uuid>)
+  * @param object Always "journalEntry"
+  * @param organizationId The organization it belongs to (organization_<uuid>)
+  * @param fiscalYearId Its fiscal year (fiscalYear_<uuid>), or null
+  * @param journal VE (sales), AC (purchases), BQ (bank), CA (cash), OD (miscellaneous). An open enum
+  * @param number Its number in the journal and the fiscal year, from 1, without gap
+  * @param entryDate Its date (YYYY-MM-DD)
+  * @param label Its label
+  * @param documentReference The document it books: its reference (an invoice's number…), or null
+  * @param documentDate The document's date (YYYY-MM-DD), or null
+  * @param sourceType What booked it: INVOICE, AVOIR (a credit note), PAYMENT, EINVOICE_IN (an incoming e-invoice),
+  *   EXPENSE, MANUAL, ANOUVEAUX (the opening entries of a fiscal year), a _REVERSAL of one of them… An open enum
+  * @param source A document of this API that an entry books: its object and its id
+  * @param isManual Typed by hand (a manual entry)
+  * @param reversalOfId The entry it reverses (journalEntry_<uuid>), or null
+  * @param isFrozen Its fiscal year is closed (NF525): false until the closing, true from then on, without a new
+  *   posting
+  * @param lines Its lines
+  * @param totalDebit An amount of money: a decimal string and its ISO 4217 currency
+  * @param totalCredit An amount of money: a decimal string and its ISO 4217 currency
+  * @param postedAt When it was posted (RFC 3339, UTC, to the microsecond): entries are posted in this order, one at
+  *   a time per organization and at least a microsecond apart, so postedAfter with the largest postedAt seen reads
+  *   every entry posted since, and none twice. It reads new entries only: a lettering or a closing (isFrozen) after
+  *   the posting does not move it
+  * @param createdAt When it was created: its postedAt, to the second (RFC 3339, UTC)
+  */
+final case class JournalEntry(
+    id: String,
+    `object`: String,
+    organizationId: String,
+    fiscalYearId: Option[String],
+    journal: String,
+    number: Long,
+    entryDate: String,
+    label: String,
+    documentReference: Option[String],
+    documentDate: Option[String],
+    sourceType: String,
+    source: Option[SourceDocument],
+    isManual: Boolean,
+    reversalOfId: Option[String],
+    isFrozen: Boolean,
+    lines: List[JournalLine],
+    totalDebit: Money,
+    totalCredit: Money,
+    postedAt: String,
+    createdAt: String
+) extends MyleObject
+
+object JournalEntry {
+  implicit lazy val decoder: Decoder[JournalEntry] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("id")
+      v1 <- c.get[String]("object")
+      v2 <- c.get[String]("organizationId")
+      v3 <- c.get[Option[String]]("fiscalYearId")
+      v4 <- c.get[String]("journal")
+      v5 <- c.get[Long]("number")
+      v6 <- c.get[String]("entryDate")
+      v7 <- c.get[String]("label")
+      v8 <- c.get[Option[String]]("documentReference")
+      v9 <- c.get[Option[String]]("documentDate")
+      v10 <- c.get[String]("sourceType")
+      v11 <- c.get[Option[SourceDocument]]("source")
+      v12 <- c.get[Boolean]("isManual")
+      v13 <- c.get[Option[String]]("reversalOfId")
+      v14 <- c.get[Boolean]("isFrozen")
+      v15 <- c.get[List[JournalLine]]("lines")
+      v16 <- c.get[Money]("totalDebit")
+      v17 <- c.get[Money]("totalCredit")
+      v18 <- c.get[String]("postedAt")
+      v19 <- c.get[String]("createdAt")
+    } yield MyleObject.keep(JournalEntry(v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14, v15, v16, v17, v18, v19), c.value)
+  }
+}
+
+/** The detail of this error.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param chatMessageId The message refused (chatMessage_<uuid>)
+  */
+final case class JournalJournalNoteSourceDeletedContext(
+    chatMessageId: String
+) extends MyleObject
+
+object JournalJournalNoteSourceDeletedContext {
+  implicit lazy val decoder: Decoder[JournalJournalNoteSourceDeletedContext] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("chatMessageId")
+    } yield MyleObject.keep(JournalJournalNoteSourceDeletedContext(v0), c.value)
+  }
+}
+
+/** The detail of this error.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param chatMessageId The message refused (chatMessage_<uuid>)
+  */
+final case class JournalJournalNoteSourceEphemeralContext(
+    chatMessageId: String
+) extends MyleObject
+
+object JournalJournalNoteSourceEphemeralContext {
+  implicit lazy val decoder: Decoder[JournalJournalNoteSourceEphemeralContext] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("chatMessageId")
+    } yield MyleObject.keep(JournalJournalNoteSourceEphemeralContext(v0), c.value)
+  }
+}
+
+/** The detail of this error.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param max The most tags a note carries
+  */
+final case class JournalJournalNoteTooManyTagsContext(
+    max: Long
+) extends MyleObject
+
+object JournalJournalNoteTooManyTagsContext {
+  implicit lazy val decoder: Decoder[JournalJournalNoteTooManyTagsContext] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[Long]("max")
+    } yield MyleObject.keep(JournalJournalNoteTooManyTagsContext(v0), c.value)
+  }
+}
+
+/** A line of a journal entry. debit, credit: one of them is zero.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param id The line's id (journalLine_<uuid>)
+  * @param object Always "journalLine"
+  * @param journalEntryId Its entry (journalEntry_<uuid>)
+  * @param fiscalYearId The fiscal year of its entry (fiscalYear_<uuid>), or null
+  * @param journal The journal of its entry: VE (sales), AC (purchases), BQ (bank), CA (cash), OD (miscellaneous)
+  * @param entryNumber Its entry's number in the journal and the fiscal year
+  * @param entryDate Its entry's date (YYYY-MM-DD)
+  * @param documentReference Its entry's document reference (an invoice's number…), or null
+  * @param entryLabel Its entry's label
+  * @param accountNumber The account (its number)
+  * @param accountLabel The account's label in the chart, or null
+  * @param auxiliaryAccountNumber The auxiliary account (a customer's or a supplier's), or null
+  * @param auxiliaryAccountLabel The auxiliary account's label, or null
+  * @param label The line's own label, or null (its entry's then applies)
+  * @param debit An amount of money: a decimal string and its ISO 4217 currency
+  * @param credit An amount of money: a decimal string and its ISO 4217 currency
+  * @param vatRate The VAT rate the line carries, a decimal string in percent, or null
+  * @param letteringCode Its lettering code when it is lettered (matched with other lines of the account), or null
+  * @param letteringDate When it was lettered (YYYY-MM-DD), or null
+  * @param isFrozen Its entry's fiscal year is closed (NF525): false until the closing, true from then on, without a
+  *   new posting
+  */
+final case class JournalLine(
+    id: String,
+    `object`: String,
+    journalEntryId: String,
+    fiscalYearId: Option[String],
+    journal: String,
+    entryNumber: Long,
+    entryDate: String,
+    documentReference: Option[String],
+    entryLabel: String,
+    accountNumber: String,
+    accountLabel: Option[String],
+    auxiliaryAccountNumber: Option[String],
+    auxiliaryAccountLabel: Option[String],
+    label: Option[String],
+    debit: Money,
+    credit: Money,
+    vatRate: Option[String],
+    letteringCode: Option[String],
+    letteringDate: Option[String],
+    isFrozen: Boolean
+) extends MyleObject
+
+object JournalLine {
+  implicit lazy val decoder: Decoder[JournalLine] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("id")
+      v1 <- c.get[String]("object")
+      v2 <- c.get[String]("journalEntryId")
+      v3 <- c.get[Option[String]]("fiscalYearId")
+      v4 <- c.get[String]("journal")
+      v5 <- c.get[Long]("entryNumber")
+      v6 <- c.get[String]("entryDate")
+      v7 <- c.get[Option[String]]("documentReference")
+      v8 <- c.get[String]("entryLabel")
+      v9 <- c.get[String]("accountNumber")
+      v10 <- c.get[Option[String]]("accountLabel")
+      v11 <- c.get[Option[String]]("auxiliaryAccountNumber")
+      v12 <- c.get[Option[String]]("auxiliaryAccountLabel")
+      v13 <- c.get[Option[String]]("label")
+      v14 <- c.get[Money]("debit")
+      v15 <- c.get[Money]("credit")
+      v16 <- c.get[Option[String]]("vatRate")
+      v17 <- c.get[Option[String]]("letteringCode")
+      v18 <- c.get[Option[String]]("letteringDate")
+      v19 <- c.get[Boolean]("isFrozen")
+    } yield MyleObject.keep(JournalLine(v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14, v15, v16, v17, v18, v19), c.value)
+  }
+}
+
+/** A note of the organization's journal, filed under one day. author: who wrote it (for a consigned note, the sender of
+  * the chat message); createdBy: who put it in the journal (the author, or the member who consigned the message);
+  * pinnedBy: who pinned it, or null; source: the chat message it consigns, or null for a note written in the journal.
+  * body keeps its inline tokens as they are stored: @[u:<userId>] names a member, #[d:<type>:<id>] a document (its
+  * stored id), and #hashtags are the tags.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param id The note's id (journalNote_<uuid>)
+  * @param object Always "journalNote"
+  * @param organizationId The organization it belongs to (organization_<uuid>)
+  * @param noteDate The day it is filed under (YYYY-MM-DD, the organization's calendar)
+  * @param author Who wrote it (for a consigned note, the sender of the chat message).
+  * @param authorAvatarUrl The author's avatar, or null (clients show initials)
+  * @param createdBy Who put it in the journal (the author, or the member who consigned the message).
+  * @param body The text, with its inline tokens; empty for a note made of files, or of a consigned message
+  * @param tags The hashtags of the body, lowercase, at most ten
+  * @param mentions The members the body names
+  * @param documentRefs The documents the body refers to
+  * @param attachments The files of the note (and, for a consigned note, of its message)
+  * @param reactions reactions
+  * @param isPinned true while it is on the pinned strip
+  * @param pinnedBy Who pinned it, or null.
+  * @param pinnedAt When it was pinned (RFC 3339, UTC), or null
+  * @param source The chat message it consigns, or null for a note written in the journal.
+  * @param clientKey The key the author's offline queue gave it, to recognize the note it drew, or null
+  * @param createdAt When it was created (RFC 3339, UTC)
+  * @param editedAt When its body or day was last edited (RFC 3339, UTC), or null if never
+  * @param updatedAt When it was last edited, else created (RFC 3339, UTC)
+  */
+final case class JournalNote(
+    id: String,
+    `object`: String,
+    organizationId: String,
+    noteDate: String,
+    author: PersonSummary,
+    authorAvatarUrl: Option[String],
+    createdBy: PersonSummary,
+    body: String,
+    tags: List[String],
+    mentions: List[PersonSummary],
+    documentRefs: List[JournalDocumentRef],
+    attachments: List[JournalNoteAttachment],
+    reactions: List[JournalReaction],
+    isPinned: Boolean,
+    pinnedBy: Option[PersonSummary],
+    pinnedAt: Option[String],
+    source: Option[JournalNoteSource],
+    clientKey: Option[String],
+    createdAt: String,
+    editedAt: Option[String],
+    updatedAt: String
+) extends MyleObject
+
+object JournalNote {
+  implicit lazy val decoder: Decoder[JournalNote] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("id")
+      v1 <- c.get[String]("object")
+      v2 <- c.get[String]("organizationId")
+      v3 <- c.get[String]("noteDate")
+      v4 <- c.get[PersonSummary]("author")
+      v5 <- c.get[Option[String]]("authorAvatarUrl")
+      v6 <- c.get[PersonSummary]("createdBy")
+      v7 <- c.get[String]("body")
+      v8 <- c.get[List[String]]("tags")
+      v9 <- c.get[List[PersonSummary]]("mentions")
+      v10 <- c.get[List[JournalDocumentRef]]("documentRefs")
+      v11 <- c.get[List[JournalNoteAttachment]]("attachments")
+      v12 <- c.get[List[JournalReaction]]("reactions")
+      v13 <- c.get[Boolean]("isPinned")
+      v14 <- c.get[Option[PersonSummary]]("pinnedBy")
+      v15 <- c.get[Option[String]]("pinnedAt")
+      v16 <- c.get[Option[JournalNoteSource]]("source")
+      v17 <- c.get[Option[String]]("clientKey")
+      v18 <- c.get[String]("createdAt")
+      v19 <- c.get[Option[String]]("editedAt")
+      v20 <- c.get[String]("updatedAt")
+    } yield MyleObject.keep(JournalNote(v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14, v15, v16, v17, v18, v19, v20), c.value)
+  }
+}
+
+/** A file shown on a journal note. transcript: a voice note's, null until somebody asked for it.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param id journalAttachment_<uuid> for a file the note owns, chatAttachment_<uuid> for one of its source message
+  * @param object journalAttachment, or chatAttachment for a file of the consigned message (it stays chat's)
+  * @param url Where the file is served from; empty once the file expired
+  * @param filename The file's name
+  * @param contentType Its media type
+  * @param size Its size in bytes
+  * @param width The pixel width of an image, or null
+  * @param height The pixel height of an image, or null
+  * @param isImage true for an image
+  * @param expiresAt When an ephemeral file is deleted (RFC 3339, UTC), or null for a permanent one
+  * @param isExpired true once the file was deleted: nothing is left to open
+  * @param transcript A voice note's transcript, once somebody asked for it
+  */
+final case class JournalNoteAttachment(
+    id: String,
+    `object`: String,
+    url: String,
+    filename: String,
+    contentType: String,
+    size: Long,
+    width: Option[Int],
+    height: Option[Int],
+    isImage: Boolean,
+    expiresAt: Option[String],
+    isExpired: Boolean,
+    transcript: Option[JournalTranscript]
+) extends MyleObject
+
+object JournalNoteAttachment {
+  implicit lazy val decoder: Decoder[JournalNoteAttachment] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("id")
+      v1 <- c.get[String]("object")
+      v2 <- c.get[String]("url")
+      v3 <- c.get[String]("filename")
+      v4 <- c.get[String]("contentType")
+      v5 <- c.get[Long]("size")
+      v6 <- c.get[Option[Int]]("width")
+      v7 <- c.get[Option[Int]]("height")
+      v8 <- c.get[Boolean]("isImage")
+      v9 <- c.get[Option[String]]("expiresAt")
+      v10 <- c.get[Boolean]("isExpired")
+      v11 <- c.get[Option[JournalTranscript]]("transcript")
+    } yield MyleObject.keep(JournalNoteAttachment(v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11), c.value)
+  }
+}
+
+/** A prior version of a note's body. editedBy: who wrote that version.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param object Always "journalNoteRevision"
+  * @param body The body as it was, with its inline tokens
+  * @param editedBy Who wrote a note, put it in the journal, or is named in it: a person of the organization
+  * @param editedAt When that version was replaced (RFC 3339, UTC)
+  */
+final case class JournalNoteRevision(
+    `object`: String,
+    body: String,
+    editedBy: PersonSummary,
+    editedAt: String
+) extends MyleObject
+
+object JournalNoteRevision {
+  implicit lazy val decoder: Decoder[JournalNoteRevision] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("object")
+      v1 <- c.get[String]("body")
+      v2 <- c.get[PersonSummary]("editedBy")
+      v3 <- c.get[String]("editedAt")
+    } yield MyleObject.keep(JournalNoteRevision(v0, v1, v2, v3), c.value)
+  }
+}
+
+/** The chat message a note consigns, and where it was said.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param chatChannelId The discussion the message was said in (chatChannel_<uuid>)
+  * @param channelName The discussion's name
+  * @param chatMessageId The message (chatMessage_<uuid>)
+  * @param isMessageDeleted true when the message was deleted since: the note outlives it
+  * @param attachments The message's files, which the note points at without owning them
+  */
+final case class JournalNoteSource(
+    chatChannelId: String,
+    channelName: String,
+    chatMessageId: String,
+    isMessageDeleted: Boolean,
+    attachments: List[JournalNoteAttachment]
+) extends MyleObject
+
+object JournalNoteSource {
+  implicit lazy val decoder: Decoder[JournalNoteSource] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("chatChannelId")
+      v1 <- c.get[String]("channelName")
+      v2 <- c.get[String]("chatMessageId")
+      v3 <- c.get[Boolean]("isMessageDeleted")
+      v4 <- c.get[List[JournalNoteAttachment]]("attachments")
+    } yield MyleObject.keep(JournalNoteSource(v0, v1, v2, v3, v4), c.value)
+  }
+}
+
+/** The people who reacted to a note with one emoji.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param emoji The emoji
+  * @param count How many people reacted with it
+  * @param isMine true when the caller is one of them
+  */
+final case class JournalReaction(
+    emoji: String,
+    count: Long,
+    isMine: Boolean
+) extends MyleObject
+
+object JournalReaction {
+  implicit lazy val decoder: Decoder[JournalReaction] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("emoji")
+      v1 <- c.get[Long]("count")
+      v2 <- c.get[Boolean]("isMine")
+    } yield MyleObject.keep(JournalReaction(v0, v1, v2), c.value)
+  }
+}
+
+/** « Vu par »: when a member last opened the journal. user: the member.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param object Always "journalReadReceipt"
+  * @param user Who wrote a note, put it in the journal, or is named in it: a person of the organization
+  * @param avatarUrl The member's avatar, or null
+  * @param readAt The creation instant of the newest note the member had seen (RFC 3339, UTC)
+  */
+final case class JournalReadReceipt(
+    `object`: String,
+    user: PersonSummary,
+    avatarUrl: Option[String],
+    readAt: String
+) extends MyleObject
+
+object JournalReadReceipt {
+  implicit lazy val decoder: Decoder[JournalReadReceipt] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("object")
+      v1 <- c.get[PersonSummary]("user")
+      v2 <- c.get[Option[String]]("avatarUrl")
+      v3 <- c.get[String]("readAt")
+    } yield MyleObject.keep(JournalReadReceipt(v0, v1, v2, v3), c.value)
+  }
+}
+
+/** A tag of the journal and how many live notes carry it.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param tag The tag, lowercase, without its #
+  * @param noteCount The live notes that carry it
+  */
+final case class JournalTag(
+    tag: String,
+    noteCount: Long
+) extends MyleObject
+
+object JournalTag {
+  implicit lazy val decoder: Decoder[JournalTag] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("tag")
+      v1 <- c.get[Long]("noteCount")
+    } yield MyleObject.keep(JournalTag(v0, v1), c.value)
+  }
+}
+
+/** A voice note's transcript, once somebody asked for it.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param status PENDING, DONE or FAILED. An open enum
+  * @param text The text, once DONE; null otherwise
+  * @param language The language detected, or null
+  * @param model The model that transcribed it, or null
+  */
+final case class JournalTranscript(
+    status: String,
+    text: Option[String],
+    language: Option[String],
+    model: Option[String]
+) extends MyleObject
+
+object JournalTranscript {
+  implicit lazy val decoder: Decoder[JournalTranscript] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("status")
+      v1 <- c.get[Option[String]]("text")
+      v2 <- c.get[Option[String]]("language")
+      v3 <- c.get[Option[String]]("model")
+    } yield MyleObject.keep(JournalTranscript(v0, v1, v2, v3), c.value)
+  }
+}
+
+/** What is unread in one organization's journal.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param organizationId The organization (organization_<uuid>)
+  * @param unreadCount The notes written by others since the caller last read the journal
+  * @param mentionCount Among them, the notes that name the caller
+  */
+final case class JournalUnreadOrganization(
+    organizationId: String,
+    unreadCount: Long,
+    mentionCount: Long
+) extends MyleObject
+
+object JournalUnreadOrganization {
+  implicit lazy val decoder: Decoder[JournalUnreadOrganization] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("organizationId")
+      v1 <- c.get[Long]("unreadCount")
+      v2 <- c.get[Long]("mentionCount")
+    } yield MyleObject.keep(JournalUnreadOrganization(v0, v1, v2), c.value)
+  }
+}
+
+/** What the caller has not read yet of the journals of the organizations it may read them in.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param object Always "journalUnreadSummary"
+  * @param unreadCount The unread notes, all organizations together
+  * @param mentionCount Among them, the notes that name the caller
+  * @param organizations Per organization; one with nothing unread is absent
+  */
+final case class JournalUnreadSummary(
+    `object`: String,
+    unreadCount: Long,
+    mentionCount: Long,
+    organizations: List[JournalUnreadOrganization]
+) extends MyleObject
+
+object JournalUnreadSummary {
+  implicit lazy val decoder: Decoder[JournalUnreadSummary] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("object")
+      v1 <- c.get[Long]("unreadCount")
+      v2 <- c.get[Long]("mentionCount")
+      v3 <- c.get[List[JournalUnreadOrganization]]("organizations")
+    } yield MyleObject.keep(JournalUnreadSummary(v0, v1, v2, v3), c.value)
+  }
+}
+
+/** The NF525 chain of the ledger, recomputed entry by entry in the order they were posted.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param object Always "ledgerIntegrity"
+  * @param isIntact Every entry's hash is what its content and the previous hash give
+  * @param entriesChecked How many entries were checked (up to the first broken one)
+  * @param brokenAtJournalEntryId The first entry whose hash does not match (journalEntry_<uuid>), or null
+  */
+final case class LedgerIntegrity(
+    `object`: String,
+    isIntact: Boolean,
+    entriesChecked: Int,
+    brokenAtJournalEntryId: Option[String]
+) extends MyleObject
+
+object LedgerIntegrity {
+  implicit lazy val decoder: Decoder[LedgerIntegrity] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("object")
+      v1 <- c.get[Boolean]("isIntact")
+      v2 <- c.get[Int]("entriesChecked")
+      v3 <- c.get[Option[String]]("brokenAtJournalEntryId")
+    } yield MyleObject.keep(LedgerIntegrity(v0, v1, v2, v3), c.value)
+  }
+}
+
 /** The legal form of a company, as the INSEE registry gives it.
   *
   * `raw` gives the JSON as received (unknown members included).
@@ -3827,6 +6228,29 @@ object LocalizedText {
   }
 }
 
+/** Where the caller has read a channel (or a thread) up to.
+  *
+  * @param upToChatMessageId The message the caller has read up to (chatMessage_<uuid>): everything written at or
+  *   before it is read. Preferred to upTo, whose instants are cut to the second
+  * @param upTo The instant the caller has read up to (RFC 3339, UTC), when upToChatMessageId is absent; now when
+  *   both are absent. The mark never moves back, nor past the server's clock
+  */
+final case class MarkChatRead(
+    upToChatMessageId: Option[String] = None,
+    upTo: Option[String] = None
+)
+
+object MarkChatRead {
+  implicit lazy val encoder: Encoder.AsObject[MarkChatRead] = Encoder.AsObject.instance { v =>
+    JsonObject.fromIterable(
+      List(
+        Codecs.optional("upToChatMessageId", v.upToChatMessageId),
+        Codecs.optional("upTo", v.upTo),
+      ).flatten
+    )
+  }
+}
+
 /** How and when the supplier was paid.
   *
   * @param method CASH, CHECK, TRANSFER (the default), CARD, SEPA_DIRECT_DEBIT, PAYPAL or OTHER
@@ -3843,6 +6267,25 @@ object MarkIncomingEinvoicePaid {
       List(
         Codecs.optional("method", v.method),
         Codecs.optional("paidAt", v.paidAt),
+      ).flatten
+    )
+  }
+}
+
+/** Where the caller has read the journal up to.
+  *
+  * @param upTo The instant the caller has read up to (RFC 3339, UTC): the journal is read up to the newest note
+  *   created at or before it. Now when absent. The mark never moves back, nor past the server's clock
+  */
+final case class MarkJournalRead(
+    upTo: Option[String] = None
+)
+
+object MarkJournalRead {
+  implicit lazy val encoder: Encoder.AsObject[MarkJournalRead] = Encoder.AsObject.instance { v =>
+    JsonObject.fromIterable(
+      List(
+        Codecs.optional("upTo", v.upTo),
       ).flatten
     )
   }
@@ -4615,6 +7058,40 @@ object Organization {
   }
 }
 
+/** Who is there in an organization: the state of each member, with the clock and the two windows the client applies
+  * itself between two reads.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param object Always "organizationPresence"
+  * @param serverTime The server's clock (RFC 3339, UTC): the origin of every « seen X ago », a client's own clock
+  *   drifts
+  * @param staleAfterSeconds A member whose lastSeenAt is older than this many seconds, before serverTime, is not
+  *   there any more
+  * @param idleAfterSeconds A member with no interaction for this many seconds is IDLE: the app is open, the person
+  *   is not at it
+  * @param entries Every member of the organization who has declared a device
+  */
+final case class OrganizationPresence(
+    `object`: String,
+    serverTime: String,
+    staleAfterSeconds: Int,
+    idleAfterSeconds: Int,
+    entries: List[Presence]
+) extends MyleObject
+
+object OrganizationPresence {
+  implicit lazy val decoder: Decoder[OrganizationPresence] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("object")
+      v1 <- c.get[String]("serverTime")
+      v2 <- c.get[Int]("staleAfterSeconds")
+      v3 <- c.get[Int]("idleAfterSeconds")
+      v4 <- c.get[List[Presence]]("entries")
+    } yield MyleObject.keep(OrganizationPresence(v0, v1, v2, v3, v4), c.value)
+  }
+}
+
 /** A submission that failed and waits for an action: the invoice (its total, or null), the failure read (or null).
   *
   * `raw` gives the JSON as received (unknown members included).
@@ -4930,6 +7407,30 @@ object PaymentsCollection {
   }
 }
 
+/** Who wrote a note, put it in the journal, or is named in it: a person of the organization.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param id user_<uuid>
+  * @param object Always "user"
+  * @param name The person's name as the organization shows it
+  */
+final case class PersonSummary(
+    id: String,
+    `object`: String,
+    name: String
+) extends MyleObject
+
+object PersonSummary {
+  implicit lazy val decoder: Decoder[PersonSummary] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("id")
+      v1 <- c.get[String]("object")
+      v2 <- c.get[String]("name")
+    } yield MyleObject.keep(PersonSummary(v0, v1, v2), c.value)
+  }
+}
+
 /** A postal address of a company. openingHours: its own opening hours, the days with hours, Monday first (the company's
   * shape), [] for none; null when it has none of its own and the company's apply (a delivery reads its address's hours,
   * else its company's).
@@ -5009,6 +7510,67 @@ object PostalAddressGeocode {
       v2 <- c.get[Option[Double]]("longitude")
       v3 <- c.get[Option[String]]("geocodedAt")
     } yield MyleObject.keep(PostalAddressGeocode(v0, v1, v2, v3), c.value)
+  }
+}
+
+/** Someone's presence, as `GET /organizations/{id}/presence` lists it and `presence.changed` says it changed.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param object Always "presence"
+  * @param userId The person (user_<uuid>)
+  * @param state ACTIVE, IDLE or OFFLINE, already corrected for the staleness at the time of the answer
+  * @param lastActiveAt When they last interacted (RFC 3339, UTC), or null
+  * @param lastSeenAt When they were last seen by any device (RFC 3339, UTC), or null: the client applies the
+  *   staleness with it
+  * @param activeDeviceTypes The kinds of device that are active: DESKTOP, MOBILE
+  * @param isReachable true when a push would reach them (a device registered lately)
+  * @param isVisible false when they chose not to show their status: state is then OFFLINE for everybody else
+  */
+final case class Presence(
+    `object`: String,
+    userId: String,
+    state: String,
+    lastActiveAt: Option[String],
+    lastSeenAt: Option[String],
+    activeDeviceTypes: List[String],
+    isReachable: Boolean,
+    isVisible: Boolean
+) extends MyleObject
+
+object Presence {
+  implicit lazy val decoder: Decoder[Presence] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("object")
+      v1 <- c.get[String]("userId")
+      v2 <- c.get[String]("state")
+      v3 <- c.get[Option[String]]("lastActiveAt")
+      v4 <- c.get[Option[String]]("lastSeenAt")
+      v5 <- c.get[List[String]]("activeDeviceTypes")
+      v6 <- c.get[Boolean]("isReachable")
+      v7 <- c.get[Boolean]("isVisible")
+    } yield MyleObject.keep(Presence(v0, v1, v2, v3, v4, v5, v6, v7), c.value)
+  }
+}
+
+/** Whether the caller shows their status to the others.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param object Always "presenceSettings"
+  * @param isVisible false when the caller chose not to show their status: they appear OFFLINE to everybody else
+  */
+final case class PresenceSettings(
+    `object`: String,
+    isVisible: Boolean
+) extends MyleObject
+
+object PresenceSettings {
+  implicit lazy val decoder: Decoder[PresenceSettings] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("object")
+      v1 <- c.get[Boolean]("isVisible")
+    } yield MyleObject.keep(PresenceSettings(v0, v1), c.value)
   }
 }
 
@@ -5616,6 +8178,27 @@ object ReplaceRoutingAddress {
   }
 }
 
+/** A report of a message.
+  *
+  * @param reason SPAM, ABUSE or OTHER
+  * @param comment What the reporter adds, 500 characters at most
+  */
+final case class ReportChatMessage(
+    reason: String,
+    comment: Option[String] = None
+)
+
+object ReportChatMessage {
+  implicit lazy val encoder: Encoder.AsObject[ReportChatMessage] = Encoder.AsObject.instance { v =>
+    JsonObject.fromIterable(
+      List(
+        Codecs.required("reason", v.reason),
+        Codecs.optional("comment", v.comment),
+      ).flatten
+    )
+  }
+}
+
 /** A right of the Myle permission model, which a member or an API key holds in an organization.
   *
   * `raw` gives the JSON as received (unknown members included).
@@ -5646,6 +8229,42 @@ object Right {
       v4 <- c.get[Boolean]("critical")
       v5 <- c.get[Option[String]]("module")
     } yield MyleObject.keep(Right(v0, v1, v2, v3, v4, v5), c.value)
+  }
+}
+
+/** How to turn a photo.
+  *
+  * @param quarterTurns How many quarter turns clockwise: 1 (90°), 2 (180°) or 3 (270°)
+  */
+final case class RotateChatAttachment(
+    quarterTurns: Int
+)
+
+object RotateChatAttachment {
+  implicit lazy val encoder: Encoder.AsObject[RotateChatAttachment] = Encoder.AsObject.instance { v =>
+    JsonObject.fromIterable(
+      List(
+        Codecs.required("quarterTurns", v.quarterTurns),
+      ).flatten
+    )
+  }
+}
+
+/** How to turn a photo.
+  *
+  * @param quarterTurns How many quarter turns clockwise: 1 (90°), 2 (180°) or 3 (270°)
+  */
+final case class RotateJournalAttachment(
+    quarterTurns: Int
+)
+
+object RotateJournalAttachment {
+  implicit lazy val encoder: Encoder.AsObject[RotateJournalAttachment] = Encoder.AsObject.instance { v =>
+    JsonObject.fromIterable(
+      List(
+        Codecs.required("quarterTurns", v.quarterTurns),
+      ).flatten
+    )
   }
 }
 
@@ -6055,6 +8674,36 @@ object SetCorrectedInvoice {
   }
 }
 
+/** What a device declares of itself: the state of the person at it, and which device it is.
+  *
+  * @param state ACTIVE (the person is there), IDLE (the app is open, they are not), OFFLINE (the farewell, as the
+  *   app hides)
+  * @param deviceKey Identifies the tab (web) or the device (mobile): what lets a sleeping phone not switch the
+  *   desktop off. At most 64 characters
+  * @param deviceType DESKTOP or MOBILE, or absent
+  * @param pushEnabled Mobile only: whether the operating system lets the app notify. It is written on the device
+  *   named by `X-MyleApp-Device-Id`
+  */
+final case class SetPresence(
+    state: String,
+    deviceKey: String,
+    deviceType: Option[String] = None,
+    pushEnabled: Option[Boolean] = None
+)
+
+object SetPresence {
+  implicit lazy val encoder: Encoder.AsObject[SetPresence] = Encoder.AsObject.instance { v =>
+    JsonObject.fromIterable(
+      List(
+        Codecs.required("state", v.state),
+        Codecs.required("deviceKey", v.deviceKey),
+        Codecs.optional("deviceType", v.deviceType),
+        Codecs.optional("pushEnabled", v.pushEnabled),
+      ).flatten
+    )
+  }
+}
+
 /** The dates an article's goods carry (French food labelling): useBy, the « date limite de consommation » (DLC);
   * consumeBefore, the « date de consommation recommandée » (DCR); bestBefore, the « date de durabilité minimale »
   * (DDM).
@@ -6158,6 +8807,27 @@ object ShelfLifeInput {
   }
 }
 
+/** A document of this API that an entry books: its object and its id.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param object invoice, payment or incomingEinvoice. An open enum
+  * @param id Its id: invoice_<uuid>, payment_<uuid>, incomingEinvoice_<uuid>
+  */
+final case class SourceDocument(
+    `object`: String,
+    id: String
+) extends MyleObject
+
+object SourceDocument {
+  implicit lazy val decoder: Decoder[SourceDocument] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("object")
+      v1 <- c.get[String]("id")
+    } yield MyleObject.keep(SourceDocument(v0, v1), c.value)
+  }
+}
+
 /** Where Stripe sends the user back once the onboarding is done, and when its link has expired.
   *
   * @param returnUrl The page Stripe returns to when the user leaves the onboarding (an absolute http(s) URL)
@@ -6176,6 +8846,33 @@ object StartOnboarding {
         Codecs.required("refreshUrl", v.refreshUrl),
       ).flatten
     )
+  }
+}
+
+/** One line of a financial statement: an account, or a group of accounts (customers, suppliers).
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param accountNumber The account's number, or the group's (411, 401, 409, 419)
+  * @param accountLabel The account's or the group's label
+  * @param amount An amount of money: a decimal string and its ISO 4217 currency
+  * @param isGroup A group of accounts (every customer account rolled up into « Clients »…), not one account
+  */
+final case class StatementLine(
+    accountNumber: String,
+    accountLabel: String,
+    amount: Money,
+    isGroup: Boolean
+) extends MyleObject
+
+object StatementLine {
+  implicit lazy val decoder: Decoder[StatementLine] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("accountNumber")
+      v1 <- c.get[String]("accountLabel")
+      v2 <- c.get[Money]("amount")
+      v3 <- c.get[Boolean]("isGroup")
+    } yield MyleObject.keep(StatementLine(v0, v1, v2, v3), c.value)
   }
 }
 
@@ -6203,6 +8900,125 @@ object StockLot {
       v2 <- c.get[String]("available")
       v3 <- c.get[String]("recorded")
     } yield MyleObject.keep(StockLot(v0, v1, v2, v3), c.value)
+  }
+}
+
+/** The trial balance (« balance générale »): per account, the totals of its debits and credits over the period and the
+  * balance on its side, accounts in number order. totalDebit equals totalCredit.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param object Always "trialBalance"
+  * @param entryDateFrom The first day of the period read (YYYY-MM-DD), or null when the ledger has no fiscal year
+  * @param entryDateTo The last day of the period read (YYYY-MM-DD), or null when the ledger has no fiscal year
+  * @param fiscalYearId The fiscal year the period lies in (fiscalYear_<uuid>), or null when none holds it
+  * @param openingBalances Whether the fiscal year opens on the balances of the one before, carried by its opening
+  *   entries (« à-nouveaux »: journal OD, source type ANOUVEAUX, dated its first day, so only a period from that day
+  *   holds them). BOOKED: the fiscal year before is closed, its accounts of classes 1 to 5 were carried into this one.
+  *   PREVIOUS_FISCAL_YEAR_OPEN: the fiscal year before is not closed, nothing was carried: the accounts of classes 1
+  *   to 5 show this fiscal year's movements only, not their balances, never a balance sheet (GET
+  *   …/reports/financial-statements sums them from the last closing). NO_PREVIOUS_FISCAL_YEAR: no fiscal year before
+  *   this one in Myle, nothing to carry (unless entries of the year itself open the accounts: a FEC taken over with
+  *   its own opening journal, an entry typed by hand). Null when the period lies in no fiscal year. An open enum
+  * @param rows The accounts that moved over the period
+  * @param totalDebit An amount of money: a decimal string and its ISO 4217 currency
+  * @param totalCredit An amount of money: a decimal string and its ISO 4217 currency
+  * @param totalDebitBalance An amount of money: a decimal string and its ISO 4217 currency
+  * @param totalCreditBalance An amount of money: a decimal string and its ISO 4217 currency
+  * @param unbookedDocuments The documents of the period that Myle books and that have no entry in the ledger: the
+  *   figures leave them out. Counted: the validated invoices, their payments, the accepted incoming e-invoices, the
+  *   approved expenses. Not counted: the Stripe payout fees, known to Stripe only until they are booked. Both zero:
+  *   none of those documents is missing
+  */
+final case class TrialBalance(
+    `object`: String,
+    entryDateFrom: Option[String],
+    entryDateTo: Option[String],
+    fiscalYearId: Option[String],
+    openingBalances: Option[String],
+    rows: List[TrialBalanceRow],
+    totalDebit: Money,
+    totalCredit: Money,
+    totalDebitBalance: Money,
+    totalCreditBalance: Money,
+    unbookedDocuments: UnbookedDocuments
+) extends MyleObject
+
+object TrialBalance {
+  implicit lazy val decoder: Decoder[TrialBalance] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("object")
+      v1 <- c.get[Option[String]]("entryDateFrom")
+      v2 <- c.get[Option[String]]("entryDateTo")
+      v3 <- c.get[Option[String]]("fiscalYearId")
+      v4 <- c.get[Option[String]]("openingBalances")
+      v5 <- c.get[List[TrialBalanceRow]]("rows")
+      v6 <- c.get[Money]("totalDebit")
+      v7 <- c.get[Money]("totalCredit")
+      v8 <- c.get[Money]("totalDebitBalance")
+      v9 <- c.get[Money]("totalCreditBalance")
+      v10 <- c.get[UnbookedDocuments]("unbookedDocuments")
+    } yield MyleObject.keep(TrialBalance(v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10), c.value)
+  }
+}
+
+/** One account of the trial balance. debit, credit: the totals of its lines over the period; debitBalance,
+  * creditBalance: their difference on its side, the other zero.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param accountNumber The account (its number)
+  * @param accountLabel Its label in the chart, else the label of its lines' auxiliary account, else empty
+  * @param debit An amount of money: a decimal string and its ISO 4217 currency
+  * @param credit An amount of money: a decimal string and its ISO 4217 currency
+  * @param debitBalance An amount of money: a decimal string and its ISO 4217 currency
+  * @param creditBalance An amount of money: a decimal string and its ISO 4217 currency
+  */
+final case class TrialBalanceRow(
+    accountNumber: String,
+    accountLabel: String,
+    debit: Money,
+    credit: Money,
+    debitBalance: Money,
+    creditBalance: Money
+) extends MyleObject
+
+object TrialBalanceRow {
+  implicit lazy val decoder: Decoder[TrialBalanceRow] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("accountNumber")
+      v1 <- c.get[String]("accountLabel")
+      v2 <- c.get[Money]("debit")
+      v3 <- c.get[Money]("credit")
+      v4 <- c.get[Money]("debitBalance")
+      v5 <- c.get[Money]("creditBalance")
+    } yield MyleObject.keep(TrialBalanceRow(v0, v1, v2, v3, v4, v5), c.value)
+  }
+}
+
+/** The documents of the period that Myle books and that have no entry in the ledger: the figures leave them out.
+  * Counted: the validated invoices, their payments, the accepted incoming e-invoices, the approved expenses. Not
+  * counted: the Stripe payout fees, known to Stripe only until they are booked. Both zero: none of those documents is
+  * missing.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param pending Documents Myle books on its next start: a validated invoice without its sales entry, a payment of
+  *   such an invoice, an accepted incoming e-invoice without its purchase entry
+  * @param missing Documents nothing books any more: dated in a closed fiscal year (the ledger refuses the entry), a
+  *   payment of an invoice already booked, an approved expense (both booked when they happen, never caught up later)
+  */
+final case class UnbookedDocuments(
+    pending: Int,
+    missing: Int
+) extends MyleObject
+
+object UnbookedDocuments {
+  implicit lazy val decoder: Decoder[UnbookedDocuments] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[Int]("pending")
+      v1 <- c.get[Int]("missing")
+    } yield MyleObject.keep(UnbookedDocuments(v0, v1), c.value)
   }
 }
 
@@ -6272,6 +9088,57 @@ object UpdateBarcode {
     JsonObject.fromIterable(
       List(
         Codecs.patch("isPrimary", v.isPrimary),
+      ).flatten
+    )
+  }
+}
+
+/** A merge patch of a channel (RFC 7396): an absent member is unchanged. A channel administrator (and, on a public
+  * channel, a member who manages the organization's channels) may change it. The default channel keeps its name.
+  *
+  * A merge patch: a member left `Patch.Absent` is not sent (unchanged), `Patch.Null` clears it, `Patch(value)` sets it.
+  *
+  * @param name The new name, 1 to 60 characters, unique among the organization's live channels; null is refused
+  * @param topic The new topic; null (or an empty text) clears it
+  * @param allowExternal Whether external guests may be invited; null is refused
+  */
+final case class UpdateChatChannel(
+    name: Patch[String] = Patch.Absent,
+    topic: Patch[String] = Patch.Absent,
+    allowExternal: Patch[Boolean] = Patch.Absent
+)
+
+object UpdateChatChannel {
+  implicit lazy val encoder: Encoder.AsObject[UpdateChatChannel] = Encoder.AsObject.instance { v =>
+    JsonObject.fromIterable(
+      List(
+        Codecs.patch("name", v.name),
+        Codecs.patch("topic", v.topic),
+        Codecs.patch("allowExternal", v.allowExternal),
+      ).flatten
+    )
+  }
+}
+
+/** The changes to a message.
+  *
+  * A merge patch: a member left `Patch.Absent` is not sent (unchanged), `Patch.Null` clears it, `Patch(value)` sets it.
+  *
+  * @param body The new text, at most 4000 characters: required, a message keeps its text
+  * @param chatAttachmentIds Uploaded files to ATTACH (chatAttachment_<uuid>), your own and not yet attached, ten at
+  *   most in all
+  */
+final case class UpdateChatMessage(
+    body: String,
+    chatAttachmentIds: Patch[List[String]] = Patch.Absent
+)
+
+object UpdateChatMessage {
+  implicit lazy val encoder: Encoder.AsObject[UpdateChatMessage] = Encoder.AsObject.instance { v =>
+    JsonObject.fromIterable(
+      List(
+        Codecs.required("body", v.body),
+        Codecs.patch("chatAttachmentIds", v.chatAttachmentIds),
       ).flatten
     )
   }
@@ -6418,6 +9285,41 @@ object UpdateInvoice {
   }
 }
 
+/** A merge patch of a journal note (RFC 7396): an absent member is unchanged. Only the note's author and the member who
+  * consigned it may edit it. A patch that changes nothing writes nothing.
+  *
+  * A merge patch: a member left `Patch.Absent` is not sent (unchanged), `Patch.Null` clears it, `Patch(value)` sets it.
+  *
+  * @param body The new text, at most 4000 characters; null or empty clears it (only a note that keeps a file, or a
+  *   consigned message, can be left without text). The replaced text is kept as a revision
+  * @param tags Tags to ADD, as #hashtags on a last line of the text (a note's tags are the hashtags of its text):
+  *   the ones it already carries are skipped; a note carries ten at most. To drop a tag, edit the body. null is
+  *   refused
+  * @param noteDate Refile the note under this day (YYYY-MM-DD, within ten years back and a year ahead); null is
+  *   refused
+  * @param journalAttachmentIds Uploaded files to ATTACH (journalAttachment_<uuid>), your own and not yet attached,
+  *   ten at most on the note once added; null is refused
+  */
+final case class UpdateJournalNote(
+    body: Patch[String] = Patch.Absent,
+    tags: Patch[List[String]] = Patch.Absent,
+    noteDate: Patch[String] = Patch.Absent,
+    journalAttachmentIds: Patch[List[String]] = Patch.Absent
+)
+
+object UpdateJournalNote {
+  implicit lazy val encoder: Encoder.AsObject[UpdateJournalNote] = Encoder.AsObject.instance { v =>
+    JsonObject.fromIterable(
+      List(
+        Codecs.patch("body", v.body),
+        Codecs.patch("tags", v.tags),
+        Codecs.patch("noteDate", v.noteDate),
+        Codecs.patch("journalAttachmentIds", v.journalAttachmentIds),
+      ).flatten
+    )
+  }
+}
+
 /** A merge patch of an order (RFC 7396): an absent member is unchanged. Its lines, customer and delivery address: POST
   * …/edit (the description here too, in any status).
   *
@@ -6545,6 +9447,26 @@ object UpdatePostalAddress {
   }
 }
 
+/** A merge patch of the presence settings: an absent member is unchanged.
+  *
+  * A merge patch: a member left `Patch.Absent` is not sent (unchanged), `Patch.Null` clears it, `Patch(value)` sets it.
+  *
+  * @param isVisible false to hide the caller's status from the others, true to show it
+  */
+final case class UpdatePresenceSettings(
+    isVisible: Patch[Boolean] = Patch.Absent
+)
+
+object UpdatePresenceSettings {
+  implicit lazy val encoder: Encoder.AsObject[UpdatePresenceSettings] = Encoder.AsObject.instance { v =>
+    JsonObject.fromIterable(
+      List(
+        Codecs.patch("isVisible", v.isVisible),
+      ).flatten
+    )
+  }
+}
+
 /** A merge patch of a quotation (RFC 7396): an absent member is unchanged. Its lines, customer and description: POST
   * …/edit (the description here too, in any status).
   *
@@ -6639,5 +9561,461 @@ object User {
       v4 <- c.get[String]("lastName")
       v5 <- c.get[String]("createdAt")
     } yield MyleObject.keep(User(v0, v1, v2, v3, v4, v5), c.value)
+  }
+}
+
+/** One box of a VAT form. computed: from the ledger; adjustment: the correction typed, or null; exact: both, to the
+  * cent; value: as declared, rounded to the euro.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param id The box's id in Myle's form: 08-base, 0979…
+  * @param column Its column on the paper form, or null
+  * @param formBoxCode Its code on the official form (the DGFiP's), or null
+  * @param source Where its value comes from: LEDGER, PREVIOUS_CREDIT, FORMULA (a total), MANUAL
+  * @param formula The formula of a total, as printed, or null
+  * @param computed An amount of money: a decimal string and its ISO 4217 currency
+  * @param adjustment An amount of money: a decimal string and its ISO 4217 currency
+  * @param exact An amount of money: a decimal string and its ISO 4217 currency
+  * @param value An amount of money: a decimal string and its ISO 4217 currency
+  * @param receivedFrom The boxes whose negative amount was carried here (credit notes over sales…)
+  * @param hasSources Its lines can be read (GET …/box-sources)
+  */
+final case class VatBox(
+    id: String,
+    column: Option[String],
+    formBoxCode: Option[String],
+    source: String,
+    formula: Option[String],
+    computed: Money,
+    adjustment: Option[Money],
+    exact: Money,
+    value: Money,
+    receivedFrom: List[String],
+    hasSources: Boolean
+) extends MyleObject
+
+object VatBox {
+  implicit lazy val decoder: Decoder[VatBox] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("id")
+      v1 <- c.get[Option[String]]("column")
+      v2 <- c.get[Option[String]]("formBoxCode")
+      v3 <- c.get[String]("source")
+      v4 <- c.get[Option[String]]("formula")
+      v5 <- c.get[Money]("computed")
+      v6 <- c.get[Option[Money]]("adjustment")
+      v7 <- c.get[Money]("exact")
+      v8 <- c.get[Money]("value")
+      v9 <- c.get[List[String]]("receivedFrom")
+      v10 <- c.get[Boolean]("hasSources")
+    } yield MyleObject.keep(VatBox(v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10), c.value)
+  }
+}
+
+/** One line behind a box of a VAT declaration.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param origin LEDGER (a line of the ledger), SERVICES_INVOICED (a service invoiced, its VAT due on payment),
+  *   SERVICES_COLLECTED (a payment received for services), REVERSE_CHARGE (a purchase reverse-charged),
+  *   PREVIOUS_DECLARATION (the credit carried). An open enum
+  * @param sourceId What the line comes from: a journal entry (journalEntry_<uuid>) for LEDGER, a payment, the
+  *   previous declaration (vatDeclaration_<uuid>)…
+  * @param journal The journal (or the form, for the previous declaration)
+  * @param entryNumber The entry's number, 0 when it is no entry
+  * @param entryDate Its date (YYYY-MM-DD)
+  * @param documentReference The document reference, or null
+  * @param label The label, or null
+  * @param accountNumber The account (its number, or 70x / 4457 for a service's share)
+  * @param vatRate The VAT rate, a decimal string in percent, or null
+  * @param amount An amount of money: a decimal string and its ISO 4217 currency
+  * @param invoiceId The invoice it concerns (invoice_<uuid>), or null
+  */
+final case class VatBoxSourceLine(
+    origin: String,
+    sourceId: String,
+    journal: String,
+    entryNumber: Long,
+    entryDate: String,
+    documentReference: Option[String],
+    label: Option[String],
+    accountNumber: String,
+    vatRate: Option[String],
+    amount: Money,
+    invoiceId: Option[String]
+) extends MyleObject
+
+object VatBoxSourceLine {
+  implicit lazy val decoder: Decoder[VatBoxSourceLine] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("origin")
+      v1 <- c.get[String]("sourceId")
+      v2 <- c.get[String]("journal")
+      v3 <- c.get[Long]("entryNumber")
+      v4 <- c.get[String]("entryDate")
+      v5 <- c.get[Option[String]]("documentReference")
+      v6 <- c.get[Option[String]]("label")
+      v7 <- c.get[String]("accountNumber")
+      v8 <- c.get[Option[String]]("vatRate")
+      v9 <- c.get[Money]("amount")
+      v10 <- c.get[Option[String]]("invoiceId")
+    } yield MyleObject.keep(VatBoxSourceLine(v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10), c.value)
+  }
+}
+
+/** The lines behind a box of a VAT declaration, by date; at most 500 per account (isTruncated then).
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param object Always "vatBoxSources"
+  * @param vatDeclarationId The declaration (vatDeclaration_<uuid>)
+  * @param boxId The box
+  * @param isFrozen The declaration is declared: its boxes are frozen, its lines are today's ledger's
+  * @param lines lines
+  * @param isTruncated Lines are missing: an account of the box had more lines over the period than the 500 read for
+  *   it (each read fetches one more line than it keeps, so this is exact)
+  */
+final case class VatBoxSources(
+    `object`: String,
+    vatDeclarationId: String,
+    boxId: String,
+    isFrozen: Boolean,
+    lines: List[VatBoxSourceLine],
+    isTruncated: Boolean
+) extends MyleObject
+
+object VatBoxSources {
+  implicit lazy val decoder: Decoder[VatBoxSources] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("object")
+      v1 <- c.get[String]("vatDeclarationId")
+      v2 <- c.get[String]("boxId")
+      v3 <- c.get[Boolean]("isFrozen")
+      v4 <- c.get[List[VatBoxSourceLine]]("lines")
+      v5 <- c.get[Boolean]("isTruncated")
+    } yield MyleObject.keep(VatBoxSources(v0, v1, v2, v3, v4, v5), c.value)
+  }
+}
+
+/** A VAT declaration of a period, or a period of the year's grid not computed yet (id null, status TO_DECLARE).
+  * amountPaid: paid with it once declared, creditAmount: the credit it carries to the next one, savedAmountDue and
+  * savedCreditToCarry: as saved when its boxes were last computed (frozen once declared); each null when there is none.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param id The declaration's id (vatDeclaration_<uuid>), or null for a period to declare not computed yet
+  * @param object Always "vatDeclaration"
+  * @param form The form: CA3 (monthly or quarterly), CA12 or CA12A (annual). An open enum
+  * @param periodStart Its first day (YYYY-MM-DD)
+  * @param periodEnd Its last day (YYYY-MM-DD)
+  * @param status TO_DECLARE (nothing saved), DRAFT (computed, follows the ledger), DECLARED (frozen)
+  * @param servicesExigibility ON_INVOICE (services' VAT due on invoicing) or ON_PAYMENT (on receipt), or null when
+  *   not computed
+  * @param declaredAt When it was marked declared (YYYY-MM-DD), or null
+  * @param amountPaid An amount of money: a decimal string and its ISO 4217 currency
+  * @param creditAmount An amount of money: a decimal string and its ISO 4217 currency
+  * @param savedAmountDue An amount of money: a decimal string and its ISO 4217 currency
+  * @param savedCreditToCarry An amount of money: a decimal string and its ISO 4217 currency
+  * @param computedAt When its boxes were last computed and saved (RFC 3339, UTC), or null
+  * @param isOpen The period is not over yet; null off the year's grid
+  * @param isFuture The period has not started yet; null off the year's grid
+  */
+final case class VatDeclaration(
+    id: Option[String],
+    `object`: String,
+    form: String,
+    periodStart: String,
+    periodEnd: String,
+    status: String,
+    servicesExigibility: Option[String],
+    declaredAt: Option[String],
+    amountPaid: Option[Money],
+    creditAmount: Option[Money],
+    savedAmountDue: Option[Money],
+    savedCreditToCarry: Option[Money],
+    computedAt: Option[String],
+    isOpen: Option[Boolean],
+    isFuture: Option[Boolean]
+) extends MyleObject
+
+object VatDeclaration {
+  implicit lazy val decoder: Decoder[VatDeclaration] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[Option[String]]("id")
+      v1 <- c.get[String]("object")
+      v2 <- c.get[String]("form")
+      v3 <- c.get[String]("periodStart")
+      v4 <- c.get[String]("periodEnd")
+      v5 <- c.get[String]("status")
+      v6 <- c.get[Option[String]]("servicesExigibility")
+      v7 <- c.get[Option[String]]("declaredAt")
+      v8 <- c.get[Option[Money]]("amountPaid")
+      v9 <- c.get[Option[Money]]("creditAmount")
+      v10 <- c.get[Option[Money]]("savedAmountDue")
+      v11 <- c.get[Option[Money]]("savedCreditToCarry")
+      v12 <- c.get[Option[String]]("computedAt")
+      v13 <- c.get[Option[Boolean]]("isOpen")
+      v14 <- c.get[Option[Boolean]]("isFuture")
+    } yield MyleObject.keep(VatDeclaration(v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14), c.value)
+  }
+}
+
+/** A VAT declaration, box by box: the members of the list's items, then its form. savedAmountDue, savedCreditToCarry:
+  * as its last computation saved them. The boxes, grossVat, deductibleVat, amountDue and creditToCarry: as read now, of
+  * a draft recomputed from today's ledger on every read (they may differ from the saved ones), once declared the
+  * snapshot frozen then. unbookedDocuments: for a draft, the documents of the period without their entry; null once
+  * declared.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param id The declaration's id (vatDeclaration_<uuid>)
+  * @param object Always "vatDeclaration"
+  * @param form The form: CA3 (monthly or quarterly), CA12 or CA12A (annual). An open enum
+  * @param periodStart Its first day (YYYY-MM-DD)
+  * @param periodEnd Its last day (YYYY-MM-DD)
+  * @param status DRAFT (computed, follows the ledger) or DECLARED (frozen)
+  * @param servicesExigibility ON_INVOICE (services' VAT due on invoicing) or ON_PAYMENT (on receipt)
+  * @param declaredAt When it was marked declared (YYYY-MM-DD), or null
+  * @param amountPaid An amount of money: a decimal string and its ISO 4217 currency
+  * @param creditAmount An amount of money: a decimal string and its ISO 4217 currency
+  * @param savedAmountDue An amount of money: a decimal string and its ISO 4217 currency
+  * @param savedCreditToCarry An amount of money: a decimal string and its ISO 4217 currency
+  * @param computedAt When its boxes were last computed and saved (RFC 3339, UTC)
+  * @param isOpen Always null here: the year's grid says it (GET …/vat-declarations)
+  * @param isFuture Always null here: the year's grid says it (GET …/vat-declarations)
+  * @param cerfa The form's CERFA number
+  * @param formName The form's name
+  * @param isFrozen Declared: its boxes are the snapshot frozen then, the ledger no longer moves them
+  * @param sections The form's sections and lines, each line naming its boxes
+  * @param boxes Every box of the form, in the form's order
+  * @param grossVat An amount of money: a decimal string and its ISO 4217 currency
+  * @param deductibleVat An amount of money: a decimal string and its ISO 4217 currency
+  * @param amountDue An amount of money: a decimal string and its ISO 4217 currency
+  * @param creditToCarry An amount of money: a decimal string and its ISO 4217 currency
+  * @param previousCreditFromId The credit carried from the previous declaration (vatDeclaration_<uuid>), or null
+  * @param previousCredit An amount of money: a decimal string and its ISO 4217 currency
+  * @param warnings warnings
+  * @param unbookedDocuments The documents of the period that Myle books and that have no entry in the ledger: the
+  *   figures leave them out. Counted: the validated invoices, their payments, the accepted incoming e-invoices, the
+  *   approved expenses. Not counted: the Stripe payout fees, known to Stripe only until they are booked. Both zero:
+  *   none of those documents is missing
+  */
+final case class VatDeclarationDetail(
+    id: Option[String],
+    `object`: String,
+    form: String,
+    periodStart: String,
+    periodEnd: String,
+    status: String,
+    servicesExigibility: Option[String],
+    declaredAt: Option[String],
+    amountPaid: Option[Money],
+    creditAmount: Option[Money],
+    savedAmountDue: Option[Money],
+    savedCreditToCarry: Option[Money],
+    computedAt: Option[String],
+    isOpen: Option[Boolean],
+    isFuture: Option[Boolean],
+    cerfa: String,
+    formName: String,
+    isFrozen: Boolean,
+    sections: List[VatFormSection],
+    boxes: List[VatBox],
+    grossVat: Money,
+    deductibleVat: Money,
+    amountDue: Money,
+    creditToCarry: Money,
+    previousCreditFromId: Option[String],
+    previousCredit: Option[Money],
+    warnings: List[VatWarning],
+    unbookedDocuments: Option[UnbookedDocuments]
+) extends MyleObject
+
+object VatDeclarationDetail {
+  implicit lazy val decoder: Decoder[VatDeclarationDetail] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[Option[String]]("id")
+      v1 <- c.get[String]("object")
+      v2 <- c.get[String]("form")
+      v3 <- c.get[String]("periodStart")
+      v4 <- c.get[String]("periodEnd")
+      v5 <- c.get[String]("status")
+      v6 <- c.get[Option[String]]("servicesExigibility")
+      v7 <- c.get[Option[String]]("declaredAt")
+      v8 <- c.get[Option[Money]]("amountPaid")
+      v9 <- c.get[Option[Money]]("creditAmount")
+      v10 <- c.get[Option[Money]]("savedAmountDue")
+      v11 <- c.get[Option[Money]]("savedCreditToCarry")
+      v12 <- c.get[Option[String]]("computedAt")
+      v13 <- c.get[Option[Boolean]]("isOpen")
+      v14 <- c.get[Option[Boolean]]("isFuture")
+      v15 <- c.get[String]("cerfa")
+      v16 <- c.get[String]("formName")
+      v17 <- c.get[Boolean]("isFrozen")
+      v18 <- c.get[List[VatFormSection]]("sections")
+      v19 <- c.get[List[VatBox]]("boxes")
+      v20 <- c.get[Money]("grossVat")
+      v21 <- c.get[Money]("deductibleVat")
+      v22 <- c.get[Money]("amountDue")
+      v23 <- c.get[Money]("creditToCarry")
+      v24 <- c.get[Option[String]]("previousCreditFromId")
+      v25 <- c.get[Option[Money]]("previousCredit")
+      v26 <- c.get[List[VatWarning]]("warnings")
+      v27 <- c.get[Option[UnbookedDocuments]]("unbookedDocuments")
+    } yield MyleObject.keep(VatDeclarationDetail(v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14, v15, v16, v17, v18, v19, v20, v21, v22, v23, v24, v25, v26, v27), c.value)
+  }
+}
+
+/** One line of a VAT form, with its boxes.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param line The line's number on the form, or null
+  * @param label Its label
+  * @param rate Its rate, as printed, or null
+  * @param isDetailOnly A line of detail only (not declared)
+  * @param note A note printed under it, or null
+  * @param boxIds Its boxes, in order: their ids in the declaration's boxes
+  */
+final case class VatFormLine(
+    line: Option[String],
+    label: String,
+    rate: Option[String],
+    isDetailOnly: Boolean,
+    note: Option[String],
+    boxIds: List[String]
+) extends MyleObject
+
+object VatFormLine {
+  implicit lazy val decoder: Decoder[VatFormLine] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[Option[String]]("line")
+      v1 <- c.get[String]("label")
+      v2 <- c.get[Option[String]]("rate")
+      v3 <- c.get[Boolean]("isDetailOnly")
+      v4 <- c.get[Option[String]]("note")
+      v5 <- c.get[List[String]]("boxIds")
+    } yield MyleObject.keep(VatFormLine(v0, v1, v2, v3, v4, v5), c.value)
+  }
+}
+
+/** One section of a VAT form.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param key Its key
+  * @param title Its title
+  * @param lines lines
+  */
+final case class VatFormSection(
+    key: String,
+    title: String,
+    lines: List[VatFormLine]
+) extends MyleObject
+
+object VatFormSection {
+  implicit lazy val decoder: Decoder[VatFormSection] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("key")
+      v1 <- c.get[String]("title")
+      v2 <- c.get[List[VatFormLine]]("lines")
+    } yield MyleObject.keep(VatFormSection(v0, v1, v2), c.value)
+  }
+}
+
+/** The VAT return. netDue: collected less deductible, negative: a credit.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param object Always "vatReturn"
+  * @param entryDateFrom The first day of the period read (YYYY-MM-DD), or null when the ledger has no fiscal year
+  * @param entryDateTo The last day of the period read (YYYY-MM-DD), or null when the ledger has no fiscal year
+  * @param fiscalYearId The fiscal year the period lies in (fiscalYear_<uuid>), or null when none holds it
+  * @param collected collected
+  * @param totalCollected An amount of money: a decimal string and its ISO 4217 currency
+  * @param deductible deductible
+  * @param totalDeductible An amount of money: a decimal string and its ISO 4217 currency
+  * @param netDue An amount of money: a decimal string and its ISO 4217 currency
+  * @param unbookedDocuments The documents of the period that Myle books and that have no entry in the ledger: the
+  *   figures leave them out. Counted: the validated invoices, their payments, the accepted incoming e-invoices, the
+  *   approved expenses. Not counted: the Stripe payout fees, known to Stripe only until they are booked. Both zero:
+  *   none of those documents is missing
+  */
+final case class VatReturn(
+    `object`: String,
+    entryDateFrom: Option[String],
+    entryDateTo: Option[String],
+    fiscalYearId: Option[String],
+    collected: List[VatReturnRow],
+    totalCollected: Money,
+    deductible: List[VatReturnRow],
+    totalDeductible: Money,
+    netDue: Money,
+    unbookedDocuments: UnbookedDocuments
+) extends MyleObject
+
+object VatReturn {
+  implicit lazy val decoder: Decoder[VatReturn] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("object")
+      v1 <- c.get[Option[String]]("entryDateFrom")
+      v2 <- c.get[Option[String]]("entryDateTo")
+      v3 <- c.get[Option[String]]("fiscalYearId")
+      v4 <- c.get[List[VatReturnRow]]("collected")
+      v5 <- c.get[Money]("totalCollected")
+      v6 <- c.get[List[VatReturnRow]]("deductible")
+      v7 <- c.get[Money]("totalDeductible")
+      v8 <- c.get[Money]("netDue")
+      v9 <- c.get[UnbookedDocuments]("unbookedDocuments")
+    } yield MyleObject.keep(VatReturn(v0, v1, v2, v3, v4, v5, v6, v7, v8, v9), c.value)
+  }
+}
+
+/** The VAT of one account over the period.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param accountNumber The VAT account (its number)
+  * @param accountLabel Its label in the chart, else its number
+  * @param vatRate Its rate, a decimal string in percent, or null
+  * @param amount An amount of money: a decimal string and its ISO 4217 currency
+  */
+final case class VatReturnRow(
+    accountNumber: String,
+    accountLabel: String,
+    vatRate: Option[String],
+    amount: Money
+) extends MyleObject
+
+object VatReturnRow {
+  implicit lazy val decoder: Decoder[VatReturnRow] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("accountNumber")
+      v1 <- c.get[String]("accountLabel")
+      v2 <- c.get[Option[String]]("vatRate")
+      v3 <- c.get[Money]("amount")
+    } yield MyleObject.keep(VatReturnRow(v0, v1, v2, v3), c.value)
+  }
+}
+
+/** A warning about a computed declaration.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param code PREVIOUS_NOT_DECLARED… An open enum
+  * @param message What to check, in French
+  */
+final case class VatWarning(
+    code: String,
+    message: String
+) extends MyleObject
+
+object VatWarning {
+  implicit lazy val decoder: Decoder[VatWarning] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("code")
+      v1 <- c.get[String]("message")
+    } yield MyleObject.keep(VatWarning(v0, v1), c.value)
   }
 }

@@ -193,14 +193,14 @@ class Quotations:
             print(quotation.id, quotation.etag)
             ```
         """
-        body = given({"companyId": encode(company_id), "issueDate": encode(issue_date), "expiryDate": encode(expiry_date), "workStartDate": encode(work_start_date), "workEndDate": encode(work_end_date), "description": encode(description), "lines": encode_list(lines, encode_quotation_line_param), "tags": encode(tags)})
+        json_body = given({"companyId": encode(company_id), "issueDate": encode(issue_date), "expiryDate": encode(expiry_date), "workStartDate": encode(work_start_date), "workEndDate": encode(work_end_date), "description": encode(description), "lines": encode_list(lines, encode_quotation_line_param), "tags": encode(tags)})
         data, info = self._client.request(
             Request(
                 operation_id="createQuotation",
                 method="POST",
                 path_template="/organizations/{id}/quotations",
                 path=path("/organizations/{id}/quotations", id=self._organization_id),
-                body=body,
+                body=json_body,
                 content_type="application/json",
                 idempotent=True,
                 idempotency_key=idempotency_key,
@@ -520,14 +520,14 @@ class Quotations:
             print(updated.etag)
             ```
         """
-        body = given({"issueDate": encode(issue_date), "expiryDate": encode(expiry_date), "workStartDate": encode(work_start_date), "workEndDate": encode(work_end_date), "description": encode(description), "tags": encode(tags)})
+        json_body = given({"issueDate": encode(issue_date), "expiryDate": encode(expiry_date), "workStartDate": encode(work_start_date), "workEndDate": encode(work_end_date), "description": encode(description), "tags": encode(tags)})
         data, info = self._client.request(
             Request(
                 operation_id="updateQuotation",
                 method="PATCH",
                 path_template="/organizations/{id}/quotations/{quotationId}",
                 path=path("/organizations/{id}/quotations/{quotationId}", id=self._organization_id, quotationId=quotation_id),
-                body=body,
+                body=json_body,
                 content_type="application/merge-patch+json",
                 if_match=if_match,
                 retry_safe=False,
@@ -672,14 +672,14 @@ class Quotations:
             print(quotation.id, quotation.etag)
             ```
         """
-        body = given({"companyId": encode(company_id), "description": encode(description), "lines": encode_list(lines, encode_quotation_line_param)})
+        json_body = given({"companyId": encode(company_id), "description": encode(description), "lines": encode_list(lines, encode_quotation_line_param)})
         data, info = self._client.request(
             Request(
                 operation_id="editQuotation",
                 method="POST",
                 path_template="/organizations/{id}/quotations/{quotationId}/edit",
                 path=path("/organizations/{id}/quotations/{quotationId}/edit", id=self._organization_id, quotationId=quotation_id),
-                body=body,
+                body=json_body,
                 content_type="application/json",
                 idempotent=True,
                 idempotency_key=idempotency_key,
@@ -899,7 +899,7 @@ class Quotations:
                 print(item_result.id)
             ```
         """
-        body = given({"ids": encode(ids)})
+        json_body = given({"ids": encode(ids)})
 
         def fetch(page_cursor: str | None) -> tuple[Any, ResponseInfo]:
             return self._client.request(
@@ -909,7 +909,7 @@ class Quotations:
                     path_template="/organizations/{id}/quotations/batch-share",
                     path=path("/organizations/{id}/quotations/batch-share", id=self._organization_id),
                     query={} if page_cursor is None else {"cursor": page_cursor},
-                    body=body,
+                    body=json_body,
                     content_type="application/json",
                     idempotent=True,
                     idempotency_key=idempotency_key,
@@ -963,7 +963,7 @@ class Quotations:
                 print(item_result.id)
             ```
         """
-        body = given({"ids": encode(ids)})
+        json_body = given({"ids": encode(ids)})
 
         def fetch(page_cursor: str | None) -> tuple[Any, ResponseInfo]:
             return self._client.request(
@@ -973,7 +973,7 @@ class Quotations:
                     path_template="/organizations/{id}/quotations/batch-approve",
                     path=path("/organizations/{id}/quotations/batch-approve", id=self._organization_id),
                     query={} if page_cursor is None else {"cursor": page_cursor},
-                    body=body,
+                    body=json_body,
                     content_type="application/json",
                     idempotent=True,
                     idempotency_key=idempotency_key,
@@ -1027,7 +1027,7 @@ class Quotations:
                 print(item_result_with_created_id.id)
             ```
         """
-        body = given({"ids": encode(ids)})
+        json_body = given({"ids": encode(ids)})
 
         def fetch(page_cursor: str | None) -> tuple[Any, ResponseInfo]:
             return self._client.request(
@@ -1037,7 +1037,7 @@ class Quotations:
                     path_template="/organizations/{id}/quotations/batch-order",
                     path=path("/organizations/{id}/quotations/batch-order", id=self._organization_id),
                     query={} if page_cursor is None else {"cursor": page_cursor},
-                    body=body,
+                    body=json_body,
                     content_type="application/json",
                     idempotent=True,
                     idempotency_key=idempotency_key,
@@ -1158,14 +1158,14 @@ class Quotations:
             print(quotation.id, quotation.etag)
             ```
         """
-        body = given({"expiryDate": encode(expiry_date)})
+        json_body = given({"expiryDate": encode(expiry_date)})
         data, info = self._client.request(
             Request(
                 operation_id="extendQuotation",
                 method="POST",
                 path_template="/organizations/{id}/quotations/{quotationId}/extend",
                 path=path("/organizations/{id}/quotations/{quotationId}/extend", id=self._organization_id, quotationId=quotation_id),
-                body=body,
+                body=json_body,
                 content_type="application/json",
                 idempotent=True,
                 idempotency_key=idempotency_key,
@@ -1347,7 +1347,7 @@ class Quotations:
                 print(item_result.id)
             ```
         """
-        body = given({"to": encode(to)})
+        json_body = given({"to": encode(to)})
 
         def fetch(page_cursor: str | None) -> tuple[Any, ResponseInfo]:
             return self._client.request(
@@ -1357,7 +1357,7 @@ class Quotations:
                     path_template="/organizations/{id}/quotations/{quotationId}/send",
                     path=path("/organizations/{id}/quotations/{quotationId}/send", id=self._organization_id, quotationId=quotation_id),
                     query={} if page_cursor is None else {"cursor": page_cursor},
-                    body=body,
+                    body=json_body,
                     content_type="application/json",
                     idempotent=True,
                     idempotency_key=idempotency_key,
@@ -1519,14 +1519,14 @@ class AsyncQuotations:
             print(quotation.id, quotation.etag)
             ```
         """
-        body = given({"companyId": encode(company_id), "issueDate": encode(issue_date), "expiryDate": encode(expiry_date), "workStartDate": encode(work_start_date), "workEndDate": encode(work_end_date), "description": encode(description), "lines": encode_list(lines, encode_quotation_line_param), "tags": encode(tags)})
+        json_body = given({"companyId": encode(company_id), "issueDate": encode(issue_date), "expiryDate": encode(expiry_date), "workStartDate": encode(work_start_date), "workEndDate": encode(work_end_date), "description": encode(description), "lines": encode_list(lines, encode_quotation_line_param), "tags": encode(tags)})
         data, info = await self._client.request(
             Request(
                 operation_id="createQuotation",
                 method="POST",
                 path_template="/organizations/{id}/quotations",
                 path=path("/organizations/{id}/quotations", id=self._organization_id),
-                body=body,
+                body=json_body,
                 content_type="application/json",
                 idempotent=True,
                 idempotency_key=idempotency_key,
@@ -1846,14 +1846,14 @@ class AsyncQuotations:
             print(updated.etag)
             ```
         """
-        body = given({"issueDate": encode(issue_date), "expiryDate": encode(expiry_date), "workStartDate": encode(work_start_date), "workEndDate": encode(work_end_date), "description": encode(description), "tags": encode(tags)})
+        json_body = given({"issueDate": encode(issue_date), "expiryDate": encode(expiry_date), "workStartDate": encode(work_start_date), "workEndDate": encode(work_end_date), "description": encode(description), "tags": encode(tags)})
         data, info = await self._client.request(
             Request(
                 operation_id="updateQuotation",
                 method="PATCH",
                 path_template="/organizations/{id}/quotations/{quotationId}",
                 path=path("/organizations/{id}/quotations/{quotationId}", id=self._organization_id, quotationId=quotation_id),
-                body=body,
+                body=json_body,
                 content_type="application/merge-patch+json",
                 if_match=if_match,
                 retry_safe=False,
@@ -1998,14 +1998,14 @@ class AsyncQuotations:
             print(quotation.id, quotation.etag)
             ```
         """
-        body = given({"companyId": encode(company_id), "description": encode(description), "lines": encode_list(lines, encode_quotation_line_param)})
+        json_body = given({"companyId": encode(company_id), "description": encode(description), "lines": encode_list(lines, encode_quotation_line_param)})
         data, info = await self._client.request(
             Request(
                 operation_id="editQuotation",
                 method="POST",
                 path_template="/organizations/{id}/quotations/{quotationId}/edit",
                 path=path("/organizations/{id}/quotations/{quotationId}/edit", id=self._organization_id, quotationId=quotation_id),
-                body=body,
+                body=json_body,
                 content_type="application/json",
                 idempotent=True,
                 idempotency_key=idempotency_key,
@@ -2225,7 +2225,7 @@ class AsyncQuotations:
                 print(item_result.id)
             ```
         """
-        body = given({"ids": encode(ids)})
+        json_body = given({"ids": encode(ids)})
 
         async def fetch(page_cursor: str | None) -> tuple[Any, ResponseInfo]:
             return await self._client.request(
@@ -2235,7 +2235,7 @@ class AsyncQuotations:
                     path_template="/organizations/{id}/quotations/batch-share",
                     path=path("/organizations/{id}/quotations/batch-share", id=self._organization_id),
                     query={} if page_cursor is None else {"cursor": page_cursor},
-                    body=body,
+                    body=json_body,
                     content_type="application/json",
                     idempotent=True,
                     idempotency_key=idempotency_key,
@@ -2289,7 +2289,7 @@ class AsyncQuotations:
                 print(item_result.id)
             ```
         """
-        body = given({"ids": encode(ids)})
+        json_body = given({"ids": encode(ids)})
 
         async def fetch(page_cursor: str | None) -> tuple[Any, ResponseInfo]:
             return await self._client.request(
@@ -2299,7 +2299,7 @@ class AsyncQuotations:
                     path_template="/organizations/{id}/quotations/batch-approve",
                     path=path("/organizations/{id}/quotations/batch-approve", id=self._organization_id),
                     query={} if page_cursor is None else {"cursor": page_cursor},
-                    body=body,
+                    body=json_body,
                     content_type="application/json",
                     idempotent=True,
                     idempotency_key=idempotency_key,
@@ -2353,7 +2353,7 @@ class AsyncQuotations:
                 print(item_result_with_created_id.id)
             ```
         """
-        body = given({"ids": encode(ids)})
+        json_body = given({"ids": encode(ids)})
 
         async def fetch(page_cursor: str | None) -> tuple[Any, ResponseInfo]:
             return await self._client.request(
@@ -2363,7 +2363,7 @@ class AsyncQuotations:
                     path_template="/organizations/{id}/quotations/batch-order",
                     path=path("/organizations/{id}/quotations/batch-order", id=self._organization_id),
                     query={} if page_cursor is None else {"cursor": page_cursor},
-                    body=body,
+                    body=json_body,
                     content_type="application/json",
                     idempotent=True,
                     idempotency_key=idempotency_key,
@@ -2484,14 +2484,14 @@ class AsyncQuotations:
             print(quotation.id, quotation.etag)
             ```
         """
-        body = given({"expiryDate": encode(expiry_date)})
+        json_body = given({"expiryDate": encode(expiry_date)})
         data, info = await self._client.request(
             Request(
                 operation_id="extendQuotation",
                 method="POST",
                 path_template="/organizations/{id}/quotations/{quotationId}/extend",
                 path=path("/organizations/{id}/quotations/{quotationId}/extend", id=self._organization_id, quotationId=quotation_id),
-                body=body,
+                body=json_body,
                 content_type="application/json",
                 idempotent=True,
                 idempotency_key=idempotency_key,
@@ -2673,7 +2673,7 @@ class AsyncQuotations:
                 print(item_result.id)
             ```
         """
-        body = given({"to": encode(to)})
+        json_body = given({"to": encode(to)})
 
         async def fetch(page_cursor: str | None) -> tuple[Any, ResponseInfo]:
             return await self._client.request(
@@ -2683,7 +2683,7 @@ class AsyncQuotations:
                     path_template="/organizations/{id}/quotations/{quotationId}/send",
                     path=path("/organizations/{id}/quotations/{quotationId}/send", id=self._organization_id, quotationId=quotation_id),
                     query={} if page_cursor is None else {"cursor": page_cursor},
-                    body=body,
+                    body=json_body,
                     content_type="application/json",
                     idempotent=True,
                     idempotency_key=idempotency_key,

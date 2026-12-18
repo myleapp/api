@@ -41,6 +41,8 @@ internal sealed class RequestSpec
     public required string Path { get; init; }
     public IQueryParams? Query { get; init; }
     public IJsonWritable? Body { get; init; }
+    /// <summary>A file upload: the parameters write the <c>multipart/form-data</c> body (see <c>Upload.cs</c>).</summary>
+    public IMultipartForm? Form { get; init; }
     public string ContentType { get; init; } = "application/json";
     public string Accept { get; init; } = "application/json";
     /// <summary>Accepts <c>Idempotency-Key</c>.</summary>
@@ -63,6 +65,9 @@ internal sealed class QueryBuilder
     {
         if (value is not null) _pairs.Add(new(name, value));
     }
+
+    /// <summary>The name/value pairs added (the text fields of a multipart form are collected here too).</summary>
+    public IReadOnlyList<KeyValuePair<string, string>> Pairs => _pairs;
 
     public void Add(string name, bool? value) => Add(name, value is null ? null : value.Value ? "true" : "false");
 
@@ -348,7 +353,14 @@ internal sealed partial class MyleHttp : IDisposable
             throw new ArgumentException($"{spec.OperationId} does not accept Idempotency-Key.", nameof(spec));
         }
         byte[]? body = null;
-        if (spec.Body is not null)
+        var contentType = spec.ContentType;
+        if (spec.Form is not null)
+        {
+            var form = await spec.Form.BuildAsync(cancellationToken).ConfigureAwait(false);
+            body = form.Bytes;
+            contentType = form.ContentType;
+        }
+        else if (spec.Body is not null)
         {
             using var buffer = new MemoryStream();
             using (var writer = new Utf8JsonWriter(buffer)) spec.Body.WriteJson(writer);
@@ -367,7 +379,7 @@ internal sealed partial class MyleHttp : IDisposable
         {
             var retriesLeft = attempt < maxRetries;
             cancellationToken.ThrowIfCancellationRequested();
-            using var request = BuildRequest(spec, options, url, body, idempotencyKey);
+            using var request = BuildRequest(spec, options, url, body, contentType, idempotencyKey);
             using var attemptCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             if (timeout != Timeout.InfiniteTimeSpan) attemptCancellation.CancelAfter(timeout);
             int status;
@@ -430,7 +442,7 @@ internal sealed partial class MyleHttp : IDisposable
         }
     }
 
-    private HttpRequestMessage BuildRequest(RequestSpec spec, RequestOptions options, Uri url, byte[]? body, string? idempotencyKey)
+    private HttpRequestMessage BuildRequest(RequestSpec spec, RequestOptions options, Uri url, byte[]? body, string contentType, string? idempotencyKey)
     {
         var request = new HttpRequestMessage(spec.Method, url);
         var h = request.Headers;
@@ -450,7 +462,7 @@ internal sealed partial class MyleHttp : IDisposable
         if (body is not null)
         {
             request.Content = new ByteArrayContent(body);
-            request.Content.Headers.ContentType = MediaTypeHeaderValue.Parse(spec.ContentType);
+            request.Content.Headers.ContentType = MediaTypeHeaderValue.Parse(contentType);
         }
         return request;
     }

@@ -33,6 +33,7 @@ pub mod models;
 mod pagination;
 pub mod resources;
 mod transport;
+mod upload;
 
 pub use crate::api_error::{ApiError, ErrorMeta, TransportError};
 pub use crate::client::Myle;
@@ -41,13 +42,15 @@ pub use crate::models::*;
 pub use crate::pagination::{Page, Paginator};
 pub use crate::transport::{
     ClientBuilder, DeprecationHook, DeprecationNotice, FileDownload, IfMatch, RawRequest, RawResponse, RequestOptions,
-    Response, ResponseInfo, DEFAULT_BASE_URL, DEFAULT_MAX_RETRIES, DEFAULT_TIMEOUT, MAX_RETRY_AFTER,
+    Response, ResponseInfo, TokenError, TokenFuture, TokenProvider, DEFAULT_BASE_URL, DEFAULT_MAX_RETRIES,
+    DEFAULT_TIMEOUT, MAX_RETRY_AFTER,
 };
+pub use crate::upload::FileUpload;
 pub use futures_core::Stream;
 pub use reqwest::Method;
 
 /// The version of this SDK.
-pub const VERSION: &str = "0.2.0";
+pub const VERSION: &str = "0.3.0";
 
 /// The contract date this SDK was generated against, sent as `Myle-API-Version` by default.
 pub const API_VERSION: &str = "2026-11-21";

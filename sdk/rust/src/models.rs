@@ -295,6 +295,62 @@ crate::transport::string_enum! {
 }
 
 crate::transport::string_enum! {
+    /// The values of `JournalEntryJournal`.
+    JournalEntryJournal {
+        /// `VE`
+        Ve = "VE",
+        /// `AC`
+        Ac = "AC",
+        /// `BQ`
+        Bq = "BQ",
+        /// `CA`
+        Ca = "CA",
+        /// `OD`
+        Od = "OD",
+    }
+}
+
+crate::transport::string_enum! {
+    /// The values of `JournalEntrySort`.
+    JournalEntrySort {
+        /// `entryDate`
+        EntryDate = "entryDate",
+        /// `-entryDate`
+        EntryDateDesc = "-entryDate",
+        /// `postedAt`
+        PostedAt = "postedAt",
+        /// `-postedAt`
+        PostedAtDesc = "-postedAt",
+    }
+}
+
+crate::transport::string_enum! {
+    /// The values of `JournalLineJournal`.
+    JournalLineJournal {
+        /// `VE`
+        Ve = "VE",
+        /// `AC`
+        Ac = "AC",
+        /// `BQ`
+        Bq = "BQ",
+        /// `CA`
+        Ca = "CA",
+        /// `OD`
+        Od = "OD",
+    }
+}
+
+crate::transport::string_enum! {
+    /// The values of `JournalLineSort`.
+    JournalLineSort {
+        /// `entryDate`
+        EntryDate = "entryDate",
+        /// `-entryDate`
+        EntryDateDesc = "-entryDate",
+    }
+}
+
+crate::transport::string_enum! {
     /// The values of `OpeningHoursDayDay`.
     OpeningHoursDayDay {
         /// `MONDAY`
@@ -441,6 +497,50 @@ crate::transport::string_enum! {
 }
 
 crate::transport::string_enum! {
+    /// The values of `ReportExportFormat`.
+    ReportExportFormat {
+        /// `CEGID`
+        Cegid = "CEGID",
+        /// `ISACOMPTA`
+        Isacompta = "ISACOMPTA",
+        /// `FEC`
+        Fec = "FEC",
+        /// `PENNYLANE`
+        Pennylane = "PENNYLANE",
+        /// `EBP`
+        Ebp = "EBP",
+        /// `FULLL`
+        Fulll = "FULLL",
+        /// `SAGE`
+        Sage = "SAGE",
+        /// `CIEL`
+        Ciel = "CIEL",
+    }
+}
+
+crate::transport::string_enum! {
+    /// The values of `ReportSector`.
+    ReportSector {
+        /// `AGRICOLE`
+        Agricole = "AGRICOLE",
+        /// `BTP`
+        Btp = "BTP",
+        /// `COMMERCE`
+        Commerce = "COMMERCE",
+        /// `INDUSTRIE`
+        Industrie = "INDUSTRIE",
+        /// `TRANSPORT`
+        Transport = "TRANSPORT",
+        /// `HOTELLERIE_RESTAURATION`
+        HotellerieRestauration = "HOTELLERIE_RESTAURATION",
+        /// `SERVICES`
+        Services = "SERVICES",
+        /// `GENERAL`
+        General = "GENERAL",
+    }
+}
+
+crate::transport::string_enum! {
     /// The values of `SepaMandateStatus`.
     SepaMandateStatus {
         /// `ACTIVE`
@@ -448,6 +548,55 @@ crate::transport::string_enum! {
         /// `NONE`
         None = "NONE",
     }
+}
+
+/// The detail of this error
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct AccountingLedgerIncompleteContext {
+    /// Documents of the period without their entry that Myle books on its next start
+    pub pending: i64,
+    /// Documents of the period without their entry that nothing books any more
+    pub missing: i64,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// The detail of this error
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct AccountingLedgerTagScopedContext {
+    /// The categories the caller's scope restricts: invoice, company…
+    pub categories: Vec<String>,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// The detail of this error
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct AccountingReportPeriodSpansFiscalYearsContext {
+    /// The fiscal years the period meets (fiscalYear_&lt;uuid&gt;), the oldest first
+    #[serde(rename = "fiscalYearIds")]
+    pub fiscal_year_ids: Vec<String>,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// The detail of this error
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct AccountingReportTooLargeContext {
+    /// The most it answers at once
+    pub limit: i64,
+    /// How many the period holds
+    pub count: i64,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
 }
 
 /// A postal address to give a company
@@ -726,6 +875,29 @@ pub struct Author {
     pub extra: serde_json::Map<String, serde_json::Value>,
 }
 
+/// The balance sheet. netIncomeForYear: the income of classes 6 and 7 not yet carried into equity by a closing;
+/// totalLiabilities: the liabilities with it
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct BalanceSheet {
+    /// `assets`.
+    pub assets: Vec<StatementLine>,
+    /// An amount of money: a decimal string and its ISO 4217 currency
+    #[serde(rename = "totalAssets")]
+    pub total_assets: Money,
+    /// `liabilities`.
+    pub liabilities: Vec<StatementLine>,
+    /// An amount of money: a decimal string and its ISO 4217 currency
+    #[serde(rename = "netIncomeForYear")]
+    pub net_income_for_year: Money,
+    /// An amount of money: a decimal string and its ISO 4217 currency
+    #[serde(rename = "totalLiabilities")]
+    pub total_liabilities: Money,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
 /// A barcode of an article (EAN-13, GTIN…)
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
@@ -912,6 +1084,29 @@ pub struct BillingInvoiceRecipientUnsubscribedContext {
 /// The detail of this error
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
+pub struct BillingInvoiceReinvoiceSkippedContext {
+    /// Why: NOT_A_CREDIT_NOTE (no credit note issued here to cancel an invoice), NOT_NEGATIVE (its total is not
+    /// negative), STATUS (a draft, or a status that is not re-billed), STRIPE (imported from Stripe); with
+    /// issueAndSettle only: ALREADY_PAID (paid, even partly), NOT_PAYABLE (its status takes no settlement),
+    /// EINVOICING (it, or its customer, goes through the e-invoicing network: re-bill it as a draft),
+    /// AMOUNT_MISMATCH (the new invoice would not equal the credit note to the cent), NO_OTHER_CREDIT_NOTE (no
+    /// second credit note cancels the same invoice), TWIN_USED (that second credit note is used already, or by
+    /// this same batch), TWIN_OUT_OF_SCOPE (it is outside the caller's tag scope); an open list
+    pub reason: String,
+    /// AMOUNT_MISMATCH: what the credit note refunds, all taxes included, positive; null for the other reasons
+    #[serde(rename = "creditNoteAmount", default)]
+    pub credit_note_amount: Option<Money>,
+    /// AMOUNT_MISMATCH: what the new invoice would be worth, all taxes included; null for the other reasons
+    #[serde(rename = "invoiceAmount", default)]
+    pub invoice_amount: Option<Money>,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// The detail of this error
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct BillingInvoiceTransitionRefusedContext {
     /// The invoice's status (DRAFT, VALIDATED, PAID…)
     pub status: String,
@@ -928,6 +1123,802 @@ pub struct BillingInvoiceTransitionRefusedContext {
 pub struct BillingPaymentNotRemovableContext {
     /// The invoice's status (LOST, SEPA_PENDING…)
     pub status: String,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// An account of the organization's chart of accounts (« plan comptable »)
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct ChartAccount {
+    /// The account's id (chartAccount_&lt;uuid&gt;)
+    pub id: String,
+    /// Always "chartAccount"
+    pub object: String,
+    /// Its number, as entries carry it: 411000, 706000, 445710…
+    pub number: String,
+    /// Its label, or null (an account taken from a FEC or typed on the fly often has only its number)
+    #[serde(default)]
+    pub label: Option<String>,
+    /// Its class in the French chart (PCG), 1 to 8
+    #[serde(rename = "accountClass")]
+    pub account_class: i32,
+    /// What it is used for: RECEIVABLE, PAYABLE, REVENUE, EXPENSE, VAT_COLLECTED, VAT_DEDUCTIBLE, TREASURY,
+    /// OTHER. An open enum
+    pub kind: String,
+    /// The VAT rate of a VAT account, a decimal string in percent, or null
+    #[serde(rename = "vatRate", default)]
+    pub vat_rate: Option<String>,
+    /// Seeded from Myle's default chart (true) or added by the organization (false)
+    #[serde(rename = "isDefault")]
+    pub is_default: bool,
+    /// When it was created (RFC 3339, UTC); an account carries no change date
+    #[serde(rename = "createdAt")]
+    pub created_at: String,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// Which account the ledger books something to: a VAT rate, a payment method, the articles by default
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct ChartAccountMapping {
+    /// The mapping's id (chartAccountMapping_&lt;uuid&gt;)
+    pub id: String,
+    /// Always "chartAccountMapping"
+    pub object: String,
+    /// What is mapped: VAT_RATE (key: the rate, 20), VAT_DEDUCTIBLE (key: DEFAULT), PAYMENT_METHOD (key: the
+    /// method), PRODUCT_DEFAULT (key: DEFAULT, the articles without an account of their own). An open enum
+    #[serde(rename = "type")]
+    pub type_: String,
+    /// The key mapped, as described by type
+    pub key: String,
+    /// The account it is booked to (its number)
+    #[serde(rename = "accountNumber")]
+    pub account_number: String,
+    /// When it was created (RFC 3339, UTC); a mapping carries no change date
+    #[serde(rename = "createdAt")]
+    pub created_at: String,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// A day of a channel's calendar and how many messages were written on it
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct ChatActivityDay {
+    /// The day (YYYY-MM-DD, Europe/Paris)
+    pub day: String,
+    /// The messages written on it, the replies of threads included
+    #[serde(rename = "messageCount")]
+    pub message_count: i64,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// The detail of this error
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct ChatAttachmentFileTooLargeContext {
+    /// The largest size accepted for this type, in bytes
+    #[serde(rename = "maxBytes")]
+    pub max_bytes: i64,
+    /// The file's type
+    #[serde(rename = "contentType")]
+    pub content_type: String,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// The detail of this error
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct ChatAttachmentNoTranscriptContext {
+    /// The attachment (chatAttachment_&lt;uuid&gt;)
+    #[serde(rename = "chatAttachmentId")]
+    pub chat_attachment_id: String,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// The detail of this error
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct ChatAttachmentNotAudioContext {
+    /// The attachment's type
+    #[serde(rename = "contentType")]
+    pub content_type: String,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// The detail of this error
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct ChatAttachmentNotRotatableContext {
+    /// The attachment's type
+    #[serde(rename = "contentType")]
+    pub content_type: String,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// The detail of this error
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct ChatAttachmentStorageQuotaExceededContext {
+    /// The organization's ceiling, in bytes
+    #[serde(rename = "quotaBytes")]
+    pub quota_bytes: i64,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// The transcript of a voice note: asked for, then written by the speech-to-text service
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct ChatAttachmentTranscript {
+    /// The attachment (chatAttachment_&lt;uuid&gt;) it transcribes
+    #[serde(rename = "chatAttachmentId")]
+    pub chat_attachment_id: String,
+    /// Always "chatAttachmentTranscript"
+    pub object: String,
+    /// PENDING while it runs, DONE, or FAILED (ask again to retry)
+    pub status: String,
+    /// What was said, once DONE; null before
+    #[serde(default)]
+    pub text: Option<String>,
+    /// The language spoken (ISO 639-1), once DONE, or null
+    #[serde(default)]
+    pub language: Option<String>,
+    /// The model that transcribed, once DONE, or null
+    #[serde(default)]
+    pub model: Option<String>,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// The detail of this error
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct ChatAttachmentTypeNotAllowedContext {
+    /// The file's type, as detected (its container is checked, not only the one declared)
+    #[serde(rename = "contentType")]
+    pub content_type: String,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// A person the caller blocked: their messages are hidden from the caller, they push nothing to them
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct ChatBlockedUser {
+    /// Always "chatBlockedUser"
+    pub object: String,
+    /// Who wrote a note, put it in the journal, or is named in it: a person of the organization
+    pub user: PersonSummary,
+    /// Their avatar, or null
+    #[serde(rename = "avatarUrl", default)]
+    pub avatar_url: Option<String>,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// A discussion channel, as a creation, an edit, an archiving or a restoring answers it
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct ChatChannel {
+    /// The channel's id (chatChannel_&lt;uuid&gt;)
+    pub id: String,
+    /// Always "chatChannel"
+    pub object: String,
+    /// The organization it belongs to (organization_&lt;uuid&gt;)
+    #[serde(rename = "organizationId")]
+    pub organization_id: String,
+    /// The channel's name, unique among the organization's live channels
+    pub name: String,
+    /// What the channel is about, or null
+    #[serde(default)]
+    pub topic: Option<String>,
+    /// PUBLIC (every member of the organization may join it) or SECRET (members only, invisible to others)
+    pub visibility: String,
+    /// true when external guests may be invited
+    #[serde(rename = "allowExternal")]
+    pub allow_external: bool,
+    /// true while archived: read only, out of the lists
+    #[serde(rename = "isArchived")]
+    pub is_archived: bool,
+    /// true for the organization's default channel, which is never archived nor left
+    #[serde(rename = "isDefault")]
+    pub is_default: bool,
+    /// Who created it (user_&lt;uuid&gt;)
+    #[serde(rename = "createdById")]
+    pub created_by_id: String,
+    /// When it was created (RFC 3339, UTC)
+    #[serde(rename = "createdAt")]
+    pub created_at: String,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// A channel, its members and the caller's own membership
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct ChatChannelDetail {
+    /// A discussion channel, as a creation, an edit, an archiving or a restoring answers it
+    pub channel: ChatChannel,
+    /// `members`.
+    pub members: Vec<ChatMember>,
+    /// ADMIN or MEMBER; null when the caller has not joined this public channel
+    #[serde(rename = "myRole", default)]
+    pub my_role: Option<String>,
+    /// ALL, MENTIONS or MUTED; null when the caller has not joined
+    #[serde(rename = "myNotificationLevel", default)]
+    pub my_notification_level: Option<String>,
+    /// The caller's read mark (RFC 3339, UTC): where « nouveaux messages » starts. null: never read, or not a
+    /// member
+    #[serde(rename = "myLastReadAt", default)]
+    pub my_last_read_at: Option<String>,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// A row of a channel list: the channel with what the caller has of it (their role, their level, what they have
+/// not read). The caller's fields are null for a public channel they have not joined.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct ChatChannelSummary {
+    /// The channel's id (chatChannel_&lt;uuid&gt;)
+    pub id: String,
+    /// Always "chatChannel"
+    pub object: String,
+    /// The organization it belongs to (organization_&lt;uuid&gt;)
+    #[serde(rename = "organizationId")]
+    pub organization_id: String,
+    /// The organization's name, or null
+    #[serde(rename = "organizationName", default)]
+    pub organization_name: Option<String>,
+    /// The organization's logo, or null
+    #[serde(rename = "organizationLogoUrl", default)]
+    pub organization_logo_url: Option<String>,
+    /// The organization's colors, \[primary, dark, light\], or null
+    #[serde(rename = "organizationColorPalette", default)]
+    pub organization_color_palette: Option<Vec<String>>,
+    /// `name`.
+    pub name: String,
+    /// `topic`.
+    #[serde(default)]
+    pub topic: Option<String>,
+    /// PUBLIC or SECRET
+    pub visibility: String,
+    /// `allowExternal`.
+    #[serde(rename = "allowExternal")]
+    pub allow_external: bool,
+    /// `isArchived`.
+    #[serde(rename = "isArchived")]
+    pub is_archived: bool,
+    /// `isDefault`.
+    #[serde(rename = "isDefault")]
+    pub is_default: bool,
+    /// ADMIN or MEMBER; null when the caller is not a member
+    #[serde(rename = "myRole", default)]
+    pub my_role: Option<String>,
+    /// ALL, MENTIONS or MUTED; null when the caller is not a member
+    #[serde(rename = "myNotificationLevel", default)]
+    pub my_notification_level: Option<String>,
+    /// true when the caller's membership is an external guest's; null when they are not a member
+    #[serde(rename = "isExternalMember", default)]
+    pub is_external_member: Option<bool>,
+    /// The messages after the caller's read mark, the replies of the threads left out
+    #[serde(rename = "unreadCount")]
+    pub unread_count: i64,
+    /// Among them, the messages that name the caller
+    #[serde(rename = "unreadMentionCount")]
+    pub unread_mention_count: i64,
+    /// The oldest of them (chatMessage_&lt;uuid&gt;), or null
+    #[serde(rename = "firstUnreadMentionChatMessageId", default)]
+    pub first_unread_mention_chat_message_id: Option<String>,
+    /// `memberCount`.
+    #[serde(rename = "memberCount")]
+    pub member_count: i64,
+    /// When the last message was written (RFC 3339, UTC), or null for an empty channel
+    #[serde(rename = "lastMessageAt", default)]
+    pub last_message_at: Option<String>,
+    /// The last message as the list shows it, or null
+    #[serde(rename = "lastMessagePreview", default)]
+    pub last_message_preview: Option<String>,
+    /// true when the caller may rename, archive and restore the channel
+    #[serde(rename = "canManage", default)]
+    pub can_manage: Option<bool>,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// A document a message's body refers to with a #\[d:type:id\] token, as the caller may read it
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct ChatDocumentRef {
+    /// The document's id (invoice_&lt;uuid&gt;, deliveryNote_&lt;uuid&gt;…)
+    pub id: String,
+    /// The word of the body's token: invoice, quotation…
+    #[serde(rename = "type")]
+    pub type_: String,
+    /// Its title, only when the caller may open the document; null otherwise
+    #[serde(default)]
+    pub title: Option<String>,
+    /// ok, deleted, trashed or restricted (the caller may not open it). An open enum
+    pub status: String,
+    /// The title the document had when the message was written, for a deleted or trashed one the caller could
+    /// open
+    #[serde(rename = "titleSnapshot", default)]
+    pub title_snapshot: Option<String>,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// A document the composer may refer to with `#`
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct ChatDocumentReference {
+    /// Always "chatDocumentReference"
+    pub object: String,
+    /// The document's id (invoice_&lt;uuid&gt;, company_&lt;uuid&gt;…)
+    pub id: String,
+    /// What it is: invoice, quotation, company… (the word of the #\[d:type:id\] token)
+    #[serde(rename = "type")]
+    pub type_: String,
+    /// `title`.
+    pub title: String,
+    /// A second line, or null
+    #[serde(default)]
+    pub subtitle: Option<String>,
+    /// A third line (an amount, a date), or null
+    #[serde(default)]
+    pub meta: Option<String>,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// « À traiter »: what is waiting for the caller, newest first
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct ChatInbox {
+    /// Always "chatInbox"
+    pub object: String,
+    /// The first items, 20 by default, 50 at most
+    pub items: Vec<ChatInboxItem>,
+    /// How many items there are in all (up to a bound)
+    pub total: i32,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// One thing waiting for the caller: a message that quotes them, a reply in a thread they follow, a journal note
+/// that names them
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct ChatInboxItem {
+    /// mention, threadReply or journalMention. An open enum
+    pub kind: String,
+    /// The channel (chatChannel_&lt;uuid&gt;); null for a journal note
+    #[serde(rename = "chatChannelId", default)]
+    pub chat_channel_id: Option<String>,
+    /// The organization (organization_&lt;uuid&gt;)
+    #[serde(rename = "organizationId")]
+    pub organization_id: String,
+    /// `organizationName`.
+    #[serde(rename = "organizationName")]
+    pub organization_name: String,
+    /// The message (chatMessage_&lt;uuid&gt;); null for a journal note
+    #[serde(rename = "chatMessageId", default)]
+    pub chat_message_id: Option<String>,
+    /// The journal note (journalNote_&lt;uuid&gt;); null for a message
+    #[serde(rename = "journalNoteId", default)]
+    pub journal_note_id: Option<String>,
+    /// The root of the thread (chatMessage_&lt;uuid&gt;), for a reply or a quote inside a thread; else null
+    #[serde(rename = "threadRootChatMessageId", default)]
+    pub thread_root_chat_message_id: Option<String>,
+    /// Who wrote a note, put it in the journal, or is named in it: a person of the organization
+    pub author: PersonSummary,
+    /// `authorAvatarUrl`.
+    #[serde(rename = "authorAvatarUrl", default)]
+    pub author_avatar_url: Option<String>,
+    /// The text as the lists show it, names for the @ tokens, cut at 120 characters
+    #[serde(rename = "bodyPreview")]
+    pub body_preview: String,
+    /// When it was written (RFC 3339, UTC)
+    #[serde(rename = "createdAt")]
+    pub created_at: String,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// The card of a link posted in a message
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct ChatLinkPreview {
+    /// The link
+    pub url: String,
+    /// `siteName`.
+    #[serde(rename = "siteName", default)]
+    pub site_name: Option<String>,
+    /// `title`.
+    #[serde(default)]
+    pub title: Option<String>,
+    /// `description`.
+    #[serde(default)]
+    pub description: Option<String>,
+    /// An image of the page, or null
+    #[serde(rename = "imageUrl", default)]
+    pub image_url: Option<String>,
+    /// The site's icon, or null
+    #[serde(rename = "faviconUrl", default)]
+    pub favicon_url: Option<String>,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// A member of a channel
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct ChatMember {
+    /// Always "chatMember"
+    pub object: String,
+    /// Who wrote a note, put it in the journal, or is named in it: a person of the organization
+    pub user: PersonSummary,
+    /// The member's avatar, or null (clients show initials)
+    #[serde(rename = "avatarUrl", default)]
+    pub avatar_url: Option<String>,
+    /// ADMIN or MEMBER
+    pub role: String,
+    /// true for an external guest, who holds no membership of the organization
+    #[serde(rename = "isExternal")]
+    pub is_external: bool,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// A message of a channel. sender: who wrote it (for a service line, the person concerned); mentions: every
+/// member the body names, with the name to show, whether they are still in the channel or not. body keeps its
+/// inline tokens as they are stored: @\[u:&lt;userId&gt;\] names a member, #\[d:&lt;type&gt;:&lt;id&gt;\] a
+/// document (its stored id). A message deleted keeps its place with an empty body and isDeleted. A service line
+/// (« a rejoint le canal ») has a systemEvent and no body.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct ChatMessage {
+    /// The message's id (chatMessage_&lt;uuid&gt;)
+    pub id: String,
+    /// Always "chatMessage"
+    pub object: String,
+    /// The channel it was written in (chatChannel_&lt;uuid&gt;)
+    #[serde(rename = "chatChannelId")]
+    pub chat_channel_id: String,
+    /// The channel's organization (organization_&lt;uuid&gt;)
+    #[serde(rename = "organizationId")]
+    pub organization_id: String,
+    /// Who wrote it (for a service line, the person concerned).
+    pub sender: PersonSummary,
+    /// The sender's avatar, or null (clients show initials)
+    #[serde(rename = "senderAvatarUrl", default)]
+    pub sender_avatar_url: Option<String>,
+    /// true when the sender is an external guest
+    #[serde(rename = "isSenderExternal")]
+    pub is_sender_external: bool,
+    /// The text, with its inline tokens; empty for a message made of files, or deleted
+    pub body: String,
+    /// The message this one quotes, or null
+    #[serde(rename = "replyTo", default)]
+    pub reply_to: Option<ChatReplyPreview>,
+    /// Every member the body names, with the name to show, whether they are still in the channel or not.
+    pub mentions: Vec<PersonSummary>,
+    /// Among them, the people the message notified: the members of the channel when it was written
+    #[serde(rename = "notifiedUserIds")]
+    pub notified_user_ids: Vec<String>,
+    /// `documentRefs`.
+    #[serde(rename = "documentRefs")]
+    pub document_refs: Vec<ChatDocumentRef>,
+    /// `attachments`.
+    pub attachments: Vec<ChatMessageAttachment>,
+    /// `reactions`.
+    pub reactions: Vec<ChatReaction>,
+    /// When it was written (RFC 3339, UTC)
+    #[serde(rename = "createdAt")]
+    pub created_at: String,
+    /// When its body was last edited (RFC 3339, UTC), or null if never
+    #[serde(rename = "editedAt", default)]
+    pub edited_at: Option<String>,
+    /// The journal note that consigns it, or null; withheld from a reader without the journal's right
+    #[serde(rename = "journalNote", default)]
+    pub journal_note: Option<ChatMessageJournalLink>,
+    /// `isDeleted`.
+    #[serde(rename = "isDeleted")]
+    pub is_deleted: bool,
+    /// JOINED or LEFT for a service line, null for a message. An open enum
+    #[serde(rename = "systemEvent", default)]
+    pub system_event: Option<String>,
+    /// The key the sender's offline queue gave it, to recognize the message it drew, or null
+    #[serde(rename = "clientKey", default)]
+    pub client_key: Option<String>,
+    /// For a reply in a thread, the thread's root (chatMessage_&lt;uuid&gt;); null for a message of the flow
+    #[serde(rename = "parentChatMessageId", default)]
+    pub parent_chat_message_id: Option<String>,
+    /// On a root with at least one reply: its thread; null otherwise
+    #[serde(default)]
+    pub thread: Option<ChatThreadSummary>,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// A file shown on a message
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct ChatMessageAttachment {
+    /// chatAttachment_&lt;uuid&gt;
+    pub id: String,
+    /// Always "chatAttachment"
+    pub object: String,
+    /// Where the file is served from; empty once the file expired
+    pub url: String,
+    /// The file's name
+    pub filename: String,
+    /// Its media type
+    #[serde(rename = "contentType")]
+    pub content_type: String,
+    /// Its size in bytes
+    pub size: i64,
+    /// The pixel width of an image, or null
+    #[serde(default)]
+    pub width: Option<i32>,
+    /// The pixel height of an image, or null
+    #[serde(default)]
+    pub height: Option<i32>,
+    /// true for an image
+    #[serde(rename = "isImage")]
+    pub is_image: bool,
+    /// When an ephemeral file is deleted (RFC 3339, UTC), or null for a permanent one
+    #[serde(rename = "expiresAt", default)]
+    pub expires_at: Option<String>,
+    /// true once the file was deleted: nothing is left to open
+    #[serde(rename = "isExpired")]
+    pub is_expired: bool,
+    /// A voice note's transcript, once somebody asked for it
+    #[serde(default)]
+    pub transcript: Option<JournalTranscript>,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// The detail of this error
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct ChatMessageConsignedInJournalContext {
+    /// The note that consigns it (journalNote_&lt;uuid&gt;)
+    #[serde(rename = "journalNoteId")]
+    pub journal_note_id: String,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// The detail of this error
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct ChatMessageEditWindowExpiredContext {
+    /// How long a message may be edited, in minutes
+    pub minutes: i64,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// The journal note that consigns it, or null; withheld from a reader without the journal's right
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct ChatMessageJournalLink {
+    /// The note (journalNote_&lt;uuid&gt;)
+    #[serde(rename = "journalNoteId")]
+    pub journal_note_id: String,
+    /// Who wrote a note, put it in the journal, or is named in it: a person of the organization
+    #[serde(rename = "consignedBy")]
+    pub consigned_by: PersonSummary,
+    /// When it was consigned (RFC 3339, UTC)
+    #[serde(rename = "consignedAt")]
+    pub consigned_at: String,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// A page of a channel's flow, the newest message first. nextCursor goes back in time (the cursor query), absent
+/// on the oldest page; newerCursor goes forward (the newerThan query) from the newest message of the page.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct ChatMessagePage {
+    /// `data`.
+    pub data: Vec<ChatMessage>,
+    /// Pass it as `cursor` to read the messages before this page; absent when there are none
+    #[serde(rename = "nextCursor", default)]
+    pub next_cursor: Option<String>,
+    /// Pass it as `newerThan` to read the messages after this page; absent for an empty page
+    #[serde(rename = "newerCursor", default)]
+    pub newer_cursor: Option<String>,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// The caller's notification level on a channel
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+pub struct ChatNotificationSetting {
+    /// ALL (every message), MENTIONS (what names the caller) or MUTED (nothing)
+    pub level: String,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// The people who reacted to a message with one emoji
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct ChatReaction {
+    /// The emoji
+    pub emoji: String,
+    /// How many people reacted with it
+    pub count: i64,
+    /// true when the caller is one of them
+    #[serde(rename = "isMine")]
+    pub is_mine: bool,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// « Vu par »: when a member last opened a channel
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct ChatReadReceipt {
+    /// Always "chatReadReceipt"
+    pub object: String,
+    /// Who wrote a note, put it in the journal, or is named in it: a person of the organization
+    pub user: PersonSummary,
+    /// The member's avatar, or null
+    #[serde(rename = "avatarUrl", default)]
+    pub avatar_url: Option<String>,
+    /// The member's read mark (RFC 3339, UTC): they have seen the messages created at or before it
+    #[serde(rename = "readAt")]
+    pub read_at: String,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// The message this one quotes, or null
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct ChatReplyPreview {
+    /// The quoted message (chatMessage_&lt;uuid&gt;)
+    pub id: String,
+    /// Its sender's name
+    #[serde(rename = "senderName")]
+    pub sender_name: String,
+    /// Its text, already rendered and cut: display text, never markup
+    pub excerpt: String,
+    /// true when the quoted message was deleted since
+    #[serde(rename = "isDeleted")]
+    pub is_deleted: bool,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// An open thread: its root, then its replies, the oldest first (the last 500 at most)
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct ChatThread {
+    /// Always "chatThread"
+    pub object: String,
+    /// A message of a channel. sender: who wrote it (for a service line, the person concerned); mentions: every
+    /// member the body names, with the name to show, whether they are still in the channel or not. body keeps its
+    /// inline tokens as they are stored: @\[u:&lt;userId&gt;\] names a member, #\[d:&lt;type&gt;:&lt;id&gt;\] a
+    /// document (its stored id). A message deleted keeps its place with an empty body and isDeleted. A service
+    /// line (« a rejoint le canal ») has a systemEvent and no body.
+    pub root: ChatMessage,
+    /// `replies`.
+    pub replies: Vec<ChatMessage>,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// Someone who replied in a thread
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct ChatThreadParticipant {
+    /// Who wrote a note, put it in the journal, or is named in it: a person of the organization
+    pub user: PersonSummary,
+    /// Their avatar, or null
+    #[serde(rename = "avatarUrl", default)]
+    pub avatar_url: Option<String>,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// On a root with at least one reply: its thread; null otherwise
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct ChatThreadSummary {
+    /// The replies, the deleted ones not counted
+    #[serde(rename = "replyCount")]
+    pub reply_count: i64,
+    /// When the last reply was written (RFC 3339, UTC), or null
+    #[serde(rename = "lastReplyAt", default)]
+    pub last_reply_at: Option<String>,
+    /// The three last people who replied, the most recent first
+    pub participants: Vec<ChatThreadParticipant>,
+    /// true when the caller follows the thread, explicitly or by having written in it
+    #[serde(rename = "isFollowing", default)]
+    pub is_following: Option<bool>,
+    /// The replies after the caller's read mark of the thread
+    #[serde(rename = "unreadCount")]
+    pub unread_count: i64,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// What the caller has not read in one organization's discussions
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct ChatUnreadOrganization {
+    /// The organization (organization_&lt;uuid&gt;)
+    #[serde(rename = "organizationId")]
+    pub organization_id: String,
+    /// The unread messages of its channels
+    #[serde(rename = "unreadCount")]
+    pub unread_count: i64,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// What the caller has not read yet of the channels they see, across their organizations
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct ChatUnreadSummary {
+    /// Always "chatUnreadSummary"
+    pub object: String,
+    /// The unread messages, all organizations together
+    #[serde(rename = "unreadCount")]
+    pub unread_count: i64,
+    /// Among them, the messages that name the caller
+    #[serde(rename = "mentionCount")]
+    pub mention_count: i64,
+    /// Per organization; one with nothing unread is absent
+    pub organizations: Vec<ChatUnreadOrganization>,
     /// The members this SDK does not know yet, as received.
     #[serde(flatten)]
     pub extra: serde_json::Map<String, serde_json::Value>,
@@ -2080,6 +3071,187 @@ pub struct EstablishmentWarning {
     pub extra: serde_json::Map<String, serde_json::Value>,
 }
 
+/// The financial statements of a period, computed from the ledger
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct FinancialStatements {
+    /// Always "financialStatements"
+    pub object: String,
+    /// The first day of the period read (YYYY-MM-DD), or null when the ledger has no fiscal year
+    #[serde(rename = "entryDateFrom", default)]
+    pub entry_date_from: Option<String>,
+    /// The last day of the period read (YYYY-MM-DD), or null when the ledger has no fiscal year
+    #[serde(rename = "entryDateTo", default)]
+    pub entry_date_to: Option<String>,
+    /// The fiscal year the period lies in (fiscalYear_&lt;uuid&gt;), or null when none holds it
+    #[serde(rename = "fiscalYearId", default)]
+    pub fiscal_year_id: Option<String>,
+    /// Whether the fiscal year opens on the balances of the one before, carried by its opening entries («
+    /// à-nouveaux »: journal OD, source type ANOUVEAUX, dated its first day). BOOKED: the fiscal year before is
+    /// closed, the balance sheet starts from its opening entries and netIncomeForYear is this fiscal year's
+    /// income. PREVIOUS_FISCAL_YEAR_OPEN: the fiscal year before is not closed, nothing was carried: the balance
+    /// sheet sums the ledger from the day after the last closing (else from its first entry), its balances stay
+    /// whole, but netIncomeForYear holds the income of every fiscal year not closed since then, not this one's
+    /// alone (the income statement's netIncome is the period's). NO_PREVIOUS_FISCAL_YEAR: no fiscal year before
+    /// this one in Myle. Null when the period lies in no fiscal year. An open enum
+    #[serde(rename = "openingBalances", default)]
+    pub opening_balances: Option<String>,
+    /// The income statement. netIncome: totalRevenues less totalExpenses, negative for a loss
+    #[serde(rename = "incomeStatement")]
+    pub income_statement: IncomeStatement,
+    /// The balance sheet. netIncomeForYear: the income of classes 6 and 7 not yet carried into equity by a
+    /// closing; totalLiabilities: the liabilities with it
+    #[serde(rename = "balanceSheet")]
+    pub balance_sheet: BalanceSheet,
+    /// The documents of the period that Myle books and that have no entry in the ledger: the figures leave them
+    /// out. Counted: the validated invoices, their payments, the accepted incoming e-invoices, the approved
+    /// expenses. Not counted: the Stripe payout fees, known to Stripe only until they are booked. Both zero: none
+    /// of those documents is missing
+    #[serde(rename = "unbookedDocuments")]
+    pub unbooked_documents: UnbookedDocuments,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// A fiscal year (« exercice »): its bounds, OPEN (entries are posted in it) or CLOSED (frozen, NF525)
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct FiscalYear {
+    /// The fiscal year's id (fiscalYear_&lt;uuid&gt;)
+    pub id: String,
+    /// Always "fiscalYear"
+    pub object: String,
+    /// Its key, the year of its end in the usual case: never assume a calendar year from it
+    pub year: i32,
+    /// « 2026 », or « 2025-2026 » for a fiscal year across two calendar years
+    pub label: String,
+    /// Its first day (YYYY-MM-DD)
+    #[serde(rename = "startDate")]
+    pub start_date: String,
+    /// Its last day (YYYY-MM-DD)
+    #[serde(rename = "endDate")]
+    pub end_date: String,
+    /// OPEN or CLOSED
+    pub status: String,
+    /// MYLE (kept in Myle) or IMPORTED (taken over from a FEC, closed at once)
+    pub origin: String,
+    /// When it was closed (RFC 3339, UTC), or null
+    #[serde(rename = "closedAt", default)]
+    pub closed_at: Option<String>,
+    /// The hash of the chain's last entry when it was closed (SHA-256, hex), or null
+    #[serde(rename = "closingHash", default)]
+    pub closing_hash: Option<String>,
+    /// How many journal entries it holds
+    #[serde(rename = "entryCount")]
+    pub entry_count: i64,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// The general ledger of one account. balance: debits less credits
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct GeneralLedger {
+    /// Always "generalLedger"
+    pub object: String,
+    /// The account (its number)
+    #[serde(rename = "accountNumber")]
+    pub account_number: String,
+    /// Its label in the chart, or null
+    #[serde(rename = "accountLabel", default)]
+    pub account_label: Option<String>,
+    /// The first day of the period read (YYYY-MM-DD), or null when the ledger has no fiscal year
+    #[serde(rename = "entryDateFrom", default)]
+    pub entry_date_from: Option<String>,
+    /// The last day of the period read (YYYY-MM-DD), or null when the ledger has no fiscal year
+    #[serde(rename = "entryDateTo", default)]
+    pub entry_date_to: Option<String>,
+    /// The fiscal year the period lies in (fiscalYear_&lt;uuid&gt;), or null when none holds it
+    #[serde(rename = "fiscalYearId", default)]
+    pub fiscal_year_id: Option<String>,
+    /// Whether the fiscal year opens on the balances of the one before, carried by its opening entries («
+    /// à-nouveaux »: journal OD, source type ANOUVEAUX, dated its first day, so only a period from that day holds
+    /// them). BOOKED: the fiscal year before is closed, its accounts of classes 1 to 5 were carried into this
+    /// one. PREVIOUS_FISCAL_YEAR_OPEN: the fiscal year before is not closed, nothing was carried: the accounts of
+    /// classes 1 to 5 show this fiscal year's movements only, not their balances, never a balance sheet (GET
+    /// …/reports/financial-statements sums them from the last closing). NO_PREVIOUS_FISCAL_YEAR: no fiscal year
+    /// before this one in Myle, nothing to carry (unless entries of the year itself open the accounts: a FEC
+    /// taken over with its own opening journal, an entry typed by hand). Null when the period lies in no fiscal
+    /// year. An open enum
+    #[serde(rename = "openingBalances", default)]
+    pub opening_balances: Option<String>,
+    /// `lines`.
+    pub lines: Vec<GeneralLedgerLine>,
+    /// An amount of money: a decimal string and its ISO 4217 currency
+    #[serde(rename = "totalDebit")]
+    pub total_debit: Money,
+    /// An amount of money: a decimal string and its ISO 4217 currency
+    #[serde(rename = "totalCredit")]
+    pub total_credit: Money,
+    /// An amount of money: a decimal string and its ISO 4217 currency
+    pub balance: Money,
+    /// The documents of the period that Myle books and that have no entry in the ledger: the figures leave them
+    /// out. Counted: the validated invoices, their payments, the accepted incoming e-invoices, the approved
+    /// expenses. Not counted: the Stripe payout fees, known to Stripe only until they are booked. Both zero: none
+    /// of those documents is missing
+    #[serde(rename = "unbookedDocuments")]
+    pub unbooked_documents: UnbookedDocuments,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// One line of the general ledger. runningBalance: the account's debits less its credits from the first line of
+/// the period to this one included, negative on the credit side
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct GeneralLedgerLine {
+    /// The line (journalLine_&lt;uuid&gt;)
+    #[serde(rename = "journalLineId")]
+    pub journal_line_id: String,
+    /// Its entry (journalEntry_&lt;uuid&gt;)
+    #[serde(rename = "journalEntryId")]
+    pub journal_entry_id: String,
+    /// Its entry's date (YYYY-MM-DD)
+    #[serde(rename = "entryDate")]
+    pub entry_date: String,
+    /// Its entry's journal
+    pub journal: String,
+    /// Its entry's number
+    #[serde(rename = "entryNumber")]
+    pub entry_number: i64,
+    /// Its entry's document reference, or null
+    #[serde(rename = "documentReference", default)]
+    pub document_reference: Option<String>,
+    /// The line's label, or null
+    #[serde(default)]
+    pub label: Option<String>,
+    /// The auxiliary account, or null
+    #[serde(rename = "auxiliaryAccountNumber", default)]
+    pub auxiliary_account_number: Option<String>,
+    /// The auxiliary account's label, or null
+    #[serde(rename = "auxiliaryAccountLabel", default)]
+    pub auxiliary_account_label: Option<String>,
+    /// An amount of money: a decimal string and its ISO 4217 currency
+    pub debit: Money,
+    /// An amount of money: a decimal string and its ISO 4217 currency
+    pub credit: Money,
+    /// An amount of money: a decimal string and its ISO 4217 currency
+    #[serde(rename = "runningBalance")]
+    pub running_balance: Money,
+    /// Its lettering code, or null
+    #[serde(rename = "letteringCode", default)]
+    pub lettering_code: Option<String>,
+    /// When it was lettered (YYYY-MM-DD), or null
+    #[serde(rename = "letteringDate", default)]
+    pub lettering_date: Option<String>,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
 /// A page hosted by Stripe, to open in a browser: it expires within minutes and works once
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
@@ -2088,6 +3260,28 @@ pub struct HostedLink {
     pub object: String,
     /// The page's address, at Stripe
     pub url: String,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// The income statement. netIncome: totalRevenues less totalExpenses, negative for a loss
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct IncomeStatement {
+    /// `revenues`.
+    pub revenues: Vec<StatementLine>,
+    /// An amount of money: a decimal string and its ISO 4217 currency
+    #[serde(rename = "totalRevenues")]
+    pub total_revenues: Money,
+    /// `expenses`.
+    pub expenses: Vec<StatementLine>,
+    /// An amount of money: a decimal string and its ISO 4217 currency
+    #[serde(rename = "totalExpenses")]
+    pub total_expenses: Money,
+    /// An amount of money: a decimal string and its ISO 4217 currency
+    #[serde(rename = "netIncome")]
+    pub net_income: Money,
     /// The members this SDK does not know yet, as received.
     #[serde(flatten)]
     pub extra: serde_json::Map<String, serde_json::Value>,
@@ -2635,6 +3829,635 @@ pub struct ItemResultWithCreatedId {
     /// What the item created (its id: the credit note, the draft, the payment), null when it failed
     #[serde(rename = "createdId", default)]
     pub created_id: Option<String>,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// A day of the calendar and how many notes are filed under it
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct JournalActivity {
+    /// The day (YYYY-MM-DD)
+    pub day: String,
+    /// The live notes filed under it
+    #[serde(rename = "noteCount")]
+    pub note_count: i64,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// A file of the logbook, uploaded and not yet sent, or sent with a note
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct JournalAttachment {
+    /// The attachment's id (journalAttachment_&lt;uuid&gt;)
+    pub id: String,
+    /// Always "journalAttachment"
+    pub object: String,
+    /// Where the file is served from, or null once it is deleted (an ephemeral file after its deadline)
+    #[serde(default)]
+    pub url: Option<String>,
+    /// The file's name
+    pub filename: String,
+    /// The file's type, as detected
+    #[serde(rename = "contentType")]
+    pub content_type: String,
+    /// The file's size in bytes
+    pub size: i64,
+    /// An image's width in pixels, or null
+    #[serde(default)]
+    pub width: Option<i32>,
+    /// An image's height in pixels, or null
+    #[serde(default)]
+    pub height: Option<i32>,
+    /// Is it an image: a thumbnail rather than a file card
+    #[serde(rename = "isImage")]
+    pub is_image: bool,
+    /// Has a note sent it: false while it is an upload waiting for its note
+    #[serde(rename = "isSent")]
+    pub is_sent: bool,
+    /// When an ephemeral file is deleted (RFC 3339, UTC), or null: kept for good, or not sent yet
+    #[serde(rename = "expiresAt", default)]
+    pub expires_at: Option<String>,
+    /// Has the file been deleted already (an ephemeral file after its deadline)
+    #[serde(rename = "isPurged")]
+    pub is_purged: bool,
+    /// When the file was uploaded (RFC 3339, UTC)
+    #[serde(rename = "createdAt")]
+    pub created_at: String,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// The detail of this error
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct JournalAttachmentFileTooLargeContext {
+    /// The largest size accepted for this type, in bytes
+    #[serde(rename = "maxBytes")]
+    pub max_bytes: i64,
+    /// The file's type
+    #[serde(rename = "contentType")]
+    pub content_type: String,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// The detail of this error
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct JournalAttachmentNoTranscriptContext {
+    /// The attachment (journalAttachment_&lt;uuid&gt;)
+    #[serde(rename = "journalAttachmentId")]
+    pub journal_attachment_id: String,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// The detail of this error
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct JournalAttachmentNotAudioContext {
+    /// The attachment's type
+    #[serde(rename = "contentType")]
+    pub content_type: String,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// The detail of this error
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct JournalAttachmentNotRotatableContext {
+    /// The attachment's type
+    #[serde(rename = "contentType")]
+    pub content_type: String,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// The detail of this error
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct JournalAttachmentStorageQuotaExceededContext {
+    /// The organization's ceiling, in bytes
+    #[serde(rename = "quotaBytes")]
+    pub quota_bytes: i64,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// The transcript of a voice note: asked for, then written by the speech-to-text service
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct JournalAttachmentTranscript {
+    /// The attachment (journalAttachment_&lt;uuid&gt;) it transcribes
+    #[serde(rename = "journalAttachmentId")]
+    pub journal_attachment_id: String,
+    /// Always "journalAttachmentTranscript"
+    pub object: String,
+    /// PENDING while it runs, DONE, or FAILED (ask again to retry)
+    pub status: String,
+    /// What was said, once DONE; null before
+    #[serde(default)]
+    pub text: Option<String>,
+    /// The language spoken (ISO 639-1), once DONE, or null
+    #[serde(default)]
+    pub language: Option<String>,
+    /// The model that transcribed, once DONE, or null
+    #[serde(default)]
+    pub model: Option<String>,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// The detail of this error
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct JournalAttachmentTypeNotAllowedContext {
+    /// The file's type, as detected (its container is checked, not only the one declared)
+    #[serde(rename = "contentType")]
+    pub content_type: String,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// A document a note's body refers to with a #\[d:type:id\] token, as the caller may read it
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct JournalDocumentRef {
+    /// The document's id (invoice_&lt;uuid&gt;, deliveryNote_&lt;uuid&gt;…)
+    pub id: String,
+    /// The word of the body's token: invoice, quotation…
+    #[serde(rename = "type")]
+    pub type_: String,
+    /// Its title, only when the caller may open the document; null otherwise
+    #[serde(default)]
+    pub title: Option<String>,
+    /// ok, deleted, trashed or restricted (the caller may not open it). An open enum
+    pub status: String,
+    /// The title the document had when the note was written, for a deleted or trashed one the caller could open
+    #[serde(rename = "titleSnapshot", default)]
+    pub title_snapshot: Option<String>,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// A journal entry (« écriture »): a balanced posting of the ledger, numbered in its journal and fiscal year,
+/// chained to the previous one (NF525). Its amounts, accounts and dates never change: a correction is a reversing
+/// entry. Two things move after it is posted: its lines' lettering, and isFrozen, which turns true when its
+/// fiscal year is closed. totalDebit equals totalCredit. source: the document it books when that document is a
+/// resource of this API (an invoice, a payment, an incoming e-invoice), whatever its sourceType (a reversal books
+/// the same document); null otherwise (a manual entry, the à-nouveaux, a till's day, a Stripe payout's fees…)
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct JournalEntry {
+    /// The entry's id (journalEntry_&lt;uuid&gt;)
+    pub id: String,
+    /// Always "journalEntry"
+    pub object: String,
+    /// The organization it belongs to (organization_&lt;uuid&gt;)
+    #[serde(rename = "organizationId")]
+    pub organization_id: String,
+    /// Its fiscal year (fiscalYear_&lt;uuid&gt;), or null
+    #[serde(rename = "fiscalYearId", default)]
+    pub fiscal_year_id: Option<String>,
+    /// VE (sales), AC (purchases), BQ (bank), CA (cash), OD (miscellaneous). An open enum
+    pub journal: String,
+    /// Its number in the journal and the fiscal year, from 1, without gap
+    pub number: i64,
+    /// Its date (YYYY-MM-DD)
+    #[serde(rename = "entryDate")]
+    pub entry_date: String,
+    /// Its label
+    pub label: String,
+    /// The document it books: its reference (an invoice's number…), or null
+    #[serde(rename = "documentReference", default)]
+    pub document_reference: Option<String>,
+    /// The document's date (YYYY-MM-DD), or null
+    #[serde(rename = "documentDate", default)]
+    pub document_date: Option<String>,
+    /// What booked it: INVOICE, AVOIR (a credit note), PAYMENT, EINVOICE_IN (an incoming e-invoice), EXPENSE,
+    /// MANUAL, ANOUVEAUX (the opening entries of a fiscal year), a _REVERSAL of one of them… An open enum
+    #[serde(rename = "sourceType")]
+    pub source_type: String,
+    /// A document of this API that an entry books: its object and its id
+    #[serde(default)]
+    pub source: Option<SourceDocument>,
+    /// Typed by hand (a manual entry)
+    #[serde(rename = "isManual")]
+    pub is_manual: bool,
+    /// The entry it reverses (journalEntry_&lt;uuid&gt;), or null
+    #[serde(rename = "reversalOfId", default)]
+    pub reversal_of_id: Option<String>,
+    /// Its fiscal year is closed (NF525): false until the closing, true from then on, without a new posting
+    #[serde(rename = "isFrozen")]
+    pub is_frozen: bool,
+    /// Its lines
+    pub lines: Vec<JournalLine>,
+    /// An amount of money: a decimal string and its ISO 4217 currency
+    #[serde(rename = "totalDebit")]
+    pub total_debit: Money,
+    /// An amount of money: a decimal string and its ISO 4217 currency
+    #[serde(rename = "totalCredit")]
+    pub total_credit: Money,
+    /// When it was posted (RFC 3339, UTC, to the microsecond): entries are posted in this order, one at a time
+    /// per organization and at least a microsecond apart, so postedAfter with the largest postedAt seen reads
+    /// every entry posted since, and none twice. It reads new entries only: a lettering or a closing (isFrozen)
+    /// after the posting does not move it
+    #[serde(rename = "postedAt")]
+    pub posted_at: String,
+    /// When it was created: its postedAt, to the second (RFC 3339, UTC)
+    #[serde(rename = "createdAt")]
+    pub created_at: String,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// The detail of this error
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct JournalJournalNoteSourceDeletedContext {
+    /// The message refused (chatMessage_&lt;uuid&gt;)
+    #[serde(rename = "chatMessageId")]
+    pub chat_message_id: String,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// The detail of this error
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct JournalJournalNoteSourceEphemeralContext {
+    /// The message refused (chatMessage_&lt;uuid&gt;)
+    #[serde(rename = "chatMessageId")]
+    pub chat_message_id: String,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// The detail of this error
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct JournalJournalNoteTooManyTagsContext {
+    /// The most tags a note carries
+    pub max: i64,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// A line of a journal entry. debit, credit: one of them is zero
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct JournalLine {
+    /// The line's id (journalLine_&lt;uuid&gt;)
+    pub id: String,
+    /// Always "journalLine"
+    pub object: String,
+    /// Its entry (journalEntry_&lt;uuid&gt;)
+    #[serde(rename = "journalEntryId")]
+    pub journal_entry_id: String,
+    /// The fiscal year of its entry (fiscalYear_&lt;uuid&gt;), or null
+    #[serde(rename = "fiscalYearId", default)]
+    pub fiscal_year_id: Option<String>,
+    /// The journal of its entry: VE (sales), AC (purchases), BQ (bank), CA (cash), OD (miscellaneous)
+    pub journal: String,
+    /// Its entry's number in the journal and the fiscal year
+    #[serde(rename = "entryNumber")]
+    pub entry_number: i64,
+    /// Its entry's date (YYYY-MM-DD)
+    #[serde(rename = "entryDate")]
+    pub entry_date: String,
+    /// Its entry's document reference (an invoice's number…), or null
+    #[serde(rename = "documentReference", default)]
+    pub document_reference: Option<String>,
+    /// Its entry's label
+    #[serde(rename = "entryLabel")]
+    pub entry_label: String,
+    /// The account (its number)
+    #[serde(rename = "accountNumber")]
+    pub account_number: String,
+    /// The account's label in the chart, or null
+    #[serde(rename = "accountLabel", default)]
+    pub account_label: Option<String>,
+    /// The auxiliary account (a customer's or a supplier's), or null
+    #[serde(rename = "auxiliaryAccountNumber", default)]
+    pub auxiliary_account_number: Option<String>,
+    /// The auxiliary account's label, or null
+    #[serde(rename = "auxiliaryAccountLabel", default)]
+    pub auxiliary_account_label: Option<String>,
+    /// The line's own label, or null (its entry's then applies)
+    #[serde(default)]
+    pub label: Option<String>,
+    /// An amount of money: a decimal string and its ISO 4217 currency
+    pub debit: Money,
+    /// An amount of money: a decimal string and its ISO 4217 currency
+    pub credit: Money,
+    /// The VAT rate the line carries, a decimal string in percent, or null
+    #[serde(rename = "vatRate", default)]
+    pub vat_rate: Option<String>,
+    /// Its lettering code when it is lettered (matched with other lines of the account), or null
+    #[serde(rename = "letteringCode", default)]
+    pub lettering_code: Option<String>,
+    /// When it was lettered (YYYY-MM-DD), or null
+    #[serde(rename = "letteringDate", default)]
+    pub lettering_date: Option<String>,
+    /// Its entry's fiscal year is closed (NF525): false until the closing, true from then on, without a new
+    /// posting
+    #[serde(rename = "isFrozen")]
+    pub is_frozen: bool,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// A note of the organization's journal, filed under one day. author: who wrote it (for a consigned note, the
+/// sender of the chat message); createdBy: who put it in the journal (the author, or the member who consigned the
+/// message); pinnedBy: who pinned it, or null; source: the chat message it consigns, or null for a note written
+/// in the journal. body keeps its inline tokens as they are stored: @\[u:&lt;userId&gt;\] names a member,
+/// #\[d:&lt;type&gt;:&lt;id&gt;\] a document (its stored id), and #hashtags are the tags.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct JournalNote {
+    /// The note's id (journalNote_&lt;uuid&gt;)
+    pub id: String,
+    /// Always "journalNote"
+    pub object: String,
+    /// The organization it belongs to (organization_&lt;uuid&gt;)
+    #[serde(rename = "organizationId")]
+    pub organization_id: String,
+    /// The day it is filed under (YYYY-MM-DD, the organization's calendar)
+    #[serde(rename = "noteDate")]
+    pub note_date: String,
+    /// Who wrote it (for a consigned note, the sender of the chat message).
+    pub author: PersonSummary,
+    /// The author's avatar, or null (clients show initials)
+    #[serde(rename = "authorAvatarUrl", default)]
+    pub author_avatar_url: Option<String>,
+    /// Who put it in the journal (the author, or the member who consigned the message).
+    #[serde(rename = "createdBy")]
+    pub created_by: PersonSummary,
+    /// The text, with its inline tokens; empty for a note made of files, or of a consigned message
+    pub body: String,
+    /// The hashtags of the body, lowercase, at most ten
+    pub tags: Vec<String>,
+    /// The members the body names
+    pub mentions: Vec<PersonSummary>,
+    /// The documents the body refers to
+    #[serde(rename = "documentRefs")]
+    pub document_refs: Vec<JournalDocumentRef>,
+    /// The files of the note (and, for a consigned note, of its message)
+    pub attachments: Vec<JournalNoteAttachment>,
+    /// `reactions`.
+    pub reactions: Vec<JournalReaction>,
+    /// true while it is on the pinned strip
+    #[serde(rename = "isPinned")]
+    pub is_pinned: bool,
+    /// Who pinned it, or null.
+    #[serde(rename = "pinnedBy", default)]
+    pub pinned_by: Option<PersonSummary>,
+    /// When it was pinned (RFC 3339, UTC), or null
+    #[serde(rename = "pinnedAt", default)]
+    pub pinned_at: Option<String>,
+    /// The chat message it consigns, or null for a note written in the journal.
+    #[serde(default)]
+    pub source: Option<JournalNoteSource>,
+    /// The key the author's offline queue gave it, to recognize the note it drew, or null
+    #[serde(rename = "clientKey", default)]
+    pub client_key: Option<String>,
+    /// When it was created (RFC 3339, UTC)
+    #[serde(rename = "createdAt")]
+    pub created_at: String,
+    /// When its body or day was last edited (RFC 3339, UTC), or null if never
+    #[serde(rename = "editedAt", default)]
+    pub edited_at: Option<String>,
+    /// When it was last edited, else created (RFC 3339, UTC)
+    #[serde(rename = "updatedAt")]
+    pub updated_at: String,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// A file shown on a journal note. transcript: a voice note's, null until somebody asked for it
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct JournalNoteAttachment {
+    /// journalAttachment_&lt;uuid&gt; for a file the note owns, chatAttachment_&lt;uuid&gt; for one of its source
+    /// message
+    pub id: String,
+    /// journalAttachment, or chatAttachment for a file of the consigned message (it stays chat's)
+    pub object: String,
+    /// Where the file is served from; empty once the file expired
+    pub url: String,
+    /// The file's name
+    pub filename: String,
+    /// Its media type
+    #[serde(rename = "contentType")]
+    pub content_type: String,
+    /// Its size in bytes
+    pub size: i64,
+    /// The pixel width of an image, or null
+    #[serde(default)]
+    pub width: Option<i32>,
+    /// The pixel height of an image, or null
+    #[serde(default)]
+    pub height: Option<i32>,
+    /// true for an image
+    #[serde(rename = "isImage")]
+    pub is_image: bool,
+    /// When an ephemeral file is deleted (RFC 3339, UTC), or null for a permanent one
+    #[serde(rename = "expiresAt", default)]
+    pub expires_at: Option<String>,
+    /// true once the file was deleted: nothing is left to open
+    #[serde(rename = "isExpired")]
+    pub is_expired: bool,
+    /// A voice note's transcript, once somebody asked for it
+    #[serde(default)]
+    pub transcript: Option<JournalTranscript>,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// A prior version of a note's body. editedBy: who wrote that version
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct JournalNoteRevision {
+    /// Always "journalNoteRevision"
+    pub object: String,
+    /// The body as it was, with its inline tokens
+    pub body: String,
+    /// Who wrote a note, put it in the journal, or is named in it: a person of the organization
+    #[serde(rename = "editedBy")]
+    pub edited_by: PersonSummary,
+    /// When that version was replaced (RFC 3339, UTC)
+    #[serde(rename = "editedAt")]
+    pub edited_at: String,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// The chat message a note consigns, and where it was said
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct JournalNoteSource {
+    /// The discussion the message was said in (chatChannel_&lt;uuid&gt;)
+    #[serde(rename = "chatChannelId")]
+    pub chat_channel_id: String,
+    /// The discussion's name
+    #[serde(rename = "channelName")]
+    pub channel_name: String,
+    /// The message (chatMessage_&lt;uuid&gt;)
+    #[serde(rename = "chatMessageId")]
+    pub chat_message_id: String,
+    /// true when the message was deleted since: the note outlives it
+    #[serde(rename = "isMessageDeleted")]
+    pub is_message_deleted: bool,
+    /// The message's files, which the note points at without owning them
+    pub attachments: Vec<JournalNoteAttachment>,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// The people who reacted to a note with one emoji
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct JournalReaction {
+    /// The emoji
+    pub emoji: String,
+    /// How many people reacted with it
+    pub count: i64,
+    /// true when the caller is one of them
+    #[serde(rename = "isMine")]
+    pub is_mine: bool,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// « Vu par »: when a member last opened the journal. user: the member
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct JournalReadReceipt {
+    /// Always "journalReadReceipt"
+    pub object: String,
+    /// Who wrote a note, put it in the journal, or is named in it: a person of the organization
+    pub user: PersonSummary,
+    /// The member's avatar, or null
+    #[serde(rename = "avatarUrl", default)]
+    pub avatar_url: Option<String>,
+    /// The creation instant of the newest note the member had seen (RFC 3339, UTC)
+    #[serde(rename = "readAt")]
+    pub read_at: String,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// A tag of the journal and how many live notes carry it
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct JournalTag {
+    /// The tag, lowercase, without its #
+    pub tag: String,
+    /// The live notes that carry it
+    #[serde(rename = "noteCount")]
+    pub note_count: i64,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// A voice note's transcript, once somebody asked for it
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct JournalTranscript {
+    /// PENDING, DONE or FAILED. An open enum
+    pub status: String,
+    /// The text, once DONE; null otherwise
+    #[serde(default)]
+    pub text: Option<String>,
+    /// The language detected, or null
+    #[serde(default)]
+    pub language: Option<String>,
+    /// The model that transcribed it, or null
+    #[serde(default)]
+    pub model: Option<String>,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// What is unread in one organization's journal
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct JournalUnreadOrganization {
+    /// The organization (organization_&lt;uuid&gt;)
+    #[serde(rename = "organizationId")]
+    pub organization_id: String,
+    /// The notes written by others since the caller last read the journal
+    #[serde(rename = "unreadCount")]
+    pub unread_count: i64,
+    /// Among them, the notes that name the caller
+    #[serde(rename = "mentionCount")]
+    pub mention_count: i64,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// What the caller has not read yet of the journals of the organizations it may read them in
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct JournalUnreadSummary {
+    /// Always "journalUnreadSummary"
+    pub object: String,
+    /// The unread notes, all organizations together
+    #[serde(rename = "unreadCount")]
+    pub unread_count: i64,
+    /// Among them, the notes that name the caller
+    #[serde(rename = "mentionCount")]
+    pub mention_count: i64,
+    /// Per organization; one with nothing unread is absent
+    pub organizations: Vec<JournalUnreadOrganization>,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// The NF525 chain of the ledger, recomputed entry by entry in the order they were posted
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct LedgerIntegrity {
+    /// Always "ledgerIntegrity"
+    pub object: String,
+    /// Every entry's hash is what its content and the previous hash give
+    #[serde(rename = "isIntact")]
+    pub is_intact: bool,
+    /// How many entries were checked (up to the first broken one)
+    #[serde(rename = "entriesChecked")]
+    pub entries_checked: i32,
+    /// The first entry whose hash does not match (journalEntry_&lt;uuid&gt;), or null
+    #[serde(rename = "brokenAtJournalEntryId", default)]
+    pub broken_at_journal_entry_id: Option<String>,
     /// The members this SDK does not know yet, as received.
     #[serde(flatten)]
     pub extra: serde_json::Map<String, serde_json::Value>,
@@ -3228,6 +5051,29 @@ pub struct Organization {
     pub extra: serde_json::Map<String, serde_json::Value>,
 }
 
+/// Who is there in an organization: the state of each member, with the clock and the two windows the client
+/// applies itself between two reads
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct OrganizationPresence {
+    /// Always "organizationPresence"
+    pub object: String,
+    /// The server's clock (RFC 3339, UTC): the origin of every « seen X ago », a client's own clock drifts
+    #[serde(rename = "serverTime")]
+    pub server_time: String,
+    /// A member whose lastSeenAt is older than this many seconds, before serverTime, is not there any more
+    #[serde(rename = "staleAfterSeconds")]
+    pub stale_after_seconds: i32,
+    /// A member with no interaction for this many seconds is IDLE: the app is open, the person is not at it
+    #[serde(rename = "idleAfterSeconds")]
+    pub idle_after_seconds: i32,
+    /// Every member of the organization who has declared a device
+    pub entries: Vec<Presence>,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
 /// A submission that failed and waits for an action: the invoice (its total, or null), the failure read (or null)
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
@@ -3464,6 +5310,21 @@ pub struct PaymentsCollection {
     pub extra: serde_json::Map<String, serde_json::Value>,
 }
 
+/// Who wrote a note, put it in the journal, or is named in it: a person of the organization
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct PersonSummary {
+    /// user_&lt;uuid&gt;
+    pub id: String,
+    /// Always "user"
+    pub object: String,
+    /// The person's name as the organization shows it
+    pub name: String,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
 /// A postal address of a company. openingHours: its own opening hours, the days with hours, Monday first (the
 /// company's shape), \[\] for none; null when it has none of its own and the company's apply (a delivery reads
 /// its address's hours, else its company's).
@@ -3522,6 +5383,51 @@ pub struct PostalAddressGeocode {
     /// When it was located (RFC 3339, UTC), or null
     #[serde(rename = "geocodedAt", default)]
     pub geocoded_at: Option<String>,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// Someone's presence, as `GET /organizations/{id}/presence` lists it and `presence.changed` says it changed
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct Presence {
+    /// Always "presence"
+    pub object: String,
+    /// The person (user_&lt;uuid&gt;)
+    #[serde(rename = "userId")]
+    pub user_id: String,
+    /// ACTIVE, IDLE or OFFLINE, already corrected for the staleness at the time of the answer
+    pub state: String,
+    /// When they last interacted (RFC 3339, UTC), or null
+    #[serde(rename = "lastActiveAt", default)]
+    pub last_active_at: Option<String>,
+    /// When they were last seen by any device (RFC 3339, UTC), or null: the client applies the staleness with it
+    #[serde(rename = "lastSeenAt", default)]
+    pub last_seen_at: Option<String>,
+    /// The kinds of device that are active: DESKTOP, MOBILE
+    #[serde(rename = "activeDeviceTypes")]
+    pub active_device_types: Vec<String>,
+    /// true when a push would reach them (a device registered lately)
+    #[serde(rename = "isReachable")]
+    pub is_reachable: bool,
+    /// false when they chose not to show their status: state is then OFFLINE for everybody else
+    #[serde(rename = "isVisible")]
+    pub is_visible: bool,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// Whether the caller shows their status to the others
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct PresenceSettings {
+    /// Always "presenceSettings"
+    pub object: String,
+    /// false when the caller chose not to show their status: they appear OFFLINE to everybody else
+    #[serde(rename = "isVisible")]
+    pub is_visible: bool,
     /// The members this SDK does not know yet, as received.
     #[serde(flatten)]
     pub extra: serde_json::Map<String, serde_json::Value>,
@@ -4231,6 +6137,39 @@ pub struct ShelfLifeInput {
     pub best_before: Option<ShelfLifeDateInput>,
 }
 
+/// A document of this API that an entry books: its object and its id
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct SourceDocument {
+    /// invoice, payment or incomingEinvoice. An open enum
+    pub object: String,
+    /// Its id: invoice_&lt;uuid&gt;, payment_&lt;uuid&gt;, incomingEinvoice_&lt;uuid&gt;
+    pub id: String,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// One line of a financial statement: an account, or a group of accounts (customers, suppliers)
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct StatementLine {
+    /// The account's number, or the group's (411, 401, 409, 419)
+    #[serde(rename = "accountNumber")]
+    pub account_number: String,
+    /// The account's or the group's label
+    #[serde(rename = "accountLabel")]
+    pub account_label: String,
+    /// An amount of money: a decimal string and its ISO 4217 currency
+    pub amount: Money,
+    /// A group of accounts (every customer account rolled up into « Clients »…), not one account
+    #[serde(rename = "isGroup")]
+    pub is_group: bool,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
 /// A lot of a stock that can still give goods
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
@@ -4245,6 +6184,102 @@ pub struct StockLot {
     pub available: String,
     /// What was recorded into it, a decimal string
     pub recorded: String,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// The trial balance (« balance générale »): per account, the totals of its debits and credits over the period
+/// and the balance on its side, accounts in number order. totalDebit equals totalCredit.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct TrialBalance {
+    /// Always "trialBalance"
+    pub object: String,
+    /// The first day of the period read (YYYY-MM-DD), or null when the ledger has no fiscal year
+    #[serde(rename = "entryDateFrom", default)]
+    pub entry_date_from: Option<String>,
+    /// The last day of the period read (YYYY-MM-DD), or null when the ledger has no fiscal year
+    #[serde(rename = "entryDateTo", default)]
+    pub entry_date_to: Option<String>,
+    /// The fiscal year the period lies in (fiscalYear_&lt;uuid&gt;), or null when none holds it
+    #[serde(rename = "fiscalYearId", default)]
+    pub fiscal_year_id: Option<String>,
+    /// Whether the fiscal year opens on the balances of the one before, carried by its opening entries («
+    /// à-nouveaux »: journal OD, source type ANOUVEAUX, dated its first day, so only a period from that day holds
+    /// them). BOOKED: the fiscal year before is closed, its accounts of classes 1 to 5 were carried into this
+    /// one. PREVIOUS_FISCAL_YEAR_OPEN: the fiscal year before is not closed, nothing was carried: the accounts of
+    /// classes 1 to 5 show this fiscal year's movements only, not their balances, never a balance sheet (GET
+    /// …/reports/financial-statements sums them from the last closing). NO_PREVIOUS_FISCAL_YEAR: no fiscal year
+    /// before this one in Myle, nothing to carry (unless entries of the year itself open the accounts: a FEC
+    /// taken over with its own opening journal, an entry typed by hand). Null when the period lies in no fiscal
+    /// year. An open enum
+    #[serde(rename = "openingBalances", default)]
+    pub opening_balances: Option<String>,
+    /// The accounts that moved over the period
+    pub rows: Vec<TrialBalanceRow>,
+    /// An amount of money: a decimal string and its ISO 4217 currency
+    #[serde(rename = "totalDebit")]
+    pub total_debit: Money,
+    /// An amount of money: a decimal string and its ISO 4217 currency
+    #[serde(rename = "totalCredit")]
+    pub total_credit: Money,
+    /// An amount of money: a decimal string and its ISO 4217 currency
+    #[serde(rename = "totalDebitBalance")]
+    pub total_debit_balance: Money,
+    /// An amount of money: a decimal string and its ISO 4217 currency
+    #[serde(rename = "totalCreditBalance")]
+    pub total_credit_balance: Money,
+    /// The documents of the period that Myle books and that have no entry in the ledger: the figures leave them
+    /// out. Counted: the validated invoices, their payments, the accepted incoming e-invoices, the approved
+    /// expenses. Not counted: the Stripe payout fees, known to Stripe only until they are booked. Both zero: none
+    /// of those documents is missing
+    #[serde(rename = "unbookedDocuments")]
+    pub unbooked_documents: UnbookedDocuments,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// One account of the trial balance. debit, credit: the totals of its lines over the period; debitBalance,
+/// creditBalance: their difference on its side, the other zero
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct TrialBalanceRow {
+    /// The account (its number)
+    #[serde(rename = "accountNumber")]
+    pub account_number: String,
+    /// Its label in the chart, else the label of its lines' auxiliary account, else empty
+    #[serde(rename = "accountLabel")]
+    pub account_label: String,
+    /// An amount of money: a decimal string and its ISO 4217 currency
+    pub debit: Money,
+    /// An amount of money: a decimal string and its ISO 4217 currency
+    pub credit: Money,
+    /// An amount of money: a decimal string and its ISO 4217 currency
+    #[serde(rename = "debitBalance")]
+    pub debit_balance: Money,
+    /// An amount of money: a decimal string and its ISO 4217 currency
+    #[serde(rename = "creditBalance")]
+    pub credit_balance: Money,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// The documents of the period that Myle books and that have no entry in the ledger: the figures leave them out.
+/// Counted: the validated invoices, their payments, the accepted incoming e-invoices, the approved expenses. Not
+/// counted: the Stripe payout fees, known to Stripe only until they are booked. Both zero: none of those
+/// documents is missing
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct UnbookedDocuments {
+    /// Documents Myle books on its next start: a validated invoice without its sales entry, a payment of such an
+    /// invoice, an accepted incoming e-invoice without its purchase entry
+    pub pending: i32,
+    /// Documents nothing books any more: dated in a closed fiscal year (the ledger refuses the entry), a payment
+    /// of an invoice already booked, an approved expense (both booked when they happen, never caught up later)
+    pub missing: i32,
     /// The members this SDK does not know yet, as received.
     #[serde(flatten)]
     pub extra: serde_json::Map<String, serde_json::Value>,
@@ -4284,6 +6319,372 @@ pub struct User {
     /// When the account was created (RFC 3339, UTC)
     #[serde(rename = "createdAt")]
     pub created_at: String,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// One box of a VAT form. computed: from the ledger; adjustment: the correction typed, or null; exact: both, to
+/// the cent; value: as declared, rounded to the euro
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct VatBox {
+    /// The box's id in Myle's form: 08-base, 0979…
+    pub id: String,
+    /// Its column on the paper form, or null
+    #[serde(default)]
+    pub column: Option<String>,
+    /// Its code on the official form (the DGFiP's), or null
+    #[serde(rename = "formBoxCode", default)]
+    pub form_box_code: Option<String>,
+    /// Where its value comes from: LEDGER, PREVIOUS_CREDIT, FORMULA (a total), MANUAL
+    pub source: String,
+    /// The formula of a total, as printed, or null
+    #[serde(default)]
+    pub formula: Option<String>,
+    /// An amount of money: a decimal string and its ISO 4217 currency
+    pub computed: Money,
+    /// An amount of money: a decimal string and its ISO 4217 currency
+    #[serde(default)]
+    pub adjustment: Option<Money>,
+    /// An amount of money: a decimal string and its ISO 4217 currency
+    pub exact: Money,
+    /// An amount of money: a decimal string and its ISO 4217 currency
+    pub value: Money,
+    /// The boxes whose negative amount was carried here (credit notes over sales…)
+    #[serde(rename = "receivedFrom")]
+    pub received_from: Vec<String>,
+    /// Its lines can be read (GET …/box-sources)
+    #[serde(rename = "hasSources")]
+    pub has_sources: bool,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// One line behind a box of a VAT declaration
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct VatBoxSourceLine {
+    /// LEDGER (a line of the ledger), SERVICES_INVOICED (a service invoiced, its VAT due on payment),
+    /// SERVICES_COLLECTED (a payment received for services), REVERSE_CHARGE (a purchase reverse-charged),
+    /// PREVIOUS_DECLARATION (the credit carried). An open enum
+    pub origin: String,
+    /// What the line comes from: a journal entry (journalEntry_&lt;uuid&gt;) for LEDGER, a payment, the previous
+    /// declaration (vatDeclaration_&lt;uuid&gt;)…
+    #[serde(rename = "sourceId")]
+    pub source_id: String,
+    /// The journal (or the form, for the previous declaration)
+    pub journal: String,
+    /// The entry's number, 0 when it is no entry
+    #[serde(rename = "entryNumber")]
+    pub entry_number: i64,
+    /// Its date (YYYY-MM-DD)
+    #[serde(rename = "entryDate")]
+    pub entry_date: String,
+    /// The document reference, or null
+    #[serde(rename = "documentReference", default)]
+    pub document_reference: Option<String>,
+    /// The label, or null
+    #[serde(default)]
+    pub label: Option<String>,
+    /// The account (its number, or 70x / 4457 for a service's share)
+    #[serde(rename = "accountNumber")]
+    pub account_number: String,
+    /// The VAT rate, a decimal string in percent, or null
+    #[serde(rename = "vatRate", default)]
+    pub vat_rate: Option<String>,
+    /// An amount of money: a decimal string and its ISO 4217 currency
+    pub amount: Money,
+    /// The invoice it concerns (invoice_&lt;uuid&gt;), or null
+    #[serde(rename = "invoiceId", default)]
+    pub invoice_id: Option<String>,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// The lines behind a box of a VAT declaration, by date; at most 500 per account (isTruncated then)
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct VatBoxSources {
+    /// Always "vatBoxSources"
+    pub object: String,
+    /// The declaration (vatDeclaration_&lt;uuid&gt;)
+    #[serde(rename = "vatDeclarationId")]
+    pub vat_declaration_id: String,
+    /// The box
+    #[serde(rename = "boxId")]
+    pub box_id: String,
+    /// The declaration is declared: its boxes are frozen, its lines are today's ledger's
+    #[serde(rename = "isFrozen")]
+    pub is_frozen: bool,
+    /// `lines`.
+    pub lines: Vec<VatBoxSourceLine>,
+    /// Lines are missing: an account of the box had more lines over the period than the 500 read for it (each
+    /// read fetches one more line than it keeps, so this is exact)
+    #[serde(rename = "isTruncated")]
+    pub is_truncated: bool,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// A VAT declaration of a period, or a period of the year's grid not computed yet (id null, status TO_DECLARE).
+/// amountPaid: paid with it once declared, creditAmount: the credit it carries to the next one, savedAmountDue
+/// and savedCreditToCarry: as saved when its boxes were last computed (frozen once declared); each null when
+/// there is none
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct VatDeclaration {
+    /// The declaration's id (vatDeclaration_&lt;uuid&gt;), or null for a period to declare not computed yet
+    #[serde(default)]
+    pub id: Option<String>,
+    /// Always "vatDeclaration"
+    pub object: String,
+    /// The form: CA3 (monthly or quarterly), CA12 or CA12A (annual). An open enum
+    pub form: String,
+    /// Its first day (YYYY-MM-DD)
+    #[serde(rename = "periodStart")]
+    pub period_start: String,
+    /// Its last day (YYYY-MM-DD)
+    #[serde(rename = "periodEnd")]
+    pub period_end: String,
+    /// TO_DECLARE (nothing saved), DRAFT (computed, follows the ledger), DECLARED (frozen)
+    pub status: String,
+    /// ON_INVOICE (services' VAT due on invoicing) or ON_PAYMENT (on receipt), or null when not computed
+    #[serde(rename = "servicesExigibility", default)]
+    pub services_exigibility: Option<String>,
+    /// When it was marked declared (YYYY-MM-DD), or null
+    #[serde(rename = "declaredAt", default)]
+    pub declared_at: Option<String>,
+    /// An amount of money: a decimal string and its ISO 4217 currency
+    #[serde(rename = "amountPaid", default)]
+    pub amount_paid: Option<Money>,
+    /// An amount of money: a decimal string and its ISO 4217 currency
+    #[serde(rename = "creditAmount", default)]
+    pub credit_amount: Option<Money>,
+    /// An amount of money: a decimal string and its ISO 4217 currency
+    #[serde(rename = "savedAmountDue", default)]
+    pub saved_amount_due: Option<Money>,
+    /// An amount of money: a decimal string and its ISO 4217 currency
+    #[serde(rename = "savedCreditToCarry", default)]
+    pub saved_credit_to_carry: Option<Money>,
+    /// When its boxes were last computed and saved (RFC 3339, UTC), or null
+    #[serde(rename = "computedAt", default)]
+    pub computed_at: Option<String>,
+    /// The period is not over yet; null off the year's grid
+    #[serde(rename = "isOpen", default)]
+    pub is_open: Option<bool>,
+    /// The period has not started yet; null off the year's grid
+    #[serde(rename = "isFuture", default)]
+    pub is_future: Option<bool>,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// A VAT declaration, box by box: the members of the list's items, then its form. savedAmountDue,
+/// savedCreditToCarry: as its last computation saved them. The boxes, grossVat, deductibleVat, amountDue and
+/// creditToCarry: as read now, of a draft recomputed from today's ledger on every read (they may differ from the
+/// saved ones), once declared the snapshot frozen then. unbookedDocuments: for a draft, the documents of the
+/// period without their entry; null once declared
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct VatDeclarationDetail {
+    /// The declaration's id (vatDeclaration_&lt;uuid&gt;)
+    #[serde(default)]
+    pub id: Option<String>,
+    /// Always "vatDeclaration"
+    pub object: String,
+    /// The form: CA3 (monthly or quarterly), CA12 or CA12A (annual). An open enum
+    pub form: String,
+    /// Its first day (YYYY-MM-DD)
+    #[serde(rename = "periodStart")]
+    pub period_start: String,
+    /// Its last day (YYYY-MM-DD)
+    #[serde(rename = "periodEnd")]
+    pub period_end: String,
+    /// DRAFT (computed, follows the ledger) or DECLARED (frozen)
+    pub status: String,
+    /// ON_INVOICE (services' VAT due on invoicing) or ON_PAYMENT (on receipt)
+    #[serde(rename = "servicesExigibility", default)]
+    pub services_exigibility: Option<String>,
+    /// When it was marked declared (YYYY-MM-DD), or null
+    #[serde(rename = "declaredAt", default)]
+    pub declared_at: Option<String>,
+    /// An amount of money: a decimal string and its ISO 4217 currency
+    #[serde(rename = "amountPaid", default)]
+    pub amount_paid: Option<Money>,
+    /// An amount of money: a decimal string and its ISO 4217 currency
+    #[serde(rename = "creditAmount", default)]
+    pub credit_amount: Option<Money>,
+    /// An amount of money: a decimal string and its ISO 4217 currency
+    #[serde(rename = "savedAmountDue", default)]
+    pub saved_amount_due: Option<Money>,
+    /// An amount of money: a decimal string and its ISO 4217 currency
+    #[serde(rename = "savedCreditToCarry", default)]
+    pub saved_credit_to_carry: Option<Money>,
+    /// When its boxes were last computed and saved (RFC 3339, UTC)
+    #[serde(rename = "computedAt", default)]
+    pub computed_at: Option<String>,
+    /// Always null here: the year's grid says it (GET …/vat-declarations)
+    #[serde(rename = "isOpen", default)]
+    pub is_open: Option<bool>,
+    /// Always null here: the year's grid says it (GET …/vat-declarations)
+    #[serde(rename = "isFuture", default)]
+    pub is_future: Option<bool>,
+    /// The form's CERFA number
+    pub cerfa: String,
+    /// The form's name
+    #[serde(rename = "formName")]
+    pub form_name: String,
+    /// Declared: its boxes are the snapshot frozen then, the ledger no longer moves them
+    #[serde(rename = "isFrozen")]
+    pub is_frozen: bool,
+    /// The form's sections and lines, each line naming its boxes
+    pub sections: Vec<VatFormSection>,
+    /// Every box of the form, in the form's order
+    pub boxes: Vec<VatBox>,
+    /// An amount of money: a decimal string and its ISO 4217 currency
+    #[serde(rename = "grossVat")]
+    pub gross_vat: Money,
+    /// An amount of money: a decimal string and its ISO 4217 currency
+    #[serde(rename = "deductibleVat")]
+    pub deductible_vat: Money,
+    /// An amount of money: a decimal string and its ISO 4217 currency
+    #[serde(rename = "amountDue")]
+    pub amount_due: Money,
+    /// An amount of money: a decimal string and its ISO 4217 currency
+    #[serde(rename = "creditToCarry")]
+    pub credit_to_carry: Money,
+    /// The credit carried from the previous declaration (vatDeclaration_&lt;uuid&gt;), or null
+    #[serde(rename = "previousCreditFromId", default)]
+    pub previous_credit_from_id: Option<String>,
+    /// An amount of money: a decimal string and its ISO 4217 currency
+    #[serde(rename = "previousCredit", default)]
+    pub previous_credit: Option<Money>,
+    /// `warnings`.
+    pub warnings: Vec<VatWarning>,
+    /// The documents of the period that Myle books and that have no entry in the ledger: the figures leave them
+    /// out. Counted: the validated invoices, their payments, the accepted incoming e-invoices, the approved
+    /// expenses. Not counted: the Stripe payout fees, known to Stripe only until they are booked. Both zero: none
+    /// of those documents is missing
+    #[serde(rename = "unbookedDocuments", default)]
+    pub unbooked_documents: Option<UnbookedDocuments>,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// One line of a VAT form, with its boxes
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct VatFormLine {
+    /// The line's number on the form, or null
+    #[serde(default)]
+    pub line: Option<String>,
+    /// Its label
+    pub label: String,
+    /// Its rate, as printed, or null
+    #[serde(default)]
+    pub rate: Option<String>,
+    /// A line of detail only (not declared)
+    #[serde(rename = "isDetailOnly")]
+    pub is_detail_only: bool,
+    /// A note printed under it, or null
+    #[serde(default)]
+    pub note: Option<String>,
+    /// Its boxes, in order: their ids in the declaration's boxes
+    #[serde(rename = "boxIds")]
+    pub box_ids: Vec<String>,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// One section of a VAT form
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct VatFormSection {
+    /// Its key
+    pub key: String,
+    /// Its title
+    pub title: String,
+    /// `lines`.
+    pub lines: Vec<VatFormLine>,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// The VAT return. netDue: collected less deductible, negative: a credit
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct VatReturn {
+    /// Always "vatReturn"
+    pub object: String,
+    /// The first day of the period read (YYYY-MM-DD), or null when the ledger has no fiscal year
+    #[serde(rename = "entryDateFrom", default)]
+    pub entry_date_from: Option<String>,
+    /// The last day of the period read (YYYY-MM-DD), or null when the ledger has no fiscal year
+    #[serde(rename = "entryDateTo", default)]
+    pub entry_date_to: Option<String>,
+    /// The fiscal year the period lies in (fiscalYear_&lt;uuid&gt;), or null when none holds it
+    #[serde(rename = "fiscalYearId", default)]
+    pub fiscal_year_id: Option<String>,
+    /// `collected`.
+    pub collected: Vec<VatReturnRow>,
+    /// An amount of money: a decimal string and its ISO 4217 currency
+    #[serde(rename = "totalCollected")]
+    pub total_collected: Money,
+    /// `deductible`.
+    pub deductible: Vec<VatReturnRow>,
+    /// An amount of money: a decimal string and its ISO 4217 currency
+    #[serde(rename = "totalDeductible")]
+    pub total_deductible: Money,
+    /// An amount of money: a decimal string and its ISO 4217 currency
+    #[serde(rename = "netDue")]
+    pub net_due: Money,
+    /// The documents of the period that Myle books and that have no entry in the ledger: the figures leave them
+    /// out. Counted: the validated invoices, their payments, the accepted incoming e-invoices, the approved
+    /// expenses. Not counted: the Stripe payout fees, known to Stripe only until they are booked. Both zero: none
+    /// of those documents is missing
+    #[serde(rename = "unbookedDocuments")]
+    pub unbooked_documents: UnbookedDocuments,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// The VAT of one account over the period
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct VatReturnRow {
+    /// The VAT account (its number)
+    #[serde(rename = "accountNumber")]
+    pub account_number: String,
+    /// Its label in the chart, else its number
+    #[serde(rename = "accountLabel")]
+    pub account_label: String,
+    /// Its rate, a decimal string in percent, or null
+    #[serde(rename = "vatRate", default)]
+    pub vat_rate: Option<String>,
+    /// An amount of money: a decimal string and its ISO 4217 currency
+    pub amount: Money,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// A warning about a computed declaration
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct VatWarning {
+    /// PREVIOUS_NOT_DECLARED… An open enum
+    pub code: String,
+    /// What to check, in French
+    pub message: String,
     /// The members this SDK does not know yet, as received.
     #[serde(flatten)]
     pub extra: serde_json::Map<String, serde_json::Value>,

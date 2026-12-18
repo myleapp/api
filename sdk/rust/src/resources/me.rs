@@ -8,7 +8,7 @@ use reqwest::Method;
 use crate::transport::{request_options, Core, Request, RequestOptions, Response};
 use crate::Result;
 use crate::models::User;
-use crate::resources::MyApiKeys;
+use crate::resources::{MyApiKeys, MyChat, MyChatChannels, MyChatMessages, MyJournal, MyPresence};
 
 /// `myle.me()`: the caller's own resources.
 #[derive(Debug, Clone)]
@@ -25,6 +25,34 @@ impl Me {
     /// own robot account, with Myle rights. Managed with a signed-in session only.
     pub fn api_keys(&self) -> MyApiKeys {
         MyApiKeys::new(self.core.clone())
+    }
+
+    /// `myle.me().journal()`: The organization's shared logbook: dated notes written or consigned from a chat
+    /// message, their tags, reactions, pins, revisions, and who has read the journal.
+    pub fn journal(&self) -> MyJournal {
+        MyJournal::new(self.core.clone())
+    }
+
+    /// `myle.me().chat()`: The organization's discussions: channels and their members, messages, reactions,
+    /// threads, search, the inbox, the unread counts and the people the caller blocked.
+    pub fn chat(&self) -> MyChat {
+        MyChat::new(self.core.clone())
+    }
+
+    /// `myle.me().chat_messages()`: the chat messages.
+    pub fn chat_messages(&self) -> MyChatMessages {
+        MyChatMessages::new(self.core.clone())
+    }
+
+    /// `myle.me().chat_channels()`: the chat channels.
+    pub fn chat_channels(&self) -> MyChatChannels {
+        MyChatChannels::new(self.core.clone())
+    }
+
+    /// `myle.me().presence()`: Who is there: what the caller declares of their devices, whether they show their
+    /// status, and the presence of an organization's members.
+    pub fn presence(&self) -> MyPresence {
+        MyPresence::new(self.core.clone())
     }
 
     /// Get the signed-in user.

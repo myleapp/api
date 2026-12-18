@@ -345,14 +345,14 @@ class Companies:
             print(company.name, company.etag)
             ```
         """
-        body = given({"number": encode(number), "name": encode(name), "type": encode(type), "siren": encode(siren), "vatNumber": encode(vat_number), "accountingNumber": encode(accounting_number), "phone": encode(phone), "emailAddresses": encode_list(email_addresses, encode_email_address_param), "headquartersAddress": encode(headquarters_address, encode_address_param), "billingAddress": encode(billing_address, encode_address_param), "deliveryAddresses": encode_list(delivery_addresses, encode_address_param), "discountPercentage": encode(discount_percentage), "discountReason": encode(discount_reason), "invoicingPeriod": encode(invoicing_period), "tags": encode(tags), "showPricesOnDeliveryNotes": encode(show_prices_on_delivery_notes), "openingHours": encode_list(opening_hours, encode_opening_hours_day_param)})
+        json_body = given({"number": encode(number), "name": encode(name), "type": encode(type), "siren": encode(siren), "vatNumber": encode(vat_number), "accountingNumber": encode(accounting_number), "phone": encode(phone), "emailAddresses": encode_list(email_addresses, encode_email_address_param), "headquartersAddress": encode(headquarters_address, encode_address_param), "billingAddress": encode(billing_address, encode_address_param), "deliveryAddresses": encode_list(delivery_addresses, encode_address_param), "discountPercentage": encode(discount_percentage), "discountReason": encode(discount_reason), "invoicingPeriod": encode(invoicing_period), "tags": encode(tags), "showPricesOnDeliveryNotes": encode(show_prices_on_delivery_notes), "openingHours": encode_list(opening_hours, encode_opening_hours_day_param)})
         data, info = self._client.request(
             Request(
                 operation_id="createCompany",
                 method="POST",
                 path_template="/organizations/{id}/companies",
                 path=path("/organizations/{id}/companies", id=self._organization_id),
-                body=body,
+                body=json_body,
                 content_type="application/json",
                 idempotent=True,
                 idempotency_key=idempotency_key,
@@ -538,14 +538,14 @@ class Companies:
             print(updated.etag)
             ```
         """
-        body = given({"number": encode(number), "name": encode(name), "type": encode(type), "siren": encode(siren), "vatNumber": encode(vat_number), "accountingNumber": encode(accounting_number), "phone": encode(phone), "discountPercentage": encode(discount_percentage), "discountReason": encode(discount_reason), "invoicingPeriod": encode(invoicing_period), "tags": encode(tags), "deliveryAddresses": encode_list(delivery_addresses, encode_delivery_address_param), "autoDebit": encode(auto_debit), "showPricesOnDeliveryNotes": encode(show_prices_on_delivery_notes), "openingHours": encode_list(opening_hours, encode_opening_hours_day_param), "places": encode(places)})
+        json_body = given({"number": encode(number), "name": encode(name), "type": encode(type), "siren": encode(siren), "vatNumber": encode(vat_number), "accountingNumber": encode(accounting_number), "phone": encode(phone), "discountPercentage": encode(discount_percentage), "discountReason": encode(discount_reason), "invoicingPeriod": encode(invoicing_period), "tags": encode(tags), "deliveryAddresses": encode_list(delivery_addresses, encode_delivery_address_param), "autoDebit": encode(auto_debit), "showPricesOnDeliveryNotes": encode(show_prices_on_delivery_notes), "openingHours": encode_list(opening_hours, encode_opening_hours_day_param), "places": encode(places)})
         data, info = self._client.request(
             Request(
                 operation_id="updateCompany",
                 method="PATCH",
                 path_template="/organizations/{id}/companies/{companyId}",
                 path=path("/organizations/{id}/companies/{companyId}", id=self._organization_id, companyId=company_id),
-                body=body,
+                body=json_body,
                 content_type="application/merge-patch+json",
                 if_match=if_match,
                 retry_safe=False,
@@ -637,14 +637,14 @@ class Companies:
             print(company_einvoicing_routing)
             ```
         """
-        body = given({"identifier": encode(identifier)})
+        json_body = given({"identifier": encode(identifier)})
         data, info = self._client.request(
             Request(
                 operation_id="replaceCompanyEinvoicingRouting",
                 method="PUT",
                 path_template="/organizations/{id}/companies/{companyId}/einvoicing-routing",
                 path=path("/organizations/{id}/companies/{companyId}/einvoicing-routing", id=self._organization_id, companyId=company_id),
-                body=body,
+                body=json_body,
                 content_type="application/json",
                 retry_safe=True,
                 authenticated=True,
@@ -997,14 +997,14 @@ class AsyncCompanies:
             print(company.name, company.etag)
             ```
         """
-        body = given({"number": encode(number), "name": encode(name), "type": encode(type), "siren": encode(siren), "vatNumber": encode(vat_number), "accountingNumber": encode(accounting_number), "phone": encode(phone), "emailAddresses": encode_list(email_addresses, encode_email_address_param), "headquartersAddress": encode(headquarters_address, encode_address_param), "billingAddress": encode(billing_address, encode_address_param), "deliveryAddresses": encode_list(delivery_addresses, encode_address_param), "discountPercentage": encode(discount_percentage), "discountReason": encode(discount_reason), "invoicingPeriod": encode(invoicing_period), "tags": encode(tags), "showPricesOnDeliveryNotes": encode(show_prices_on_delivery_notes), "openingHours": encode_list(opening_hours, encode_opening_hours_day_param)})
+        json_body = given({"number": encode(number), "name": encode(name), "type": encode(type), "siren": encode(siren), "vatNumber": encode(vat_number), "accountingNumber": encode(accounting_number), "phone": encode(phone), "emailAddresses": encode_list(email_addresses, encode_email_address_param), "headquartersAddress": encode(headquarters_address, encode_address_param), "billingAddress": encode(billing_address, encode_address_param), "deliveryAddresses": encode_list(delivery_addresses, encode_address_param), "discountPercentage": encode(discount_percentage), "discountReason": encode(discount_reason), "invoicingPeriod": encode(invoicing_period), "tags": encode(tags), "showPricesOnDeliveryNotes": encode(show_prices_on_delivery_notes), "openingHours": encode_list(opening_hours, encode_opening_hours_day_param)})
         data, info = await self._client.request(
             Request(
                 operation_id="createCompany",
                 method="POST",
                 path_template="/organizations/{id}/companies",
                 path=path("/organizations/{id}/companies", id=self._organization_id),
-                body=body,
+                body=json_body,
                 content_type="application/json",
                 idempotent=True,
                 idempotency_key=idempotency_key,
@@ -1190,14 +1190,14 @@ class AsyncCompanies:
             print(updated.etag)
             ```
         """
-        body = given({"number": encode(number), "name": encode(name), "type": encode(type), "siren": encode(siren), "vatNumber": encode(vat_number), "accountingNumber": encode(accounting_number), "phone": encode(phone), "discountPercentage": encode(discount_percentage), "discountReason": encode(discount_reason), "invoicingPeriod": encode(invoicing_period), "tags": encode(tags), "deliveryAddresses": encode_list(delivery_addresses, encode_delivery_address_param), "autoDebit": encode(auto_debit), "showPricesOnDeliveryNotes": encode(show_prices_on_delivery_notes), "openingHours": encode_list(opening_hours, encode_opening_hours_day_param), "places": encode(places)})
+        json_body = given({"number": encode(number), "name": encode(name), "type": encode(type), "siren": encode(siren), "vatNumber": encode(vat_number), "accountingNumber": encode(accounting_number), "phone": encode(phone), "discountPercentage": encode(discount_percentage), "discountReason": encode(discount_reason), "invoicingPeriod": encode(invoicing_period), "tags": encode(tags), "deliveryAddresses": encode_list(delivery_addresses, encode_delivery_address_param), "autoDebit": encode(auto_debit), "showPricesOnDeliveryNotes": encode(show_prices_on_delivery_notes), "openingHours": encode_list(opening_hours, encode_opening_hours_day_param), "places": encode(places)})
         data, info = await self._client.request(
             Request(
                 operation_id="updateCompany",
                 method="PATCH",
                 path_template="/organizations/{id}/companies/{companyId}",
                 path=path("/organizations/{id}/companies/{companyId}", id=self._organization_id, companyId=company_id),
-                body=body,
+                body=json_body,
                 content_type="application/merge-patch+json",
                 if_match=if_match,
                 retry_safe=False,
@@ -1289,14 +1289,14 @@ class AsyncCompanies:
             print(company_einvoicing_routing)
             ```
         """
-        body = given({"identifier": encode(identifier)})
+        json_body = given({"identifier": encode(identifier)})
         data, info = await self._client.request(
             Request(
                 operation_id="replaceCompanyEinvoicingRouting",
                 method="PUT",
                 path_template="/organizations/{id}/companies/{companyId}/einvoicing-routing",
                 path=path("/organizations/{id}/companies/{companyId}/einvoicing-routing", id=self._organization_id, companyId=company_id),
-                body=body,
+                body=json_body,
                 content_type="application/json",
                 retry_safe=True,
                 authenticated=True,

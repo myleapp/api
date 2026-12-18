@@ -4,7 +4,7 @@ The official PHP SDK of the [Myle API](https://developers.myleapp.fr): typed res
 one exception class per error code, auto-pagination, idempotent retries, `ETag` / `If-Match`. On any PSR-18
 HTTP client. Generated from the API's OpenAPI document by `sdk/generator` (Apache-2.0).
 
-SDK version `0.2.0`, built against `Myle-API-Version: 2026-11-21`. PHP ≥ 8.2.
+SDK version `0.3.0`, built against `Myle-API-Version: 2026-11-21`. PHP ≥ 8.2.
 
 ```sh
 composer require myleapp/myle guzzlehttp/guzzle
@@ -194,6 +194,8 @@ never parse it), `requestId` is what support asks for, `getCode()` the HTTP stat
 | `billing.invoice.correction-fixed` | 409 | `BillingInvoiceCorrectionFixedException` |
 | `billing.invoice.not-correctable` | 409 | `BillingInvoiceNotCorrectableException` |
 | `billing.invoice.not-duplicable` | — | `BillingInvoiceNotDuplicableException` |
+| `billing.invoice.reinvoice-skipped` | — | `BillingInvoiceReinvoiceSkippedException` |
+| `billing.invoice.reinvoice-conflict` | — | `BillingInvoiceReinvoiceConflictException` |
 | `quotations.quotation.transition-refused` | 409 | `QuotationQuotationTransitionRefusedException` |
 | `quotations.quotation.not-extendable` | 409 | `QuotationQuotationNotExtendableException` |
 | `quotations.quotation.converted` | 409 | `QuotationQuotationConvertedException` |
@@ -221,6 +223,55 @@ never parse it), `requestId` is what support asks for, `getCode()` the HTTP stat
 | `delivery-notes.delivery-note.deposit-draft-pending` | 409 | `DeliveryNoteDeliveryNoteDepositDraftPendingException` |
 | `delivery-notes.delivery-note.recipient-unsubscribed` | — | `DeliveryNoteDeliveryNoteRecipientUnsubscribedException` |
 | `delivery-notes.delivery-note.lot-blocked` | 409 | `DeliveryNoteDeliveryNoteLotBlockedException` |
+| `journal.journal-note.not-author` | 403 | `JournalJournalNoteNotAuthorException` |
+| `journal.journal-note.empty` | 422 | `JournalJournalNoteEmptyException` |
+| `journal.journal-note.source-deleted` | 409 | `JournalJournalNoteSourceDeletedException` |
+| `journal.journal-note.source-ephemeral` | 409 | `JournalJournalNoteSourceEphemeralException` |
+| `journal.journal-note.too-many-tags` | 422 | `JournalJournalNoteTooManyTagsException` |
+| `journal.reaction.invalid-emoji` | 422 | `JournalReactionInvalidEmojiException` |
+| `journal.attachment.type-not-allowed` | 415 | `JournalAttachmentTypeNotAllowedException` |
+| `journal.attachment.file-too-large` | 413 | `JournalAttachmentFileTooLargeException` |
+| `journal.attachment.storage-quota-exceeded` | 413 | `JournalAttachmentStorageQuotaExceededException` |
+| `journal.attachment.demo-read-only` | 403 | `JournalAttachmentDemoReadOnlyException` |
+| `journal.attachment.not-audio` | 422 | `JournalAttachmentNotAudioException` |
+| `journal.attachment.expired` | 410 | `JournalAttachmentExpiredException` |
+| `journal.attachment.no-transcript` | 404 | `JournalAttachmentNoTranscriptException` |
+| `journal.attachment.not-note-author` | 403 | `JournalAttachmentNotNoteAuthorException` |
+| `journal.attachment.not-rotatable` | 415 | `JournalAttachmentNotRotatableException` |
+| `journal.attachment.image-too-large` | 413 | `JournalAttachmentImageTooLargeException` |
+| `journal.attachment.shared-demo-asset` | 409 | `JournalAttachmentSharedDemoAssetException` |
+| `journal.attachment.changed` | 409 | `JournalAttachmentChangedException` |
+| `chat.channel.access-required` | 403 | `ChatChannelAccessRequiredException` |
+| `chat.channel.join-required` | 403 | `ChatChannelJoinRequiredException` |
+| `chat.channel.admin-required` | 403 | `ChatChannelAdminRequiredException` |
+| `chat.channel.default-channel` | 409 | `ChatChannelDefaultChannelException` |
+| `chat.channel.name-taken` | 409 | `ChatChannelNameTakenException` |
+| `chat.channel.archived` | 409 | `ChatChannelArchivedException` |
+| `chat.message.not-sender` | 403 | `ChatMessageNotSenderException` |
+| `chat.message.system-message` | 409 | `ChatMessageSystemMessageException` |
+| `chat.message.deleted` | 409 | `ChatMessageDeletedException` |
+| `chat.message.edit-window-expired` | 409 | `ChatMessageEditWindowExpiredException` |
+| `chat.message.empty` | 422 | `ChatMessageEmptyException` |
+| `chat.message.consigned-in-journal` | 409 | `ChatMessageConsignedInJournalException` |
+| `chat.message.own-message` | 422 | `ChatMessageOwnMessageException` |
+| `chat.reaction.invalid-emoji` | 422 | `ChatReactionInvalidEmojiException` |
+| `chat.block.self` | 422 | `ChatBlockSelfException` |
+| `chat.attachment.type-not-allowed` | 415 | `ChatAttachmentTypeNotAllowedException` |
+| `chat.attachment.file-too-large` | 413 | `ChatAttachmentFileTooLargeException` |
+| `chat.attachment.storage-quota-exceeded` | 413 | `ChatAttachmentStorageQuotaExceededException` |
+| `chat.attachment.demo-read-only` | 403 | `ChatAttachmentDemoReadOnlyException` |
+| `chat.attachment.not-audio` | 422 | `ChatAttachmentNotAudioException` |
+| `chat.attachment.expired` | 410 | `ChatAttachmentExpiredException` |
+| `chat.attachment.no-transcript` | 404 | `ChatAttachmentNoTranscriptException` |
+| `chat.attachment.not-sender` | 403 | `ChatAttachmentNotSenderException` |
+| `chat.attachment.not-rotatable` | 415 | `ChatAttachmentNotRotatableException` |
+| `chat.attachment.image-too-large` | 413 | `ChatAttachmentImageTooLargeException` |
+| `chat.attachment.shared-demo-asset` | 409 | `ChatAttachmentSharedDemoAssetException` |
+| `chat.attachment.changed` | 409 | `ChatAttachmentChangedException` |
+| `accounting.ledger.tag-scoped` | 403 | `AccountingLedgerTagScopedException` |
+| `accounting.ledger.incomplete` | 409 | `AccountingLedgerIncompleteException` |
+| `accounting.report.period-spans-fiscal-years` | 422 | `AccountingReportPeriodSpansFiscalYearsException` |
+| `accounting.report.too-large` | 422 | `AccountingReportTooLargeException` |
 | `einvoicing.organization.paid-plan-required` | 402 | `EinvoicingOrganizationPaidPlanRequiredException` |
 | `einvoicing.organization.not-subject` | 409 | `EinvoicingOrganizationNotSubjectException` |
 | `einvoicing.connection.not-connected` | 409 | `EinvoicingConnectionNotConnectedException` |
@@ -322,6 +373,108 @@ operation (an `E_USER_DEPRECATED` by default).
 | `revoke($apiKeyId)` | `DELETE /me/api-keys/{apiKeyId}` | Revoke one of my API keys |
 | `update($apiKeyId)` | `PATCH /me/api-keys/{apiKeyId}` | Change one of my API keys |
 | `rotate($apiKeyId)` | `POST /me/api-keys/{apiKeyId}/rotate` | Rotate one of my API keys |
+
+### `$client->me->journal`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `getUnreadSummary()` | `GET /me/journal/unread-summary` | Count what the caller has not read in the journals |
+
+### `$client->me->chat`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `getMeUnreadSummary()` | `GET /me/chat/unread-summary` | Count what the caller has not read in the discussions |
+| `getMeInbox()` | `GET /me/chat/inbox` | Get what is waiting for the caller |
+
+### `$client->me->chat->blockedUsers`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `getMe()` | `GET /me/chat/blocked-users` | List the people the caller blocked |
+| `blockChatUser($userId)` | `PUT /me/chat/blocked-users/{userId}` | Block a person |
+| `unblockChatUser($userId)` | `DELETE /me/chat/blocked-users/{userId}` | Unblock a person |
+
+### `$client->me->chatMessages`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `getMe()` | `GET /me/chat-messages` | Search the messages of all the caller's channels |
+
+### `$client->me->chatChannels`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `getMe()` | `GET /me/chat-channels` | List the caller's channels |
+| `getMeChatChannel($chatChannelId)` | `GET /me/chat-channels/{chatChannelId}` | Get a channel |
+| `updateMe($chatChannelId)` | `PATCH /me/chat-channels/{chatChannelId}` | Edit a channel |
+| `archive($chatChannelId)` | `POST /me/chat-channels/{chatChannelId}/archive` | Archive a channel |
+| `unarchive($chatChannelId)` | `POST /me/chat-channels/{chatChannelId}/unarchive` | Restore an archived channel |
+| `join($chatChannelId)` | `POST /me/chat-channels/{chatChannelId}/join` | Join a public channel |
+| `leave($chatChannelId)` | `POST /me/chat-channels/{chatChannelId}/leave` | Leave a channel |
+| `setNotificationLevel($chatChannelId)` | `PUT /me/chat-channels/{chatChannelId}/notification-level` | Set the notification level of a channel |
+| `markRead($chatChannelId)` | `POST /me/chat-channels/{chatChannelId}/mark-read` | Mark a channel read |
+| `signalChatTyping($chatChannelId)` | `POST /me/chat-channels/{chatChannelId}/typing` | Say the caller is typing in a channel |
+
+### `$client->me->chatChannels->members`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `add($chatChannelId, $userId)` | `PUT /me/chat-channels/{chatChannelId}/members/{userId}` | Add a member to a channel |
+| `remove($chatChannelId, $userId)` | `DELETE /me/chat-channels/{chatChannelId}/members/{userId}` | Remove a member from a channel |
+
+### `$client->me->chatChannels->readReceipts`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `list($chatChannelId)` | `GET /me/chat-channels/{chatChannelId}/read-receipts` | List who has read a channel |
+
+### `$client->me->chatChannels->activity`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `list($chatChannelId)` | `GET /me/chat-channels/{chatChannelId}/activity` | Count the messages per day |
+
+### `$client->me->chatChannels->messages`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `listChat($chatChannelId)` | `GET /me/chat-channels/{chatChannelId}/messages` | List a channel's messages |
+| `createChat($chatChannelId)` | `POST /me/chat-channels/{chatChannelId}/messages` | Write a message |
+| `getChat($chatChannelId, $chatMessageId)` | `GET /me/chat-channels/{chatChannelId}/messages/{chatMessageId}` | Get a message |
+| `deleteChat($chatChannelId, $chatMessageId)` | `DELETE /me/chat-channels/{chatChannelId}/messages/{chatMessageId}` | Delete a message |
+| `updateChat($chatChannelId, $chatMessageId)` | `PATCH /me/chat-channels/{chatChannelId}/messages/{chatMessageId}` | Edit a message |
+| `reportChat($chatChannelId, $chatMessageId)` | `POST /me/chat-channels/{chatChannelId}/messages/{chatMessageId}/report` | Report a message |
+| `getChatLinkPreview($chatChannelId, $chatMessageId)` | `GET /me/chat-channels/{chatChannelId}/messages/{chatMessageId}/link-preview` | Get the card of a link in a message |
+| `getChatThread($chatChannelId, $chatMessageId)` | `GET /me/chat-channels/{chatChannelId}/messages/{chatMessageId}/thread` | Get a thread |
+| `followChatThread($chatChannelId, $chatMessageId)` | `POST /me/chat-channels/{chatChannelId}/messages/{chatMessageId}/follow-thread` | Follow a thread |
+| `unfollowChatThread($chatChannelId, $chatMessageId)` | `POST /me/chat-channels/{chatChannelId}/messages/{chatMessageId}/unfollow-thread` | Stop following a thread |
+| `markChatThreadRead($chatChannelId, $chatMessageId)` | `POST /me/chat-channels/{chatChannelId}/messages/{chatMessageId}/mark-thread-read` | Mark a thread read |
+
+### `$client->me->chatChannels->messages->reactions`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `addChatMessage($chatChannelId, $chatMessageId, $reactionId)` | `PUT /me/chat-channels/{chatChannelId}/messages/{chatMessageId}/reactions/{reactionId}` | React to a message |
+| `removeChatMessage($chatChannelId, $chatMessageId, $reactionId)` | `DELETE /me/chat-channels/{chatChannelId}/messages/{chatMessageId}/reactions/{reactionId}` | Take back a reaction to a message |
+
+### `$client->me->chatChannels->attachments`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `uploadChat($chatChannelId)` | `POST /me/chat-channels/{chatChannelId}/attachments` | Upload a file to a channel |
+| `deleteChat($chatChannelId, $chatAttachmentId)` | `DELETE /me/chat-channels/{chatChannelId}/attachments/{chatAttachmentId}` | Cancel an upload |
+| `getChatTranscript($chatChannelId, $chatAttachmentId)` | `GET /me/chat-channels/{chatChannelId}/attachments/{chatAttachmentId}/transcript` | Read the transcript of a voice note |
+| `requestChatTranscript($chatChannelId, $chatAttachmentId)` | `POST /me/chat-channels/{chatChannelId}/attachments/{chatAttachmentId}/transcript` | Transcribe a voice note |
+| `rotateChat($chatChannelId, $chatAttachmentId)` | `POST /me/chat-channels/{chatChannelId}/attachments/{chatAttachmentId}/rotate` | Rotate a photo of a message |
+
+### `$client->me->presence`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `setMe()` | `PUT /me/presence` | Declare a device's presence |
+| `getMeSettings()` | `GET /me/presence/settings` | Get the caller's presence settings |
+| `updateMeSettings()` | `PATCH /me/presence/settings` | Change the caller's presence settings |
 
 ### `$client->organization('organization_…')`
 
@@ -556,6 +709,36 @@ operation (an `E_USER_DEPRECATED` by default).
 | `list()` | `GET /organizations/{id}/delivery-modes` | List the delivery modes |
 | `get($deliveryModeId)` | `GET /organizations/{id}/delivery-modes/{deliveryModeId}` | Get a delivery mode |
 
+### `$client->organization('organization_…')->journalNotes`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `list()` | `GET /organizations/{id}/journal-notes` | List the journal's notes |
+| `create()` | `POST /organizations/{id}/journal-notes` | File a note in the journal |
+| `listPinned()` | `GET /organizations/{id}/journal-notes/pinned` | List the pinned notes |
+| `listTags()` | `GET /organizations/{id}/journal-notes/tags` | List the journal's tags |
+| `listActivity()` | `GET /organizations/{id}/journal-notes/activity` | Count the notes per day |
+| `listJournalReadReceipts()` | `GET /organizations/{id}/journal-notes/read-receipts` | List who has read the journal |
+| `markJournalRead()` | `POST /organizations/{id}/journal-notes/mark-read` | Mark the journal read |
+| `get($journalNoteId)` | `GET /organizations/{id}/journal-notes/{journalNoteId}` | Get a journal note |
+| `delete($journalNoteId)` | `DELETE /organizations/{id}/journal-notes/{journalNoteId}` | Delete a journal note |
+| `update($journalNoteId)` | `PATCH /organizations/{id}/journal-notes/{journalNoteId}` | Edit a journal note |
+| `pin($journalNoteId)` | `POST /organizations/{id}/journal-notes/{journalNoteId}/pin` | Pin a journal note |
+| `unpin($journalNoteId)` | `POST /organizations/{id}/journal-notes/{journalNoteId}/unpin` | Unpin a journal note |
+
+### `$client->organization('organization_…')->journalNotes->revisions`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `list($journalNoteId)` | `GET /organizations/{id}/journal-notes/{journalNoteId}/revisions` | List a journal note's prior versions |
+
+### `$client->organization('organization_…')->journalNotes->reactions`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `add($journalNoteId, $reactionId)` | `PUT /organizations/{id}/journal-notes/{journalNoteId}/reactions/{reactionId}` | React to a journal note |
+| `remove($journalNoteId, $reactionId)` | `DELETE /organizations/{id}/journal-notes/{journalNoteId}/reactions/{reactionId}` | Take back a reaction to a journal note |
+
 ### `$client->organization('organization_…')->einvoicing`
 
 | Method | HTTP | Summary |
@@ -598,3 +781,85 @@ operation (an `E_USER_DEPRECATED` by default).
 | `replaceOnlinePaymentSetting()` | `PUT /organizations/{id}/payments-account/online-payment` | Turn the online payment of invoices on or off |
 | `listSepaFees()` | `GET /organizations/{id}/payments-account/sepa-fees` | List the SEPA debits' fees |
 | `getSepaQuota()` | `GET /organizations/{id}/payments-account/sepa-quota` | Get the SEPA quota |
+
+### `$client->organization('organization_…')->chartAccounts`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `list()` | `GET /organizations/{id}/chart-accounts` | List the chart of accounts |
+
+### `$client->organization('organization_…')->chartAccountMappings`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `list()` | `GET /organizations/{id}/chart-account-mappings` | List the account mappings |
+
+### `$client->organization('organization_…')->journalEntries`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `list()` | `GET /organizations/{id}/journal-entries` | List the journal entries |
+| `get($journalEntryId)` | `GET /organizations/{id}/journal-entries/{journalEntryId}` | Get a journal entry |
+
+### `$client->organization('organization_…')->journalLines`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `list()` | `GET /organizations/{id}/journal-lines` | List the journal lines |
+
+### `$client->organization('organization_…')->fiscalYears`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `list()` | `GET /organizations/{id}/fiscal-years` | List the fiscal years |
+| `get($fiscalYearId)` | `GET /organizations/{id}/fiscal-years/{fiscalYearId}` | Get a fiscal year |
+
+### `$client->organization('organization_…')->reports`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `getTrialBalance()` | `GET /organizations/{id}/reports/trial-balance` | Get the trial balance |
+| `getGeneralLedger()` | `GET /organizations/{id}/reports/general-ledger` | Get the general ledger of an account |
+| `getFinancialStatements()` | `GET /organizations/{id}/reports/financial-statements` | Get the financial statements |
+| `downloadPdf()` | `GET /organizations/{id}/reports/financial-statements` (`Accept: application/pdf`) | Get the financial statements as a PDF file, as a `FileDownload` |
+| `getVatReturn()` | `GET /organizations/{id}/reports/vat-return` | Get the VAT return |
+| `getFec()` | `GET /organizations/{id}/reports/fec` (`Accept: text/plain`) | Get the FEC, as a `FileDownload` |
+| `getLedgerIntegrity()` | `GET /organizations/{id}/reports/ledger-integrity` | Check the ledger's integrity |
+| `getInvoiceAccountingExport()` | `GET /organizations/{id}/reports/invoice-accounting-export` (`Accept: text/plain`) | Export a period's invoices for an accounting software, as a `FileDownload` |
+
+### `$client->organization('organization_…')->vatDeclarations`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `list()` | `GET /organizations/{id}/vat-declarations` | List a year's VAT declarations |
+| `get($vatDeclarationId)` | `GET /organizations/{id}/vat-declarations/{vatDeclarationId}` | Get a VAT declaration |
+| `getBoxSources($vatDeclarationId)` | `GET /organizations/{id}/vat-declarations/{vatDeclarationId}/box-sources` | Get the lines behind a box of a VAT declaration |
+
+### `$client->organization('organization_…')->journalAttachments`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `upload()` | `POST /organizations/{id}/journal-attachments` | Upload a file to the logbook |
+| `delete($journalAttachmentId)` | `DELETE /organizations/{id}/journal-attachments/{journalAttachmentId}` | Cancel an upload |
+| `getTranscript($journalAttachmentId)` | `GET /organizations/{id}/journal-attachments/{journalAttachmentId}/transcript` | Read the transcript of a voice note |
+| `requestTranscript($journalAttachmentId)` | `POST /organizations/{id}/journal-attachments/{journalAttachmentId}/transcript` | Transcribe a voice note |
+| `rotate($journalAttachmentId)` | `POST /organizations/{id}/journal-attachments/{journalAttachmentId}/rotate` | Rotate a photo of a note |
+
+### `$client->organization('organization_…')->chatChannels`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `list()` | `GET /organizations/{id}/chat-channels` | List the organization's channels |
+| `create()` | `POST /organizations/{id}/chat-channels` | Create a channel |
+
+### `$client->organization('organization_…')->chatDocumentReferences`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `list()` | `GET /organizations/{id}/chat-document-references` | Search the documents a message may refer to |
+
+### `$client->organization('organization_…')->presence`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `getOrganization()` | `GET /organizations/{id}/presence` | Get who is there in an organization |

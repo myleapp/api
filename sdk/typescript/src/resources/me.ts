@@ -4,6 +4,11 @@
 import { ApiClient, encodePath, withResponse, type RequestOptions, type WithResponse } from '../core/http.js';
 import type { User } from '../models.js';
 import { MyApiKeys } from './my-api-keys.js';
+import { MyJournal } from './my-journal.js';
+import { MyChat } from './my-chat.js';
+import { MyChatMessages } from './my-chat-messages.js';
+import { MyChatChannels } from './my-chat-channels.js';
+import { MyPresence } from './my-presence.js';
 
 /**
  * The caller: the signed-in user, or the user an API key acts as (`/me`).
@@ -14,10 +19,40 @@ export class Me {
    * rights. Managed with a signed-in session only. `/me/api-keys`.
    */
   readonly apiKeys: MyApiKeys;
+  /**
+   * The organization's shared logbook: dated notes written or consigned from a chat message, their tags, reactions,
+   * pins, revisions, and who has read the journal. `/me/journal`.
+   */
+  readonly journal: MyJournal;
+  /**
+   * The organization's discussions: channels and their members, messages, reactions, threads, search, the inbox,
+   * the unread counts and the people the caller blocked. `/me/chat`.
+   */
+  readonly chat: MyChat;
+  /**
+   * The organization's discussions: channels and their members, messages, reactions, threads, search, the inbox,
+   * the unread counts and the people the caller blocked. `/me/chat-messages`.
+   */
+  readonly chatMessages: MyChatMessages;
+  /**
+   * The organization's discussions: channels and their members, messages, reactions, threads, search, the inbox,
+   * the unread counts and the people the caller blocked. `/me/chat-channels`.
+   */
+  readonly chatChannels: MyChatChannels;
+  /**
+   * Who is there: what the caller declares of their devices, whether they show their status, and the presence of an
+   * organization's members. `/me/presence`.
+   */
+  readonly presence: MyPresence;
 
   /** @internal */
   constructor(private readonly client: ApiClient) {
     this.apiKeys = new MyApiKeys(client);
+    this.journal = new MyJournal(client);
+    this.chat = new MyChat(client);
+    this.chatMessages = new MyChatMessages(client);
+    this.chatChannels = new MyChatChannels(client);
+    this.presence = new MyPresence(client);
   }
 
   /**

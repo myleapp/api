@@ -20,10 +20,22 @@ from .quotations import AsyncQuotations, Quotations
 from .orders import AsyncOrders, Orders
 from .delivery_notes import AsyncDeliveryNotes, DeliveryNotes
 from .delivery_modes import AsyncDeliveryModes, DeliveryModes
+from .journal_notes import AsyncJournalNotes, JournalNotes
 from .einvoicing_resource import AsyncEinvoicingResource, EinvoicingResource
 from .einvoices import AsyncEinvoices, Einvoices
 from .incoming_einvoices import AsyncIncomingEinvoices, IncomingEinvoices
 from .payments_account_resource import AsyncPaymentsAccountResource, PaymentsAccountResource
+from .chart_accounts import AsyncChartAccounts, ChartAccounts
+from .chart_account_mappings import AsyncChartAccountMappings, ChartAccountMappings
+from .journal_entries import AsyncJournalEntries, JournalEntries
+from .journal_lines import AsyncJournalLines, JournalLines
+from .fiscal_years import AsyncFiscalYears, FiscalYears
+from .reports import AsyncReports, Reports
+from .vat_declarations import AsyncVatDeclarations, VatDeclarations
+from .journal_attachments import AsyncJournalAttachments, JournalAttachments
+from .chat_channels import AsyncChatChannels, ChatChannels
+from .chat_document_references import AsyncChatDocumentReferences, ChatDocumentReferences
+from .presence_resource import AsyncPresenceResource, PresenceResource
 
 __all__ = ["OrganizationScope", "AsyncOrganizationScope"]
 
@@ -70,6 +82,10 @@ class OrganizationScope:
         """The organization's delivery notes: the goods handed to a customer, with the lots they left from.
         ``/organizations/{id}/delivery-modes``.
         """
+        self.journal_notes = JournalNotes(client, organization_id)
+        """The organization's shared logbook: dated notes written or consigned from a chat message, their tags,
+        reactions, pins, revisions, and who has read the journal. ``/organizations/{id}/journal-notes``.
+        """
         self.einvoicing = EinvoicingResource(client, organization_id)
         """E-invoicing through the organization's approved platform (SuperPDP): its connection and address, a
         customer's routing, the e-invoice of an invoice, and the e-invoices suppliers send.
@@ -88,6 +104,58 @@ class OrganizationScope:
         self.payments_account = PaymentsAccountResource(client, organization_id)
         """The organization's Stripe account, its customers' SEPA mandates, the debit and the refund of an invoice,
         its payment status. ``/organizations/{id}/payments-account``.
+        """
+        self.chart_accounts = ChartAccounts(client, organization_id)
+        """The organization's books, read only: the chart of accounts, the journal entries and their lines, the
+        fiscal years, the trial balance, the general ledger, the financial statements, the VAT return and
+        declarations, the FEC. ``/organizations/{id}/chart-accounts``.
+        """
+        self.chart_account_mappings = ChartAccountMappings(client, organization_id)
+        """The organization's books, read only: the chart of accounts, the journal entries and their lines, the
+        fiscal years, the trial balance, the general ledger, the financial statements, the VAT return and
+        declarations, the FEC. ``/organizations/{id}/chart-account-mappings``.
+        """
+        self.journal_entries = JournalEntries(client, organization_id)
+        """The organization's books, read only: the chart of accounts, the journal entries and their lines, the
+        fiscal years, the trial balance, the general ledger, the financial statements, the VAT return and
+        declarations, the FEC. ``/organizations/{id}/journal-entries``.
+        """
+        self.journal_lines = JournalLines(client, organization_id)
+        """The organization's books, read only: the chart of accounts, the journal entries and their lines, the
+        fiscal years, the trial balance, the general ledger, the financial statements, the VAT return and
+        declarations, the FEC. ``/organizations/{id}/journal-lines``.
+        """
+        self.fiscal_years = FiscalYears(client, organization_id)
+        """The organization's books, read only: the chart of accounts, the journal entries and their lines, the
+        fiscal years, the trial balance, the general ledger, the financial statements, the VAT return and
+        declarations, the FEC. ``/organizations/{id}/fiscal-years``.
+        """
+        self.reports = Reports(client, organization_id)
+        """The organization's books, read only: the chart of accounts, the journal entries and their lines, the
+        fiscal years, the trial balance, the general ledger, the financial statements, the VAT return and
+        declarations, the FEC. ``/organizations/{id}/reports``.
+        """
+        self.vat_declarations = VatDeclarations(client, organization_id)
+        """The organization's books, read only: the chart of accounts, the journal entries and their lines, the
+        fiscal years, the trial balance, the general ledger, the financial statements, the VAT return and
+        declarations, the FEC. ``/organizations/{id}/vat-declarations``.
+        """
+        self.journal_attachments = JournalAttachments(client, organization_id)
+        """The files of the logbook (« Journal de bord »): uploaded first, then sent with a note; the transcript of
+        a voice note and the rotation of a photo. ``/organizations/{id}/journal-attachments``.
+        """
+        self.chat_channels = ChatChannels(client, organization_id)
+        """The organization's discussions: channels and their members, messages, reactions, threads, search, the
+        inbox, the unread counts and the people the caller blocked. ``/organizations/{id}/chat-channels``.
+        """
+        self.chat_document_references = ChatDocumentReferences(client, organization_id)
+        """The organization's discussions: channels and their members, messages, reactions, threads, search, the
+        inbox, the unread counts and the people the caller blocked.
+        ``/organizations/{id}/chat-document-references``.
+        """
+        self.presence = PresenceResource(client, organization_id)
+        """Who is there: what the caller declares of their devices, whether they show their status, and the
+        presence of an organization's members. ``/organizations/{id}/presence``.
         """
 
     def get(
@@ -172,6 +240,10 @@ class AsyncOrganizationScope:
         """The organization's delivery notes: the goods handed to a customer, with the lots they left from.
         ``/organizations/{id}/delivery-modes``.
         """
+        self.journal_notes = AsyncJournalNotes(client, organization_id)
+        """The organization's shared logbook: dated notes written or consigned from a chat message, their tags,
+        reactions, pins, revisions, and who has read the journal. ``/organizations/{id}/journal-notes``.
+        """
         self.einvoicing = AsyncEinvoicingResource(client, organization_id)
         """E-invoicing through the organization's approved platform (SuperPDP): its connection and address, a
         customer's routing, the e-invoice of an invoice, and the e-invoices suppliers send.
@@ -190,6 +262,58 @@ class AsyncOrganizationScope:
         self.payments_account = AsyncPaymentsAccountResource(client, organization_id)
         """The organization's Stripe account, its customers' SEPA mandates, the debit and the refund of an invoice,
         its payment status. ``/organizations/{id}/payments-account``.
+        """
+        self.chart_accounts = AsyncChartAccounts(client, organization_id)
+        """The organization's books, read only: the chart of accounts, the journal entries and their lines, the
+        fiscal years, the trial balance, the general ledger, the financial statements, the VAT return and
+        declarations, the FEC. ``/organizations/{id}/chart-accounts``.
+        """
+        self.chart_account_mappings = AsyncChartAccountMappings(client, organization_id)
+        """The organization's books, read only: the chart of accounts, the journal entries and their lines, the
+        fiscal years, the trial balance, the general ledger, the financial statements, the VAT return and
+        declarations, the FEC. ``/organizations/{id}/chart-account-mappings``.
+        """
+        self.journal_entries = AsyncJournalEntries(client, organization_id)
+        """The organization's books, read only: the chart of accounts, the journal entries and their lines, the
+        fiscal years, the trial balance, the general ledger, the financial statements, the VAT return and
+        declarations, the FEC. ``/organizations/{id}/journal-entries``.
+        """
+        self.journal_lines = AsyncJournalLines(client, organization_id)
+        """The organization's books, read only: the chart of accounts, the journal entries and their lines, the
+        fiscal years, the trial balance, the general ledger, the financial statements, the VAT return and
+        declarations, the FEC. ``/organizations/{id}/journal-lines``.
+        """
+        self.fiscal_years = AsyncFiscalYears(client, organization_id)
+        """The organization's books, read only: the chart of accounts, the journal entries and their lines, the
+        fiscal years, the trial balance, the general ledger, the financial statements, the VAT return and
+        declarations, the FEC. ``/organizations/{id}/fiscal-years``.
+        """
+        self.reports = AsyncReports(client, organization_id)
+        """The organization's books, read only: the chart of accounts, the journal entries and their lines, the
+        fiscal years, the trial balance, the general ledger, the financial statements, the VAT return and
+        declarations, the FEC. ``/organizations/{id}/reports``.
+        """
+        self.vat_declarations = AsyncVatDeclarations(client, organization_id)
+        """The organization's books, read only: the chart of accounts, the journal entries and their lines, the
+        fiscal years, the trial balance, the general ledger, the financial statements, the VAT return and
+        declarations, the FEC. ``/organizations/{id}/vat-declarations``.
+        """
+        self.journal_attachments = AsyncJournalAttachments(client, organization_id)
+        """The files of the logbook (« Journal de bord »): uploaded first, then sent with a note; the transcript of
+        a voice note and the rotation of a photo. ``/organizations/{id}/journal-attachments``.
+        """
+        self.chat_channels = AsyncChatChannels(client, organization_id)
+        """The organization's discussions: channels and their members, messages, reactions, threads, search, the
+        inbox, the unread counts and the people the caller blocked. ``/organizations/{id}/chat-channels``.
+        """
+        self.chat_document_references = AsyncChatDocumentReferences(client, organization_id)
+        """The organization's discussions: channels and their members, messages, reactions, threads, search, the
+        inbox, the unread counts and the people the caller blocked.
+        ``/organizations/{id}/chat-document-references``.
+        """
+        self.presence = AsyncPresenceResource(client, organization_id)
+        """Who is there: what the caller declares of their devices, whether they show their status, and the
+        presence of an organization's members. ``/organizations/{id}/presence``.
         """
 
     async def get(

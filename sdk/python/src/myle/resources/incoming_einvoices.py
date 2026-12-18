@@ -352,14 +352,14 @@ class IncomingEinvoices:
             print(incoming_einvoice_detail.id)
             ```
         """
-        body = given({"reasonCode": encode(reason_code), "note": encode(note)})
+        json_body = given({"reasonCode": encode(reason_code), "note": encode(note)})
         data, info = self._client.request(
             Request(
                 operation_id="refuseIncomingEinvoice",
                 method="POST",
                 path_template="/organizations/{id}/incoming-einvoices/{incomingEinvoiceId}/refuse",
                 path=path("/organizations/{id}/incoming-einvoices/{incomingEinvoiceId}/refuse", id=self._organization_id, incomingEinvoiceId=incoming_einvoice_id),
-                body=body,
+                body=json_body,
                 content_type="application/json",
                 idempotent=True,
                 idempotency_key=idempotency_key,
@@ -416,14 +416,14 @@ class IncomingEinvoices:
             print(incoming_einvoice_detail.id)
             ```
         """
-        body = given({"reason": encode(reason)})
+        json_body = given({"reason": encode(reason)})
         data, info = self._client.request(
             Request(
                 operation_id="disputeIncomingEinvoice",
                 method="POST",
                 path_template="/organizations/{id}/incoming-einvoices/{incomingEinvoiceId}/dispute",
                 path=path("/organizations/{id}/incoming-einvoices/{incomingEinvoiceId}/dispute", id=self._organization_id, incomingEinvoiceId=incoming_einvoice_id),
-                body=body,
+                body=json_body,
                 content_type="application/json",
                 idempotent=True,
                 idempotency_key=idempotency_key,
@@ -480,14 +480,14 @@ class IncomingEinvoices:
             print(incoming_einvoice_detail.id)
             ```
         """
-        body = given({"reason": encode(reason)})
+        json_body = given({"reason": encode(reason)})
         data, info = self._client.request(
             Request(
                 operation_id="acceptIncomingEinvoicePartially",
                 method="POST",
                 path_template="/organizations/{id}/incoming-einvoices/{incomingEinvoiceId}/accept-partially",
                 path=path("/organizations/{id}/incoming-einvoices/{incomingEinvoiceId}/accept-partially", id=self._organization_id, incomingEinvoiceId=incoming_einvoice_id),
-                body=body,
+                body=json_body,
                 content_type="application/json",
                 idempotent=True,
                 idempotency_key=idempotency_key,
@@ -545,14 +545,14 @@ class IncomingEinvoices:
             print(incoming_einvoice_detail.id)
             ```
         """
-        body = given({"method": encode(method), "paidAt": encode(paid_at)})
+        json_body = given({"method": encode(method), "paidAt": encode(paid_at)})
         data, info = self._client.request(
             Request(
                 operation_id="markIncomingEinvoicePaid",
                 method="POST",
                 path_template="/organizations/{id}/incoming-einvoices/{incomingEinvoiceId}/mark-paid",
                 path=path("/organizations/{id}/incoming-einvoices/{incomingEinvoiceId}/mark-paid", id=self._organization_id, incomingEinvoiceId=incoming_einvoice_id),
-                body=body,
+                body=json_body,
                 content_type="application/json",
                 idempotent=True,
                 idempotency_key=idempotency_key,
@@ -882,14 +882,14 @@ class AsyncIncomingEinvoices:
             print(incoming_einvoice_detail.id)
             ```
         """
-        body = given({"reasonCode": encode(reason_code), "note": encode(note)})
+        json_body = given({"reasonCode": encode(reason_code), "note": encode(note)})
         data, info = await self._client.request(
             Request(
                 operation_id="refuseIncomingEinvoice",
                 method="POST",
                 path_template="/organizations/{id}/incoming-einvoices/{incomingEinvoiceId}/refuse",
                 path=path("/organizations/{id}/incoming-einvoices/{incomingEinvoiceId}/refuse", id=self._organization_id, incomingEinvoiceId=incoming_einvoice_id),
-                body=body,
+                body=json_body,
                 content_type="application/json",
                 idempotent=True,
                 idempotency_key=idempotency_key,
@@ -946,14 +946,14 @@ class AsyncIncomingEinvoices:
             print(incoming_einvoice_detail.id)
             ```
         """
-        body = given({"reason": encode(reason)})
+        json_body = given({"reason": encode(reason)})
         data, info = await self._client.request(
             Request(
                 operation_id="disputeIncomingEinvoice",
                 method="POST",
                 path_template="/organizations/{id}/incoming-einvoices/{incomingEinvoiceId}/dispute",
                 path=path("/organizations/{id}/incoming-einvoices/{incomingEinvoiceId}/dispute", id=self._organization_id, incomingEinvoiceId=incoming_einvoice_id),
-                body=body,
+                body=json_body,
                 content_type="application/json",
                 idempotent=True,
                 idempotency_key=idempotency_key,
@@ -1010,14 +1010,14 @@ class AsyncIncomingEinvoices:
             print(incoming_einvoice_detail.id)
             ```
         """
-        body = given({"reason": encode(reason)})
+        json_body = given({"reason": encode(reason)})
         data, info = await self._client.request(
             Request(
                 operation_id="acceptIncomingEinvoicePartially",
                 method="POST",
                 path_template="/organizations/{id}/incoming-einvoices/{incomingEinvoiceId}/accept-partially",
                 path=path("/organizations/{id}/incoming-einvoices/{incomingEinvoiceId}/accept-partially", id=self._organization_id, incomingEinvoiceId=incoming_einvoice_id),
-                body=body,
+                body=json_body,
                 content_type="application/json",
                 idempotent=True,
                 idempotency_key=idempotency_key,
@@ -1075,14 +1075,14 @@ class AsyncIncomingEinvoices:
             print(incoming_einvoice_detail.id)
             ```
         """
-        body = given({"method": encode(method), "paidAt": encode(paid_at)})
+        json_body = given({"method": encode(method), "paidAt": encode(paid_at)})
         data, info = await self._client.request(
             Request(
                 operation_id="markIncomingEinvoicePaid",
                 method="POST",
                 path_template="/organizations/{id}/incoming-einvoices/{incomingEinvoiceId}/mark-paid",
                 path=path("/organizations/{id}/incoming-einvoices/{incomingEinvoiceId}/mark-paid", id=self._organization_id, incomingEinvoiceId=incoming_einvoice_id),
-                body=body,
+                body=json_body,
                 content_type="application/json",
                 idempotent=True,
                 idempotency_key=idempotency_key,

@@ -11,6 +11,11 @@ from ..models import (
     User,
 )
 from .my_api_keys import AsyncMyApiKeys, MyApiKeys
+from .my_journal import AsyncMyJournal, MyJournal
+from .my_chat import AsyncMyChat, MyChat
+from .my_chat_messages import AsyncMyChatMessages, MyChatMessages
+from .my_chat_channels import AsyncMyChatChannels, MyChatChannels
+from .my_presence import AsyncMyPresence, MyPresence
 
 __all__ = ["Me", "AsyncMe"]
 
@@ -23,6 +28,26 @@ class Me:
         self.api_keys = MyApiKeys(client)
         """Credentials for programs: user keys act as their owner, organization keys as their own robot account,
         with Myle rights. Managed with a signed-in session only. ``/me/api-keys``.
+        """
+        self.journal = MyJournal(client)
+        """The organization's shared logbook: dated notes written or consigned from a chat message, their tags,
+        reactions, pins, revisions, and who has read the journal. ``/me/journal``.
+        """
+        self.chat = MyChat(client)
+        """The organization's discussions: channels and their members, messages, reactions, threads, search, the
+        inbox, the unread counts and the people the caller blocked. ``/me/chat``.
+        """
+        self.chat_messages = MyChatMessages(client)
+        """The organization's discussions: channels and their members, messages, reactions, threads, search, the
+        inbox, the unread counts and the people the caller blocked. ``/me/chat-messages``.
+        """
+        self.chat_channels = MyChatChannels(client)
+        """The organization's discussions: channels and their members, messages, reactions, threads, search, the
+        inbox, the unread counts and the people the caller blocked. ``/me/chat-channels``.
+        """
+        self.presence = MyPresence(client)
+        """Who is there: what the caller declares of their devices, whether they show their status, and the
+        presence of an organization's members. ``/me/presence``.
         """
 
     def get(
@@ -70,6 +95,26 @@ class AsyncMe:
         self.api_keys = AsyncMyApiKeys(client)
         """Credentials for programs: user keys act as their owner, organization keys as their own robot account,
         with Myle rights. Managed with a signed-in session only. ``/me/api-keys``.
+        """
+        self.journal = AsyncMyJournal(client)
+        """The organization's shared logbook: dated notes written or consigned from a chat message, their tags,
+        reactions, pins, revisions, and who has read the journal. ``/me/journal``.
+        """
+        self.chat = AsyncMyChat(client)
+        """The organization's discussions: channels and their members, messages, reactions, threads, search, the
+        inbox, the unread counts and the people the caller blocked. ``/me/chat``.
+        """
+        self.chat_messages = AsyncMyChatMessages(client)
+        """The organization's discussions: channels and their members, messages, reactions, threads, search, the
+        inbox, the unread counts and the people the caller blocked. ``/me/chat-messages``.
+        """
+        self.chat_channels = AsyncMyChatChannels(client)
+        """The organization's discussions: channels and their members, messages, reactions, threads, search, the
+        inbox, the unread counts and the people the caller blocked. ``/me/chat-channels``.
+        """
+        self.presence = AsyncMyPresence(client)
+        """Who is there: what the caller declares of their devices, whether they show their status, and the
+        presence of an organization's members. ``/me/presence``.
         """
 
     async def get(

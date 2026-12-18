@@ -187,14 +187,14 @@ class Invoices:
             print(invoice.id, invoice.etag)
             ```
         """
-        body = given({"companyId": encode(company_id), "description": encode(description), "lines": encode_list(lines, encode_invoice_line_param), "tags": encode(tags)})
+        json_body = given({"companyId": encode(company_id), "description": encode(description), "lines": encode_list(lines, encode_invoice_line_param), "tags": encode(tags)})
         data, info = self._client.request(
             Request(
                 operation_id="createInvoice",
                 method="POST",
                 path_template="/organizations/{id}/invoices",
                 path=path("/organizations/{id}/invoices", id=self._organization_id),
-                body=body,
+                body=json_body,
                 content_type="application/json",
                 idempotent=True,
                 idempotency_key=idempotency_key,
@@ -512,14 +512,14 @@ class Invoices:
             print(updated.etag)
             ```
         """
-        body = given({"tags": encode(tags)})
+        json_body = given({"tags": encode(tags)})
         data, info = self._client.request(
             Request(
                 operation_id="updateInvoice",
                 method="PATCH",
                 path_template="/organizations/{id}/invoices/{invoiceId}",
                 path=path("/organizations/{id}/invoices/{invoiceId}", id=self._organization_id, invoiceId=invoice_id),
-                body=body,
+                body=json_body,
                 content_type="application/merge-patch+json",
                 if_match=if_match,
                 retry_safe=False,
@@ -705,7 +705,7 @@ class Invoices:
                 print(item_result.id)
             ```
         """
-        body = given({"ids": encode(ids)})
+        json_body = given({"ids": encode(ids)})
 
         def fetch(page_cursor: str | None) -> tuple[Any, ResponseInfo]:
             return self._client.request(
@@ -715,7 +715,7 @@ class Invoices:
                     path_template="/organizations/{id}/invoices/batch-validate",
                     path=path("/organizations/{id}/invoices/batch-validate", id=self._organization_id),
                     query={} if page_cursor is None else {"cursor": page_cursor},
-                    body=body,
+                    body=json_body,
                     content_type="application/json",
                     idempotent=True,
                     idempotency_key=idempotency_key,
@@ -774,7 +774,7 @@ class Invoices:
                 print(item_result.id)
             ```
         """
-        body = given({"ids": encode(ids), "force": encode(force)})
+        json_body = given({"ids": encode(ids), "force": encode(force)})
 
         def fetch(page_cursor: str | None) -> tuple[Any, ResponseInfo]:
             return self._client.request(
@@ -784,7 +784,7 @@ class Invoices:
                     path_template="/organizations/{id}/invoices/batch-share",
                     path=path("/organizations/{id}/invoices/batch-share", id=self._organization_id),
                     query={} if page_cursor is None else {"cursor": page_cursor},
-                    body=body,
+                    body=json_body,
                     content_type="application/json",
                     idempotent=True,
                     idempotency_key=idempotency_key,
@@ -849,7 +849,7 @@ class Invoices:
                 print(item_result_with_created_id.id)
             ```
         """
-        body = given({"allocations": encode_list(allocations, encode_batch_payment_allocation_param), "method": encode(method), "methodLabel": encode(method_label), "paidAt": encode(paid_at), "reference": encode(reference)})
+        json_body = given({"allocations": encode_list(allocations, encode_batch_payment_allocation_param), "method": encode(method), "methodLabel": encode(method_label), "paidAt": encode(paid_at), "reference": encode(reference)})
 
         def fetch(page_cursor: str | None) -> tuple[Any, ResponseInfo]:
             return self._client.request(
@@ -859,7 +859,7 @@ class Invoices:
                     path_template="/organizations/{id}/invoices/batch-payments",
                     path=path("/organizations/{id}/invoices/batch-payments", id=self._organization_id),
                     query={} if page_cursor is None else {"cursor": page_cursor},
-                    body=body,
+                    body=json_body,
                     content_type="application/json",
                     idempotent=True,
                     idempotency_key=idempotency_key,
@@ -915,7 +915,7 @@ class Invoices:
                 print(item_result_with_created_id.id)
             ```
         """
-        body = given({"ids": encode(ids)})
+        json_body = given({"ids": encode(ids)})
 
         def fetch(page_cursor: str | None) -> tuple[Any, ResponseInfo]:
             return self._client.request(
@@ -925,7 +925,7 @@ class Invoices:
                     path_template="/organizations/{id}/invoices/batch-credit-notes",
                     path=path("/organizations/{id}/invoices/batch-credit-notes", id=self._organization_id),
                     query={} if page_cursor is None else {"cursor": page_cursor},
-                    body=body,
+                    body=json_body,
                     content_type="application/json",
                     idempotent=True,
                     idempotency_key=idempotency_key,
@@ -986,7 +986,7 @@ class Invoices:
                 print(item_result_with_created_id.id)
             ```
         """
-        body = given({"ids": encode(ids)})
+        json_body = given({"ids": encode(ids)})
 
         def fetch(page_cursor: str | None) -> tuple[Any, ResponseInfo]:
             return self._client.request(
@@ -996,7 +996,7 @@ class Invoices:
                     path_template="/organizations/{id}/invoices/batch-duplicate",
                     path=path("/organizations/{id}/invoices/batch-duplicate", id=self._organization_id),
                     query={} if page_cursor is None else {"cursor": page_cursor},
-                    body=body,
+                    body=json_body,
                     content_type="application/json",
                     idempotent=True,
                     idempotency_key=idempotency_key,
@@ -1059,7 +1059,7 @@ class Invoices:
                 print(item_result.id)
             ```
         """
-        body = given({"to": encode(to)})
+        json_body = given({"to": encode(to)})
 
         def fetch(page_cursor: str | None) -> tuple[Any, ResponseInfo]:
             return self._client.request(
@@ -1069,7 +1069,7 @@ class Invoices:
                     path_template="/organizations/{id}/invoices/{invoiceId}/send",
                     path=path("/organizations/{id}/invoices/{invoiceId}/send", id=self._organization_id, invoiceId=invoice_id),
                     query={} if page_cursor is None else {"cursor": page_cursor},
-                    body=body,
+                    body=json_body,
                     content_type="application/json",
                     idempotent=True,
                     idempotency_key=idempotency_key,
@@ -1144,14 +1144,14 @@ class Invoices:
             print(invoice.id, invoice.etag)
             ```
         """
-        body = given({"companyId": encode(company_id), "description": encode(description), "lines": encode_list(lines, encode_invoice_line_param)})
+        json_body = given({"companyId": encode(company_id), "description": encode(description), "lines": encode_list(lines, encode_invoice_line_param)})
         data, info = self._client.request(
             Request(
                 operation_id="editInvoice",
                 method="POST",
                 path_template="/organizations/{id}/invoices/{invoiceId}/edit",
                 path=path("/organizations/{id}/invoices/{invoiceId}/edit", id=self._organization_id, invoiceId=invoice_id),
-                body=body,
+                body=json_body,
                 content_type="application/json",
                 idempotent=True,
                 idempotency_key=idempotency_key,
@@ -1522,14 +1522,14 @@ class Invoices:
             print(invoice.id, invoice.etag)
             ```
         """
-        body = given({"correctsInvoiceId": encode(corrects_invoice_id)})
+        json_body = given({"correctsInvoiceId": encode(corrects_invoice_id)})
         data, info = self._client.request(
             Request(
                 operation_id="setInvoiceCorrectedInvoice",
                 method="POST",
                 path_template="/organizations/{id}/invoices/{invoiceId}/set-corrected-invoice",
                 path=path("/organizations/{id}/invoices/{invoiceId}/set-corrected-invoice", id=self._organization_id, invoiceId=invoice_id),
-                body=body,
+                body=json_body,
                 content_type="application/json",
                 idempotent=True,
                 idempotency_key=idempotency_key,
@@ -1966,14 +1966,14 @@ class AsyncInvoices:
             print(invoice.id, invoice.etag)
             ```
         """
-        body = given({"companyId": encode(company_id), "description": encode(description), "lines": encode_list(lines, encode_invoice_line_param), "tags": encode(tags)})
+        json_body = given({"companyId": encode(company_id), "description": encode(description), "lines": encode_list(lines, encode_invoice_line_param), "tags": encode(tags)})
         data, info = await self._client.request(
             Request(
                 operation_id="createInvoice",
                 method="POST",
                 path_template="/organizations/{id}/invoices",
                 path=path("/organizations/{id}/invoices", id=self._organization_id),
-                body=body,
+                body=json_body,
                 content_type="application/json",
                 idempotent=True,
                 idempotency_key=idempotency_key,
@@ -2291,14 +2291,14 @@ class AsyncInvoices:
             print(updated.etag)
             ```
         """
-        body = given({"tags": encode(tags)})
+        json_body = given({"tags": encode(tags)})
         data, info = await self._client.request(
             Request(
                 operation_id="updateInvoice",
                 method="PATCH",
                 path_template="/organizations/{id}/invoices/{invoiceId}",
                 path=path("/organizations/{id}/invoices/{invoiceId}", id=self._organization_id, invoiceId=invoice_id),
-                body=body,
+                body=json_body,
                 content_type="application/merge-patch+json",
                 if_match=if_match,
                 retry_safe=False,
@@ -2484,7 +2484,7 @@ class AsyncInvoices:
                 print(item_result.id)
             ```
         """
-        body = given({"ids": encode(ids)})
+        json_body = given({"ids": encode(ids)})
 
         async def fetch(page_cursor: str | None) -> tuple[Any, ResponseInfo]:
             return await self._client.request(
@@ -2494,7 +2494,7 @@ class AsyncInvoices:
                     path_template="/organizations/{id}/invoices/batch-validate",
                     path=path("/organizations/{id}/invoices/batch-validate", id=self._organization_id),
                     query={} if page_cursor is None else {"cursor": page_cursor},
-                    body=body,
+                    body=json_body,
                     content_type="application/json",
                     idempotent=True,
                     idempotency_key=idempotency_key,
@@ -2553,7 +2553,7 @@ class AsyncInvoices:
                 print(item_result.id)
             ```
         """
-        body = given({"ids": encode(ids), "force": encode(force)})
+        json_body = given({"ids": encode(ids), "force": encode(force)})
 
         async def fetch(page_cursor: str | None) -> tuple[Any, ResponseInfo]:
             return await self._client.request(
@@ -2563,7 +2563,7 @@ class AsyncInvoices:
                     path_template="/organizations/{id}/invoices/batch-share",
                     path=path("/organizations/{id}/invoices/batch-share", id=self._organization_id),
                     query={} if page_cursor is None else {"cursor": page_cursor},
-                    body=body,
+                    body=json_body,
                     content_type="application/json",
                     idempotent=True,
                     idempotency_key=idempotency_key,
@@ -2628,7 +2628,7 @@ class AsyncInvoices:
                 print(item_result_with_created_id.id)
             ```
         """
-        body = given({"allocations": encode_list(allocations, encode_batch_payment_allocation_param), "method": encode(method), "methodLabel": encode(method_label), "paidAt": encode(paid_at), "reference": encode(reference)})
+        json_body = given({"allocations": encode_list(allocations, encode_batch_payment_allocation_param), "method": encode(method), "methodLabel": encode(method_label), "paidAt": encode(paid_at), "reference": encode(reference)})
 
         async def fetch(page_cursor: str | None) -> tuple[Any, ResponseInfo]:
             return await self._client.request(
@@ -2638,7 +2638,7 @@ class AsyncInvoices:
                     path_template="/organizations/{id}/invoices/batch-payments",
                     path=path("/organizations/{id}/invoices/batch-payments", id=self._organization_id),
                     query={} if page_cursor is None else {"cursor": page_cursor},
-                    body=body,
+                    body=json_body,
                     content_type="application/json",
                     idempotent=True,
                     idempotency_key=idempotency_key,
@@ -2694,7 +2694,7 @@ class AsyncInvoices:
                 print(item_result_with_created_id.id)
             ```
         """
-        body = given({"ids": encode(ids)})
+        json_body = given({"ids": encode(ids)})
 
         async def fetch(page_cursor: str | None) -> tuple[Any, ResponseInfo]:
             return await self._client.request(
@@ -2704,7 +2704,7 @@ class AsyncInvoices:
                     path_template="/organizations/{id}/invoices/batch-credit-notes",
                     path=path("/organizations/{id}/invoices/batch-credit-notes", id=self._organization_id),
                     query={} if page_cursor is None else {"cursor": page_cursor},
-                    body=body,
+                    body=json_body,
                     content_type="application/json",
                     idempotent=True,
                     idempotency_key=idempotency_key,
@@ -2765,7 +2765,7 @@ class AsyncInvoices:
                 print(item_result_with_created_id.id)
             ```
         """
-        body = given({"ids": encode(ids)})
+        json_body = given({"ids": encode(ids)})
 
         async def fetch(page_cursor: str | None) -> tuple[Any, ResponseInfo]:
             return await self._client.request(
@@ -2775,7 +2775,7 @@ class AsyncInvoices:
                     path_template="/organizations/{id}/invoices/batch-duplicate",
                     path=path("/organizations/{id}/invoices/batch-duplicate", id=self._organization_id),
                     query={} if page_cursor is None else {"cursor": page_cursor},
-                    body=body,
+                    body=json_body,
                     content_type="application/json",
                     idempotent=True,
                     idempotency_key=idempotency_key,
@@ -2838,7 +2838,7 @@ class AsyncInvoices:
                 print(item_result.id)
             ```
         """
-        body = given({"to": encode(to)})
+        json_body = given({"to": encode(to)})
 
         async def fetch(page_cursor: str | None) -> tuple[Any, ResponseInfo]:
             return await self._client.request(
@@ -2848,7 +2848,7 @@ class AsyncInvoices:
                     path_template="/organizations/{id}/invoices/{invoiceId}/send",
                     path=path("/organizations/{id}/invoices/{invoiceId}/send", id=self._organization_id, invoiceId=invoice_id),
                     query={} if page_cursor is None else {"cursor": page_cursor},
-                    body=body,
+                    body=json_body,
                     content_type="application/json",
                     idempotent=True,
                     idempotency_key=idempotency_key,
@@ -2923,14 +2923,14 @@ class AsyncInvoices:
             print(invoice.id, invoice.etag)
             ```
         """
-        body = given({"companyId": encode(company_id), "description": encode(description), "lines": encode_list(lines, encode_invoice_line_param)})
+        json_body = given({"companyId": encode(company_id), "description": encode(description), "lines": encode_list(lines, encode_invoice_line_param)})
         data, info = await self._client.request(
             Request(
                 operation_id="editInvoice",
                 method="POST",
                 path_template="/organizations/{id}/invoices/{invoiceId}/edit",
                 path=path("/organizations/{id}/invoices/{invoiceId}/edit", id=self._organization_id, invoiceId=invoice_id),
-                body=body,
+                body=json_body,
                 content_type="application/json",
                 idempotent=True,
                 idempotency_key=idempotency_key,
@@ -3301,14 +3301,14 @@ class AsyncInvoices:
             print(invoice.id, invoice.etag)
             ```
         """
-        body = given({"correctsInvoiceId": encode(corrects_invoice_id)})
+        json_body = given({"correctsInvoiceId": encode(corrects_invoice_id)})
         data, info = await self._client.request(
             Request(
                 operation_id="setInvoiceCorrectedInvoice",
                 method="POST",
                 path_template="/organizations/{id}/invoices/{invoiceId}/set-corrected-invoice",
                 path=path("/organizations/{id}/invoices/{invoiceId}/set-corrected-invoice", id=self._organization_id, invoiceId=invoice_id),
-                body=body,
+                body=json_body,
                 content_type="application/json",
                 idempotent=True,
                 idempotency_key=idempotency_key,

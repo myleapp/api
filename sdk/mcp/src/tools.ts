@@ -8693,6 +8693,580 @@ export const TOOLS: ToolDefinition[] = [
     call: (myle, a, signal) => single(myle.organization(id(a, 'organizationId')).deliveryModes.get(id(a, 'deliveryModeId'), { signal })),
   },
   {
+    name: "list_journal_notes",
+    title: "List the journal's notes",
+    description: "List the journal's notes. Returns the organization's journal notes, newest day first and, within a day, by descending id (a total order: a cursor never skips nor repeats a note), one page at a time; deleted ones never. Filters: tag, mentioned (the notes that name the caller), q (text search) and a window of days (from, to). Without q the pages are the feed; the day grouping is the client's. (GET /organizations/{id}/journal-notes · requires JOURNAL_ACCESS) Answers one page {data, nextCursor}; pass nextCursor as cursor for the next. Errors to act on: auth.right.missing (403), core.not-found (404), core.validation-failed (422).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "organizationId": {
+          "type": "string",
+          "description": "The organization's id (organization_<uuid>)"
+        },
+        "tag": {
+          "description": "Notes carrying this tag (case ignored, without the #)",
+          "type": "string"
+        },
+        "mentioned": {
+          "description": "true: only the notes that name the caller (« Me concernent »)",
+          "type": "boolean"
+        },
+        "q": {
+          "description": "Text searched in the notes' bodies, accents and case ignored, at least three characters",
+          "type": "string"
+        },
+        "from": {
+          "description": "Notes filed on or after this day (YYYY-MM-DD)",
+          "type": "string",
+          "format": "date"
+        },
+        "to": {
+          "description": "Notes filed on or before this day (YYYY-MM-DD)",
+          "type": "string",
+          "format": "date"
+        },
+        "limit": {
+          "description": "The page size, 50 by default, 200 at most",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200
+        },
+        "cursor": {
+          "description": "The nextCursor of the previous page",
+          "type": "string"
+        }
+      },
+      "required": [
+        "organizationId"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    operationId: "listJournalNotes",
+    method: "GET",
+    path: "/organizations/{id}/journal-notes",
+    write: false,
+    call: (myle, a, signal) => page(myle.organization(id(a, 'organizationId')).journalNotes.list(params(a, ["tag", "mentioned", "q", "from", "to", "limit", "cursor"]), { signal })),
+  },
+  {
+    name: "create_journal_note",
+    title: "File a note in the journal",
+    description: "File a note in the journal. Files a note under a day (today by default): written by the caller, or consigned from a chat message the caller may read (« Consigner au journal »: the message's text and sender, and a link to it; secret discussions stay invisible, and a message carrying an expiring file is refused). A note made of files alone is fine. The organization's members who may read the journal are told. A note answers 201; the note this request's clientKey, or its message, had already made answers 200 and writes nothing. Send an Idempotency-Key to retry safely. (POST /organizations/{id}/journal-notes · requires JOURNAL_ACCESS) Answers {etag, data}. Errors to act on: core.subscription-required (402), auth.right.missing (403), core.not-found (404), core.conflict (409), journal.journal-note.source-deleted (409), journal.journal-note.source-ephemeral (409), core.validation-failed (422), core.idempotency-key-reused (422), journal.journal-note.empty (422).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "organizationId": {
+          "type": "string",
+          "description": "The organization's id (organization_<uuid>)"
+        },
+        "body": {
+          "description": "The text, at most 4000 characters, with its inline tokens (@[u:<userId>], #hashtags…)",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "noteDate": {
+          "description": "The day to file it under (YYYY-MM-DD): today (Paris) when absent, within ten years back and a year ahead",
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date"
+        },
+        "sourceChatMessageId": {
+          "description": "Consign this chat message (chatMessage_<uuid>): the note takes its text, its author and points at it. A message is consigned once: asking again answers the first note with 200",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "journalAttachmentIds": {
+          "description": "Uploaded files to attach (journalAttachment_<uuid>), at most ten, your own and not yet attached",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "clientKey": {
+          "description": "A key of the caller's own choosing, at most 80 characters, for an offline queue: the same key from the same member answers the note it made, with 200",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "idempotencyKey": {
+          "type": "string",
+          "description": "An Idempotency-Key, to make a retry of this exact call safe (one is generated otherwise)"
+        }
+      },
+      "required": [
+        "organizationId"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+    operationId: "createJournalNote",
+    method: "POST",
+    path: "/organizations/{id}/journal-notes",
+    write: true,
+    call: (myle, a, signal) => single(myle.organization(id(a, 'organizationId')).journalNotes.create(params(a, ["body", "noteDate", "sourceChatMessageId", "journalAttachmentIds", "clientKey"]), { signal, idempotencyKey: optional(a, 'idempotencyKey') })),
+  },
+  {
+    name: "list_pinned_journal_notes",
+    title: "List the pinned notes",
+    description: "List the pinned notes. Returns the journal's pinned strip: every live pinned note, the most recently pinned first, fifty at most, out of chronology. All at once: nextCursor is never present. (GET /organizations/{id}/journal-notes/pinned · requires JOURNAL_ACCESS) Answers {data}: the whole list. Errors to act on: auth.right.missing (403), core.not-found (404).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "organizationId": {
+          "type": "string",
+          "description": "The organization's id (organization_<uuid>)"
+        }
+      },
+      "required": [
+        "organizationId"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    operationId: "listPinnedJournalNotes",
+    method: "GET",
+    path: "/organizations/{id}/journal-notes/pinned",
+    write: false,
+    call: (myle, a, signal) => page(myle.organization(id(a, 'organizationId')).journalNotes.listPinned({ signal })),
+  },
+  {
+    name: "list_journal_note_tags",
+    title: "List the journal's tags",
+    description: "List the journal's tags. Returns the tags the live notes carry with their number of notes, most used first, thirty at most: the filter chips. All at once: nextCursor is never present. (GET /organizations/{id}/journal-notes/tags · requires JOURNAL_ACCESS) Answers {data}: the whole list. Errors to act on: auth.right.missing (403), core.not-found (404).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "organizationId": {
+          "type": "string",
+          "description": "The organization's id (organization_<uuid>)"
+        }
+      },
+      "required": [
+        "organizationId"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    operationId: "listJournalNoteTags",
+    method: "GET",
+    path: "/organizations/{id}/journal-notes/tags",
+    write: false,
+    call: (myle, a, signal) => page(myle.organization(id(a, 'organizationId')).journalNotes.listTags({ signal })),
+  },
+  {
+    name: "list_journal_note_activity",
+    title: "Count the notes per day",
+    description: "Count the notes per day. Returns, for each day of a window that has notes, how many are filed under it: the calendar. The window defaults to the current month and is at most 13 months; tag and q count only what the list would show with the same filters. The days with no note are absent. All at once: nextCursor is never present. (GET /organizations/{id}/journal-notes/activity · requires JOURNAL_ACCESS) Answers {data}: the whole list. Errors to act on: auth.right.missing (403), core.not-found (404), core.validation-failed (422).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "organizationId": {
+          "type": "string",
+          "description": "The organization's id (organization_<uuid>)"
+        },
+        "from": {
+          "description": "The first day of the window (YYYY-MM-DD); the first of the current month when absent",
+          "type": "string",
+          "format": "date"
+        },
+        "to": {
+          "description": "The last day of the window; a month after from when absent, never before from, at most 13 months after it",
+          "type": "string",
+          "format": "date"
+        },
+        "tag": {
+          "description": "Count only the notes carrying this tag",
+          "type": "string"
+        },
+        "q": {
+          "description": "Count only the notes whose body contains this text, three characters at least",
+          "type": "string"
+        }
+      },
+      "required": [
+        "organizationId"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    operationId: "listJournalNoteActivity",
+    method: "GET",
+    path: "/organizations/{id}/journal-notes/activity",
+    write: false,
+    call: (myle, a, signal) => page(myle.organization(id(a, 'organizationId')).journalNotes.listActivity(params(a, ["from", "to", "tag", "q"]), { signal })),
+  },
+  {
+    name: "list_journal_read_receipts",
+    title: "List who has read the journal",
+    description: "List who has read the journal. « Vu par »: the members who have opened the journal at least once, the latest reader first, with the instant of the newest note each had seen. A member who left the organization is gone from it. All at once: nextCursor is never present. (GET /organizations/{id}/journal-notes/read-receipts · requires JOURNAL_ACCESS) Answers {data}: the whole list. Errors to act on: auth.right.missing (403), core.not-found (404).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "organizationId": {
+          "type": "string",
+          "description": "The organization's id (organization_<uuid>)"
+        }
+      },
+      "required": [
+        "organizationId"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    operationId: "listJournalReadReceipts",
+    method: "GET",
+    path: "/organizations/{id}/journal-notes/read-receipts",
+    write: false,
+    call: (myle, a, signal) => page(myle.organization(id(a, 'organizationId')).journalNotes.listJournalReadReceipts({ signal })),
+  },
+  {
+    name: "mark_journal_read",
+    title: "Mark the journal read",
+    description: "Mark the journal read. Moves the caller's read mark up to the newest note created at or before upTo (now by default): « Vu par » shows it to the others, live. The mark only moves forward, and never past the server's clock. Answers the caller's mark. An organization without a subscription may still do it. (POST /organizations/{id}/journal-notes/mark-read · requires JOURNAL_ACCESS) Answers {etag, data}. Errors to act on: auth.right.missing (403), core.not-found (404), core.validation-failed (422), core.idempotency-key-reused (422).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "organizationId": {
+          "type": "string",
+          "description": "The organization's id (organization_<uuid>)"
+        },
+        "upTo": {
+          "description": "The instant the caller has read up to (RFC 3339, UTC): the journal is read up to the newest note created at or before it. Now when absent. The mark never moves back, nor past the server's clock",
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "idempotencyKey": {
+          "type": "string",
+          "description": "An Idempotency-Key, to make a retry of this exact call safe (one is generated otherwise)"
+        }
+      },
+      "required": [
+        "organizationId"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+    operationId: "markJournalRead",
+    method: "POST",
+    path: "/organizations/{id}/journal-notes/mark-read",
+    write: true,
+    call: (myle, a, signal) => single(myle.organization(id(a, 'organizationId')).journalNotes.markJournalRead(params(a, ["upTo"]), { signal, idempotencyKey: optional(a, 'idempotencyKey') })),
+  },
+  {
+    name: "get_journal_note",
+    title: "Get a journal note",
+    description: "Get a journal note. Returns a note of the organization's journal; a deleted or unknown one, or another organization's, is a 404. (GET /organizations/{id}/journal-notes/{journalNoteId} · requires JOURNAL_ACCESS) Answers {etag, data}. Errors to act on: auth.right.missing (403), core.not-found (404).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "organizationId": {
+          "type": "string",
+          "description": "The organization's id (organization_<uuid>)"
+        },
+        "journalNoteId": {
+          "type": "string",
+          "description": "The journalNote's id (journalNote_<uuid>)"
+        }
+      },
+      "required": [
+        "organizationId",
+        "journalNoteId"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    operationId: "getJournalNote",
+    method: "GET",
+    path: "/organizations/{id}/journal-notes/{journalNoteId}",
+    write: false,
+    call: (myle, a, signal) => single(myle.organization(id(a, 'organizationId')).journalNotes.get(id(a, 'journalNoteId'), { signal })),
+  },
+  {
+    name: "delete_journal_note",
+    title: "Delete a journal note",
+    description: "Delete a journal note. Deletes a note, its files with it, and releases the chat message it consigned. Its author, the member who consigned it, or a member who manages the organization's roles; a member who holds the chat right only and is none of them gets a 404. The members who may read the journal are told live. (DELETE /organizations/{id}/journal-notes/{journalNoteId} · requires one of JOURNAL_ACCESS, CHAT_ACCESS, ORGANISATION_MANAGE_ROLES) Errors to act on: core.subscription-required (402), auth.right.missing (403), journal.journal-note.not-author (403), core.not-found (404).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "organizationId": {
+          "type": "string",
+          "description": "The organization's id (organization_<uuid>)"
+        },
+        "journalNoteId": {
+          "type": "string",
+          "description": "The journalNote's id (journalNote_<uuid>)"
+        }
+      },
+      "required": [
+        "organizationId",
+        "journalNoteId"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
+    operationId: "deleteJournalNote",
+    method: "DELETE",
+    path: "/organizations/{id}/journal-notes/{journalNoteId}",
+    write: true,
+    call: (myle, a, signal) => done(myle.organization(id(a, 'organizationId')).journalNotes.delete(id(a, 'journalNoteId'), { signal })),
+  },
+  {
+    name: "update_journal_note",
+    title: "Edit a journal note",
+    description: "Edit a journal note. Changes the members sent (a JSON merge patch): the body (the replaced text is kept as a revision, « modifié » shows), tags to add as #hashtags, the day, files to attach. Only the note's author and the member who consigned it. The body, the tags and the files are checked together: a note keeps its text, a file or its message. A patch that changes nothing writes nothing. The members who may read the journal are told live. (PATCH /organizations/{id}/journal-notes/{journalNoteId} · requires JOURNAL_ACCESS) Answers {etag, data}. Errors to act on: core.subscription-required (402), auth.right.missing (403), journal.journal-note.not-author (403), core.not-found (404), core.validation-failed (422), journal.journal-note.empty (422), journal.journal-note.too-many-tags (422).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "organizationId": {
+          "type": "string",
+          "description": "The organization's id (organization_<uuid>)"
+        },
+        "journalNoteId": {
+          "type": "string",
+          "description": "The journalNote's id (journalNote_<uuid>)"
+        },
+        "body": {
+          "description": "The new text, at most 4000 characters; null or empty clears it (only a note that keeps a file, or a consigned message, can be left without text). The replaced text is kept as a revision",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "tags": {
+          "description": "Tags to ADD, as #hashtags on a last line of the text (a note's tags are the hashtags of its text): the ones it already carries are skipped; a note carries ten at most. To drop a tag, edit the body. null is refused",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "noteDate": {
+          "description": "Refile the note under this day (YYYY-MM-DD, within ten years back and a year ahead); null is refused",
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date"
+        },
+        "journalAttachmentIds": {
+          "description": "Uploaded files to ATTACH (journalAttachment_<uuid>), your own and not yet attached, ten at most on the note once added; null is refused",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "organizationId",
+        "journalNoteId"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    operationId: "updateJournalNote",
+    method: "PATCH",
+    path: "/organizations/{id}/journal-notes/{journalNoteId}",
+    write: true,
+    call: (myle, a, signal) => single(myle.organization(id(a, 'organizationId')).journalNotes.update(id(a, 'journalNoteId'), params(a, ["body", "tags", "noteDate", "journalAttachmentIds"]), { signal })),
+  },
+  {
+    name: "pin_journal_note",
+    title: "Pin a journal note",
+    description: "Pin a journal note. Puts a note on the pinned strip, for everyone with the journal's right (the strip is shared, not the author's). A note already pinned stays as it is, with its first pin. (POST /organizations/{id}/journal-notes/{journalNoteId}/pin · requires JOURNAL_ACCESS) Answers {etag, data}. Errors to act on: core.subscription-required (402), auth.right.missing (403), core.not-found (404), core.idempotency-key-reused (422).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "organizationId": {
+          "type": "string",
+          "description": "The organization's id (organization_<uuid>)"
+        },
+        "journalNoteId": {
+          "type": "string",
+          "description": "The journalNote's id (journalNote_<uuid>)"
+        },
+        "idempotencyKey": {
+          "type": "string",
+          "description": "An Idempotency-Key, to make a retry of this exact call safe (one is generated otherwise)"
+        }
+      },
+      "required": [
+        "organizationId",
+        "journalNoteId"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+    operationId: "pinJournalNote",
+    method: "POST",
+    path: "/organizations/{id}/journal-notes/{journalNoteId}/pin",
+    write: true,
+    call: (myle, a, signal) => single(myle.organization(id(a, 'organizationId')).journalNotes.pin(id(a, 'journalNoteId'), { signal, idempotencyKey: optional(a, 'idempotencyKey') })),
+  },
+  {
+    name: "unpin_journal_note",
+    title: "Unpin a journal note",
+    description: "Unpin a journal note. Takes a note off the pinned strip. A note that is not pinned stays as it is. (POST /organizations/{id}/journal-notes/{journalNoteId}/unpin · requires JOURNAL_ACCESS) Answers {etag, data}. Errors to act on: core.subscription-required (402), auth.right.missing (403), core.not-found (404), core.idempotency-key-reused (422).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "organizationId": {
+          "type": "string",
+          "description": "The organization's id (organization_<uuid>)"
+        },
+        "journalNoteId": {
+          "type": "string",
+          "description": "The journalNote's id (journalNote_<uuid>)"
+        },
+        "idempotencyKey": {
+          "type": "string",
+          "description": "An Idempotency-Key, to make a retry of this exact call safe (one is generated otherwise)"
+        }
+      },
+      "required": [
+        "organizationId",
+        "journalNoteId"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+    operationId: "unpinJournalNote",
+    method: "POST",
+    path: "/organizations/{id}/journal-notes/{journalNoteId}/unpin",
+    write: true,
+    call: (myle, a, signal) => single(myle.organization(id(a, 'organizationId')).journalNotes.unpin(id(a, 'journalNoteId'), { signal, idempotencyKey: optional(a, 'idempotencyKey') })),
+  },
+  {
+    name: "list_journal_note_revisions",
+    title: "List a journal note's prior versions",
+    description: "List a journal note's prior versions. Returns the bodies a note had before its edits, newest first; the live body is the most recent version, which the note itself carries. All at once: nextCursor is never present. (GET /organizations/{id}/journal-notes/{journalNoteId}/revisions · requires JOURNAL_ACCESS) Answers {data}: the whole list. Errors to act on: auth.right.missing (403), core.not-found (404).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "organizationId": {
+          "type": "string",
+          "description": "The organization's id (organization_<uuid>)"
+        },
+        "journalNoteId": {
+          "type": "string",
+          "description": "The journalNote's id (journalNote_<uuid>)"
+        }
+      },
+      "required": [
+        "organizationId",
+        "journalNoteId"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    operationId: "listJournalNoteRevisions",
+    method: "GET",
+    path: "/organizations/{id}/journal-notes/{journalNoteId}/revisions",
+    write: false,
+    call: (myle, a, signal) => page(myle.organization(id(a, 'organizationId')).journalNotes.revisions.list(id(a, 'journalNoteId'), { signal })),
+  },
+  {
+    name: "add_journal_note_reaction",
+    title: "React to a journal note",
+    description: "React to a journal note. Adds the caller's reaction with this emoji to a note; asking again changes nothing. Anyone who can read the journal can react. The members who may read it are told live. (PUT /organizations/{id}/journal-notes/{journalNoteId}/reactions/{reactionId} · requires JOURNAL_ACCESS) Answers {etag, data}. Errors to act on: core.subscription-required (402), auth.right.missing (403), core.not-found (404), journal.reaction.invalid-emoji (422).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "organizationId": {
+          "type": "string",
+          "description": "The organization's id (organization_<uuid>)"
+        },
+        "journalNoteId": {
+          "type": "string",
+          "description": "The journalNote's id (journalNote_<uuid>)"
+        },
+        "reactionId": {
+          "type": "string",
+          "description": "The emoji, percent-encoded in the path: sixteen characters at most"
+        }
+      },
+      "required": [
+        "organizationId",
+        "journalNoteId",
+        "reactionId"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    operationId: "addJournalNoteReaction",
+    method: "PUT",
+    path: "/organizations/{id}/journal-notes/{journalNoteId}/reactions/{reactionId}",
+    write: true,
+    call: (myle, a, signal) => single(myle.organization(id(a, 'organizationId')).journalNotes.reactions.add(id(a, 'journalNoteId'), id(a, 'reactionId'), { signal })),
+  },
+  {
+    name: "remove_journal_note_reaction",
+    title: "Take back a reaction to a journal note",
+    description: "Take back a reaction to a journal note. Removes the caller's reaction with this emoji from a note; one that was not there changes nothing. (DELETE /organizations/{id}/journal-notes/{journalNoteId}/reactions/{reactionId} · requires JOURNAL_ACCESS) Answers {etag, data}. Errors to act on: core.subscription-required (402), auth.right.missing (403), core.not-found (404), journal.reaction.invalid-emoji (422).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "organizationId": {
+          "type": "string",
+          "description": "The organization's id (organization_<uuid>)"
+        },
+        "journalNoteId": {
+          "type": "string",
+          "description": "The journalNote's id (journalNote_<uuid>)"
+        },
+        "reactionId": {
+          "type": "string",
+          "description": "The emoji, percent-encoded in the path: sixteen characters at most"
+        }
+      },
+      "required": [
+        "organizationId",
+        "journalNoteId",
+        "reactionId"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
+    operationId: "removeJournalNoteReaction",
+    method: "DELETE",
+    path: "/organizations/{id}/journal-notes/{journalNoteId}/reactions/{reactionId}",
+    write: true,
+    call: (myle, a, signal) => single(myle.organization(id(a, 'organizationId')).journalNotes.reactions.remove(id(a, 'journalNoteId'), id(a, 'reactionId'), { signal })),
+  },
+  {
+    name: "get_journal_unread_summary",
+    title: "Count what the caller has not read in the journals",
+    description: "Count what the caller has not read in the journals. Returns, across the organizations where the caller may read the journal (an OAuth application: the ones it was granted), the notes written by others since the caller last read it, and among them those that name the caller. Notes the caller put in the journal itself never count. An organization key has no read state: its answer is empty. (GET /me/journal/unread-summary) Answers {etag, data}.",
+    inputSchema: {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    operationId: "getJournalUnreadSummary",
+    method: "GET",
+    path: "/me/journal/unread-summary",
+    write: false,
+    call: (myle, _a, signal) => single(myle.me.journal.getUnreadSummary({ signal })),
+  },
+  {
     name: "get_einvoicing",
     title: "Get the organization's e-invoicing",
     description: "Get the organization's e-invoicing. Returns the organization's e-invoicing: whether it can issue e-invoices, its electronic address, and, for a caller holding ORGANISATION_PATCH, its connection to SuperPDP and the verification statuses (null otherwise). Reads the database only: POST …/einvoicing/sync reads the statuses from SuperPDP. (GET /organizations/{id}/einvoicing · requires one of ORGANISATION_PATCH, INVOICES_LIST) Answers {etag, data}. Errors to act on: core.module-required (402), auth.right.missing (403), core.not-found (404).",
@@ -9601,5 +10175,2165 @@ export const TOOLS: ToolDefinition[] = [
     path: "/organizations/{id}/invoices/{invoiceId}/payment-status",
     write: false,
     call: (myle, a, signal) => single(myle.organization(id(a, 'organizationId')).invoices.getPaymentStatus(id(a, 'invoiceId'), { signal })),
+  },
+  {
+    name: "list_chart_accounts",
+    title: "List the chart of accounts",
+    description: "List the chart of accounts. Returns every account of the organization's chart, in number order, all at once (nextCursor is never present). Open to the accountants and to the article editors (an article names the account its sales are booked to). (GET /organizations/{id}/chart-accounts · requires one of ACCOUNTING_VIEW, ACCOUNTING_MANAGE, ARTICLES_LIST, ARTICLES_CREATE, ARTICLES_PATCH) Answers {data}: the whole list. Errors to act on: core.module-required (402), auth.right.missing (403), core.not-found (404).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "organizationId": {
+          "type": "string",
+          "description": "The organization's id (organization_<uuid>)"
+        }
+      },
+      "required": [
+        "organizationId"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    operationId: "listChartAccounts",
+    method: "GET",
+    path: "/organizations/{id}/chart-accounts",
+    write: false,
+    call: (myle, a, signal) => page(myle.organization(id(a, 'organizationId')).chartAccounts.list({ signal })),
+  },
+  {
+    name: "list_chart_account_mappings",
+    title: "List the account mappings",
+    description: "List the account mappings. Returns which account the ledger books each VAT rate, payment method and the articles by default to, all at once (nextCursor is never present). A mapping absent here takes Myle's default chart. (GET /organizations/{id}/chart-account-mappings · requires one of ACCOUNTING_VIEW, ACCOUNTING_MANAGE) Answers {data}: the whole list. Errors to act on: core.module-required (402), auth.right.missing (403), core.not-found (404).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "organizationId": {
+          "type": "string",
+          "description": "The organization's id (organization_<uuid>)"
+        }
+      },
+      "required": [
+        "organizationId"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    operationId: "listChartAccountMappings",
+    method: "GET",
+    path: "/organizations/{id}/chart-account-mappings",
+    write: false,
+    call: (myle, a, signal) => page(myle.organization(id(a, 'organizationId')).chartAccountMappings.list({ signal })),
+  },
+  {
+    name: "list_journal_entries",
+    title: "List the journal entries",
+    description: "List the journal entries. Returns the organization's journal entries with their lines, filtered and sorted, one page at a time; the keyset cursor never loses nor repeats an entry, entries of the same day included. For a synchronization: sort=postedAt and postedAfter with the largest postedAt seen (entries are posted one at a time, in that order, at least a microsecond apart). That reads the new entries only: an entry's amounts never change, but its lines' lettering moves and isFrozen turns true at its fiscal year's closing, without a new postedAt; read the entries again to follow those. A parameter sent empty is a 400. A caller with a tag scope is refused (403 accounting.ledger.tag-scoped): the ledger is not tagged. Nothing is written. (GET /organizations/{id}/journal-entries · requires one of ACCOUNTING_VIEW, ACCOUNTING_MANAGE) Answers one page {data, nextCursor}; pass nextCursor as cursor for the next. Errors to act on: core.module-required (402), auth.right.missing (403), accounting.ledger.tag-scoped (403), core.not-found (404), core.validation-failed (422).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "organizationId": {
+          "type": "string",
+          "description": "The organization's id (organization_<uuid>)"
+        },
+        "journal": {
+          "description": "Entries of one of these journals (repeat it for several): VE, AC, BQ, CA, OD",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "VE",
+              "AC",
+              "BQ",
+              "CA",
+              "OD"
+            ]
+          }
+        },
+        "fiscalYearId": {
+          "description": "The fiscal year (fiscalYear_<uuid>): its bounds; not with entryDateFrom or entryDateTo",
+          "type": "string"
+        },
+        "entryDateFrom": {
+          "description": "The first day (YYYY-MM-DD), included",
+          "type": "string",
+          "format": "date"
+        },
+        "entryDateTo": {
+          "description": "The last day (YYYY-MM-DD), included",
+          "type": "string",
+          "format": "date"
+        },
+        "accountNumber": {
+          "description": "Lines on an account whose number starts with this (411 for every customer account)",
+          "type": "string"
+        },
+        "sourceId": {
+          "description": "Entries booking one of these documents, their source.id (repeat it for several): invoice_<uuid>, payment_<uuid>, incomingEinvoice_<uuid>; every booking of it, its reversals and a booking again included",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "postedAfter": {
+          "description": "Entries posted strictly after this instant (RFC 3339): the delta of a synchronization, with sort=postedAt",
+          "type": "string",
+          "format": "date-time"
+        },
+        "q": {
+          "description": "Text searched in the entry's label and document reference",
+          "type": "string"
+        },
+        "sort": {
+          "description": "entryDate, -entryDate, postedAt, -postedAt; entryDate by default. Ties are broken by the journal, the entry's number and the id",
+          "type": "string",
+          "enum": [
+            "entryDate",
+            "-entryDate",
+            "postedAt",
+            "-postedAt"
+          ]
+        },
+        "limit": {
+          "description": "The page size, 50 by default, 200 at most",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200
+        },
+        "cursor": {
+          "description": "The nextCursor of the previous page, with the same filters and sort (another list's, sort's or filters' cursor: 400 core.bad-request)",
+          "type": "string"
+        },
+        "includeTotal": {
+          "description": "true: the answer gives totalCount (one more count on the server); absent or false: it does not",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "organizationId"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    operationId: "listJournalEntries",
+    method: "GET",
+    path: "/organizations/{id}/journal-entries",
+    write: false,
+    call: (myle, a, signal) => page(myle.organization(id(a, 'organizationId')).journalEntries.list(params(a, ["journal", "fiscalYearId", "entryDateFrom", "entryDateTo", "accountNumber", "sourceId", "postedAfter", "q", "sort", "limit", "cursor", "includeTotal"]), { signal })),
+  },
+  {
+    name: "get_journal_entry",
+    title: "Get a journal entry",
+    description: "Get a journal entry. Returns one journal entry with its lines; another organization's or unknown is a 404. A caller with a tag scope is refused (403 accounting.ledger.tag-scoped). (GET /organizations/{id}/journal-entries/{journalEntryId} · requires one of ACCOUNTING_VIEW, ACCOUNTING_MANAGE) Answers {etag, data}. Errors to act on: core.module-required (402), auth.right.missing (403), accounting.ledger.tag-scoped (403), core.not-found (404).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "organizationId": {
+          "type": "string",
+          "description": "The organization's id (organization_<uuid>)"
+        },
+        "journalEntryId": {
+          "type": "string",
+          "description": "The journalEntry's id (journalEntry_<uuid>)"
+        }
+      },
+      "required": [
+        "organizationId",
+        "journalEntryId"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    operationId: "getJournalEntry",
+    method: "GET",
+    path: "/organizations/{id}/journal-entries/{journalEntryId}",
+    write: false,
+    call: (myle, a, signal) => single(myle.organization(id(a, 'organizationId')).journalEntries.get(id(a, 'journalEntryId'), { signal })),
+  },
+  {
+    name: "list_journal_lines",
+    title: "List the journal lines",
+    description: "List the journal lines. Returns the lines of the organization's journal entries, each with its entry's context, filtered (accountNumber matches the lines' own account) and sorted, one page at a time; the keyset cursor never loses nor repeats a line. A parameter sent empty is a 400. A caller with a tag scope is refused (403 accounting.ledger.tag-scoped). Nothing is written. (GET /organizations/{id}/journal-lines · requires one of ACCOUNTING_VIEW, ACCOUNTING_MANAGE) Answers one page {data, nextCursor}; pass nextCursor as cursor for the next. Errors to act on: core.module-required (402), auth.right.missing (403), accounting.ledger.tag-scoped (403), core.not-found (404), core.validation-failed (422).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "organizationId": {
+          "type": "string",
+          "description": "The organization's id (organization_<uuid>)"
+        },
+        "journal": {
+          "description": "Entries of one of these journals (repeat it for several): VE, AC, BQ, CA, OD",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "VE",
+              "AC",
+              "BQ",
+              "CA",
+              "OD"
+            ]
+          }
+        },
+        "fiscalYearId": {
+          "description": "The fiscal year (fiscalYear_<uuid>): its bounds; not with entryDateFrom or entryDateTo",
+          "type": "string"
+        },
+        "entryDateFrom": {
+          "description": "The first day (YYYY-MM-DD), included",
+          "type": "string",
+          "format": "date"
+        },
+        "entryDateTo": {
+          "description": "The last day (YYYY-MM-DD), included",
+          "type": "string",
+          "format": "date"
+        },
+        "accountNumber": {
+          "description": "Lines on an account whose number starts with this (411 for every customer account)",
+          "type": "string"
+        },
+        "sourceId": {
+          "description": "Entries booking one of these documents, their source.id (repeat it for several): invoice_<uuid>, payment_<uuid>, incomingEinvoice_<uuid>; every booking of it, its reversals and a booking again included",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "postedAfter": {
+          "description": "Entries posted strictly after this instant (RFC 3339): the delta of a synchronization, with sort=postedAt",
+          "type": "string",
+          "format": "date-time"
+        },
+        "q": {
+          "description": "Text searched in the entry's label and document reference",
+          "type": "string"
+        },
+        "isLettered": {
+          "description": "true: the lettered lines only; false: the others",
+          "type": "boolean"
+        },
+        "sort": {
+          "description": "entryDate, -entryDate; entryDate by default. Ties are broken by the journal, the entry's number and the id",
+          "type": "string",
+          "enum": [
+            "entryDate",
+            "-entryDate"
+          ]
+        },
+        "limit": {
+          "description": "The page size, 50 by default, 200 at most",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200
+        },
+        "cursor": {
+          "description": "The nextCursor of the previous page, with the same filters and sort (another list's, sort's or filters' cursor: 400 core.bad-request)",
+          "type": "string"
+        },
+        "includeTotal": {
+          "description": "true: the answer gives totalCount (one more count on the server); absent or false: it does not",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "organizationId"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    operationId: "listJournalLines",
+    method: "GET",
+    path: "/organizations/{id}/journal-lines",
+    write: false,
+    call: (myle, a, signal) => page(myle.organization(id(a, 'organizationId')).journalLines.list(params(a, ["journal", "fiscalYearId", "entryDateFrom", "entryDateTo", "accountNumber", "sourceId", "postedAfter", "q", "isLettered", "sort", "limit", "cursor", "includeTotal"]), { signal })),
+  },
+  {
+    name: "list_fiscal_years",
+    title: "List the fiscal years",
+    description: "List the fiscal years. Returns the organization's fiscal years, the most recent first, all at once (nextCursor is never present). A fiscal year is created by the first entry posted in it, never by a read. (GET /organizations/{id}/fiscal-years · requires one of ACCOUNTING_VIEW, ACCOUNTING_MANAGE) Answers {data}: the whole list. Errors to act on: core.module-required (402), auth.right.missing (403), core.not-found (404).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "organizationId": {
+          "type": "string",
+          "description": "The organization's id (organization_<uuid>)"
+        }
+      },
+      "required": [
+        "organizationId"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    operationId: "listFiscalYears",
+    method: "GET",
+    path: "/organizations/{id}/fiscal-years",
+    write: false,
+    call: (myle, a, signal) => page(myle.organization(id(a, 'organizationId')).fiscalYears.list({ signal })),
+  },
+  {
+    name: "get_fiscal_year",
+    title: "Get a fiscal year",
+    description: "Get a fiscal year. Returns one of the organization's fiscal years; unknown is a 404. (GET /organizations/{id}/fiscal-years/{fiscalYearId} · requires one of ACCOUNTING_VIEW, ACCOUNTING_MANAGE) Answers {etag, data}. Errors to act on: core.module-required (402), auth.right.missing (403), core.not-found (404).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "organizationId": {
+          "type": "string",
+          "description": "The organization's id (organization_<uuid>)"
+        },
+        "fiscalYearId": {
+          "type": "string",
+          "description": "The fiscalYear's id (fiscalYear_<uuid>)"
+        }
+      },
+      "required": [
+        "organizationId",
+        "fiscalYearId"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    operationId: "getFiscalYear",
+    method: "GET",
+    path: "/organizations/{id}/fiscal-years/{fiscalYearId}",
+    write: false,
+    call: (myle, a, signal) => single(myle.organization(id(a, 'organizationId')).fiscalYears.get(id(a, 'fiscalYearId'), { signal })),
+  },
+  {
+    name: "get_trial_balance",
+    title: "Get the trial balance",
+    description: "Get the trial balance. Returns, per account that moved over the period, the totals of its debits and credits and its balance. The period lies in one fiscal year: fiscalYearId (its bounds); or entryDateFrom and entryDateTo, one of them alone completed by its fiscal year (entryDateFrom alone ends with it, entryDateTo alone starts with it); or nothing, the current fiscal year (the one today falls in, else the latest one). A period over more than one fiscal year is refused (422 accounting.report.period-spans-fiscal-years): after a closing it would count the balances twice. The answer gives the period read (entryDateFrom, entryDateTo, fiscalYearId), and openingBalances: whether its fiscal year opens on the balances of the one before (BOOKED), or not because that one is not closed yet (PREVIOUS_FISCAL_YEAR_OPEN: the accounts of classes 1 to 5 then show the year's movements only). unbookedDocuments counts the documents of the period without their entry, which the figures leave out: pending (Myle books them on its next start), missing (nothing books them any more). Nothing is written. A caller with a tag scope is refused (403 accounting.ledger.tag-scoped). (GET /organizations/{id}/reports/trial-balance · requires one of ACCOUNTING_VIEW, ACCOUNTING_MANAGE) Answers {etag, data}. Errors to act on: core.module-required (402), auth.right.missing (403), accounting.ledger.tag-scoped (403), core.not-found (404), core.validation-failed (422), accounting.report.period-spans-fiscal-years (422).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "organizationId": {
+          "type": "string",
+          "description": "The organization's id (organization_<uuid>)"
+        },
+        "fiscalYearId": {
+          "description": "The fiscal year (fiscalYear_<uuid>): its bounds; not with entryDateFrom or entryDateTo",
+          "type": "string"
+        },
+        "entryDateFrom": {
+          "description": "The first day (YYYY-MM-DD), included",
+          "type": "string",
+          "format": "date"
+        },
+        "entryDateTo": {
+          "description": "The last day (YYYY-MM-DD), included",
+          "type": "string",
+          "format": "date"
+        }
+      },
+      "required": [
+        "organizationId"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    operationId: "getTrialBalance",
+    method: "GET",
+    path: "/organizations/{id}/reports/trial-balance",
+    write: false,
+    call: (myle, a, signal) => single(myle.organization(id(a, 'organizationId')).reports.getTrialBalance(params(a, ["fiscalYearId", "entryDateFrom", "entryDateTo"]), { signal })),
+  },
+  {
+    name: "get_general_ledger",
+    title: "Get the general ledger of an account",
+    description: "Get the general ledger of an account. Returns the lines of one account over the period, by date, with its running balance; at most 20,000 lines (more: 422 accounting.report.too-large, ask for a shorter period). The period lies in one fiscal year: fiscalYearId (its bounds); or entryDateFrom and entryDateTo, one of them alone completed by its fiscal year (entryDateFrom alone ends with it, entryDateTo alone starts with it); or nothing, the current fiscal year (the one today falls in, else the latest one). A period over more than one fiscal year is refused (422 accounting.report.period-spans-fiscal-years): after a closing it would count the balances twice. The answer gives the period read (entryDateFrom, entryDateTo, fiscalYearId), and openingBalances: whether its fiscal year opens on the balances of the one before (BOOKED), or not because that one is not closed yet (PREVIOUS_FISCAL_YEAR_OPEN: the accounts of classes 1 to 5 then show the year's movements only). unbookedDocuments counts the documents of the period without their entry, which the figures leave out: pending (Myle books them on its next start), missing (nothing books them any more). Nothing is written. A caller with a tag scope is refused (403 accounting.ledger.tag-scoped). (GET /organizations/{id}/reports/general-ledger · requires one of ACCOUNTING_VIEW, ACCOUNTING_MANAGE) Answers {etag, data}. Errors to act on: core.module-required (402), auth.right.missing (403), accounting.ledger.tag-scoped (403), core.not-found (404), core.validation-failed (422), accounting.report.period-spans-fiscal-years (422), accounting.report.too-large (422).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "organizationId": {
+          "type": "string",
+          "description": "The organization's id (organization_<uuid>)"
+        },
+        "accountNumber": {
+          "description": "The account (its exact number: 411000)",
+          "type": "string"
+        },
+        "fiscalYearId": {
+          "description": "The fiscal year (fiscalYear_<uuid>): its bounds; not with entryDateFrom or entryDateTo",
+          "type": "string"
+        },
+        "entryDateFrom": {
+          "description": "The first day (YYYY-MM-DD), included",
+          "type": "string",
+          "format": "date"
+        },
+        "entryDateTo": {
+          "description": "The last day (YYYY-MM-DD), included",
+          "type": "string",
+          "format": "date"
+        }
+      },
+      "required": [
+        "organizationId",
+        "accountNumber"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    operationId: "getGeneralLedger",
+    method: "GET",
+    path: "/organizations/{id}/reports/general-ledger",
+    write: false,
+    call: (myle, a, signal) => single(myle.organization(id(a, 'organizationId')).reports.getGeneralLedger(params(a, ["accountNumber", "fiscalYearId", "entryDateFrom", "entryDateTo"]), { signal })),
+  },
+  {
+    name: "get_financial_statements",
+    title: "Get the financial statements",
+    description: "Get the financial statements. Returns the income statement over the period and the balance sheet at its end (cumulative since the last closing), as JSON by default; with Accept: application/pdf, the PDF report Myle prints (cover, summary, statements, the sector's ratios, notes), its sector the organization's activity code's unless sector is sent. The PDF has no member to say the documents without their entry up to its end: it is refused while there are some (409 accounting.ledger.incomplete, with their counts), unless allowIncomplete=true. The period lies in one fiscal year: fiscalYearId (its bounds); or entryDateFrom and entryDateTo, one of them alone completed by its fiscal year (entryDateFrom alone ends with it, entryDateTo alone starts with it); or nothing, the current fiscal year (the one today falls in, else the latest one). A period over more than one fiscal year is refused (422 accounting.report.period-spans-fiscal-years): after a closing it would count the balances twice. The answer gives the period read (entryDateFrom, entryDateTo, fiscalYearId), and openingBalances: whether its fiscal year opens on the balances of the one before (BOOKED), or not because that one is not closed yet (PREVIOUS_FISCAL_YEAR_OPEN: the accounts of classes 1 to 5 then show the year's movements only). unbookedDocuments counts the documents of the period without their entry, which the figures leave out: pending (Myle books them on its next start), missing (nothing books them any more). Nothing is written. A caller with a tag scope is refused (403 accounting.ledger.tag-scoped). (GET /organizations/{id}/reports/financial-statements · requires one of ACCOUNTING_VIEW, ACCOUNTING_MANAGE) Answers {etag, data}. Errors to act on: core.module-required (402), auth.right.missing (403), accounting.ledger.tag-scoped (403), core.not-found (404), accounting.ledger.incomplete (409), core.validation-failed (422), accounting.report.period-spans-fiscal-years (422).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "organizationId": {
+          "type": "string",
+          "description": "The organization's id (organization_<uuid>)"
+        },
+        "fiscalYearId": {
+          "description": "The fiscal year (fiscalYear_<uuid>): its bounds; not with entryDateFrom or entryDateTo",
+          "type": "string"
+        },
+        "entryDateFrom": {
+          "description": "The first day (YYYY-MM-DD), included",
+          "type": "string",
+          "format": "date"
+        },
+        "entryDateTo": {
+          "description": "The last day (YYYY-MM-DD), included",
+          "type": "string",
+          "format": "date"
+        },
+        "sector": {
+          "description": "The sector the PDF compares with: AGRICOLE, BTP, COMMERCE, INDUSTRIE, TRANSPORT, HOTELLERIE_RESTAURATION, SERVICES, GENERAL",
+          "type": "string",
+          "enum": [
+            "AGRICOLE",
+            "BTP",
+            "COMMERCE",
+            "INDUSTRIE",
+            "TRANSPORT",
+            "HOTELLERIE_RESTAURATION",
+            "SERVICES",
+            "GENERAL"
+          ]
+        },
+        "allowIncomplete": {
+          "description": "true: the file even while documents of the period have no entry (accounting.ledger.incomplete otherwise)",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "organizationId"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    operationId: "getFinancialStatements",
+    method: "GET",
+    path: "/organizations/{id}/reports/financial-statements",
+    write: false,
+    call: (myle, a, signal) => single(myle.organization(id(a, 'organizationId')).reports.getFinancialStatements(params(a, ["fiscalYearId", "entryDateFrom", "entryDateTo", "sector", "allowIncomplete"]), { signal })),
+  },
+  {
+    name: "get_vat_return",
+    title: "Get the VAT return",
+    description: "Get the VAT return. Returns the VAT collected and deductible over the period, per VAT account, as the VAT declarations read the ledger (the opening entries of a fiscal year left out). The period: fiscalYearId (its bounds), or entryDateFrom and entryDateTo (each optional, a VAT period may straddle two fiscal years), or nothing (the current fiscal year); the answer gives the period read. unbookedDocuments counts the documents of the period without their entry, which the figures leave out: pending (Myle books them on its next start), missing (nothing books them any more). Nothing is written. A caller with a tag scope is refused (403 accounting.ledger.tag-scoped). (GET /organizations/{id}/reports/vat-return · requires one of ACCOUNTING_VIEW, ACCOUNTING_MANAGE) Answers {etag, data}. Errors to act on: core.module-required (402), auth.right.missing (403), accounting.ledger.tag-scoped (403), core.not-found (404), core.validation-failed (422).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "organizationId": {
+          "type": "string",
+          "description": "The organization's id (organization_<uuid>)"
+        },
+        "fiscalYearId": {
+          "description": "The fiscal year (fiscalYear_<uuid>): its bounds; not with entryDateFrom or entryDateTo",
+          "type": "string"
+        },
+        "entryDateFrom": {
+          "description": "The first day (YYYY-MM-DD), included",
+          "type": "string",
+          "format": "date"
+        },
+        "entryDateTo": {
+          "description": "The last day (YYYY-MM-DD), included",
+          "type": "string",
+          "format": "date"
+        }
+      },
+      "required": [
+        "organizationId"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    operationId: "getVatReturn",
+    method: "GET",
+    path: "/organizations/{id}/reports/vat-return",
+    write: false,
+    call: (myle, a, signal) => single(myle.organization(id(a, 'organizationId')).reports.getVatReturn(params(a, ["fiscalYearId", "entryDateFrom", "entryDateTo"]), { signal })),
+  },
+  {
+    name: "get_ledger_integrity",
+    title: "Check the ledger's integrity",
+    description: "Check the ledger's integrity. Recomputes the NF525 chain of the organization's entries, in the order they were posted, and says whether every hash matches (an entry changed after it was posted breaks it); the entries are read as a stream, so the check holds on any size of ledger. Nothing is written. (GET /organizations/{id}/reports/ledger-integrity · requires one of ACCOUNTING_VIEW, ACCOUNTING_MANAGE) Answers {etag, data}. Errors to act on: core.module-required (402), auth.right.missing (403), core.not-found (404).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "organizationId": {
+          "type": "string",
+          "description": "The organization's id (organization_<uuid>)"
+        }
+      },
+      "required": [
+        "organizationId"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    operationId: "getLedgerIntegrity",
+    method: "GET",
+    path: "/organizations/{id}/reports/ledger-integrity",
+    write: false,
+    call: (myle, a, signal) => single(myle.organization(id(a, 'organizationId')).reports.getLedgerIntegrity({ signal })),
+  },
+  {
+    name: "list_vat_declarations",
+    title: "List a year's VAT declarations",
+    description: "List a year's VAT declarations. Returns the year's periods as the organization declares VAT (its form and periodicity), each with its declaration (DRAFT or DECLARED) or TO_DECLARE (id null) when none was computed, then the declarations saved off that grid (another form, a former periodicity); all at once (nextCursor is never present). None for an organization under the VAT franchise. A caller with a tag scope is refused (403 accounting.ledger.tag-scoped). (GET /organizations/{id}/vat-declarations · requires one of ACCOUNTING_VIEW, ACCOUNTING_MANAGE) Answers {data}: the whole list. Errors to act on: core.module-required (402), auth.right.missing (403), accounting.ledger.tag-scoped (403), core.not-found (404), core.validation-failed (422).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "organizationId": {
+          "type": "string",
+          "description": "The organization's id (organization_<uuid>)"
+        },
+        "year": {
+          "description": "The year (2026); this year by default",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "organizationId"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    operationId: "listVatDeclarations",
+    method: "GET",
+    path: "/organizations/{id}/vat-declarations",
+    write: false,
+    call: (myle, a, signal) => page(myle.organization(id(a, 'organizationId')).vatDeclarations.list(params(a, ["year"]), { signal })),
+  },
+  {
+    name: "get_vat_declaration",
+    title: "Get a VAT declaration",
+    description: "Get a VAT declaration. Returns a VAT declaration: the members of the list's items, then its form box by box. A draft's boxes and totals are recomputed from today's ledger (nothing is saved: savedAmountDue keeps what its last computation saved, unbookedDocuments counts the documents of the period without their entry); a declared one's are the snapshot frozen when it was declared. Unknown is a 404. A caller with a tag scope is refused (403 accounting.ledger.tag-scoped). (GET /organizations/{id}/vat-declarations/{vatDeclarationId} · requires one of ACCOUNTING_VIEW, ACCOUNTING_MANAGE) Answers {etag, data}. Errors to act on: core.module-required (402), auth.right.missing (403), accounting.ledger.tag-scoped (403), core.not-found (404).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "organizationId": {
+          "type": "string",
+          "description": "The organization's id (organization_<uuid>)"
+        },
+        "vatDeclarationId": {
+          "type": "string",
+          "description": "The vatDeclaration's id (vatDeclaration_<uuid>)"
+        }
+      },
+      "required": [
+        "organizationId",
+        "vatDeclarationId"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    operationId: "getVatDeclaration",
+    method: "GET",
+    path: "/organizations/{id}/vat-declarations/{vatDeclarationId}",
+    write: false,
+    call: (myle, a, signal) => single(myle.organization(id(a, 'organizationId')).vatDeclarations.get(id(a, 'vatDeclarationId'), { signal })),
+  },
+  {
+    name: "get_vat_declaration_box_sources",
+    title: "Get the lines behind a box of a VAT declaration",
+    description: "Get the lines behind a box of a VAT declaration. Returns the lines of today's ledger behind one box of the declaration (and, for the services' VAT due on payment, the invoices and the payments; for the credit carried, the previous declaration). An unknown box is 422 (?boxId). A caller with a tag scope is refused (403 accounting.ledger.tag-scoped). (GET /organizations/{id}/vat-declarations/{vatDeclarationId}/box-sources · requires one of ACCOUNTING_VIEW, ACCOUNTING_MANAGE) Answers {etag, data}. Errors to act on: core.module-required (402), auth.right.missing (403), accounting.ledger.tag-scoped (403), core.not-found (404), core.validation-failed (422).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "organizationId": {
+          "type": "string",
+          "description": "The organization's id (organization_<uuid>)"
+        },
+        "vatDeclarationId": {
+          "type": "string",
+          "description": "The vatDeclaration's id (vatDeclaration_<uuid>)"
+        },
+        "boxId": {
+          "description": "The box's id, as the declaration gives it (0979, 08-base…)",
+          "type": "string"
+        }
+      },
+      "required": [
+        "organizationId",
+        "vatDeclarationId",
+        "boxId"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    operationId: "getVatDeclarationBoxSources",
+    method: "GET",
+    path: "/organizations/{id}/vat-declarations/{vatDeclarationId}/box-sources",
+    write: false,
+    call: (myle, a, signal) => single(myle.organization(id(a, 'organizationId')).vatDeclarations.getBoxSources(id(a, 'vatDeclarationId'), params(a, ["boxId"]), { signal })),
+  },
+  {
+    name: "delete_journal_attachment",
+    title: "Cancel an upload",
+    description: "Cancel an upload. Deletes an upload that no note sent yet, and its file, so that its bytes stop counting against the storage quota. Only the member who uploaded it may; an attachment a note sent is never deleted here (it goes with its note), and answers 404 like one that does not exist. (DELETE /organizations/{id}/journal-attachments/{journalAttachmentId} · requires JOURNAL_ACCESS) Errors to act on: core.subscription-required (402), auth.right.missing (403), core.not-found (404).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "organizationId": {
+          "type": "string",
+          "description": "The organization's id (organization_<uuid>)"
+        },
+        "journalAttachmentId": {
+          "type": "string",
+          "description": "The journalAttachment's id (journalAttachment_<uuid>)"
+        }
+      },
+      "required": [
+        "organizationId",
+        "journalAttachmentId"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
+    operationId: "deleteJournalAttachment",
+    method: "DELETE",
+    path: "/organizations/{id}/journal-attachments/{journalAttachmentId}",
+    write: true,
+    call: (myle, a, signal) => done(myle.organization(id(a, 'organizationId')).journalAttachments.delete(id(a, 'journalAttachmentId'), { signal })),
+  },
+  {
+    name: "get_journal_attachment_transcript",
+    title: "Read the transcript of a voice note",
+    description: "Read the transcript of a voice note. Reads the transcript of an audio attachment as it stands, without starting anything. (GET /organizations/{id}/journal-attachments/{journalAttachmentId}/transcript · requires JOURNAL_ACCESS) Answers {etag, data}. Errors to act on: auth.right.missing (403), core.not-found (404), journal.attachment.no-transcript (404).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "organizationId": {
+          "type": "string",
+          "description": "The organization's id (organization_<uuid>)"
+        },
+        "journalAttachmentId": {
+          "type": "string",
+          "description": "The journalAttachment's id (journalAttachment_<uuid>)"
+        }
+      },
+      "required": [
+        "organizationId",
+        "journalAttachmentId"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    operationId: "getJournalAttachmentTranscript",
+    method: "GET",
+    path: "/organizations/{id}/journal-attachments/{journalAttachmentId}/transcript",
+    write: false,
+    call: (myle, a, signal) => single(myle.organization(id(a, 'organizationId')).journalAttachments.getTranscript(id(a, 'journalAttachmentId'), { signal })),
+  },
+  {
+    name: "request_journal_attachment_transcript",
+    title: "Transcribe a voice note",
+    description: "Transcribe a voice note. Starts the transcription of an audio attachment, or answers where it is: PENDING while the speech-to-text service runs (read it with GET until DONE), DONE with the text, FAILED to ask again. Never runs twice for the same file, whoever asks. (POST /organizations/{id}/journal-attachments/{journalAttachmentId}/transcript · requires JOURNAL_ACCESS) Answers {etag, data}. Errors to act on: core.subscription-required (402), auth.right.missing (403), journal.attachment.demo-read-only (403), core.not-found (404), journal.attachment.expired (410), core.idempotency-key-reused (422), journal.attachment.not-audio (422), core.unavailable (503).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "organizationId": {
+          "type": "string",
+          "description": "The organization's id (organization_<uuid>)"
+        },
+        "journalAttachmentId": {
+          "type": "string",
+          "description": "The journalAttachment's id (journalAttachment_<uuid>)"
+        },
+        "idempotencyKey": {
+          "type": "string",
+          "description": "An Idempotency-Key, to make a retry of this exact call safe (one is generated otherwise)"
+        }
+      },
+      "required": [
+        "organizationId",
+        "journalAttachmentId"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+    operationId: "requestJournalAttachmentTranscript",
+    method: "POST",
+    path: "/organizations/{id}/journal-attachments/{journalAttachmentId}/transcript",
+    write: true,
+    call: (myle, a, signal) => single(myle.organization(id(a, 'organizationId')).journalAttachments.requestTranscript(id(a, 'journalAttachmentId'), { signal, idempotencyKey: optional(a, 'idempotencyKey') })),
+  },
+  {
+    name: "rotate_journal_attachment",
+    title: "Rotate a photo of a note",
+    description: "Rotate a photo of a note. Rotates the photo of a note, clockwise by 1 to 3 quarter turns: the rewritten image replaces the original for everybody, under a new URL, and the logbook's readers are told. Only the note's author, the member who filed it, or a member who manages roles. A photo is a JPEG, PNG or WebP image that a note sent. Send an Idempotency-Key to retry safely: each call without one turns the photo again. (POST /organizations/{id}/journal-attachments/{journalAttachmentId}/rotate · requires JOURNAL_ACCESS) Answers {etag, data}. Errors to act on: core.subscription-required (402), auth.right.missing (403), journal.attachment.not-note-author (403), core.not-found (404), journal.attachment.shared-demo-asset (409), journal.attachment.changed (409), journal.attachment.expired (410), core.validation-failed (422), core.idempotency-key-reused (422), core.bad-gateway (502), core.unavailable (503).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "organizationId": {
+          "type": "string",
+          "description": "The organization's id (organization_<uuid>)"
+        },
+        "journalAttachmentId": {
+          "type": "string",
+          "description": "The journalAttachment's id (journalAttachment_<uuid>)"
+        },
+        "quarterTurns": {
+          "description": "How many quarter turns clockwise: 1 (90°), 2 (180°) or 3 (270°)",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3
+        },
+        "idempotencyKey": {
+          "type": "string",
+          "description": "An Idempotency-Key, to make a retry of this exact call safe (one is generated otherwise)"
+        }
+      },
+      "required": [
+        "organizationId",
+        "journalAttachmentId",
+        "quarterTurns"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+    operationId: "rotateJournalAttachment",
+    method: "POST",
+    path: "/organizations/{id}/journal-attachments/{journalAttachmentId}/rotate",
+    write: true,
+    call: (myle, a, signal) => single(myle.organization(id(a, 'organizationId')).journalAttachments.rotate(id(a, 'journalAttachmentId'), params(a, ["quarterTurns"]), { signal, idempotencyKey: optional(a, 'idempotencyKey') })),
+  },
+  {
+    name: "get_me_chat_unread_summary",
+    title: "Count what the caller has not read in the discussions",
+    description: "Count what the caller has not read in the discussions. Returns, across the channels the caller sees (an OAuth application: in the organizations it was granted), the unread messages, in total and per organization, and among them the ones that name the caller. The replies of the threads are not counted, a thread has its own. (GET /me/chat/unread-summary) Answers {etag, data}.",
+    inputSchema: {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    operationId: "getMeChatUnreadSummary",
+    method: "GET",
+    path: "/me/chat/unread-summary",
+    write: false,
+    call: (myle, _a, signal) => single(myle.me.chat.getMeUnreadSummary({ signal })),
+  },
+  {
+    name: "get_me_chat_inbox",
+    title: "Get what is waiting for the caller",
+    description: "Get what is waiting for the caller. « À traiter »: the unread messages that quote the caller (never the channel-wide mentions @canal and @ici), the replies in the threads they follow, and the journal notes that name them, across their organizations, the newest first. An item is done as soon as it is read: the same marks as the badges, so there is nothing to clear. A channel the caller muted adds nothing. total counts every item (up to a bound), items the first ones. (GET /me/chat/inbox) Answers {etag, data}.",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "limit": {
+          "description": "How many items to return, 20 by default, 50 at most",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50
+        }
+      },
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    operationId: "getMeChatInbox",
+    method: "GET",
+    path: "/me/chat/inbox",
+    write: false,
+    call: (myle, a, signal) => single(myle.me.chat.getMeInbox(params(a, ["limit"]), { signal })),
+  },
+  {
+    name: "get_me_chat_messages",
+    title: "Search the messages of all the caller's channels",
+    description: "Search the messages of all the caller's channels. Searches what was said in the channels the caller sees, across their organizations (the public ones they have not joined included, as in the list of their channels): q is at least three characters (below, the answer is empty). At most six channels and five messages from each, the freshest channel first, so one chatty channel does not hide the others; the messages come grouped by channel, each with its chatChannelId. All at once: nextCursor is never present. (GET /me/chat-messages) Answers {data}: the whole list.",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "q": {
+          "description": "The text to look for, three characters at least",
+          "type": "string"
+        },
+        "limit": {
+          "description": "How many messages to return, 20 by default, 50 at most",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50
+        }
+      },
+      "required": [
+        "q"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    operationId: "getMeChatMessages",
+    method: "GET",
+    path: "/me/chat-messages",
+    write: false,
+    call: (myle, a, signal) => page(myle.me.chatMessages.getMe(params(a, ["q", "limit"]), { signal })),
+  },
+  {
+    name: "get_me_chat_blocked_users",
+    title: "List the people the caller blocked",
+    description: "List the people the caller blocked. Returns the people the caller blocked in the discussions: their messages are hidden from the caller everywhere, they push nothing to them and add them to no channel, and they are never told. All at once: nextCursor is never present. (GET /me/chat/blocked-users) Answers {data}: the whole list.",
+    inputSchema: {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    operationId: "getMeChatBlockedUsers",
+    method: "GET",
+    path: "/me/chat/blocked-users",
+    write: false,
+    call: (myle, _a, signal) => page(myle.me.chat.blockedUsers.getMe({ signal })),
+  },
+  {
+    name: "block_chat_user",
+    title: "Block a person",
+    description: "Block a person. Blocks a person in the discussions (see the list). Blocking someone already blocked changes nothing. (PUT /me/chat/blocked-users/{userId}) Errors to act on: chat.block.self (422).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "The user's id (user_<uuid>)"
+        }
+      },
+      "required": [
+        "userId"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    operationId: "blockChatUser",
+    method: "PUT",
+    path: "/me/chat/blocked-users/{userId}",
+    write: true,
+    call: (myle, a, signal) => done(myle.me.chat.blockedUsers.blockChatUser(id(a, 'userId'), { signal })),
+  },
+  {
+    name: "unblock_chat_user",
+    title: "Unblock a person",
+    description: "Unblock a person. Unblocks a person; one who was not blocked changes nothing. (DELETE /me/chat/blocked-users/{userId})",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "The user's id (user_<uuid>)"
+        }
+      },
+      "required": [
+        "userId"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
+    operationId: "unblockChatUser",
+    method: "DELETE",
+    path: "/me/chat/blocked-users/{userId}",
+    write: true,
+    call: (myle, a, signal) => done(myle.me.chat.blockedUsers.unblockChatUser(id(a, 'userId'), { signal })),
+  },
+  {
+    name: "list_chat_channels",
+    title: "List the organization's channels",
+    description: "List the organization's channels. Returns the organization's channels as the caller sees them: the channels they are in, and the public ones they may join (a secret channel the caller is not in is invisible), each with what the caller has of it (their role, their level, what they have not read). archived=true lists the archived ones the caller may restore instead. All at once: nextCursor is never present. (GET /organizations/{id}/chat-channels · requires CHAT_ACCESS) Answers {data}: the whole list. Errors to act on: auth.right.missing (403), core.not-found (404).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "organizationId": {
+          "type": "string",
+          "description": "The organization's id (organization_<uuid>)"
+        },
+        "archived": {
+          "description": "true: the archived channels the caller may restore; the live ones when absent or false",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "organizationId"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    operationId: "listChatChannels",
+    method: "GET",
+    path: "/organizations/{id}/chat-channels",
+    write: false,
+    call: (myle, a, signal) => page(myle.organization(id(a, 'organizationId')).chatChannels.list(params(a, ["archived"]), { signal })),
+  },
+  {
+    name: "create_chat_channel",
+    title: "Create a channel",
+    description: "Create a channel. Creates a channel; the caller is its first administrator. A member of the organization who blocked the caller is not added. The creation is audited. Send an Idempotency-Key to retry safely. (POST /organizations/{id}/chat-channels · requires CHAT_MANAGE_CHANNELS) Answers {etag, data}. Errors to act on: core.subscription-required (402), auth.right.missing (403), core.not-found (404), chat.channel.name-taken (409), core.validation-failed (422), core.idempotency-key-reused (422).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "organizationId": {
+          "type": "string",
+          "description": "The organization's id (organization_<uuid>)"
+        },
+        "name": {
+          "description": "The channel's name, 1 to 60 characters, unique among the organization's live channels",
+          "type": "string"
+        },
+        "topic": {
+          "description": "What the channel is about, or absent",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "visibility": {
+          "description": "PUBLIC (every member of the organization may join it) or SECRET (members only)",
+          "type": "string"
+        },
+        "memberIds": {
+          "description": "Members to add besides the caller, who is its first administrator (user_<uuid>). Only members of the organization are added, and not those who blocked the caller: the others are left out without a word",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "idempotencyKey": {
+          "type": "string",
+          "description": "An Idempotency-Key, to make a retry of this exact call safe (one is generated otherwise)"
+        }
+      },
+      "required": [
+        "organizationId",
+        "name",
+        "visibility"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+    operationId: "createChatChannel",
+    method: "POST",
+    path: "/organizations/{id}/chat-channels",
+    write: true,
+    call: (myle, a, signal) => single(myle.organization(id(a, 'organizationId')).chatChannels.create(params(a, ["name", "topic", "visibility", "memberIds"]), { signal, idempotencyKey: optional(a, 'idempotencyKey') })),
+  },
+  {
+    name: "get_me_chat_channels",
+    title: "List the caller's channels",
+    description: "List the caller's channels. Returns every channel the caller sees across their organizations (an OAuth application: the ones it was granted): the ones they are in and the public ones they may join, minus the archived ones and the organizations that withdrew their right to the discussions. All at once: nextCursor is never present. (GET /me/chat-channels) Answers {data}: the whole list.",
+    inputSchema: {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    operationId: "getMeChatChannels",
+    method: "GET",
+    path: "/me/chat-channels",
+    write: false,
+    call: (myle, _a, signal) => page(myle.me.chatChannels.getMe({ signal })),
+  },
+  {
+    name: "get_me_chat_channel",
+    title: "Get a channel",
+    description: "Get a channel. Returns a channel, its members and the caller's own membership. A public channel may be read without being in it; a secret one the caller is not in is a 404. (GET /me/chat-channels/{chatChannelId}) Answers {etag, data}. Errors to act on: chat.channel.access-required (403).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "chatChannelId": {
+          "type": "string",
+          "description": "The chatChannel's id (chatChannel_<uuid>)"
+        }
+      },
+      "required": [
+        "chatChannelId"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    operationId: "getMeChatChannel",
+    method: "GET",
+    path: "/me/chat-channels/{chatChannelId}",
+    write: false,
+    call: (myle, a, signal) => single(myle.me.chatChannels.getMeChatChannel(id(a, 'chatChannelId'), { signal })),
+  },
+  {
+    name: "update_me_chat_channel",
+    title: "Edit a channel",
+    description: "Edit a channel. Changes the members sent (a JSON merge patch): the name, the topic (null clears it), whether guests may be invited. A channel administrator, or on a public channel a member who manages the organization's channels. The members are told live. (PATCH /me/chat-channels/{chatChannelId}) Answers {etag, data}. Errors to act on: chat.channel.admin-required (403), chat.channel.default-channel (409), chat.channel.name-taken (409), chat.channel.archived (409), core.validation-failed (422).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "chatChannelId": {
+          "type": "string",
+          "description": "The chatChannel's id (chatChannel_<uuid>)"
+        },
+        "name": {
+          "description": "The new name, 1 to 60 characters, unique among the organization's live channels; null is refused",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "topic": {
+          "description": "The new topic; null (or an empty text) clears it",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "allowExternal": {
+          "description": "Whether external guests may be invited; null is refused",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "chatChannelId"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    operationId: "updateMeChatChannel",
+    method: "PATCH",
+    path: "/me/chat-channels/{chatChannelId}",
+    write: true,
+    call: (myle, a, signal) => single(myle.me.chatChannels.updateMe(id(a, 'chatChannelId'), params(a, ["name", "topic", "allowExternal"]), { signal })),
+  },
+  {
+    name: "archive_chat_channel",
+    title: "Archive a channel",
+    description: "Archive a channel. Archives a channel: read only and out of the lists until it is restored. A channel administrator, or on a public channel a member who manages the organization's channels. The default channel is not archived. (POST /me/chat-channels/{chatChannelId}/archive) Answers {etag, data}. Errors to act on: chat.channel.admin-required (403), chat.channel.default-channel (409), core.idempotency-key-reused (422).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "chatChannelId": {
+          "type": "string",
+          "description": "The chatChannel's id (chatChannel_<uuid>)"
+        },
+        "idempotencyKey": {
+          "type": "string",
+          "description": "An Idempotency-Key, to make a retry of this exact call safe (one is generated otherwise)"
+        }
+      },
+      "required": [
+        "chatChannelId"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+    operationId: "archiveChatChannel",
+    method: "POST",
+    path: "/me/chat-channels/{chatChannelId}/archive",
+    write: true,
+    call: (myle, a, signal) => single(myle.me.chatChannels.archive(id(a, 'chatChannelId'), { signal, idempotencyKey: optional(a, 'idempotencyKey') })),
+  },
+  {
+    name: "unarchive_chat_channel",
+    title: "Restore an archived channel",
+    description: "Restore an archived channel. Restores an archived channel, under the same authorization as archiving it. Refused when a live channel took its name since. A channel that is not archived is answered as it is. (POST /me/chat-channels/{chatChannelId}/unarchive) Answers {etag, data}. Errors to act on: chat.channel.admin-required (403), chat.channel.name-taken (409), core.idempotency-key-reused (422).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "chatChannelId": {
+          "type": "string",
+          "description": "The chatChannel's id (chatChannel_<uuid>)"
+        },
+        "idempotencyKey": {
+          "type": "string",
+          "description": "An Idempotency-Key, to make a retry of this exact call safe (one is generated otherwise)"
+        }
+      },
+      "required": [
+        "chatChannelId"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+    operationId: "unarchiveChatChannel",
+    method: "POST",
+    path: "/me/chat-channels/{chatChannelId}/unarchive",
+    write: true,
+    call: (myle, a, signal) => single(myle.me.chatChannels.unarchive(id(a, 'chatChannelId'), { signal, idempotencyKey: optional(a, 'idempotencyKey') })),
+  },
+  {
+    name: "join_chat_channel",
+    title: "Join a public channel",
+    description: "Join a public channel. Joins a public channel of an organization the caller belongs to; « a rejoint le canal » is posted in it. Already a member: nothing happens. A secret channel is a 404 to someone who is not in it. (POST /me/chat-channels/{chatChannelId}/join) Answers {etag, data}. Errors to act on: chat.channel.archived (409), core.idempotency-key-reused (422).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "chatChannelId": {
+          "type": "string",
+          "description": "The chatChannel's id (chatChannel_<uuid>)"
+        },
+        "idempotencyKey": {
+          "type": "string",
+          "description": "An Idempotency-Key, to make a retry of this exact call safe (one is generated otherwise)"
+        }
+      },
+      "required": [
+        "chatChannelId"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+    operationId: "joinChatChannel",
+    method: "POST",
+    path: "/me/chat-channels/{chatChannelId}/join",
+    write: true,
+    call: (myle, a, signal) => single(myle.me.chatChannels.join(id(a, 'chatChannelId'), { signal, idempotencyKey: optional(a, 'idempotencyKey') })),
+  },
+  {
+    name: "leave_chat_channel",
+    title: "Leave a channel",
+    description: "Leave a channel. Leaves a channel; « a quitté le canal » is posted in it. The last member out archives it, and with no administrator left the earliest member becomes one. The default channel is not left. Allowed in an organization without a subscription. (POST /me/chat-channels/{chatChannelId}/leave) Errors to act on: chat.channel.join-required (403), chat.channel.default-channel (409), core.idempotency-key-reused (422).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "chatChannelId": {
+          "type": "string",
+          "description": "The chatChannel's id (chatChannel_<uuid>)"
+        },
+        "idempotencyKey": {
+          "type": "string",
+          "description": "An Idempotency-Key, to make a retry of this exact call safe (one is generated otherwise)"
+        }
+      },
+      "required": [
+        "chatChannelId"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+    operationId: "leaveChatChannel",
+    method: "POST",
+    path: "/me/chat-channels/{chatChannelId}/leave",
+    write: true,
+    call: (myle, a, signal) => done(myle.me.chatChannels.leave(id(a, 'chatChannelId'), { signal, idempotencyKey: optional(a, 'idempotencyKey') })),
+  },
+  {
+    name: "add_chat_channel_member",
+    title: "Add a member to a channel",
+    description: "Add a member to a channel. Adds a member of the channel's organization to it; « a rejoint le canal » is posted. On a public channel any member may add, on a secret one only an administrator. Someone who is not a member of the organization, or who blocked the caller, is left out without a word: the answer is the same. Already in: nothing happens. (PUT /me/chat-channels/{chatChannelId}/members/{userId}) Errors to act on: chat.channel.join-required (403), chat.channel.admin-required (403), chat.channel.archived (409).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "chatChannelId": {
+          "type": "string",
+          "description": "The chatChannel's id (chatChannel_<uuid>)"
+        },
+        "userId": {
+          "type": "string",
+          "description": "The user's id (user_<uuid>)"
+        }
+      },
+      "required": [
+        "chatChannelId",
+        "userId"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    operationId: "addChatChannelMember",
+    method: "PUT",
+    path: "/me/chat-channels/{chatChannelId}/members/{userId}",
+    write: true,
+    call: (myle, a, signal) => done(myle.me.chatChannels.members.add(id(a, 'chatChannelId'), id(a, 'userId'), { signal })),
+  },
+  {
+    name: "remove_chat_channel_member",
+    title: "Remove a member from a channel",
+    description: "Remove a member from a channel. Removes a member (a channel administrator), or the caller themselves (as leaving does). The default channel keeps its members. Taking oneself out stays allowed in an organization without a subscription. (DELETE /me/chat-channels/{chatChannelId}/members/{userId}) Errors to act on: chat.channel.join-required (403), chat.channel.admin-required (403), chat.channel.default-channel (409).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "chatChannelId": {
+          "type": "string",
+          "description": "The chatChannel's id (chatChannel_<uuid>)"
+        },
+        "userId": {
+          "type": "string",
+          "description": "The user's id (user_<uuid>)"
+        }
+      },
+      "required": [
+        "chatChannelId",
+        "userId"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
+    operationId: "removeChatChannelMember",
+    method: "DELETE",
+    path: "/me/chat-channels/{chatChannelId}/members/{userId}",
+    write: true,
+    call: (myle, a, signal) => done(myle.me.chatChannels.members.remove(id(a, 'chatChannelId'), id(a, 'userId'), { signal })),
+  },
+  {
+    name: "set_chat_channel_notification_level",
+    title: "Set the notification level of a channel",
+    description: "Set the notification level of a channel. Sets the caller's own level on a channel: ALL, MENTIONS (the default) or MUTED. Members only. (PUT /me/chat-channels/{chatChannelId}/notification-level) Answers {etag, data}. Errors to act on: chat.channel.join-required (403), core.validation-failed (422).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "chatChannelId": {
+          "type": "string",
+          "description": "The chatChannel's id (chatChannel_<uuid>)"
+        },
+        "level": {
+          "description": "ALL (every message), MENTIONS (what names the caller) or MUTED (nothing)",
+          "type": "string"
+        }
+      },
+      "required": [
+        "chatChannelId",
+        "level"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    operationId: "setChatChannelNotificationLevel",
+    method: "PUT",
+    path: "/me/chat-channels/{chatChannelId}/notification-level",
+    write: true,
+    call: (myle, a, signal) => single(myle.me.chatChannels.setNotificationLevel(id(a, 'chatChannelId'), params(a, ["level"]), { signal })),
+  },
+  {
+    name: "mark_chat_channel_read",
+    title: "Mark a channel read",
+    description: "Mark a channel read. Moves the caller's read mark up to a message (or an instant, now by default). Also clears the notifications of the mentions it covers, syncs the caller's other open sessions and moves their avatar in « Vu par » for the other members, live. The mark only moves forward. Members only; allowed in an organization without a subscription. (POST /me/chat-channels/{chatChannelId}/mark-read) Errors to act on: chat.channel.join-required (403), core.validation-failed (422), core.idempotency-key-reused (422).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "chatChannelId": {
+          "type": "string",
+          "description": "The chatChannel's id (chatChannel_<uuid>)"
+        },
+        "upToChatMessageId": {
+          "description": "The message the caller has read up to (chatMessage_<uuid>): everything written at or before it is read. Preferred to upTo, whose instants are cut to the second",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "upTo": {
+          "description": "The instant the caller has read up to (RFC 3339, UTC), when upToChatMessageId is absent; now when both are absent. The mark never moves back, nor past the server's clock",
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "idempotencyKey": {
+          "type": "string",
+          "description": "An Idempotency-Key, to make a retry of this exact call safe (one is generated otherwise)"
+        }
+      },
+      "required": [
+        "chatChannelId"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+    operationId: "markChatChannelRead",
+    method: "POST",
+    path: "/me/chat-channels/{chatChannelId}/mark-read",
+    write: true,
+    call: (myle, a, signal) => done(myle.me.chatChannels.markRead(id(a, 'chatChannelId'), params(a, ["upToChatMessageId", "upTo"]), { signal, idempotencyKey: optional(a, 'idempotencyKey') })),
+  },
+  {
+    name: "list_chat_channel_read_receipts",
+    title: "List who has read a channel",
+    description: "List who has read a channel. « Vu par »: the members who have opened the channel at least once, with their read mark, external guests included. Members only. All at once: nextCursor is never present. (GET /me/chat-channels/{chatChannelId}/read-receipts) Answers {data}: the whole list. Errors to act on: chat.channel.join-required (403).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "chatChannelId": {
+          "type": "string",
+          "description": "The chatChannel's id (chatChannel_<uuid>)"
+        }
+      },
+      "required": [
+        "chatChannelId"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    operationId: "listChatChannelReadReceipts",
+    method: "GET",
+    path: "/me/chat-channels/{chatChannelId}/read-receipts",
+    write: false,
+    call: (myle, a, signal) => page(myle.me.chatChannels.readReceipts.list(id(a, 'chatChannelId'), { signal })),
+  },
+  {
+    name: "list_chat_channel_activity",
+    title: "Count the messages per day",
+    description: "Count the messages per day. Returns, for each day of a window (Europe/Paris) that has messages, how many were written: the calendar of « Rechercher par dates ». The window defaults to the current month and is at most 13 months; q counts only the messages that contain it. The days with no message are absent. All at once: nextCursor is never present. (GET /me/chat-channels/{chatChannelId}/activity) Answers {data}: the whole list. Errors to act on: chat.channel.access-required (403), core.validation-failed (422).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "chatChannelId": {
+          "type": "string",
+          "description": "The chatChannel's id (chatChannel_<uuid>)"
+        },
+        "from": {
+          "description": "The first day of the window (YYYY-MM-DD, Europe/Paris); the first of the current month when absent",
+          "type": "string",
+          "format": "date"
+        },
+        "to": {
+          "description": "The last day of the window; a month after from when absent, at most 13 months after it",
+          "type": "string",
+          "format": "date"
+        },
+        "q": {
+          "description": "Count only the messages whose body contains this text, three characters at least",
+          "type": "string"
+        }
+      },
+      "required": [
+        "chatChannelId"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    operationId: "listChatChannelActivity",
+    method: "GET",
+    path: "/me/chat-channels/{chatChannelId}/activity",
+    write: false,
+    call: (myle, a, signal) => page(myle.me.chatChannels.activity.list(id(a, 'chatChannelId'), params(a, ["from", "to", "q"]), { signal })),
+  },
+  {
+    name: "list_chat_document_references",
+    title: "Search the documents a message may refer to",
+    description: "Search the documents a message may refer to. The composer's `#` autocomplete: the organization's documents (invoices, quotations, customers…) whose title contains q (two characters at least; below, nothing is searched), restricted to what the caller could open themselves (their rights, their tag scope, the plan). A member who may open none of them gets an empty list. External guests have no access to the organization's documents, so they cannot call this. All at once: nextCursor is never present. (GET /organizations/{id}/chat-document-references) Answers {data}: the whole list. Errors to act on: core.not-found (404), core.validation-failed (422).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "organizationId": {
+          "type": "string",
+          "description": "The organization's id (organization_<uuid>)"
+        },
+        "q": {
+          "description": "The text to look for in the titles, two characters at least",
+          "type": "string"
+        },
+        "limit": {
+          "description": "How many to return, 10 by default, 25 at most",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 25
+        }
+      },
+      "required": [
+        "organizationId",
+        "q"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    operationId: "listChatDocumentReferences",
+    method: "GET",
+    path: "/organizations/{id}/chat-document-references",
+    write: false,
+    call: (myle, a, signal) => page(myle.organization(id(a, 'organizationId')).chatDocumentReferences.list(params(a, ["q", "limit"]), { signal })),
+  },
+  {
+    name: "list_chat_messages",
+    title: "List a channel's messages",
+    description: "List a channel's messages. Returns a page of the channel's flow, the newest first; the replies of the threads are not in the flow (they are in the thread, and the root says how many there are). Windows, exclusive: none (the latest), cursor (the ones before), newerThan (the ones after, to catch up), around a message, from a day; or q, which searches. A page carries nextCursor (older, absent on the oldest) and newerCursor (newer, from its newest message). Who may read the channel may open it anywhere; a deleted message keeps its place, empty. (GET /me/chat-channels/{chatChannelId}/messages) Answers {etag, data}. Errors to act on: chat.channel.access-required (403), core.validation-failed (422).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "chatChannelId": {
+          "type": "string",
+          "description": "The chatChannel's id (chatChannel_<uuid>)"
+        },
+        "q": {
+          "description": "Search the channel's messages instead of reading its flow: the text to look for, three characters at least (below, the answer is empty). Exclusive with the other windows",
+          "type": "string"
+        },
+        "cursor": {
+          "description": "The nextCursor of the previous page: the messages before it. Exclusive with the other windows",
+          "type": "string"
+        },
+        "newerThan": {
+          "description": "The newerCursor of a page: the messages after it, the newest first, to catch up. Exclusive with the other windows",
+          "type": "string"
+        },
+        "around": {
+          "description": "A message (chatMessage_<uuid>): the page is the messages before it, it, and the messages after it, to open a quote, a result, a mention. A reply in a thread opens around its root. Exclusive with the other windows",
+          "type": "string"
+        },
+        "day": {
+          "description": "A day (YYYY-MM-DD, Europe/Paris): the page is the first messages of that day, from midnight. Exclusive with the other windows",
+          "type": "string",
+          "format": "date"
+        },
+        "limit": {
+          "description": "The page size, 50 by default, 100 at most",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        }
+      },
+      "required": [
+        "chatChannelId"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    operationId: "listChatMessages",
+    method: "GET",
+    path: "/me/chat-channels/{chatChannelId}/messages",
+    write: false,
+    call: (myle, a, signal) => single(myle.me.chatChannels.messages.listChat(id(a, 'chatChannelId'), params(a, ["q", "cursor", "newerThan", "around", "day", "limit"]), { signal })),
+  },
+  {
+    name: "create_chat_message",
+    title: "Write a message",
+    description: "Write a message. Writes a message in a channel the caller is a member of; the members are told live and by push, the unread counts move. In a thread when parentChatMessageId is sent. A message answers 201; the message this request's clientKey had already made answers 200 and sends nothing again, even if the channel was archived since. Send an Idempotency-Key to retry safely. (POST /me/chat-channels/{chatChannelId}/messages) Answers {etag, data}. Errors to act on: chat.channel.join-required (403), core.conflict (409), chat.channel.archived (409), core.validation-failed (422), core.idempotency-key-reused (422), chat.message.empty (422).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "chatChannelId": {
+          "type": "string",
+          "description": "The chatChannel's id (chatChannel_<uuid>)"
+        },
+        "body": {
+          "description": "The text, at most 4000 characters, with its inline tokens (@[u:<userId>], #[d:<type>:<id>])",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "parentChatMessageId": {
+          "description": "The root of the thread this message replies in (chatMessage_<uuid>), in this channel. A reply to a reply attaches to the root. The message then lives in the thread, not in the flow",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "replyToChatMessageId": {
+          "description": "The message this one quotes (chatMessage_<uuid>), in this channel; ignored when parentChatMessageId is sent: the thread says what one replies to",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "chatAttachmentIds": {
+          "description": "Uploaded files to attach (chatAttachment_<uuid>), at most ten, your own and not yet attached",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "clientKey": {
+          "description": "A key of the caller's own choosing, at most 80 characters, for an offline queue: the same key from the same member in this channel answers the message it made, with 200, and nothing is sent twice. It comes back on the message and on the live event, which is how the client recognizes its own",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "idempotencyKey": {
+          "type": "string",
+          "description": "An Idempotency-Key, to make a retry of this exact call safe (one is generated otherwise)"
+        }
+      },
+      "required": [
+        "chatChannelId"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+    operationId: "createChatMessage",
+    method: "POST",
+    path: "/me/chat-channels/{chatChannelId}/messages",
+    write: true,
+    call: (myle, a, signal) => single(myle.me.chatChannels.messages.createChat(id(a, 'chatChannelId'), params(a, ["body", "parentChatMessageId", "replyToChatMessageId", "chatAttachmentIds", "clientKey"]), { signal, idempotencyKey: optional(a, 'idempotencyKey') })),
+  },
+  {
+    name: "get_chat_message",
+    title: "Get a message",
+    description: "Get a message. Returns one message with everything a client needs to show it on its own (to open a link to it). A deleted message is a 404: it has nothing to show. (GET /me/chat-channels/{chatChannelId}/messages/{chatMessageId}) Answers {etag, data}. Errors to act on: chat.channel.access-required (403).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "chatChannelId": {
+          "type": "string",
+          "description": "The chatChannel's id (chatChannel_<uuid>)"
+        },
+        "chatMessageId": {
+          "type": "string",
+          "description": "The chatMessage's id (chatMessage_<uuid>)"
+        }
+      },
+      "required": [
+        "chatChannelId",
+        "chatMessageId"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    operationId: "getChatMessage",
+    method: "GET",
+    path: "/me/chat-channels/{chatChannelId}/messages/{chatMessageId}",
+    write: false,
+    call: (myle, a, signal) => single(myle.me.chatChannels.messages.getChat(id(a, 'chatChannelId'), id(a, 'chatMessageId'), { signal })),
+  },
+  {
+    name: "delete_chat_message",
+    title: "Delete a message",
+    description: "Delete a message. Deletes a message (its text is emptied, its files and mentions go): its sender, or a channel administrator. Refused for a service line, and for a message a journal note consigns (delete the note first). Answers the message as it stays, with isDeleted. The members are told live. (DELETE /me/chat-channels/{chatChannelId}/messages/{chatMessageId}) Answers {etag, data}. Errors to act on: chat.message.not-sender (403), chat.message.system-message (409), chat.message.consigned-in-journal (409).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "chatChannelId": {
+          "type": "string",
+          "description": "The chatChannel's id (chatChannel_<uuid>)"
+        },
+        "chatMessageId": {
+          "type": "string",
+          "description": "The chatMessage's id (chatMessage_<uuid>)"
+        }
+      },
+      "required": [
+        "chatChannelId",
+        "chatMessageId"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
+    operationId: "deleteChatMessage",
+    method: "DELETE",
+    path: "/me/chat-channels/{chatChannelId}/messages/{chatMessageId}",
+    write: true,
+    call: (myle, a, signal) => single(myle.me.chatChannels.messages.deleteChat(id(a, 'chatChannelId'), id(a, 'chatMessageId'), { signal })),
+  },
+  {
+    name: "update_chat_message",
+    title: "Edit a message",
+    description: "Edit a message. Replaces the text of the caller's own message, within fifteen minutes of writing it; the replaced text is kept as a revision (« modifié »), mentions and document references are read again, files may be added. The members are told live. (PATCH /me/chat-channels/{chatChannelId}/messages/{chatMessageId}) Answers {etag, data}. Errors to act on: chat.channel.join-required (403), chat.message.not-sender (403), chat.message.system-message (409), chat.message.deleted (409), chat.message.edit-window-expired (409), core.validation-failed (422), chat.message.empty (422).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "chatChannelId": {
+          "type": "string",
+          "description": "The chatChannel's id (chatChannel_<uuid>)"
+        },
+        "chatMessageId": {
+          "type": "string",
+          "description": "The chatMessage's id (chatMessage_<uuid>)"
+        },
+        "body": {
+          "description": "The new text, at most 4000 characters: required, a message keeps its text",
+          "type": "string"
+        },
+        "chatAttachmentIds": {
+          "description": "Uploaded files to ATTACH (chatAttachment_<uuid>), your own and not yet attached, ten at most in all",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "chatChannelId",
+        "chatMessageId",
+        "body"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    operationId: "updateChatMessage",
+    method: "PATCH",
+    path: "/me/chat-channels/{chatChannelId}/messages/{chatMessageId}",
+    write: true,
+    call: (myle, a, signal) => single(myle.me.chatChannels.messages.updateChat(id(a, 'chatChannelId'), id(a, 'chatMessageId'), params(a, ["body", "chatAttachmentIds"]), { signal })),
+  },
+  {
+    name: "add_chat_message_reaction",
+    title: "React to a message",
+    description: "React to a message. Adds the caller's reaction with this emoji to a message; asking again changes nothing. Members only. The members are told live. (PUT /me/chat-channels/{chatChannelId}/messages/{chatMessageId}/reactions/{reactionId}) Answers {etag, data}. Errors to act on: chat.channel.join-required (403), chat.reaction.invalid-emoji (422).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "chatChannelId": {
+          "type": "string",
+          "description": "The chatChannel's id (chatChannel_<uuid>)"
+        },
+        "chatMessageId": {
+          "type": "string",
+          "description": "The chatMessage's id (chatMessage_<uuid>)"
+        },
+        "reactionId": {
+          "type": "string",
+          "description": "The emoji, percent-encoded in the path: sixteen characters at most"
+        }
+      },
+      "required": [
+        "chatChannelId",
+        "chatMessageId",
+        "reactionId"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    operationId: "addChatMessageReaction",
+    method: "PUT",
+    path: "/me/chat-channels/{chatChannelId}/messages/{chatMessageId}/reactions/{reactionId}",
+    write: true,
+    call: (myle, a, signal) => single(myle.me.chatChannels.messages.reactions.addChatMessage(id(a, 'chatChannelId'), id(a, 'chatMessageId'), id(a, 'reactionId'), { signal })),
+  },
+  {
+    name: "remove_chat_message_reaction",
+    title: "Take back a reaction to a message",
+    description: "Take back a reaction to a message. Removes the caller's reaction with this emoji from a message; one that was not there changes nothing. (DELETE /me/chat-channels/{chatChannelId}/messages/{chatMessageId}/reactions/{reactionId}) Answers {etag, data}. Errors to act on: chat.channel.join-required (403), chat.reaction.invalid-emoji (422).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "chatChannelId": {
+          "type": "string",
+          "description": "The chatChannel's id (chatChannel_<uuid>)"
+        },
+        "chatMessageId": {
+          "type": "string",
+          "description": "The chatMessage's id (chatMessage_<uuid>)"
+        },
+        "reactionId": {
+          "type": "string",
+          "description": "The emoji, percent-encoded in the path: sixteen characters at most"
+        }
+      },
+      "required": [
+        "chatChannelId",
+        "chatMessageId",
+        "reactionId"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
+    operationId: "removeChatMessageReaction",
+    method: "DELETE",
+    path: "/me/chat-channels/{chatChannelId}/messages/{chatMessageId}/reactions/{reactionId}",
+    write: true,
+    call: (myle, a, signal) => single(myle.me.chatChannels.messages.reactions.removeChatMessage(id(a, 'chatChannelId'), id(a, 'chatMessageId'), id(a, 'reactionId'), { signal })),
+  },
+  {
+    name: "report_chat_message",
+    title: "Report a message",
+    description: "Report a message. Reports another person's message (not a deleted one, not a service line): it disappears from the caller's own reads, and Myle's team and the channel's administrators are told by e-mail. Reporting the same message again changes nothing. Allowed in an archived channel and in an organization without a subscription. (POST /me/chat-channels/{chatChannelId}/messages/{chatMessageId}/report) Errors to act on: chat.channel.join-required (403), core.validation-failed (422), core.idempotency-key-reused (422), chat.message.own-message (422).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "chatChannelId": {
+          "type": "string",
+          "description": "The chatChannel's id (chatChannel_<uuid>)"
+        },
+        "chatMessageId": {
+          "type": "string",
+          "description": "The chatMessage's id (chatMessage_<uuid>)"
+        },
+        "reason": {
+          "description": "SPAM, ABUSE or OTHER",
+          "type": "string"
+        },
+        "comment": {
+          "description": "What the reporter adds, 500 characters at most",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "idempotencyKey": {
+          "type": "string",
+          "description": "An Idempotency-Key, to make a retry of this exact call safe (one is generated otherwise)"
+        }
+      },
+      "required": [
+        "chatChannelId",
+        "chatMessageId",
+        "reason"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+    operationId: "reportChatMessage",
+    method: "POST",
+    path: "/me/chat-channels/{chatChannelId}/messages/{chatMessageId}/report",
+    write: true,
+    call: (myle, a, signal) => done(myle.me.chatChannels.messages.reportChat(id(a, 'chatChannelId'), id(a, 'chatMessageId'), params(a, ["reason", "comment"]), { signal, idempotencyKey: optional(a, 'idempotencyKey') })),
+  },
+  {
+    name: "get_chat_message_link_preview",
+    title: "Get the card of a link in a message",
+    description: "Get the card of a link in a message. Returns the card (Open Graph, Twitter card) of an external link posted in a message, computed on demand and cached by address. The link must stand in the body of the message: the server only fetches links actually posted in a channel the caller can read. 204 when there is nothing to show; 429 at the rate limit. Neither is a failure for a client: without a card the link stays bare. (GET /me/chat-channels/{chatChannelId}/messages/{chatMessageId}/link-preview) Answers {etag, data}.",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "chatChannelId": {
+          "type": "string",
+          "description": "The chatChannel's id (chatChannel_<uuid>)"
+        },
+        "chatMessageId": {
+          "type": "string",
+          "description": "The chatMessage's id (chatMessage_<uuid>)"
+        },
+        "url": {
+          "description": "The link, as it stands in the message",
+          "type": "string"
+        }
+      },
+      "required": [
+        "chatChannelId",
+        "chatMessageId",
+        "url"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    operationId: "getChatMessageLinkPreview",
+    method: "GET",
+    path: "/me/chat-channels/{chatChannelId}/messages/{chatMessageId}/link-preview",
+    write: false,
+    call: (myle, a, signal) => single(myle.me.chatChannels.messages.getChatLinkPreview(id(a, 'chatChannelId'), id(a, 'chatMessageId'), params(a, ["url"]), { signal })),
+  },
+  {
+    name: "get_chat_thread",
+    title: "Get a thread",
+    description: "Get a thread. Returns a thread: its root, then its replies, the oldest first (the last 500 at most). The id of a reply leads to its thread. A service line opens none. (GET /me/chat-channels/{chatChannelId}/messages/{chatMessageId}/thread) Answers {etag, data}. Errors to act on: chat.channel.access-required (403).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "chatChannelId": {
+          "type": "string",
+          "description": "The chatChannel's id (chatChannel_<uuid>)"
+        },
+        "chatMessageId": {
+          "type": "string",
+          "description": "The chatMessage's id (chatMessage_<uuid>)"
+        }
+      },
+      "required": [
+        "chatChannelId",
+        "chatMessageId"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    operationId: "getChatThread",
+    method: "GET",
+    path: "/me/chat-channels/{chatChannelId}/messages/{chatMessageId}/thread",
+    write: false,
+    call: (myle, a, signal) => single(myle.me.chatChannels.messages.getChatThread(id(a, 'chatChannelId'), id(a, 'chatMessageId'), { signal })),
+  },
+  {
+    name: "follow_chat_thread",
+    title: "Follow a thread",
+    description: "Follow a thread. Follows a thread: its replies count in the caller's unread and in the inbox. An explicit choice, which wins over the implicit follow (writing in it). Members only. (POST /me/chat-channels/{chatChannelId}/messages/{chatMessageId}/follow-thread) Errors to act on: chat.channel.join-required (403), chat.message.system-message (409), core.idempotency-key-reused (422).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "chatChannelId": {
+          "type": "string",
+          "description": "The chatChannel's id (chatChannel_<uuid>)"
+        },
+        "chatMessageId": {
+          "type": "string",
+          "description": "The chatMessage's id (chatMessage_<uuid>)"
+        },
+        "idempotencyKey": {
+          "type": "string",
+          "description": "An Idempotency-Key, to make a retry of this exact call safe (one is generated otherwise)"
+        }
+      },
+      "required": [
+        "chatChannelId",
+        "chatMessageId"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+    operationId: "followChatThread",
+    method: "POST",
+    path: "/me/chat-channels/{chatChannelId}/messages/{chatMessageId}/follow-thread",
+    write: true,
+    call: (myle, a, signal) => done(myle.me.chatChannels.messages.followChatThread(id(a, 'chatChannelId'), id(a, 'chatMessageId'), { signal, idempotencyKey: optional(a, 'idempotencyKey') })),
+  },
+  {
+    name: "unfollow_chat_thread",
+    title: "Stop following a thread",
+    description: "Stop following a thread. Stops following a thread, and stays out of it even after writing in it. Members only. (POST /me/chat-channels/{chatChannelId}/messages/{chatMessageId}/unfollow-thread) Errors to act on: chat.channel.join-required (403), chat.message.system-message (409), core.idempotency-key-reused (422).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "chatChannelId": {
+          "type": "string",
+          "description": "The chatChannel's id (chatChannel_<uuid>)"
+        },
+        "chatMessageId": {
+          "type": "string",
+          "description": "The chatMessage's id (chatMessage_<uuid>)"
+        },
+        "idempotencyKey": {
+          "type": "string",
+          "description": "An Idempotency-Key, to make a retry of this exact call safe (one is generated otherwise)"
+        }
+      },
+      "required": [
+        "chatChannelId",
+        "chatMessageId"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+    operationId: "unfollowChatThread",
+    method: "POST",
+    path: "/me/chat-channels/{chatChannelId}/messages/{chatMessageId}/unfollow-thread",
+    write: true,
+    call: (myle, a, signal) => done(myle.me.chatChannels.messages.unfollowChatThread(id(a, 'chatChannelId'), id(a, 'chatMessageId'), { signal, idempotencyKey: optional(a, 'idempotencyKey') })),
+  },
+  {
+    name: "mark_chat_thread_read",
+    title: "Mark a thread read",
+    description: "Mark a thread read. Moves the caller's read mark of a thread up to a message of it (or an instant, now by default). Also clears the notifications of the mentions it covers and syncs the caller's other open sessions, live. Members only. (POST /me/chat-channels/{chatChannelId}/messages/{chatMessageId}/mark-thread-read) Errors to act on: chat.channel.join-required (403), chat.message.system-message (409), core.validation-failed (422), core.idempotency-key-reused (422).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "chatChannelId": {
+          "type": "string",
+          "description": "The chatChannel's id (chatChannel_<uuid>)"
+        },
+        "chatMessageId": {
+          "type": "string",
+          "description": "The chatMessage's id (chatMessage_<uuid>)"
+        },
+        "upToChatMessageId": {
+          "description": "The message the caller has read up to (chatMessage_<uuid>): everything written at or before it is read. Preferred to upTo, whose instants are cut to the second",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "upTo": {
+          "description": "The instant the caller has read up to (RFC 3339, UTC), when upToChatMessageId is absent; now when both are absent. The mark never moves back, nor past the server's clock",
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "idempotencyKey": {
+          "type": "string",
+          "description": "An Idempotency-Key, to make a retry of this exact call safe (one is generated otherwise)"
+        }
+      },
+      "required": [
+        "chatChannelId",
+        "chatMessageId"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+    operationId: "markChatThreadRead",
+    method: "POST",
+    path: "/me/chat-channels/{chatChannelId}/messages/{chatMessageId}/mark-thread-read",
+    write: true,
+    call: (myle, a, signal) => done(myle.me.chatChannels.messages.markChatThreadRead(id(a, 'chatChannelId'), id(a, 'chatMessageId'), params(a, ["upToChatMessageId", "upTo"]), { signal, idempotencyKey: optional(a, 'idempotencyKey') })),
+  },
+  {
+    name: "delete_chat_attachment",
+    title: "Cancel an upload",
+    description: "Cancel an upload. Deletes an upload that no message sent yet, and its file, so that its bytes stop counting against the storage quota. Only the member who uploaded it may; an attachment a message sent is never deleted here (it goes with its message), and answers 404 like one that does not exist. (DELETE /me/chat-channels/{chatChannelId}/attachments/{chatAttachmentId}) Errors to act on: chat.channel.access-required (403), chat.channel.join-required (403).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "chatChannelId": {
+          "type": "string",
+          "description": "The chatChannel's id (chatChannel_<uuid>)"
+        },
+        "chatAttachmentId": {
+          "type": "string",
+          "description": "The chatAttachment's id (chatAttachment_<uuid>)"
+        }
+      },
+      "required": [
+        "chatChannelId",
+        "chatAttachmentId"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
+    operationId: "deleteChatAttachment",
+    method: "DELETE",
+    path: "/me/chat-channels/{chatChannelId}/attachments/{chatAttachmentId}",
+    write: true,
+    call: (myle, a, signal) => done(myle.me.chatChannels.attachments.deleteChat(id(a, 'chatChannelId'), id(a, 'chatAttachmentId'), { signal })),
+  },
+  {
+    name: "get_chat_attachment_transcript",
+    title: "Read the transcript of a voice note",
+    description: "Read the transcript of a voice note. Reads the transcript of an audio attachment as it stands, without starting anything. (GET /me/chat-channels/{chatChannelId}/attachments/{chatAttachmentId}/transcript) Answers {etag, data}. Errors to act on: chat.channel.access-required (403), chat.channel.join-required (403), chat.attachment.no-transcript (404).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "chatChannelId": {
+          "type": "string",
+          "description": "The chatChannel's id (chatChannel_<uuid>)"
+        },
+        "chatAttachmentId": {
+          "type": "string",
+          "description": "The chatAttachment's id (chatAttachment_<uuid>)"
+        }
+      },
+      "required": [
+        "chatChannelId",
+        "chatAttachmentId"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    operationId: "getChatAttachmentTranscript",
+    method: "GET",
+    path: "/me/chat-channels/{chatChannelId}/attachments/{chatAttachmentId}/transcript",
+    write: false,
+    call: (myle, a, signal) => single(myle.me.chatChannels.attachments.getChatTranscript(id(a, 'chatChannelId'), id(a, 'chatAttachmentId'), { signal })),
+  },
+  {
+    name: "request_chat_attachment_transcript",
+    title: "Transcribe a voice note",
+    description: "Transcribe a voice note. Starts the transcription of an audio attachment, or answers where it is: PENDING while the speech-to-text service runs (read it with GET until DONE), DONE with the text, FAILED to ask again. Any member of the channel may ask, and it never runs twice for the same file, whoever asks. (POST /me/chat-channels/{chatChannelId}/attachments/{chatAttachmentId}/transcript) Answers {etag, data}. Errors to act on: chat.channel.access-required (403), chat.channel.join-required (403), chat.attachment.demo-read-only (403), chat.attachment.expired (410), core.idempotency-key-reused (422), chat.attachment.not-audio (422), core.unavailable (503).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "chatChannelId": {
+          "type": "string",
+          "description": "The chatChannel's id (chatChannel_<uuid>)"
+        },
+        "chatAttachmentId": {
+          "type": "string",
+          "description": "The chatAttachment's id (chatAttachment_<uuid>)"
+        },
+        "idempotencyKey": {
+          "type": "string",
+          "description": "An Idempotency-Key, to make a retry of this exact call safe (one is generated otherwise)"
+        }
+      },
+      "required": [
+        "chatChannelId",
+        "chatAttachmentId"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+    operationId: "requestChatAttachmentTranscript",
+    method: "POST",
+    path: "/me/chat-channels/{chatChannelId}/attachments/{chatAttachmentId}/transcript",
+    write: true,
+    call: (myle, a, signal) => single(myle.me.chatChannels.attachments.requestChatTranscript(id(a, 'chatChannelId'), id(a, 'chatAttachmentId'), { signal, idempotencyKey: optional(a, 'idempotencyKey') })),
+  },
+  {
+    name: "rotate_chat_attachment",
+    title: "Rotate a photo of a message",
+    description: "Rotate a photo of a message. Rotates the photo of a message, clockwise by 1 to 3 quarter turns: the rewritten image replaces the original for everybody, under a new URL, and the channel's members are told live, like an edit (so is the journal note that consigns the message). Only the message's sender or a channel administrator. A photo is a JPEG, PNG or WebP image that a message sent. Send an Idempotency-Key to retry safely: each call without one turns the photo again. (POST /me/chat-channels/{chatChannelId}/attachments/{chatAttachmentId}/rotate) Answers {etag, data}. Errors to act on: chat.channel.access-required (403), chat.channel.join-required (403), chat.attachment.not-sender (403), chat.attachment.shared-demo-asset (409), chat.attachment.changed (409), chat.attachment.expired (410), core.validation-failed (422), core.idempotency-key-reused (422), core.bad-gateway (502), core.unavailable (503).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "chatChannelId": {
+          "type": "string",
+          "description": "The chatChannel's id (chatChannel_<uuid>)"
+        },
+        "chatAttachmentId": {
+          "type": "string",
+          "description": "The chatAttachment's id (chatAttachment_<uuid>)"
+        },
+        "quarterTurns": {
+          "description": "How many quarter turns clockwise: 1 (90°), 2 (180°) or 3 (270°)",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3
+        },
+        "idempotencyKey": {
+          "type": "string",
+          "description": "An Idempotency-Key, to make a retry of this exact call safe (one is generated otherwise)"
+        }
+      },
+      "required": [
+        "chatChannelId",
+        "chatAttachmentId",
+        "quarterTurns"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+    operationId: "rotateChatAttachment",
+    method: "POST",
+    path: "/me/chat-channels/{chatChannelId}/attachments/{chatAttachmentId}/rotate",
+    write: true,
+    call: (myle, a, signal) => single(myle.me.chatChannels.attachments.rotateChat(id(a, 'chatChannelId'), id(a, 'chatAttachmentId'), params(a, ["quarterTurns"]), { signal, idempotencyKey: optional(a, 'idempotencyKey') })),
+  },
+  {
+    name: "set_me_presence",
+    title: "Declare a device's presence",
+    description: "Declare a device's presence. The heartbeat of a client: the state of the person at this device, once a minute while the app is in the foreground, and OFFLINE at once when it hides. The server guesses nothing: the presence is declared, and a device not heard for 90 seconds is not there any more. Only a transition (the state, or whether a push would reach them, as seen across all their devices) is told to the others, as `presence.changed`. At most 20 devices are kept per person. The answer is deliberately empty: it is the most frequent call of the API. (PUT /me/presence) Errors to act on: core.validation-failed (422).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "state": {
+          "description": "ACTIVE (the person is there), IDLE (the app is open, they are not), OFFLINE (the farewell, as the app hides)",
+          "type": "string"
+        },
+        "deviceKey": {
+          "description": "Identifies the tab (web) or the device (mobile): what lets a sleeping phone not switch the desktop off. At most 64 characters",
+          "type": "string"
+        },
+        "deviceType": {
+          "description": "DESKTOP or MOBILE, or absent",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "pushEnabled": {
+          "description": "Mobile only: whether the operating system lets the app notify. It is written on the device named by `X-MyleApp-Device-Id`",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "state",
+        "deviceKey"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    operationId: "setMePresence",
+    method: "PUT",
+    path: "/me/presence",
+    write: true,
+    call: (myle, a, signal) => done(myle.me.presence.setMe(params(a, ["state", "deviceKey", "deviceType", "pushEnabled"]), { signal })),
+  },
+  {
+    name: "get_me_presence_settings",
+    title: "Get the caller's presence settings",
+    description: "Get the caller's presence settings. Whether the caller shows their status to the others (« Ne pas afficher mon statut »). (GET /me/presence/settings) Answers {etag, data}.",
+    inputSchema: {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    operationId: "getMePresenceSettings",
+    method: "GET",
+    path: "/me/presence/settings",
+    write: false,
+    call: (myle, _a, signal) => single(myle.me.presence.getMeSettings({ signal })),
+  },
+  {
+    name: "update_me_presence_settings",
+    title: "Change the caller's presence settings",
+    description: "Change the caller's presence settings. Hides or shows the caller's status (a JSON merge patch). It applies to every organization at once, never to one: nobody hides by halves. Hiding puts the status out for the others at once, as `presence.changed`. (PATCH /me/presence/settings) Answers {etag, data}. Errors to act on: core.validation-failed (422).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "isVisible": {
+          "description": "false to hide the caller's status from the others, true to show it",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    operationId: "updateMePresenceSettings",
+    method: "PATCH",
+    path: "/me/presence/settings",
+    write: true,
+    call: (myle, a, signal) => single(myle.me.presence.updateMeSettings(params(a, ["isVisible"]), { signal })),
+  },
+  {
+    name: "get_organization_presence",
+    title: "Get who is there in an organization",
+    description: "Get who is there in an organization. The state of every member who has declared a device, in one read per opening of the discussions; the changes then arrive on the stream as `presence.changed`. Carried by the right to use the discussions, the one that opens the screens these dots are shown on. (GET /organizations/{id}/presence · requires CHAT_ACCESS) Answers {etag, data}. Errors to act on: auth.right.missing (403), core.not-found (404).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "organizationId": {
+          "type": "string",
+          "description": "The organization's id (organization_<uuid>)"
+        }
+      },
+      "required": [
+        "organizationId"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    operationId: "getOrganizationPresence",
+    method: "GET",
+    path: "/organizations/{id}/presence",
+    write: false,
+    call: (myle, a, signal) => single(myle.organization(id(a, 'organizationId')).presence.getOrganization({ signal })),
+  },
+  {
+    name: "signal_chat_typing",
+    title: "Say the caller is typing in a channel",
+    description: "Say the caller is typing in a channel. « X écrit… »: tells the other members, live, as `chat-channel.typing`, that the caller is typing. A client sends it at most once every three seconds while someone types, and a member forgets it four seconds later. Nothing is stored but the caller's activity in the channel (what the `@ici` mention, « the people who are here », reads). Members only, external guests included; allowed in an archived channel and in an organization without a subscription. (POST /me/chat-channels/{chatChannelId}/typing) Errors to act on: chat.channel.join-required (403), chat.channel.access-required (403), core.idempotency-key-reused (422).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "chatChannelId": {
+          "type": "string",
+          "description": "The chatChannel's id (chatChannel_<uuid>)"
+        },
+        "idempotencyKey": {
+          "type": "string",
+          "description": "An Idempotency-Key, to make a retry of this exact call safe (one is generated otherwise)"
+        }
+      },
+      "required": [
+        "chatChannelId"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+    operationId: "signalChatTyping",
+    method: "POST",
+    path: "/me/chat-channels/{chatChannelId}/typing",
+    write: true,
+    call: (myle, a, signal) => done(myle.me.chatChannels.signalChatTyping(id(a, 'chatChannelId'), { signal, idempotencyKey: optional(a, 'idempotencyKey') })),
   },
 ];

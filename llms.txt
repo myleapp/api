@@ -232,6 +232,27 @@ The organization's delivery notes: the goods handed to a customer, with the lots
 - `GET /organizations/{id}/delivery-modes` (listDeliveryModes): List the delivery modes.
 - `GET /organizations/{id}/delivery-modes/{deliveryModeId}` (getDeliveryMode): Get a delivery mode.
 
+### Journal
+
+The organization's shared logbook: dated notes written or consigned from a chat message, their tags, reactions, pins, revisions, and who has read the journal.
+
+- `GET /organizations/{id}/journal-notes` (listJournalNotes): List the journal's notes.
+- `POST /organizations/{id}/journal-notes` (createJournalNote): File a note in the journal.
+- `GET /organizations/{id}/journal-notes/pinned` (listPinnedJournalNotes): List the pinned notes.
+- `GET /organizations/{id}/journal-notes/tags` (listJournalNoteTags): List the journal's tags.
+- `GET /organizations/{id}/journal-notes/activity` (listJournalNoteActivity): Count the notes per day.
+- `GET /organizations/{id}/journal-notes/read-receipts` (listJournalReadReceipts): List who has read the journal.
+- `POST /organizations/{id}/journal-notes/mark-read` (markJournalRead): Mark the journal read.
+- `GET /organizations/{id}/journal-notes/{journalNoteId}` (getJournalNote): Get a journal note.
+- `DELETE /organizations/{id}/journal-notes/{journalNoteId}` (deleteJournalNote): Delete a journal note.
+- `PATCH /organizations/{id}/journal-notes/{journalNoteId}` (updateJournalNote): Edit a journal note.
+- `POST /organizations/{id}/journal-notes/{journalNoteId}/pin` (pinJournalNote): Pin a journal note.
+- `POST /organizations/{id}/journal-notes/{journalNoteId}/unpin` (unpinJournalNote): Unpin a journal note.
+- `GET /organizations/{id}/journal-notes/{journalNoteId}/revisions` (listJournalNoteRevisions): List a journal note's prior versions.
+- `PUT /organizations/{id}/journal-notes/{journalNoteId}/reactions/{reactionId}` (addJournalNoteReaction): React to a journal note.
+- `DELETE /organizations/{id}/journal-notes/{journalNoteId}/reactions/{reactionId}` (removeJournalNoteReaction): Take back a reaction to a journal note.
+- `GET /me/journal/unread-summary` (getJournalUnreadSummary): Count what the caller has not read in the journals.
+
 ### E-invoicing
 
 E-invoicing through the organization's approved platform (SuperPDP): its connection and address, a customer's routing, the e-invoice of an invoice, and the e-invoices suppliers send.
@@ -272,3 +293,95 @@ The organization's Stripe account, its customers' SEPA mandates, the debit and t
 - `POST /organizations/{id}/invoices/{invoiceId}/debit` (debitInvoice): Debit an invoice by SEPA.
 - `POST /organizations/{id}/invoices/{invoiceId}/refund` (refundInvoice): Refund an invoice's Stripe payments.
 - `GET /organizations/{id}/invoices/{invoiceId}/payment-status` (getInvoicePaymentStatus): Get an invoice's payment status.
+
+### Accounting
+
+The organization's books, read only: the chart of accounts, the journal entries and their lines, the fiscal years, the trial balance, the general ledger, the financial statements, the VAT return and declarations, the FEC.
+
+- `GET /organizations/{id}/chart-accounts` (listChartAccounts): List the chart of accounts.
+- `GET /organizations/{id}/chart-account-mappings` (listChartAccountMappings): List the account mappings.
+- `GET /organizations/{id}/journal-entries` (listJournalEntries): List the journal entries.
+- `GET /organizations/{id}/journal-entries/{journalEntryId}` (getJournalEntry): Get a journal entry.
+- `GET /organizations/{id}/journal-lines` (listJournalLines): List the journal lines.
+- `GET /organizations/{id}/fiscal-years` (listFiscalYears): List the fiscal years.
+- `GET /organizations/{id}/fiscal-years/{fiscalYearId}` (getFiscalYear): Get a fiscal year.
+- `GET /organizations/{id}/reports/trial-balance` (getTrialBalance): Get the trial balance.
+- `GET /organizations/{id}/reports/general-ledger` (getGeneralLedger): Get the general ledger of an account.
+- `GET /organizations/{id}/reports/financial-statements` (getFinancialStatements): Get the financial statements.
+- `GET /organizations/{id}/reports/vat-return` (getVatReturn): Get the VAT return.
+- `GET /organizations/{id}/reports/fec` (getFec): Get the FEC.
+- `GET /organizations/{id}/reports/ledger-integrity` (getLedgerIntegrity): Check the ledger's integrity.
+- `GET /organizations/{id}/vat-declarations` (listVatDeclarations): List a year's VAT declarations.
+- `GET /organizations/{id}/vat-declarations/{vatDeclarationId}` (getVatDeclaration): Get a VAT declaration.
+- `GET /organizations/{id}/vat-declarations/{vatDeclarationId}/box-sources` (getVatDeclarationBoxSources): Get the lines behind a box of a VAT declaration.
+- `GET /organizations/{id}/reports/invoice-accounting-export` (getInvoiceAccountingExport): Export a period's invoices for an accounting software.
+
+### Journal attachments
+
+The files of the logbook (« Journal de bord »): uploaded first, then sent with a note; the transcript of a voice note and the rotation of a photo.
+
+- `POST /organizations/{id}/journal-attachments` (uploadJournalAttachment): Upload a file to the logbook.
+- `DELETE /organizations/{id}/journal-attachments/{journalAttachmentId}` (deleteJournalAttachment): Cancel an upload.
+- `GET /organizations/{id}/journal-attachments/{journalAttachmentId}/transcript` (getJournalAttachmentTranscript): Read the transcript of a voice note.
+- `POST /organizations/{id}/journal-attachments/{journalAttachmentId}/transcript` (requestJournalAttachmentTranscript): Transcribe a voice note.
+- `POST /organizations/{id}/journal-attachments/{journalAttachmentId}/rotate` (rotateJournalAttachment): Rotate a photo of a note.
+
+### Chat
+
+The organization's discussions: channels and their members, messages, reactions, threads, search, the inbox, the unread counts and the people the caller blocked.
+
+- `GET /me/chat/unread-summary` (getMeChatUnreadSummary): Count what the caller has not read in the discussions.
+- `GET /me/chat/inbox` (getMeChatInbox): Get what is waiting for the caller.
+- `GET /me/chat-messages` (getMeChatMessages): Search the messages of all the caller's channels.
+- `GET /me/chat/blocked-users` (getMeChatBlockedUsers): List the people the caller blocked.
+- `PUT /me/chat/blocked-users/{userId}` (blockChatUser): Block a person.
+- `DELETE /me/chat/blocked-users/{userId}` (unblockChatUser): Unblock a person.
+- `GET /organizations/{id}/chat-channels` (listChatChannels): List the organization's channels.
+- `POST /organizations/{id}/chat-channels` (createChatChannel): Create a channel.
+- `GET /me/chat-channels` (getMeChatChannels): List the caller's channels.
+- `GET /me/chat-channels/{chatChannelId}` (getMeChatChannel): Get a channel.
+- `PATCH /me/chat-channels/{chatChannelId}` (updateMeChatChannel): Edit a channel.
+- `POST /me/chat-channels/{chatChannelId}/archive` (archiveChatChannel): Archive a channel.
+- `POST /me/chat-channels/{chatChannelId}/unarchive` (unarchiveChatChannel): Restore an archived channel.
+- `POST /me/chat-channels/{chatChannelId}/join` (joinChatChannel): Join a public channel.
+- `POST /me/chat-channels/{chatChannelId}/leave` (leaveChatChannel): Leave a channel.
+- `PUT /me/chat-channels/{chatChannelId}/members/{userId}` (addChatChannelMember): Add a member to a channel.
+- `DELETE /me/chat-channels/{chatChannelId}/members/{userId}` (removeChatChannelMember): Remove a member from a channel.
+- `PUT /me/chat-channels/{chatChannelId}/notification-level` (setChatChannelNotificationLevel): Set the notification level of a channel.
+- `POST /me/chat-channels/{chatChannelId}/mark-read` (markChatChannelRead): Mark a channel read.
+- `GET /me/chat-channels/{chatChannelId}/read-receipts` (listChatChannelReadReceipts): List who has read a channel.
+- `GET /me/chat-channels/{chatChannelId}/activity` (listChatChannelActivity): Count the messages per day.
+- `GET /organizations/{id}/chat-document-references` (listChatDocumentReferences): Search the documents a message may refer to.
+- `GET /me/chat-channels/{chatChannelId}/messages` (listChatMessages): List a channel's messages.
+- `POST /me/chat-channels/{chatChannelId}/messages` (createChatMessage): Write a message.
+- `GET /me/chat-channels/{chatChannelId}/messages/{chatMessageId}` (getChatMessage): Get a message.
+- `DELETE /me/chat-channels/{chatChannelId}/messages/{chatMessageId}` (deleteChatMessage): Delete a message.
+- `PATCH /me/chat-channels/{chatChannelId}/messages/{chatMessageId}` (updateChatMessage): Edit a message.
+- `PUT /me/chat-channels/{chatChannelId}/messages/{chatMessageId}/reactions/{reactionId}` (addChatMessageReaction): React to a message.
+- `DELETE /me/chat-channels/{chatChannelId}/messages/{chatMessageId}/reactions/{reactionId}` (removeChatMessageReaction): Take back a reaction to a message.
+- `POST /me/chat-channels/{chatChannelId}/messages/{chatMessageId}/report` (reportChatMessage): Report a message.
+- `GET /me/chat-channels/{chatChannelId}/messages/{chatMessageId}/link-preview` (getChatMessageLinkPreview): Get the card of a link in a message.
+- `GET /me/chat-channels/{chatChannelId}/messages/{chatMessageId}/thread` (getChatThread): Get a thread.
+- `POST /me/chat-channels/{chatChannelId}/messages/{chatMessageId}/follow-thread` (followChatThread): Follow a thread.
+- `POST /me/chat-channels/{chatChannelId}/messages/{chatMessageId}/unfollow-thread` (unfollowChatThread): Stop following a thread.
+- `POST /me/chat-channels/{chatChannelId}/messages/{chatMessageId}/mark-thread-read` (markChatThreadRead): Mark a thread read.
+- `POST /me/chat-channels/{chatChannelId}/typing` (signalChatTyping): Say the caller is typing in a channel.
+
+### Chat attachments
+
+The files of the discussions: uploaded first, then sent with a message; the transcript of a voice note and the rotation of a photo.
+
+- `POST /me/chat-channels/{chatChannelId}/attachments` (uploadChatAttachment): Upload a file to a channel.
+- `DELETE /me/chat-channels/{chatChannelId}/attachments/{chatAttachmentId}` (deleteChatAttachment): Cancel an upload.
+- `GET /me/chat-channels/{chatChannelId}/attachments/{chatAttachmentId}/transcript` (getChatAttachmentTranscript): Read the transcript of a voice note.
+- `POST /me/chat-channels/{chatChannelId}/attachments/{chatAttachmentId}/transcript` (requestChatAttachmentTranscript): Transcribe a voice note.
+- `POST /me/chat-channels/{chatChannelId}/attachments/{chatAttachmentId}/rotate` (rotateChatAttachment): Rotate a photo of a message.
+
+### Presence
+
+Who is there: what the caller declares of their devices, whether they show their status, and the presence of an organization's members.
+
+- `PUT /me/presence` (setMePresence): Declare a device's presence.
+- `GET /me/presence/settings` (getMePresenceSettings): Get the caller's presence settings.
+- `PATCH /me/presence/settings` (updateMePresenceSettings): Change the caller's presence settings.
+- `GET /organizations/{id}/presence` (getOrganizationPresence): Get who is there in an organization.

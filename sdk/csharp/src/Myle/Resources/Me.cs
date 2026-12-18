@@ -20,6 +20,11 @@ public sealed class Me
     {
         _http = http;
         ApiKeys = new MyApiKeys(http);
+        Journal = new MyJournal(http);
+        Chat = new MyChat(http);
+        ChatMessages = new MyChatMessages(http);
+        ChatChannels = new MyChatChannels(http);
+        Presence = new MyPresence(http);
     }
 
     /// <summary>
@@ -27,6 +32,36 @@ public sealed class Me
     /// rights. Managed with a signed-in session only. <c>/me/api-keys</c>.
     /// </summary>
     public MyApiKeys ApiKeys { get; }
+
+    /// <summary>
+    /// The organization's shared logbook: dated notes written or consigned from a chat message, their tags, reactions,
+    /// pins, revisions, and who has read the journal. <c>/me/journal</c>.
+    /// </summary>
+    public MyJournal Journal { get; }
+
+    /// <summary>
+    /// The organization's discussions: channels and their members, messages, reactions, threads, search, the inbox, the
+    /// unread counts and the people the caller blocked. <c>/me/chat</c>.
+    /// </summary>
+    public MyChat Chat { get; }
+
+    /// <summary>
+    /// The organization's discussions: channels and their members, messages, reactions, threads, search, the inbox, the
+    /// unread counts and the people the caller blocked. <c>/me/chat-messages</c>.
+    /// </summary>
+    public MyChatMessages ChatMessages { get; }
+
+    /// <summary>
+    /// The organization's discussions: channels and their members, messages, reactions, threads, search, the inbox, the
+    /// unread counts and the people the caller blocked. <c>/me/chat-channels</c>.
+    /// </summary>
+    public MyChatChannels ChatChannels { get; }
+
+    /// <summary>
+    /// Who is there: what the caller declares of their devices, whether they show their status, and the presence of an
+    /// organization's members. <c>/me/presence</c>.
+    /// </summary>
+    public MyPresence Presence { get; }
 
     /// <inheritdoc cref="GetAsync(RequestOptions, CancellationToken)"/>
     public Task<User> GetAsync(CancellationToken cancellationToken = default) =>
