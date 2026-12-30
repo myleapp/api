@@ -30,7 +30,12 @@ src/main/scala/fr/myleapp/myle/resources/DeliveryNoteStatusHistory.scala
 src/main/scala/fr/myleapp/myle/resources/DeliveryNotes.scala
 src/main/scala/fr/myleapp/myle/resources/Einvoices.scala
 src/main/scala/fr/myleapp/myle/resources/EinvoicingResource.scala
+src/main/scala/fr/myleapp/myle/resources/ExpenseClaimants.scala
+src/main/scala/fr/myleapp/myle/resources/ExpenseReimbursements.scala
+src/main/scala/fr/myleapp/myle/resources/Expenses.scala
 src/main/scala/fr/myleapp/myle/resources/FiscalYears.scala
+src/main/scala/fr/myleapp/myle/resources/InboundMail.scala
+src/main/scala/fr/myleapp/myle/resources/InboundMailSenders.scala
 src/main/scala/fr/myleapp/myle/resources/IncomingEinvoices.scala
 src/main/scala/fr/myleapp/myle/resources/InvoiceCorrectableInvoices.scala
 src/main/scala/fr/myleapp/myle/resources/InvoiceCreditNotes.scala
@@ -44,6 +49,9 @@ src/main/scala/fr/myleapp/myle/resources/JournalNoteReactions.scala
 src/main/scala/fr/myleapp/myle/resources/JournalNoteRevisions.scala
 src/main/scala/fr/myleapp/myle/resources/JournalNotes.scala
 src/main/scala/fr/myleapp/myle/resources/Me.scala
+src/main/scala/fr/myleapp/myle/resources/Mileage.scala
+src/main/scala/fr/myleapp/myle/resources/MileageTrips.scala
+src/main/scala/fr/myleapp/myle/resources/MileageVehicles.scala
 src/main/scala/fr/myleapp/myle/resources/MyApiKeys.scala
 src/main/scala/fr/myleapp/myle/resources/MyChat.scala
 src/main/scala/fr/myleapp/myle/resources/MyChatBlockedUsers.scala

@@ -1001,6 +1001,210 @@ final case class ListDeliveryModesParams(
   private[myle] def toQuery: List[(String, String)] = Request.query("includeInactive" -> includeInactive)
 }
 
+/** The query parameters of `listExpenses` (GET /organizations/{id}/expenses).
+  *
+  * @param status Expenses of one of these statuses (repeat it for several): DRAFT, REVIEW, APPROVED, REFUSED
+  * @param q Text searched in the supplier, the invoice number, the motif, the file name, the author's name and the
+  *   total (accents and case ignored)
+  * @param supplierName Expenses whose supplier's name contains this (accents and case ignored)
+  * @param invoiceNumber Expenses whose invoice number contains this
+  * @param invoiceDateFrom Invoices dated on or after this day (YYYY-MM-DD)
+  * @param invoiceDateTo Invoices dated on or before this day (YYYY-MM-DD)
+  * @param dueDateFrom Invoices due on or after this day (YYYY-MM-DD)
+  * @param dueDateTo Invoices due on or before this day (YYYY-MM-DD)
+  * @param createdAtFrom Expenses made on or after this day (YYYY-MM-DD, UTC)
+  * @param createdAtTo Expenses made on or before this day (YYYY-MM-DD, UTC)
+  * @param createdBy Expenses made by this person or robot (user_<uuid>, robot_<uuid>)
+  * @param importId The expenses of one import (expenseImport_<uuid>); with sort=createdAt, in the order of the
+  *   documents sent and of their pages
+  * @param sort -createdAt (the default, the newest first), createdAt, invoiceDate, dueDate, total or supplierName;
+  *   with a leading - for descending. An expense without the value comes last in both directions; ties are broken by
+  *   the expense's id
+  * @param limit The page size, 50 by default, 200 at most
+  * @param cursor The nextCursor of the previous page
+  * @param includeTotal true: the answer gives totalCount, the number of expenses of the whole list with these
+  *   filters (one more count on the server); absent or false: it does not
+  */
+final case class ListExpensesParams(
+    status: List[ExpenseStatus] = Nil,
+    q: Option[String] = None,
+    supplierName: Option[String] = None,
+    invoiceNumber: Option[String] = None,
+    invoiceDateFrom: Option[String] = None,
+    invoiceDateTo: Option[String] = None,
+    dueDateFrom: Option[String] = None,
+    dueDateTo: Option[String] = None,
+    createdAtFrom: Option[String] = None,
+    createdAtTo: Option[String] = None,
+    createdBy: Option[String] = None,
+    importId: Option[String] = None,
+    sort: Option[ExpenseSort] = None,
+    limit: Option[Int] = None,
+    cursor: Option[String] = None,
+    includeTotal: Option[Boolean] = None
+) {
+  private[myle] def toQuery: List[(String, String)] = Request.query("status" -> status, "q" -> q, "supplierName" -> supplierName, "invoiceNumber" -> invoiceNumber, "invoiceDateFrom" -> invoiceDateFrom, "invoiceDateTo" -> invoiceDateTo, "dueDateFrom" -> dueDateFrom, "dueDateTo" -> dueDateTo, "createdAtFrom" -> createdAtFrom, "createdAtTo" -> createdAtTo, "createdBy" -> createdBy, "importId" -> importId, "sort" -> sort, "limit" -> limit, "cursor" -> cursor, "includeTotal" -> includeTotal)
+}
+
+/** The parameters of `importExpenses` (POST /organizations/{id}/expenses/import): the file and its fields, sent as a
+  * `multipart/form-data` body.
+  *
+  * @param file The document: a PDF, or an image (a photo or a scan, not an SVG). Its type is checked against its
+  *   content (a `FileUpload`)
+  * @param filename The name to keep, as the client knows it. A client that percent-escapes the name of a part (React
+  *   Native) sends the real one here; absent, the part's own file name is used
+  * @param importId Ties several files into ONE import: an id the client made (expenseImport_<uuid>), sent with each
+  *   of them; every expense made takes it. Absent, a multi-invoice document makes its own
+  */
+final case class ImportExpensesParams(
+    file: FileUpload,
+    filename: Option[String] = None,
+    importId: Option[String] = None
+) {
+  private[myle] def toMultipart: MultipartBody =
+    MultipartBody("file", file, Request.query("filename" -> filename, "importId" -> importId))
+}
+
+/** The query parameters of `listExpenseSupplierSuggestions` (GET /organizations/{id}/expenses/supplier-suggestions).
+  *
+  * @param q Text searched in the suppliers' names, SIREN and VAT numbers
+  */
+final case class ListExpenseSupplierSuggestionsParams(
+    q: Option[String] = None
+) {
+  private[myle] def toQuery: List[(String, String)] = Request.query("q" -> q)
+}
+
+/** The query parameters of `getExpenseNeighbors` (GET /organizations/{id}/expenses/{expenseId}/neighbors).
+  *
+  * @param status Expenses of one of these statuses (repeat it for several): DRAFT, REVIEW, APPROVED, REFUSED
+  * @param q Text searched in the supplier, the invoice number, the motif, the file name, the author's name and the
+  *   total (accents and case ignored)
+  * @param supplierName Expenses whose supplier's name contains this (accents and case ignored)
+  * @param invoiceNumber Expenses whose invoice number contains this
+  * @param invoiceDateFrom Invoices dated on or after this day (YYYY-MM-DD)
+  * @param invoiceDateTo Invoices dated on or before this day (YYYY-MM-DD)
+  * @param dueDateFrom Invoices due on or after this day (YYYY-MM-DD)
+  * @param dueDateTo Invoices due on or before this day (YYYY-MM-DD)
+  * @param createdAtFrom Expenses made on or after this day (YYYY-MM-DD, UTC)
+  * @param createdAtTo Expenses made on or before this day (YYYY-MM-DD, UTC)
+  * @param createdBy Expenses made by this person or robot (user_<uuid>, robot_<uuid>)
+  * @param importId The expenses of one import (expenseImport_<uuid>); with sort=createdAt, in the order of the
+  *   documents sent and of their pages
+  * @param sort -createdAt (the default, the newest first), createdAt, invoiceDate, dueDate, total or supplierName;
+  *   with a leading - for descending. An expense without the value comes last in both directions; ties are broken by
+  *   the expense's id
+  */
+final case class GetExpenseNeighborsParams(
+    status: List[ExpenseStatus] = Nil,
+    q: Option[String] = None,
+    supplierName: Option[String] = None,
+    invoiceNumber: Option[String] = None,
+    invoiceDateFrom: Option[String] = None,
+    invoiceDateTo: Option[String] = None,
+    dueDateFrom: Option[String] = None,
+    dueDateTo: Option[String] = None,
+    createdAtFrom: Option[String] = None,
+    createdAtTo: Option[String] = None,
+    createdBy: Option[String] = None,
+    importId: Option[String] = None,
+    sort: Option[ExpenseSort] = None
+) {
+  private[myle] def toQuery: List[(String, String)] = Request.query("status" -> status, "q" -> q, "supplierName" -> supplierName, "invoiceNumber" -> invoiceNumber, "invoiceDateFrom" -> invoiceDateFrom, "invoiceDateTo" -> invoiceDateTo, "dueDateFrom" -> dueDateFrom, "dueDateTo" -> dueDateTo, "createdAtFrom" -> createdAtFrom, "createdAtTo" -> createdAtTo, "createdBy" -> createdBy, "importId" -> importId, "sort" -> sort)
+}
+
+/** The query parameters of `getDocument` (`getExpenseDocument`, GET /organizations/{id}/expenses/{expenseId}/document
+  * with `Accept: application/octet-stream`).
+  *
+  * @param width An image only: serve a JPEG at most this wide, in pixels
+  */
+final case class GetExpenseDocumentParams(
+    width: Option[Int] = None
+) {
+  private[myle] def toQuery: List[(String, String)] = Request.query("width" -> width)
+}
+
+/** The query parameters of `getSummary` (`getExpenseClaimantSummary`, GET
+  * /organizations/{id}/expenses/claimants/{userId}/summary with `Accept: application/pdf`).
+  *
+  * @param month The month, YYYY-MM
+  */
+final case class GetExpenseClaimantSummaryParams(
+    month: String
+) {
+  private[myle] def toQuery: List[(String, String)] = Request.query("month" -> month)
+}
+
+/** The query parameters of `listExpenseReimbursements` (GET /organizations/{id}/expenses/reimbursements).
+  *
+  * @param userId The reimbursements of this person (user_<uuid>); a caller who sees only their own gets nothing for
+  *   another
+  * @param cancelled true: only the cancelled ones; false: only those still paid; absent: both
+  * @param paidOnFrom Paid on or after this day (YYYY-MM-DD)
+  * @param paidOnTo Paid on or before this day (YYYY-MM-DD)
+  * @param limit The page size, 50 by default, 200 at most
+  * @param cursor The nextCursor of the previous page
+  */
+final case class ListExpenseReimbursementsParams(
+    userId: Option[String] = None,
+    cancelled: Option[Boolean] = None,
+    paidOnFrom: Option[String] = None,
+    paidOnTo: Option[String] = None,
+    limit: Option[Int] = None,
+    cursor: Option[String] = None
+) {
+  private[myle] def toQuery: List[(String, String)] = Request.query("userId" -> userId, "cancelled" -> cancelled, "paidOnFrom" -> paidOnFrom, "paidOnTo" -> paidOnTo, "limit" -> limit, "cursor" -> cursor)
+}
+
+/** The query parameters of `getMileageSummary` (GET /organizations/{id}/mileage/summary).
+  *
+  * @param year The year; the current one by default
+  * @param userId Whose (user_<uuid>); the caller by default. Another person's needs ACCOUNTING_VIEW or
+  *   ACCOUNTING_MANAGE: without them the answer is empty, never someone else's
+  */
+final case class GetMileageSummaryParams(
+    year: Option[Int] = None,
+    userId: Option[String] = None
+) {
+  private[myle] def toQuery: List[(String, String)] = Request.query("year" -> year, "userId" -> userId)
+}
+
+/** The query parameters of `listMileageVehicles` (GET /organizations/{id}/mileage/vehicles).
+  *
+  * @param userId Whose (user_<uuid>); the caller by default. Another person's needs ACCOUNTING_VIEW or
+  *   ACCOUNTING_MANAGE: without them the answer is empty, never someone else's
+  */
+final case class ListMileageVehiclesParams(
+    userId: Option[String] = None
+) {
+  private[myle] def toQuery: List[(String, String)] = Request.query("userId" -> userId)
+}
+
+/** The query parameters of `listMileageTrips` (GET /organizations/{id}/mileage/trips).
+  *
+  * @param year The year; the current one by default
+  * @param month A month of the year (1 to 12); absent: the whole year
+  * @param userId Whose (user_<uuid>); the caller by default. Another person's needs ACCOUNTING_VIEW or
+  *   ACCOUNTING_MANAGE: without them the answer is empty, never someone else's
+  */
+final case class ListMileageTripsParams(
+    year: Option[Int] = None,
+    month: Option[Int] = None,
+    userId: Option[String] = None
+) {
+  private[myle] def toQuery: List[(String, String)] = Request.query("year" -> year, "month" -> month, "userId" -> userId)
+}
+
+/** The query parameters of `listInboundMailMessages` (GET /organizations/{id}/inbound-mail/messages).
+  *
+  * @param limit How many messages, 30 by default, 100 at most
+  */
+final case class ListInboundMailMessagesParams(
+    limit: Option[Int] = None
+) {
+  private[myle] def toQuery: List[(String, String)] = Request.query("limit" -> limit)
+}
+
 /** The query parameters of `listJournalNotes` (GET /organizations/{id}/journal-notes).
   *
   * @param tag Notes carrying this tag (case ignored, without the #)

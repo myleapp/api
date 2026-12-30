@@ -26,9 +26,6 @@ Every package of this release is version **$v**, generated from the API document
 ### Verifying the CLI's archives
 
 \`\`\`sh
-cosign verify-blob SHA256SUMS --bundle SHA256SUMS.sigstore.json \\
-  --certificate-identity "https://github.com/myleapp/api/.github/workflows/release.yml@refs/tags/v$v" \\
-  --certificate-oidc-issuer https://token.actions.githubusercontent.com
 sha256sum --ignore-missing -c SHA256SUMS
 \`\`\`
 EOF2

@@ -76,6 +76,24 @@ final class Encoders
         return Encode::object($value);
     }
 
+    /** How a `ExpenseVatLineInput` is sent. */
+    public static function expenseVatLineInput(mixed $value): mixed
+    {
+        if (!is_array($value)) {
+            return Encode::object($value);
+        }
+        $out = [];
+        foreach ($value as $key => $member) {
+            $out[$key] = match ($key) {
+                'base' => Encoders::money($member),
+                'amount' => Encoders::money($member),
+                default => Encode::value($member),
+            };
+        }
+
+        return $out === [] ? new \stdClass() : $out;
+    }
+
     /** How a `InitialStock` is sent. */
     public static function initialStock(mixed $value): mixed
     {

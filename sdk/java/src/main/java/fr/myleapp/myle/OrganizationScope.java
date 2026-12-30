@@ -22,6 +22,9 @@ public final class OrganizationScope {
     private final Orders orders;
     private final DeliveryNotes deliveryNotes;
     private final DeliveryModes deliveryModes;
+    private final Expenses expenses;
+    private final Mileage mileage;
+    private final InboundMail inboundMail;
     private final JournalNotes journalNotes;
     private final EinvoicingResource einvoicing;
     private final Einvoices einvoices;
@@ -50,6 +53,9 @@ public final class OrganizationScope {
         this.orders = new Orders(core, organizationId);
         this.deliveryNotes = new DeliveryNotes(core, organizationId);
         this.deliveryModes = new DeliveryModes(core, organizationId);
+        this.expenses = new Expenses(core, organizationId);
+        this.mileage = new Mileage(core, organizationId);
+        this.inboundMail = new InboundMail(core, organizationId);
         this.journalNotes = new JournalNotes(core, organizationId);
         this.einvoicing = new EinvoicingResource(core, organizationId);
         this.einvoices = new Einvoices(core, organizationId);
@@ -155,6 +161,39 @@ public final class OrganizationScope {
      */
     public DeliveryModes deliveryModes() {
         return deliveryModes;
+    }
+
+    /**
+     * Paying the members back for the expenses they advanced: who claims what and how they are paid, a reimbursement
+     * previewed, made (one transfer per person, its pain.001 file) and cancelled, the monthly summary of a person, the
+     * company cards to choose « paid with ». {@code /organizations/{id}/expenses}.
+     *
+     * @return the expenses
+     */
+    public Expenses expenses() {
+        return expenses;
+    }
+
+    /**
+     * The mileage allowances (indemnités kilométriques): a person's vehicles and business trips, the yearly scale
+     * applied to them, the month's claim and the year-end regularization, which end as expenses. {@code
+     * /organizations/{id}/mileage}.
+     *
+     * @return the mileage
+     */
+    public Mileage mileage() {
+        return mileage;
+    }
+
+    /**
+     * The deposit mailbox: the e-mail address suppliers send their invoices to (a secret: anyone who knows it can post
+     * documents), the messages it received and what they gave, the senders it trusts. {@code
+     * /organizations/{id}/inbound-mail}.
+     *
+     * @return the inboundMail
+     */
+    public InboundMail inboundMail() {
+        return inboundMail;
     }
 
     /**

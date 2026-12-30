@@ -303,6 +303,58 @@ internal static class OperationCalls
             ["listDeliveryNoteStatusHistory"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").DeliveryNotes.StatusHistory.ListAsync("deliveryNote_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").FirstPageAsync(),
             ["listDeliveryModes"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").DeliveryModes.ListAsync().FirstPageAsync(),
             ["getDeliveryMode"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").DeliveryModes.GetAsync("deliveryMode_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f"),
+            ["listExpensePaidWithOptions"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").Expenses.ListPaidWithOptionsAsync().FirstPageAsync(),
+            ["listExpenses"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").Expenses.ListAsync().FirstPageAsync(),
+            ["createExpense"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").Expenses.CreateAsync(new ExpenseCreateParams()),
+            ["importExpenses"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").Expenses.ImportAsync(new ExpenseImportParams { File = FileUpload.FromBytes(Convert.FromBase64String("AAH+/015bGUgdXBsb2FkDQotLW15bGUtYm91bmRhcnktbG9va2FsaWtlDQqAgSBlbmQK")), Filename = "notes.bin", ImportId = "expenseImport_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f" }),
+            ["listExpenseSupplierSuggestions"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").Expenses.ListSupplierSuggestionsAsync().FirstPageAsync(),
+            ["getExpense"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").Expenses.GetAsync("expense_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f"),
+            ["deleteExpense"] = async c =>
+            {
+                await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").Expenses.DeleteAsync("expense_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f");
+                return null;
+            },
+            ["updateExpense"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").Expenses.UpdateAsync("expense_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", new ExpenseUpdateParams()),
+            ["getExpenseNeighbors"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").Expenses.GetNeighborsAsync("expense_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f"),
+            ["submitExpense"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").Expenses.SubmitAsync("expense_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f"),
+            ["approveExpense"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").Expenses.ApproveAsync("expense_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", new ExpenseApproveParams()),
+            ["refuseExpense"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").Expenses.RefuseAsync("expense_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", new ExpenseRefuseParams()),
+            ["reextractExpense"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").Expenses.ReextractAsync("expense_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f"),
+            ["rotateExpenseDocument"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").Expenses.RotateDocumentAsync("expense_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", new ExpenseRotateDocumentParams { QuarterTurns = 1 }),
+            ["listExpenseClaimants"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").Expenses.Claimants.ListAsync().FirstPageAsync(),
+            ["getExpenseClaimant"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").Expenses.Claimants.GetAsync("user_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f"),
+            ["updateExpenseClaimant"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").Expenses.Claimants.UpdateAsync("user_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", new ExpenseClaimantUpdateParams()),
+            ["previewExpenseReimbursements"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").Expenses.Reimbursements.PreviewAsync(new ExpenseReimbursementPreviewParams { ExpenseIds = ["expenseIds"] }),
+            ["listExpenseReimbursements"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").Expenses.Reimbursements.ListAsync().FirstPageAsync(),
+            ["createExpenseReimbursements"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").Expenses.Reimbursements.CreateAsync(new ExpenseReimbursementCreateParams { ExpenseIds = ["expenseIds"] }),
+            ["getExpenseReimbursement"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").Expenses.Reimbursements.GetAsync("expenseReimbursement_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f"),
+            ["cancelExpenseReimbursement"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").Expenses.Reimbursements.CancelAsync("expenseReimbursement_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f"),
+            ["getMileageSummary"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").Mileage.GetSummaryAsync(),
+            ["createMileageClaim"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").Mileage.CreateClaimAsync(new MileageCreateClaimParams { VehicleId = "mileageVehicle_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", Month = "month" }),
+            ["createMileageRegularization"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").Mileage.CreateRegularizationAsync(new MileageCreateRegularizationParams { VehicleId = "mileageVehicle_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", Year = 1 }),
+            ["listMileageVehicles"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").Mileage.Vehicles.ListAsync().FirstPageAsync(),
+            ["createMileageVehicle"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").Mileage.Vehicles.CreateAsync(new MileageVehicleCreateParams { Name = "name", FiscalPower = 1 }),
+            ["getMileageVehicle"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").Mileage.Vehicles.GetAsync("mileageVehicle_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f"),
+            ["updateMileageVehicle"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").Mileage.Vehicles.UpdateAsync("mileageVehicle_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", new MileageVehicleUpdateParams()),
+            ["listMileageTrips"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").Mileage.Trips.ListAsync().FirstPageAsync(),
+            ["createMileageTrip"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").Mileage.Trips.CreateAsync(new MileageTripCreateParams { VehicleId = "mileageVehicle_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", Origin = "origin", Destination = "destination", DistanceKm = "distanceKm", Purpose = "purpose" }),
+            ["getMileageTrip"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").Mileage.Trips.GetAsync("mileageTrip_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f"),
+            ["deleteMileageTrip"] = async c =>
+            {
+                await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").Mileage.Trips.DeleteAsync("mileageTrip_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f");
+                return null;
+            },
+            ["updateMileageTrip"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").Mileage.Trips.UpdateAsync("mileageTrip_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", new MileageTripUpdateParams()),
+            ["getInboundMail"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").InboundMail.GetAsync(),
+            ["regenerateInboundMailAddress"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").InboundMail.RegenerateAddressAsync(),
+            ["listInboundMailMessages"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").InboundMail.ListMessagesAsync().FirstPageAsync(),
+            ["listInboundMailSenders"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").InboundMail.Senders.ListAsync().FirstPageAsync(),
+            ["createInboundMailSender"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").InboundMail.Senders.CreateAsync(new InboundMailSenderCreateParams { Email = "contact@example.com" }),
+            ["deleteInboundMailSender"] = async c =>
+            {
+                await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").InboundMail.Senders.DeleteAsync("inboundMailSender_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f");
+                return null;
+            },
             ["listJournalNotes"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").JournalNotes.ListAsync().FirstPageAsync(),
             ["createJournalNote"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").JournalNotes.CreateAsync(new JournalNoteCreateParams()),
             ["listPinnedJournalNotes"] = async c => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").JournalNotes.ListPinnedAsync().FirstPageAsync(),
@@ -378,6 +430,7 @@ internal static class OperationCalls
         new Dictionary<string, Func<MyleClient, FileUpload, Task<object?>>>
         {
             ["uploadChatAttachment"] = async (c, file) => await c.Me.ChatChannels.Attachments.UploadChatAsync("chatChannel_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", new MyChatChannelAttachmentUploadChatParams { File = file, Filename = "notes.bin", TtlSeconds = 1 }),
+            ["importExpenses"] = async (c, file) => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").Expenses.ImportAsync(new ExpenseImportParams { File = file, Filename = "notes.bin", ImportId = "expenseImport_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f" }),
             ["uploadJournalAttachment"] = async (c, file) => await c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").JournalAttachments.UploadAsync(new JournalAttachmentUploadParams { File = file, Filename = "notes.bin", TtlSeconds = 1 }),
         };
 
@@ -389,6 +442,8 @@ internal static class OperationCalls
             ["getQuotationPdf"] = c => c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").Quotations.DownloadPdfAsync("quotation_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f"),
             ["getOrderPdf"] = c => c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").Orders.DownloadPdfAsync("order_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f"),
             ["getDeliveryNotePdf"] = c => c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").DeliveryNotes.DownloadPdfAsync("deliveryNote_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f"),
+            ["getExpenseDocument"] = c => c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").Expenses.GetDocumentAsync("expense_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f"),
+            ["getExpenseClaimantSummary"] = c => c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").Expenses.Claimants.GetSummaryAsync("user_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", new GetExpenseClaimantSummaryParams { Month = "month" }),
             ["getIncomingEinvoicePdf"] = c => c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").IncomingEinvoices.DownloadPdfAsync("incomingEinvoice_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f"),
             ["getIncomingEinvoiceXml"] = c => c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").IncomingEinvoices.DownloadXmlAsync("incomingEinvoice_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f"),
             ["getFinancialStatementsPdf"] = c => c.Organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").Reports.DownloadPdfAsync(new GetFinancialStatementsPdfParams { Sector = ReportSector.General }),

@@ -187,6 +187,45 @@ Each tool answers JSON: `{etag, data}` for one resource, `{data, nextCursor}` fo
 | `search_delivery_notes` |  | `GET /delivery-notes`: Search the delivery notes across organizations |
 | `list_delivery_modes` |  | `GET /organizations/{id}/delivery-modes`: List the delivery modes |
 | `get_delivery_mode` |  | `GET /organizations/{id}/delivery-modes/{deliveryModeId}`: Get a delivery mode |
+| `list_expense_paid_with_options` |  | `GET /organizations/{id}/expenses/paid-with-options`: List the cards an expense can be paid with |
+| `list_expense_claimants` |  | `GET /organizations/{id}/expenses/claimants`: List the people who claim expenses |
+| `get_expense_claimant` |  | `GET /organizations/{id}/expenses/claimants/{userId}`: Get a claimant |
+| `update_expense_claimant` | yes | `PATCH /organizations/{id}/expenses/claimants/{userId}`: Set a claimant up |
+| `preview_expense_reimbursements` | yes | `POST /organizations/{id}/expenses/reimbursements/preview`: Preview a reimbursement |
+| `list_expense_reimbursements` |  | `GET /organizations/{id}/expenses/reimbursements`: List the reimbursements |
+| `create_expense_reimbursements` | yes | `POST /organizations/{id}/expenses/reimbursements`: Reimburse expenses |
+| `get_expense_reimbursement` |  | `GET /organizations/{id}/expenses/reimbursements/{expenseReimbursementId}`: Get a reimbursement |
+| `cancel_expense_reimbursement` | yes | `POST /organizations/{id}/expenses/reimbursements/{expenseReimbursementId}/cancel`: Cancel a reimbursement |
+| `list_expenses` |  | `GET /organizations/{id}/expenses`: List the expenses |
+| `create_expense` | yes | `POST /organizations/{id}/expenses`: Create an expense |
+| `list_expense_supplier_suggestions` |  | `GET /organizations/{id}/expenses/supplier-suggestions`: List the supplier suggestions of the expense form |
+| `get_expense` |  | `GET /organizations/{id}/expenses/{expenseId}`: Get an expense |
+| `delete_expense` | deletes | `DELETE /organizations/{id}/expenses/{expenseId}`: Delete an expense |
+| `update_expense` | yes | `PATCH /organizations/{id}/expenses/{expenseId}`: Correct an expense |
+| `get_expense_neighbors` |  | `GET /organizations/{id}/expenses/{expenseId}/neighbors`: Get an expense's neighbors in the list |
+| `submit_expense` | yes | `POST /organizations/{id}/expenses/{expenseId}/submit`: Submit an expense for review |
+| `approve_expense` | yes | `POST /organizations/{id}/expenses/{expenseId}/approve`: Approve an expense: book it to the ledger |
+| `refuse_expense` | yes | `POST /organizations/{id}/expenses/{expenseId}/refuse`: Refuse an expense |
+| `reextract_expense` | yes | `POST /organizations/{id}/expenses/{expenseId}/reextract`: Read an expense's document again |
+| `rotate_expense_document` | yes | `POST /organizations/{id}/expenses/{expenseId}/document/rotate`: Rotate the photo of a receipt |
+| `list_mileage_vehicles` |  | `GET /organizations/{id}/mileage/vehicles`: List the vehicles |
+| `create_mileage_vehicle` | yes | `POST /organizations/{id}/mileage/vehicles`: Register a vehicle |
+| `get_mileage_vehicle` |  | `GET /organizations/{id}/mileage/vehicles/{mileageVehicleId}`: Get a vehicle |
+| `update_mileage_vehicle` | yes | `PATCH /organizations/{id}/mileage/vehicles/{mileageVehicleId}`: Change a vehicle |
+| `list_mileage_trips` |  | `GET /organizations/{id}/mileage/trips`: List the trips |
+| `create_mileage_trip` | yes | `POST /organizations/{id}/mileage/trips`: Record a trip |
+| `get_mileage_trip` |  | `GET /organizations/{id}/mileage/trips/{mileageTripId}`: Get a trip |
+| `delete_mileage_trip` | deletes | `DELETE /organizations/{id}/mileage/trips/{mileageTripId}`: Delete a trip |
+| `update_mileage_trip` | yes | `PATCH /organizations/{id}/mileage/trips/{mileageTripId}`: Correct a trip |
+| `get_mileage_summary` |  | `GET /organizations/{id}/mileage/summary`: Get a person's year of allowances |
+| `create_mileage_claim` | yes | `POST /organizations/{id}/mileage/claims`: Claim a month's allowance |
+| `create_mileage_regularization` | yes | `POST /organizations/{id}/mileage/regularizations`: Regularize a year's allowances |
+| `get_inbound_mail` |  | `GET /organizations/{id}/inbound-mail`: Get the deposit mailbox |
+| `regenerate_inbound_mail_address` | yes | `POST /organizations/{id}/inbound-mail/regenerate`: Make or replace the deposit address |
+| `list_inbound_mail_messages` |  | `GET /organizations/{id}/inbound-mail/messages`: List the messages received |
+| `list_inbound_mail_senders` |  | `GET /organizations/{id}/inbound-mail/senders`: List the trusted senders |
+| `create_inbound_mail_sender` | yes | `POST /organizations/{id}/inbound-mail/senders`: Trust a sender |
+| `delete_inbound_mail_sender` | deletes | `DELETE /organizations/{id}/inbound-mail/senders/{inboundMailSenderId}`: Forget a sender |
 | `list_journal_notes` |  | `GET /organizations/{id}/journal-notes`: List the journal's notes |
 | `create_journal_note` | yes | `POST /organizations/{id}/journal-notes`: File a note in the journal |
 | `list_pinned_journal_notes` |  | `GET /organizations/{id}/journal-notes/pinned`: List the pinned notes |

@@ -1054,6 +1054,13 @@ impl RawRequest {
         self
     }
 
+    /// The body as bytes, sent as they are (a `multipart/form-data` upload the caller encoded): set the `Content-Type`
+    /// header, boundary included, with `.header("Content-Type", …)`. The same bytes go out on every retry.
+    pub fn raw_body(mut self, body: Vec<u8>) -> Self {
+        self.request.raw_body = Some(body);
+        self
+    }
+
     /// The body's content type: `application/json`, or `application/merge-patch+json` for a `PATCH`.
     pub fn content_type(mut self, content_type: &'static str) -> Self {
         self.request.content_type = Some(content_type);

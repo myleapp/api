@@ -23,6 +23,7 @@ use crate::commands::OPS;
 use crate::config::Config;
 use crate::credentials::{Provider, Session, Store, StoreKind};
 use crate::data;
+use crate::multipart;
 use crate::output::{Format, Output};
 use crate::Settings;
 
@@ -51,6 +52,18 @@ pub struct Op {
     pub files: &'static [FileOp],
     /// It answers files only: `-o` is needed.
     pub files_only: bool,
+    /// It receives a file (`multipart/form-data`): `--file <path>`, the other parts as flags.
+    pub upload: Option<UploadOp>,
+}
+
+/// The `multipart/form-data` body of an operation that receives a file.
+#[derive(Debug)]
+pub struct UploadOp {
+    /// The name of the file part (`file`).
+    pub file_field: &'static str,
+    pub file_required: bool,
+    /// The text parts (`filename`, `importId`), sent as flags.
+    pub fields: &'static [Member],
 }
 
 /// A file an operation can answer (`Accept: application/pdf`).
@@ -160,6 +173,10 @@ pub struct Invocation {
     pub ids: Vec<(&'static str, String)>,
     pub query: Vec<(String, String)>,
     pub body: Map<String, Value>,
+    /// An upload's file: a path (`-` for stdin), its media type when given, and its text parts.
+    pub file: Option<String>,
+    pub file_content_type: Option<String>,
+    pub form: Vec<(String, String)>,
     pub call: CallArgs,
 }
 
@@ -167,11 +184,11 @@ pub struct Invocation {
 #[allow(dead_code)]
 impl Invocation {
     pub fn new(op: &'static Op, call: CallArgs) -> Self {
-        Self { op: Some(op), method: op.method, raw_path: None, organization: None, ids: Vec::new(), query: Vec::new(), body: Map::new(), call }
+        Self { op: Some(op), method: op.method, raw_path: None, organization: None, ids: Vec::new(), query: Vec::new(), body: Map::new(), file: None, file_content_type: None, form: Vec::new(), call }
     }
 
     pub fn raw(method: &'static str, args: RawArgs) -> Self {
-        let mut inv = Self { op: None, method, raw_path: Some(args.path), organization: None, ids: Vec::new(), query: Vec::new(), body: Map::new(), call: args.call };
+        let mut inv = Self { op: None, method, raw_path: Some(args.path), organization: None, ids: Vec::new(), query: Vec::new(), body: Map::new(), file: None, file_content_type: None, form: Vec::new(), call: args.call };
         if let Some(limit) = args.limit {
             inv.query.push(("limit".into(), limit.to_string()));
         }
@@ -191,6 +208,16 @@ impl Invocation {
             Value::Array(values) => self.query.extend(values.iter().map(|v| (name.to_string(), text(v)))),
             other => self.query.push((name.to_string(), text(&other))),
         }
+    }
+
+    /// A typed flag of a text part of an upload.
+    pub fn form(&mut self, name: &str, value: Value) {
+        let text = match value {
+            Value::String(s) => s,
+            other => other.to_string(),
+        };
+        self.form.retain(|(n, _)| n != name);
+        self.form.push((name.to_string(), text));
     }
 
     /// A typed flag of a body member.
@@ -460,6 +487,10 @@ impl<'a> Context<'a> {
         if let Some(op) = op {
             check(op, &inv, in_query, self.out)?;
         }
+        let upload = match op.and_then(|o| o.upload.as_ref()) {
+            Some(u) => Some(multipart::prepare(u, &mut inv)?),
+            None => None,
+        };
         let file = self.file_choice(op, &mut inv)?;
         if inv.call.show_headers && self.out.format == Format::Jsonl {
             return Err(Failure::local("cli.show-headers", "-i takes --format json ({status, headers, body}), not jsonl"));
@@ -483,6 +514,9 @@ impl<'a> Context<'a> {
         if send_body {
             request = request.json(Value::Object(std::mem::take(&mut inv.body)));
         }
+        if let Some((content_type, body)) = upload {
+            request = request.header("Content-Type", content_type).raw_body(body);
+        }
         if let Some(key) = &inv.call.idempotency_key {
             request = request.idempotency_key(key);
         }
@@ -494,6 +528,9 @@ impl<'a> Context<'a> {
         }
         if let Some(file) = file {
             request = request.header("Accept", file.accept);
+        } else if op.is_none() {
+            // A route added to the API after this version: nothing says whether it answers JSON or a file.
+            request = request.header("Accept", "application/json, */*;q=0.1");
         }
         for header in &inv.call.headers {
             let (name, value) = header
@@ -634,7 +671,10 @@ impl<'a> Context<'a> {
         let what = op.map_or_else(|| format!("{} {}", inv.method, inv.raw_path.as_deref().unwrap_or_default()), |o| format!("{} {}", o.resource, o.verb));
         let output = inv.call.output.is_some();
         let needs_output = |format: &str| {
-            Failure::local("cli.output-required", format!("{what} answers a {format} file: pass -o <file>, or -o - for stdout"))
+            Failure::local(
+                "cli.output-required",
+                format!("{what} answers {}: pass -o <file>, or -o - for stdout", if format == "file" { "a file".to_string() } else { format!("a {format} file") }),
+            )
         };
         let Some(format) = &self.file_format else {
             if op.is_some_and(|o| o.files_only) && !output {

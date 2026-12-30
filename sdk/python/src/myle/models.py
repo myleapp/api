@@ -142,11 +142,46 @@ __all__ = [
     "EmailAddressParam",
     "EstablishmentAlternative",
     "EstablishmentWarning",
+    "Expense",
+    "ExpenseClaimant",
+    "ExpenseDocument",
+    "ExpenseExpenseAmountMismatchContext",
+    "ExpenseExpenseDuplicateContext",
+    "ExpenseExpenseDuplicateEinvoiceContext",
+    "ExpenseExpenseNoDocumentContext",
+    "ExpenseExpenseNotRotatableContext",
+    "ExpenseExpenseRetainedContext",
+    "ExpenseExpenseTypeNotAllowedContext",
+    "ExpenseExpenseVatJustificationMissingContext",
+    "ExpenseExtraction",
+    "ExpenseImport",
+    "ExpenseNeighbors",
+    "ExpensePaidWithOption",
+    "ExpenseReimbursement",
+    "ExpenseReimbursementClaimantAccountContext",
+    "ExpenseReimbursementExclusion",
+    "ExpenseReimbursementPayer",
+    "ExpenseReimbursementPayerAccountContext",
+    "ExpenseReimbursementPlanChangedContext",
+    "ExpenseReimbursementPreview",
+    "ExpenseReimbursementPreviewGroup",
+    "ExpenseReimbursementSettlement",
+    "ExpenseReimbursementTransferFile",
+    "ExpenseSkippedDuplicate",
+    "ExpenseSummary",
+    "ExpenseSupplierSuggestion",
+    "ExpenseVatLine",
+    "ExpenseVatLineParam",
     "FinancialStatements",
     "FiscalYear",
     "GeneralLedger",
     "GeneralLedgerLine",
     "HostedLink",
+    "InboundMailAttachment",
+    "InboundMailExpense",
+    "InboundMailMessage",
+    "InboundMailSender",
+    "InboundMailbox",
     "IncomeStatement",
     "IncomingEinvoice",
     "IncomingEinvoiceDetail",
@@ -198,6 +233,12 @@ __all__ = [
     "LineStock",
     "LineStockAvailability",
     "LocalizedText",
+    "MileageScale",
+    "MileageSummary",
+    "MileageSummaryMonth",
+    "MileageSummaryVehicle",
+    "MileageTrip",
+    "MileageVehicle",
     "Money",
     "MoneyParam",
     "OnlinePaymentSetting",
@@ -3431,6 +3472,863 @@ class EstablishmentWarning(MyleObject):
 
 
 @dataclass(kw_only=True)
+class Expense(MyleObject):
+    """An expense: a supplier invoice or a receipt the organization records, reviews and books to its ledger.
+    subtotal, vat, total and the VAT lines are money in `currency`; euroTotal, what is booked, in EUR. vat is
+    the sum of vatLines; journalEntryId is set while the expense is APPROVED
+    """
+
+    id: str
+    """The expense's id (expense_<uuid>)"""
+    object: str
+    """Always "expense\""""
+    organization_id: str
+    """The organization's id (organization_<uuid>)"""
+    status: str
+    """DRAFT (being entered), REVIEW (submitted), APPROVED (booked to the ledger) or REFUSED"""
+    supplier_name: str | None
+    """The supplier's name, or null"""
+    supplier_siren: str | None
+    """The supplier's SIREN (9 digits), or null"""
+    supplier_siret: str | None
+    """The supplier's SIRET (14 digits), or null"""
+    supplier_vat_number: str | None
+    """The supplier's intra-EU VAT number, or null"""
+    invoice_number: str | None
+    """The invoice's number, or null"""
+    invoice_date: str | None
+    """The invoice's date (YYYY-MM-DD), or null"""
+    due_date: str | None
+    """The invoice's due date (YYYY-MM-DD), or null"""
+    currency: str
+    """The ISO 4217 currency of the document's amounts (EUR unless a foreign supplier invoiced otherwise)"""
+    subtotal: Money | None
+    """An amount of money: a decimal string and its ISO 4217 currency"""
+    vat: Money | None
+    """An amount of money: a decimal string and its ISO 4217 currency"""
+    total: Money | None
+    """An amount of money: a decimal string and its ISO 4217 currency"""
+    vat_lines: list[ExpenseVatLine]
+    """The VAT by rate, as read from the invoice"""
+    euro_total: Money | None
+    """An amount of money: a decimal string and its ISO 4217 currency"""
+    exchange_rate_date: str | None
+    """The date of the ECB rate euroTotal was converted at, or null (typed, or a euro expense)"""
+    account_number: str | None
+    """The chart account (its number: 606100) the charge is booked to, or null for the default"""
+    vat_deductible: bool
+    """Is the VAT reclaimed (deducted) when the expense is booked"""
+    reverse_charge: bool
+    """Reverse charge: the supplier invoiced no VAT, the organization assesses and deducts it itself"""
+    reverse_charge_rate: str
+    """The VAT rate of a reverse charge, a decimal string in percent (20 when none was set)"""
+    payment_method: str | None
+    """CARD (a company card), BANK (a transfer or a debit), CASH (the company's) or PERSONAL (out of the author's
+    pocket: a reimbursable expense), or null
+    """
+    paid_at: str | None
+    """The day it was paid or reimbursed (YYYY-MM-DD), or null"""
+    bank_card_id: str | None
+    """The company card it was paid with (bankCard_<uuid>), or null"""
+    bank_card_label: str | None
+    """The card's label (« CB Thomas ••0423 »), or null"""
+    payment_suggested: bool
+    """Was the card chosen by Myle from the last digits read on the receipt rather than by a person"""
+    description: str | None
+    """The motif: the business context (guests, purpose) that backs the deduction, or null"""
+    refusal_reason: str | None
+    """Why a validator refused it, or null"""
+    document: ExpenseDocument | None
+    """The document an expense was made from (a PDF, a photo, a scan), served by GET …/document"""
+    extraction: ExpenseExtraction
+    """How the fields of an expense were read from its document"""
+    import_id: str | None
+    """The import it was cut from (expenseImport_<uuid>): the invoices of one multi-invoice file, or of the files
+    sent together; or null
+    """
+    reimbursement_id: str | None
+    """The reimbursement that settled it (expenseReimbursement_<uuid>), or null"""
+    mileage_vehicle_id: str | None
+    """For a mileage allowance, the vehicle (mileageVehicle_<uuid>), or null"""
+    mileage_period: str | None
+    """For a mileage allowance, its period (2026-03, or 2026-REGUL), or null"""
+    journal_entry_id: str | None
+    """The ledger entry that books it (journalEntry_<uuid>) while it is APPROVED, or null"""
+    created_by: Author | None
+    """Who did something: a person (USER) or the robot account of an organization API key (ROBOT), which acts in
+    the key's name
+    """
+    created_at: str
+    """When it was made (RFC 3339, UTC)"""
+    reviewed_by: Author | None
+    """Who did something: a person (USER) or the robot account of an organization API key (ROBOT), which acts in
+    the key's name
+    """
+    reviewed_at: str | None
+    """When it was approved or refused (RFC 3339, UTC), or null"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> Expense:
+        obj = cls(
+            id=data.get("id"),
+            object=data.get("object"),
+            organization_id=data.get("organizationId"),
+            status=data.get("status"),
+            supplier_name=data.get("supplierName"),
+            supplier_siren=data.get("supplierSiren"),
+            supplier_siret=data.get("supplierSiret"),
+            supplier_vat_number=data.get("supplierVatNumber"),
+            invoice_number=data.get("invoiceNumber"),
+            invoice_date=data.get("invoiceDate"),
+            due_date=data.get("dueDate"),
+            currency=data.get("currency"),
+            subtotal=model(Money, data.get("subtotal")),
+            vat=model(Money, data.get("vat")),
+            total=model(Money, data.get("total")),
+            vat_lines=models(ExpenseVatLine, data.get("vatLines")),
+            euro_total=model(Money, data.get("euroTotal")),
+            exchange_rate_date=data.get("exchangeRateDate"),
+            account_number=data.get("accountNumber"),
+            vat_deductible=data.get("vatDeductible"),
+            reverse_charge=data.get("reverseCharge"),
+            reverse_charge_rate=data.get("reverseChargeRate"),
+            payment_method=data.get("paymentMethod"),
+            paid_at=data.get("paidAt"),
+            bank_card_id=data.get("bankCardId"),
+            bank_card_label=data.get("bankCardLabel"),
+            payment_suggested=data.get("paymentSuggested"),
+            description=data.get("description"),
+            refusal_reason=data.get("refusalReason"),
+            document=model(ExpenseDocument, data.get("document")),
+            extraction=model(ExpenseExtraction, data.get("extraction")),
+            import_id=data.get("importId"),
+            reimbursement_id=data.get("reimbursementId"),
+            mileage_vehicle_id=data.get("mileageVehicleId"),
+            mileage_period=data.get("mileagePeriod"),
+            journal_entry_id=data.get("journalEntryId"),
+            created_by=model(Author, data.get("createdBy")),
+            created_at=data.get("createdAt"),
+            reviewed_by=model(Author, data.get("reviewedBy")),
+            reviewed_at=data.get("reviewedAt"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class ExpenseClaimant(MyleObject):
+    """A person who claims expenses back and how they are paid: the account kind (EMPLOYEE: 421, PARTNER: 455, an
+    associate's current account), the IBAN and BIC of their transfers (the IBAN is never shown, only its last
+    four characters), and what is still owed to them (approved expenses paid out of their pocket, not reimbursed
+    yet: pendingCount, and pendingTotal in EUR)
+    """
+
+    object: str
+    """Always "expenseClaimant\""""
+    user_id: str
+    """The person (user_<uuid>)"""
+    organization_id: str
+    """The organization's id (organization_<uuid>)"""
+    name: str | None
+    """The person's name, or null"""
+    payable_kind: str
+    """EMPLOYEE (account 421) or PARTNER (455); an employee until set otherwise"""
+    payable_account: str
+    """The ledger account their expenses are owed on: 421000 or 455000"""
+    iban_last_four: str | None
+    """The last four characters of their IBAN, or null without one"""
+    bic: str | None
+    """Their BIC, or null"""
+    pending_count: int
+    """How many approved expenses of theirs wait to be reimbursed"""
+    pending_total: Money
+    """An amount of money: a decimal string and its ISO 4217 currency"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> ExpenseClaimant:
+        obj = cls(
+            object=data.get("object"),
+            user_id=data.get("userId"),
+            organization_id=data.get("organizationId"),
+            name=data.get("name"),
+            payable_kind=data.get("payableKind"),
+            payable_account=data.get("payableAccount"),
+            iban_last_four=data.get("ibanLastFour"),
+            bic=data.get("bic"),
+            pending_count=data.get("pendingCount"),
+            pending_total=model(Money, data.get("pendingTotal")),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class ExpenseDocument(MyleObject):
+    """The document an expense was made from (a PDF, a photo, a scan), served by GET …/document"""
+
+    filename: str | None
+    """Its file name as sent, or null"""
+    content_type: str | None
+    """Its type, as detected from its content"""
+    size: int | None
+    """Its size in bytes, or null"""
+    version: str
+    """Changes whenever the document is replaced (a rotation): a cache key for clients"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> ExpenseDocument:
+        obj = cls(
+            filename=data.get("filename"),
+            content_type=data.get("contentType"),
+            size=data.get("size"),
+            version=data.get("version"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class ExpenseExpenseAmountMismatchContext(MyleObject):
+    """The detail of this error"""
+
+    subtotal: Money | None
+    """The subtotal (excluding VAT), or null"""
+    vat: Money | None
+    """The sum of the VAT lines"""
+    total: Money | None
+    """The total (including VAT), or null"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> ExpenseExpenseAmountMismatchContext:
+        obj = cls(
+            subtotal=model(Money, data.get("subtotal")),
+            vat=model(Money, data.get("vat")),
+            total=model(Money, data.get("total")),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class ExpenseExpenseDuplicateContext(MyleObject):
+    """The detail of this error"""
+
+    expense_ids: list[str]
+    """The expenses already holding these invoices (expense_<uuid>), possibly none known"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> ExpenseExpenseDuplicateContext:
+        obj = cls(
+            expense_ids=data.get("expenseIds"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class ExpenseExpenseDuplicateEinvoiceContext(MyleObject):
+    """The detail of this error"""
+
+    incoming_einvoice_id: str
+    """The e-invoice received (incomingEinvoice_<uuid>)"""
+    sender_name: str
+    """Its sender, or null"""
+    invoice_number: str
+    """Its number, or null"""
+    total: Money | None
+    """Its total, or null"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> ExpenseExpenseDuplicateEinvoiceContext:
+        obj = cls(
+            incoming_einvoice_id=data.get("incomingEinvoiceId"),
+            sender_name=data.get("senderName"),
+            invoice_number=data.get("invoiceNumber"),
+            total=model(Money, data.get("total")),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class ExpenseExpenseNoDocumentContext(MyleObject):
+    """The detail of this error"""
+
+    expense_id: str
+    """The expense (expense_<uuid>)"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> ExpenseExpenseNoDocumentContext:
+        obj = cls(
+            expense_id=data.get("expenseId"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class ExpenseExpenseNotRotatableContext(MyleObject):
+    """The detail of this error"""
+
+    content_type: str
+    """The type of the document, or null"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> ExpenseExpenseNotRotatableContext:
+        obj = cls(
+            content_type=data.get("contentType"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class ExpenseExpenseRetainedContext(MyleObject):
+    """The detail of this error"""
+
+    reason: str
+    """BOOKED (an entry cites it) or BANK_MATCHED (a bank transaction is matched to it)"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> ExpenseExpenseRetainedContext:
+        obj = cls(
+            reason=data.get("reason"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class ExpenseExpenseTypeNotAllowedContext(MyleObject):
+    """The detail of this error"""
+
+    content_type: str
+    """The type the file was sent with"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> ExpenseExpenseTypeNotAllowedContext:
+        obj = cls(
+            content_type=data.get("contentType"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class ExpenseExpenseVatJustificationMissingContext(MyleObject):
+    """The detail of this error"""
+
+    missing: list[str]
+    """What is missing: supplierTaxId, vatLines, invoiceNumber"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> ExpenseExpenseVatJustificationMissingContext:
+        obj = cls(
+            missing=data.get("missing"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class ExpenseExtraction(MyleObject):
+    """How the fields of an expense were read from its document"""
+
+    source: str
+    """MANUAL (typed), FACTURX (the invoice's own data), TEXT_LAYER, OCR or NONE: an open list"""
+    status: str
+    """NONE, DONE or FAILED (the photo analysis was available and read nothing: ask again with …/reextract);
+    PENDING is legacy
+    """
+
+    @classmethod
+    def from_dict(cls, data: Any) -> ExpenseExtraction:
+        obj = cls(
+            source=data.get("source"),
+            status=data.get("status"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class ExpenseImport(MyleObject):
+    """What a document imported: the expenses it made, and the invoices it held that were captured already"""
+
+    id: str | None
+    """The import's id (expenseImport_<uuid>): shared by the expenses of a multi-invoice document, or of the files
+    sent with the same importId; null for a lone invoice
+    """
+    object: str
+    """Always "expenseImport\""""
+    expenses: list[Expense]
+    """The expenses made, DRAFT, in the order of the document's pages"""
+    skipped_duplicates: list[ExpenseSkippedDuplicate]
+    """The invoices of a multi-invoice document that were captured before: no expense was made for them"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> ExpenseImport:
+        obj = cls(
+            id=data.get("id"),
+            object=data.get("object"),
+            expenses=models(Expense, data.get("expenses")),
+            skipped_duplicates=models(ExpenseSkippedDuplicate, data.get("skippedDuplicates")),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class ExpenseNeighbors(MyleObject):
+    """An expense's place in the list: previous, the expense right before it, and next, the one right after it;
+    each null at an end of the list, both null when the filters leave the expense out of it
+    """
+
+    previous: ExpenseSummary | None
+    """An expense, in short: enough to name it and to fetch it"""
+    next: ExpenseSummary | None
+    """An expense, in short: enough to name it and to fetch it"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> ExpenseNeighbors:
+        obj = cls(
+            previous=model(ExpenseSummary, data.get("previous")),
+            next=model(ExpenseSummary, data.get("next")),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class ExpensePaidWithOption(MyleObject):
+    """A company card the « paid with » of an expense can name"""
+
+    object: str
+    """Always "expensePaidWithOption\""""
+    bank_card_id: str
+    """The card (bankCard_<uuid>), what an expense's bankCardId takes"""
+    label: str
+    """What the selector shows: « CB Thomas ••0423 »"""
+    name: str
+    """The card's name"""
+    last4: str
+    """Its last four digits"""
+    holder_id: str | None
+    """The member who holds it (user_<uuid>), or null"""
+    holder_name: str | None
+    """The holder's name, or null"""
+    mine: bool
+    """Is it held by the caller"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> ExpensePaidWithOption:
+        obj = cls(
+            object=data.get("object"),
+            bank_card_id=data.get("bankCardId"),
+            label=data.get("label"),
+            name=data.get("name"),
+            last4=data.get("last4"),
+            holder_id=data.get("holderId"),
+            holder_name=data.get("holderName"),
+            mine=data.get("mine"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class ExpenseReimbursement(MyleObject):
+    """A reimbursement: what one transfer pays one person back for the expenses it settles. It books a ledger entry
+    (the person's account 421 or 455 against the bank) dated paidOn; cancelling it reverses the entry and the
+    expenses are owed again. amount is what was paid, in EUR
+    """
+
+    id: str
+    """The reimbursement's id (expenseReimbursement_<uuid>)"""
+    object: str
+    """Always "expenseReimbursement\""""
+    organization_id: str
+    """The organization's id (organization_<uuid>)"""
+    user_id: str
+    """The person paid back (user_<uuid>)"""
+    user_name: str | None
+    """Their name, or null"""
+    amount: Money
+    """An amount of money: a decimal string and its ISO 4217 currency"""
+    expense_count: int
+    """How many expenses it settles"""
+    expense_ids: list[str]
+    """The expenses it settles (expense_<uuid>); none once it is cancelled"""
+    method: str
+    """TRANSFER (a pain.001 file for the bank) or RECORDED (a payment made already)"""
+    paid_on: str
+    """The day of the payment (YYYY-MM-DD): the entry's date"""
+    bank_account_id: str | None
+    """The bank account that pays (bankAccount_<uuid>), or null"""
+    payable_account: str
+    """The ledger account of the person: 421000 or 455000"""
+    transfer_message_id: str | None
+    """The message id of the transfer file (a TRANSFER), or null"""
+    status: str
+    """PAID, or CANCELLED"""
+    bank_matched: bool
+    """Is a debit of the bank statement matched to it: then it cannot be cancelled"""
+    created_at: str
+    """When it was made (RFC 3339, UTC)"""
+    cancelled_at: str | None
+    """When it was cancelled (RFC 3339, UTC), or null"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> ExpenseReimbursement:
+        obj = cls(
+            id=data.get("id"),
+            object=data.get("object"),
+            organization_id=data.get("organizationId"),
+            user_id=data.get("userId"),
+            user_name=data.get("userName"),
+            amount=model(Money, data.get("amount")),
+            expense_count=data.get("expenseCount"),
+            expense_ids=data.get("expenseIds"),
+            method=data.get("method"),
+            paid_on=data.get("paidOn"),
+            bank_account_id=data.get("bankAccountId"),
+            payable_account=data.get("payableAccount"),
+            transfer_message_id=data.get("transferMessageId"),
+            status=data.get("status"),
+            bank_matched=data.get("bankMatched"),
+            created_at=data.get("createdAt"),
+            cancelled_at=data.get("cancelledAt"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class ExpenseReimbursementClaimantAccountContext(MyleObject):
+    """The detail of this error"""
+
+    user_id: str
+    """The person (user_<uuid>)"""
+    problem: str
+    """IBAN_MISSING, IBAN_INVALID, IBAN_NOT_SEPA or BIC_INVALID"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> ExpenseReimbursementClaimantAccountContext:
+        obj = cls(
+            user_id=data.get("userId"),
+            problem=data.get("problem"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class ExpenseReimbursementExclusion(MyleObject):
+    """A payment the plan cannot make: what is wrong with a person's account or with an expense"""
+
+    expense_id: str
+    """The expense left out (expense_<uuid>)"""
+    reason: str
+    """Why: NOT_FOUND, NOT_PERSONAL (paid with the company's money), NOT_APPROVED, ALREADY_REIMBURSED, ALREADY_PAID
+    (settled by a bank match or marked paid) or NO_AMOUNT: an open list
+    """
+
+    @classmethod
+    def from_dict(cls, data: Any) -> ExpenseReimbursementExclusion:
+        obj = cls(
+            expense_id=data.get("expenseId"),
+            reason=data.get("reason"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class ExpenseReimbursementPayer(MyleObject):
+    """The organization's own side of a transfer: its name, the last four characters of its IBAN, what is missing"""
+
+    name: str
+    """The name the transfer file carries as the debtor"""
+    iban_last_four: str | None
+    """The last four characters of the organization's IBAN, or null without one"""
+    problem: str | None
+    """For a TRANSFER, what stops it: IBAN_MISSING, IBAN_INVALID or BIC_INVALID; else null"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> ExpenseReimbursementPayer:
+        obj = cls(
+            name=data.get("name"),
+            iban_last_four=data.get("ibanLastFour"),
+            problem=data.get("problem"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class ExpenseReimbursementPayerAccountContext(MyleObject):
+    """The detail of this error"""
+
+    problem: str
+    """IBAN_MISSING, IBAN_INVALID or BIC_INVALID"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> ExpenseReimbursementPayerAccountContext:
+        obj = cls(
+            problem=data.get("problem"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class ExpenseReimbursementPlanChangedContext(MyleObject):
+    """The detail of this error"""
+
+    expense_ids: list[str]
+    """The expenses that no longer qualify (expense_<uuid>)"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> ExpenseReimbursementPlanChangedContext:
+        obj = cls(
+            expense_ids=data.get("expenseIds"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class ExpenseReimbursementPreview(MyleObject):
+    """What a reimbursement of the expenses asked would do, as the creation would do it: nothing is written (the
+    totals are money in EUR)
+    """
+
+    object: str
+    """Always "expenseReimbursementPreview\""""
+    method: str
+    """TRANSFER or RECORDED"""
+    execution_date: str
+    """The day of the payment (YYYY-MM-DD): the execution date of a transfer (a business day, today at the
+    earliest), or the day of a payment made already
+    """
+    bank_account_id: str | None
+    """The bank account that pays (bankAccount_<uuid>): the one asked for, else the only active one, else the
+    oldest; or null
+    """
+    payer: ExpenseReimbursementPayer
+    """The organization's own side of a transfer: its name, the last four characters of its IBAN, what is missing"""
+    groups: list[ExpenseReimbursementPreviewGroup]
+    """One group per person to pay"""
+    excluded: list[ExpenseReimbursementExclusion]
+    """The expenses asked that would not be reimbursed, and why"""
+    count: int
+    """How many expenses would be reimbursed"""
+    total: Money
+    """An amount of money: a decimal string and its ISO 4217 currency"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> ExpenseReimbursementPreview:
+        obj = cls(
+            object=data.get("object"),
+            method=data.get("method"),
+            execution_date=data.get("executionDate"),
+            bank_account_id=data.get("bankAccountId"),
+            payer=model(ExpenseReimbursementPayer, data.get("payer")),
+            groups=models(ExpenseReimbursementPreviewGroup, data.get("groups")),
+            excluded=models(ExpenseReimbursementExclusion, data.get("excluded")),
+            count=data.get("count"),
+            total=model(Money, data.get("total")),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class ExpenseReimbursementPreviewGroup(MyleObject):
+    """What a reimbursement would pay one person: their expenses (the oldest invoice first), the total, what stops
+    a transfer
+    """
+
+    user_id: str
+    """The person (user_<uuid>)"""
+    name: str
+    """Their name"""
+    iban_last_four: str | None
+    """The last four characters of their IBAN, or null"""
+    count: int
+    """How many expenses"""
+    total: Money
+    """An amount of money: a decimal string and its ISO 4217 currency"""
+    expense_ids: list[str]
+    """The expenses (expense_<uuid>)"""
+    problem: str | None
+    """For a TRANSFER, what stops it: IBAN_MISSING, IBAN_INVALID, IBAN_NOT_SEPA or BIC_INVALID; else null"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> ExpenseReimbursementPreviewGroup:
+        obj = cls(
+            user_id=data.get("userId"),
+            name=data.get("name"),
+            iban_last_four=data.get("ibanLastFour"),
+            count=data.get("count"),
+            total=model(Money, data.get("total")),
+            expense_ids=data.get("expenseIds"),
+            problem=data.get("problem"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class ExpenseReimbursementSettlement(MyleObject):
+    """What making reimbursements answers: one reimbursement per person, and the transfer file of a TRANSFER"""
+
+    object: str
+    """Always "expenseReimbursementSettlement\""""
+    reimbursements: list[ExpenseReimbursement]
+    transfer_file: ExpenseReimbursementTransferFile | None
+    """The pain.001 file of a TRANSFER; null for a RECORDED payment"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> ExpenseReimbursementSettlement:
+        obj = cls(
+            object=data.get("object"),
+            reimbursements=models(ExpenseReimbursement, data.get("reimbursements")),
+            transfer_file=model(ExpenseReimbursementTransferFile, data.get("transferFile")),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class ExpenseReimbursementTransferFile(MyleObject):
+    """The pain.001 file of a TRANSFER; null for a RECORDED payment"""
+
+    filename: str
+    """The file's name"""
+    content_type: str
+    """application/xml"""
+    content: str
+    """The file itself: an ISO 20022 pain.001.001.03 credit transfer initiation, as text"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> ExpenseReimbursementTransferFile:
+        obj = cls(
+            filename=data.get("filename"),
+            content_type=data.get("contentType"),
+            content=data.get("content"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class ExpenseSkippedDuplicate(MyleObject):
+    """An invoice of a document that an expense held already, so that none was made for it"""
+
+    invoice_number: str | None
+    """The invoice's number, or null"""
+    expense_id: str
+    """The expense that holds it (expense_<uuid>)"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> ExpenseSkippedDuplicate:
+        obj = cls(
+            invoice_number=data.get("invoiceNumber"),
+            expense_id=data.get("expenseId"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class ExpenseSummary(MyleObject):
+    """An expense, in short: enough to name it and to fetch it"""
+
+    id: str
+    """The expense's id (expense_<uuid>)"""
+    object: str
+    """Always "expense\""""
+    status: str
+    """Its status (see the expense's)"""
+    supplier_name: str | None
+    """The supplier's name, or null"""
+    invoice_number: str | None
+    """The invoice's number, or null"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> ExpenseSummary:
+        obj = cls(
+            id=data.get("id"),
+            object=data.get("object"),
+            status=data.get("status"),
+            supplier_name=data.get("supplierName"),
+            invoice_number=data.get("invoiceNumber"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class ExpenseSupplierSuggestion(MyleObject):
+    """What a supplier field of the expense form suggests: a supplier already typed, learned or received"""
+
+    object: str
+    """Always "expenseSupplierSuggestion\""""
+    name: str | None
+    """The supplier's name, or null"""
+    siren: str | None
+    """Its SIREN, or null"""
+    vat_number: str | None
+    """Its intra-EU VAT number, or null"""
+    default_account_number: str | None
+    """The chart account (its number) its expenses were booked to last, or null"""
+    default_vat_deductible: bool | None
+    """Was the VAT of its last expenses reclaimed, or null"""
+    default_payment_method: str | None
+    """How its last expenses were paid, or null"""
+    times_used: int
+    """How many expenses name it (always 0 for a caller who sees only their own expenses)"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> ExpenseSupplierSuggestion:
+        obj = cls(
+            object=data.get("object"),
+            name=data.get("name"),
+            siren=data.get("siren"),
+            vat_number=data.get("vatNumber"),
+            default_account_number=data.get("defaultAccountNumber"),
+            default_vat_deductible=data.get("defaultVatDeductible"),
+            default_payment_method=data.get("defaultPaymentMethod"),
+            times_used=data.get("timesUsed"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class ExpenseVatLine(MyleObject):
+    """One VAT rate present on the invoice: the rate, the taxable base and the VAT"""
+
+    rate: str
+    """The VAT rate in percent, a decimal string: 20, 10, 5.5, 2.1 or 0"""
+    base: Money | None
+    """An amount of money: a decimal string and its ISO 4217 currency"""
+    amount: Money
+    """An amount of money: a decimal string and its ISO 4217 currency"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> ExpenseVatLine:
+        obj = cls(
+            rate=data.get("rate"),
+            base=model(Money, data.get("base")),
+            amount=model(Money, data.get("amount")),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
 class FinancialStatements(MyleObject):
     """The financial statements of a period, computed from the ledger"""
 
@@ -3659,6 +4557,192 @@ class HostedLink(MyleObject):
         obj = cls(
             object=data.get("object"),
             url=data.get("url"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class InboundMailAttachment(MyleObject):
+    """What became of one attachment of a message"""
+
+    filename: str
+    """Its file name"""
+    content_type: str
+    """Its type"""
+    size: int
+    """Its size in bytes"""
+    outcome: str
+    """CREATED (an expense was made), SKIPPED, DUPLICATE (captured before) or FAILED"""
+    reason: str | None
+    """Why nothing was made, when nothing was: NO_INVOICE, ANNEX, TOO_LARGE, UNSUPPORTED_TYPE…: an open list; else
+    null
+    """
+
+    @classmethod
+    def from_dict(cls, data: Any) -> InboundMailAttachment:
+        obj = cls(
+            filename=data.get("filename"),
+            content_type=data.get("contentType"),
+            size=data.get("size"),
+            outcome=data.get("outcome"),
+            reason=data.get("reason"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class InboundMailExpense(MyleObject):
+    """An expense a message made, with where it stands against the bank statement"""
+
+    expense_id: str
+    """The expense (expense_<uuid>)"""
+    status: str
+    """DRAFT, REVIEW, APPROVED or REFUSED"""
+    supplier_name: str | None
+    """The supplier's name, or null"""
+    total: Money | None
+    """An amount of money: a decimal string and its ISO 4217 currency"""
+    reconciliation: str
+    """MATCHED (a bank movement is matched), PAYMENT_FOUND (a debit of the same amount waits to be validated),
+    TO_REVIEW or REFUSED
+    """
+
+    @classmethod
+    def from_dict(cls, data: Any) -> InboundMailExpense:
+        obj = cls(
+            expense_id=data.get("expenseId"),
+            status=data.get("status"),
+            supplier_name=data.get("supplierName"),
+            total=model(Money, data.get("total")),
+            reconciliation=data.get("reconciliation"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class InboundMailMessage(MyleObject):
+    """A message received at the deposit address, and what it gave. The expenses are the ones the caller can see"""
+
+    id: str
+    """The message's id (inboundMailMessage_<uuid>)"""
+    object: str
+    """Always "inboundMailMessage\""""
+    organization_id: str
+    """The organization's id (organization_<uuid>)"""
+    from_address: str | None
+    """The sender's address, or null"""
+    from_name: str | None
+    """The sender's display name, or null"""
+    subject: str | None
+    """The subject, or null"""
+    received_at: str
+    """When it was received (RFC 3339, UTC)"""
+    attachment_count: int
+    """How many attachments it carried"""
+    known_sender: bool
+    """Was the sender trusted when it arrived (or trusted since)"""
+    sender_authenticated: bool | None
+    """Did the mail provider authenticate the sender (DKIM/SPF aligned): false means the From cannot be believed;
+    null for the oldest messages
+    """
+    status: str
+    """PROCESSING (its attachments are being read), CREATED (at least one expense was made), IGNORED or FAILED"""
+    reason: str | None
+    """Why nothing was made, when nothing was: NO_INVOICE, DUPLICATE, SPAM, RATE_LIMITED… an open list; else null"""
+    attachments: list[InboundMailAttachment]
+    expenses: list[InboundMailExpense]
+
+    @classmethod
+    def from_dict(cls, data: Any) -> InboundMailMessage:
+        obj = cls(
+            id=data.get("id"),
+            object=data.get("object"),
+            organization_id=data.get("organizationId"),
+            from_address=data.get("fromAddress"),
+            from_name=data.get("fromName"),
+            subject=data.get("subject"),
+            received_at=data.get("receivedAt"),
+            attachment_count=data.get("attachmentCount"),
+            known_sender=data.get("knownSender"),
+            sender_authenticated=data.get("senderAuthenticated"),
+            status=data.get("status"),
+            reason=data.get("reason"),
+            attachments=models(InboundMailAttachment, data.get("attachments")),
+            expenses=models(InboundMailExpense, data.get("expenses")),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class InboundMailSender(MyleObject):
+    """A sender the deposit mailbox trusts: what it sends is not « to check »"""
+
+    id: str
+    """The sender's id (inboundMailSender_<uuid>)"""
+    object: str
+    """Always "inboundMailSender\""""
+    organization_id: str
+    """The organization's id (organization_<uuid>)"""
+    email: str
+    """Its e-mail address, lower case"""
+    source: str
+    """MANUAL (someone trusted it) or AUTO (learned from what the organization accepted)"""
+    created_at: str
+    """When it was trusted (RFC 3339, UTC)"""
+    last_seen_at: str | None
+    """When it last wrote (RFC 3339, UTC), or null"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> InboundMailSender:
+        obj = cls(
+            id=data.get("id"),
+            object=data.get("object"),
+            organization_id=data.get("organizationId"),
+            email=data.get("email"),
+            source=data.get("source"),
+            created_at=data.get("createdAt"),
+            last_seen_at=data.get("lastSeenAt"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class InboundMailbox(MyleObject):
+    """The organization's deposit mailbox: the address documents are e-mailed to. address is null until the first
+    POST …/regenerate (a read never makes it). It is a SECRET: anyone who knows it can post documents to the
+    organization
+    """
+
+    object: str
+    """Always "inboundMail\""""
+    organization_id: str
+    """The organization's id (organization_<uuid>)"""
+    address: str | None
+    """The address to send documents to (<name>-<token>@<domain>), or null while none was made. A secret"""
+    domain: str
+    """The deposit domain of this environment"""
+    created_at: str | None
+    """When the address was made (RFC 3339, UTC), or null"""
+    last_invoice_received_at: str | None
+    """When the last message that made an expense was received (RFC 3339, UTC), or null"""
+    known_sender_count: int
+    """How many senders are trusted"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> InboundMailbox:
+        obj = cls(
+            object=data.get("object"),
+            organization_id=data.get("organizationId"),
+            address=data.get("address"),
+            domain=data.get("domain"),
+            created_at=data.get("createdAt"),
+            last_invoice_received_at=data.get("lastInvoiceReceivedAt"),
+            known_sender_count=data.get("knownSenderCount"),
         )
         obj._keep(data)
         return obj
@@ -5174,6 +6258,238 @@ class LocalizedText(MyleObject):
         obj = cls(
             fr=data.get("fr"),
             en=data.get("en"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class MileageScale(MyleObject):
+    """The scale a year's allowances are computed with: the official scale of the year, or the last known one while
+    it is awaited
+    """
+
+    year: int
+    """The year of the scale applied"""
+    source: str
+    """Where it comes from (the decree or the BOFiP page it was read from)"""
+    provisional: bool
+    """true: the scale of the year is not published yet, the last known one applies, to be regularized later"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> MileageScale:
+        obj = cls(
+            year=data.get("year"),
+            source=data.get("source"),
+            provisional=data.get("provisional"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class MileageSummary(MyleObject):
+    """A person's year of mileage allowances, computed from their trips and claims at the scale of the year:
+    totalDue, the allowance of the year, and totalClaimed, what was claimed, in EUR
+    """
+
+    object: str
+    """Always "mileageSummary\""""
+    year: int
+    """The year"""
+    user_id: str
+    """Whose year (user_<uuid>)"""
+    scale: MileageScale
+    """The scale a year's allowances are computed with: the official scale of the year, or the last known one while
+    it is awaited
+    """
+    total_distance_km: str
+    """All their vehicles' km, a decimal string"""
+    total_due: Money
+    """An amount of money: a decimal string and its ISO 4217 currency"""
+    total_claimed: Money
+    """An amount of money: a decimal string and its ISO 4217 currency"""
+    vehicles: list[MileageSummaryVehicle]
+
+    @classmethod
+    def from_dict(cls, data: Any) -> MileageSummary:
+        obj = cls(
+            object=data.get("object"),
+            year=data.get("year"),
+            user_id=data.get("userId"),
+            scale=model(MileageScale, data.get("scale")),
+            total_distance_km=data.get("totalDistanceKm"),
+            total_due=model(Money, data.get("totalDue")),
+            total_claimed=model(Money, data.get("totalClaimed")),
+            vehicles=models(MileageSummaryVehicle, data.get("vehicles")),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class MileageSummaryMonth(MyleObject):
+    """A month of the summary: the km driven, the trips and how many are not claimed yet, what was claimed
+    (claimed, money in EUR, refused claims excluded)
+    """
+
+    month: str
+    """The month (YYYY-MM)"""
+    distance_km: str
+    """The km driven, a decimal string"""
+    trips: int
+    """How many trips"""
+    unclaimed_trips: int
+    """How many of them no claim holds yet"""
+    claimed: Money
+    """An amount of money: a decimal string and its ISO 4217 currency"""
+    expense_ids: list[str]
+    """The claims (expense_<uuid>)"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> MileageSummaryMonth:
+        obj = cls(
+            month=data.get("month"),
+            distance_km=data.get("distanceKm"),
+            trips=data.get("trips"),
+            unclaimed_trips=data.get("unclaimedTrips"),
+            claimed=model(Money, data.get("claimed")),
+            expense_ids=data.get("expenseIds"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class MileageSummaryVehicle(MyleObject):
+    """A vehicle of the summary: the km of the year, the allowance due at the scale, what was claimed, what remains
+    """
+
+    vehicle_id: str
+    """The vehicle (mileageVehicle_<uuid>)"""
+    name: str
+    fiscal_power: int
+    electric: bool
+    distance_km: str
+    """The km of the year, a decimal string"""
+    due: Money
+    """An amount of money: a decimal string and its ISO 4217 currency"""
+    claimed: Money
+    """An amount of money: a decimal string and its ISO 4217 currency"""
+    to_claim: Money
+    """An amount of money: a decimal string and its ISO 4217 currency"""
+    band: str
+    """The band of the scale the year's distance falls in: UP_TO_5000, FROM_5001_TO_20000 or OVER_20000"""
+    months: list[MileageSummaryMonth]
+    """The months that have trips or claims"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> MileageSummaryVehicle:
+        obj = cls(
+            vehicle_id=data.get("vehicleId"),
+            name=data.get("name"),
+            fiscal_power=data.get("fiscalPower"),
+            electric=data.get("electric"),
+            distance_km=data.get("distanceKm"),
+            due=model(Money, data.get("due")),
+            claimed=model(Money, data.get("claimed")),
+            to_claim=model(Money, data.get("toClaim")),
+            band=data.get("band"),
+            months=models(MileageSummaryMonth, data.get("months")),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class MileageTrip(MyleObject):
+    """A business trip. distanceKm is one way, totalKm counts the way back when roundTrip; a trip a claim holds
+    (claimed) is no longer changed nor deleted
+    """
+
+    id: str
+    """The trip's id (mileageTrip_<uuid>)"""
+    object: str
+    """Always "mileageTrip\""""
+    organization_id: str
+    """The organization's id (organization_<uuid>)"""
+    user_id: str
+    """Who drove (user_<uuid>): the person of the vehicle"""
+    vehicle_id: str
+    """The vehicle (mileageVehicle_<uuid>)"""
+    date: str
+    """The day (YYYY-MM-DD)"""
+    origin: str
+    """Where it started"""
+    destination: str
+    """Where it ended"""
+    distance_km: str
+    """The distance one way, in km: a decimal string with one decimal ("120.5")"""
+    round_trip: bool
+    """Was the way back driven too"""
+    total_km: str
+    """The distance counted, in km: distanceKm, twice for a round trip"""
+    purpose: str
+    """The business reason, required"""
+    expense_id: str | None
+    """The claim that asks for it (expense_<uuid>), or null"""
+    claimed: bool
+    """Does a claim hold it (an expense that is neither refused nor deleted): it is then read only"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> MileageTrip:
+        obj = cls(
+            id=data.get("id"),
+            object=data.get("object"),
+            organization_id=data.get("organizationId"),
+            user_id=data.get("userId"),
+            vehicle_id=data.get("vehicleId"),
+            date=data.get("date"),
+            origin=data.get("origin"),
+            destination=data.get("destination"),
+            distance_km=data.get("distanceKm"),
+            round_trip=data.get("roundTrip"),
+            total_km=data.get("totalKm"),
+            purpose=data.get("purpose"),
+            expense_id=data.get("expenseId"),
+            claimed=data.get("claimed"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class MileageVehicle(MyleObject):
+    """A person's vehicle for the mileage allowances: its fiscal power decides the scale"""
+
+    id: str
+    """The vehicle's id (mileageVehicle_<uuid>)"""
+    object: str
+    """Always "mileageVehicle\""""
+    organization_id: str
+    """The organization's id (organization_<uuid>)"""
+    user_id: str
+    """Whose vehicle it is (user_<uuid>)"""
+    name: str
+    """Its name (« Clio de Thomas »)"""
+    fiscal_power: int
+    """Its fiscal power in CV (1 to 99), from the registration certificate"""
+    electric: bool
+    """A 100 % electric vehicle: its allowance is raised by 20 %"""
+    archived: bool
+    """Archived: it no longer takes trips, and shows in the yearly summary only if it has some"""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> MileageVehicle:
+        obj = cls(
+            id=data.get("id"),
+            object=data.get("object"),
+            organization_id=data.get("organizationId"),
+            user_id=data.get("userId"),
+            name=data.get("name"),
+            fiscal_power=data.get("fiscalPower"),
+            electric=data.get("electric"),
+            archived=data.get("archived"),
         )
         obj._keep(data)
         return obj
@@ -7915,6 +9231,31 @@ def encode_email_address_param(value: EmailAddressParam | Mapping[str, Any]) -> 
             "address": encode(v.get("address", NOT_GIVEN)),
             "label": encode(v.get("label", NOT_GIVEN)),
             "purposes": encode(v.get("purposes", NOT_GIVEN)),
+        }
+    )
+
+
+class ExpenseVatLineParam(TypedDict):
+    """A VAT line of an invoice: base (optional) and amount are money in the expense's currency (in a request;
+    snake_case keys).
+    """
+
+    rate: str
+    """The VAT rate in percent: 20, 10, 5.5, 2.1 or 0"""
+    base: NotRequired[MoneyParam | Money | None]
+    """An amount of money: a decimal string and its ISO 4217 currency"""
+    amount: MoneyParam | Money
+    """An amount of money: a decimal string and its ISO 4217 currency"""
+
+
+def encode_expense_vat_line_param(value: ExpenseVatLineParam | Mapping[str, Any]) -> dict[str, Any]:
+    """A ExpenseVatLineParam as sent: camelCase members, the ones not given left out."""
+    v: Mapping[str, Any] = value
+    return given(
+        {
+            "rate": encode(v.get("rate", NOT_GIVEN)),
+            "base": encode(v.get("base", NOT_GIVEN), encode_money_param),
+            "amount": encode(v.get("amount", NOT_GIVEN), encode_money_param),
         }
     )
 

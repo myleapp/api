@@ -204,6 +204,25 @@ object ApiKey {
   }
 }
 
+/** What approving an expense asks: nothing, but whether to book it although it was received as an e-invoice.
+  *
+  * @param force true: book it although the same supplier invoice was already received as an e-invoice (the VAT is
+  *   then deducted once, by this expense: cancel the e-invoice's)
+  */
+final case class ApproveExpense(
+    force: Option[Boolean] = None
+)
+
+object ApproveExpense {
+  implicit lazy val encoder: Encoder.AsObject[ApproveExpense] = Encoder.AsObject.instance { v =>
+    JsonObject.fromIterable(
+      List(
+        Codecs.optional("force", v.force),
+      ).flatten
+    )
+  }
+}
+
 /** An article of the organization's catalog, goods or a service. unitPrice: its unit price excluding VAT, up to 4
   * decimals, or null when the catalog gives none; costPrice: its purchase price excluding VAT (set by a supplier
   * catalog import), or null; createdBy: who created it, a person or an organization key's robot, or null when that is
@@ -2744,6 +2763,103 @@ object CreateDeliveryNote {
   }
 }
 
+/** The fields of an expense to record, all optional: a draft is made of what is known. subtotal, total and the VAT
+  * lines' base and amount are money ({amount, currency}) in `currency` (EUR when absent); euroTotal is in EUR, what the
+  * bank debited.
+  *
+  * @param supplierName The supplier's name
+  * @param supplierSiren The supplier's SIREN (9 digits; a SIRET's first nine are taken)
+  * @param supplierSiret The supplier's SIRET (14 digits)
+  * @param supplierVatNumber The supplier's intra-EU VAT number (key-checked for a French one)
+  * @param invoiceNumber The invoice's number
+  * @param invoiceDate The invoice's date (YYYY-MM-DD)
+  * @param dueDate The due date (YYYY-MM-DD)
+  * @param currency The ISO 4217 currency of the amounts, EUR by default; the amounts below must be in it
+  * @param subtotal An amount of money: a decimal string and its ISO 4217 currency
+  * @param total An amount of money: a decimal string and its ISO 4217 currency
+  * @param vatLines The VAT by rate; the French legal rates only (20, 10, 5.5, 2.1, 0)
+  * @param euroTotal An amount of money: a decimal string and its ISO 4217 currency
+  * @param accountNumber The chart account (its number) the charge is booked to; it must be an account of the
+  *   organization
+  * @param vatDeductible Is the VAT reclaimed when it is booked: true by default (an invoice that names the supplier,
+  *   details the VAT and has a number)
+  * @param reverseCharge Reverse charge: the supplier invoiced no VAT
+  * @param reverseChargeRate The reverse charge's VAT rate in percent, a legal non-zero rate (20 by default)
+  * @param paymentMethod CARD, BANK, CASH or PERSONAL
+  * @param paidAt The day it was paid (YYYY-MM-DD)
+  * @param bankCardId The company card it was paid with (bankCard_<uuid>), for paymentMethod CARD
+  * @param description The motif: the business context that backs the deduction, 2000 characters at most
+  */
+final case class CreateExpense(
+    supplierName: Option[String] = None,
+    supplierSiren: Option[String] = None,
+    supplierSiret: Option[String] = None,
+    supplierVatNumber: Option[String] = None,
+    invoiceNumber: Option[String] = None,
+    invoiceDate: Option[String] = None,
+    dueDate: Option[String] = None,
+    currency: Option[String] = None,
+    subtotal: Option[Money] = None,
+    total: Option[Money] = None,
+    vatLines: Option[List[ExpenseVatLineInput]] = None,
+    euroTotal: Option[Money] = None,
+    accountNumber: Option[String] = None,
+    vatDeductible: Option[Boolean] = None,
+    reverseCharge: Option[Boolean] = None,
+    reverseChargeRate: Option[String] = None,
+    paymentMethod: Option[String] = None,
+    paidAt: Option[String] = None,
+    bankCardId: Option[String] = None,
+    description: Option[String] = None
+)
+
+object CreateExpense {
+  implicit lazy val encoder: Encoder.AsObject[CreateExpense] = Encoder.AsObject.instance { v =>
+    JsonObject.fromIterable(
+      List(
+        Codecs.optional("supplierName", v.supplierName),
+        Codecs.optional("supplierSiren", v.supplierSiren),
+        Codecs.optional("supplierSiret", v.supplierSiret),
+        Codecs.optional("supplierVatNumber", v.supplierVatNumber),
+        Codecs.optional("invoiceNumber", v.invoiceNumber),
+        Codecs.optional("invoiceDate", v.invoiceDate),
+        Codecs.optional("dueDate", v.dueDate),
+        Codecs.optional("currency", v.currency),
+        Codecs.optional("subtotal", v.subtotal),
+        Codecs.optional("total", v.total),
+        Codecs.optional("vatLines", v.vatLines),
+        Codecs.optional("euroTotal", v.euroTotal),
+        Codecs.optional("accountNumber", v.accountNumber),
+        Codecs.optional("vatDeductible", v.vatDeductible),
+        Codecs.optional("reverseCharge", v.reverseCharge),
+        Codecs.optional("reverseChargeRate", v.reverseChargeRate),
+        Codecs.optional("paymentMethod", v.paymentMethod),
+        Codecs.optional("paidAt", v.paidAt),
+        Codecs.optional("bankCardId", v.bankCardId),
+        Codecs.optional("description", v.description),
+      ).flatten
+    )
+  }
+}
+
+/** A sender to trust.
+  *
+  * @param email Its e-mail address: a bare address or « Name <address> » (320 characters at most)
+  */
+final case class CreateInboundMailSender(
+    email: String
+)
+
+object CreateInboundMailSender {
+  implicit lazy val encoder: Encoder.AsObject[CreateInboundMailSender] = Encoder.AsObject.instance { v =>
+    JsonObject.fromIterable(
+      List(
+        Codecs.required("email", v.email),
+      ).flatten
+    )
+  }
+}
+
 /** A new draft invoice. companyId: the customer, one of the organization's companies. Each line's unitPrice is in EUR,
   * excluding VAT; without INVOICES_CUSTOMIZE_PRICE, a catalog article's line takes its catalog price (the customer's
   * own price if it has one) and no discount, whatever is sent.
@@ -2803,6 +2919,115 @@ object CreateJournalNote {
         Codecs.optional("sourceChatMessageId", v.sourceChatMessageId),
         Codecs.optional("journalAttachmentIds", v.journalAttachmentIds),
         Codecs.optional("clientKey", v.clientKey),
+      ).flatten
+    )
+  }
+}
+
+/** The claim of a month: the trips of the year up to its end that no claim holds yet, at the cumulated allowance.
+  *
+  * @param vehicleId The vehicle (mileageVehicle_<uuid>): the caller's own, or anyone's for ACCOUNTING_MANAGE
+  * @param month The month (YYYY-MM), not after the current one
+  * @param submit true: the expense is submitted for review at once; false (default): it stays a draft
+  */
+final case class CreateMileageClaim(
+    vehicleId: String,
+    month: String,
+    submit: Option[Boolean] = None
+)
+
+object CreateMileageClaim {
+  implicit lazy val encoder: Encoder.AsObject[CreateMileageClaim] = Encoder.AsObject.instance { v =>
+    JsonObject.fromIterable(
+      List(
+        Codecs.required("vehicleId", v.vehicleId),
+        Codecs.required("month", v.month),
+        Codecs.optional("submit", v.submit),
+      ).flatten
+    )
+  }
+}
+
+/** The year-end regularization: the allowance of the whole year as it is now, minus everything claimed.
+  *
+  * @param vehicleId The vehicle (mileageVehicle_<uuid>): the caller's own, or anyone's for ACCOUNTING_MANAGE
+  * @param year The year, not after the current one
+  */
+final case class CreateMileageRegularization(
+    vehicleId: String,
+    year: Int
+)
+
+object CreateMileageRegularization {
+  implicit lazy val encoder: Encoder.AsObject[CreateMileageRegularization] = Encoder.AsObject.instance { v =>
+    JsonObject.fromIterable(
+      List(
+        Codecs.required("vehicleId", v.vehicleId),
+        Codecs.required("year", v.year),
+      ).flatten
+    )
+  }
+}
+
+/** A business trip to record, for the person of the vehicle.
+  *
+  * @param vehicleId The vehicle (mileageVehicle_<uuid>): the caller's own, or anyone's for ACCOUNTING_MANAGE; not
+  *   archived
+  * @param origin Where it started
+  * @param destination Where it ended
+  * @param distanceKm The distance one way, in km: a decimal string, above 0 and under 10 000 (one decimal is kept)
+  * @param purpose The business reason: required, it backs the deduction
+  * @param date The day (YYYY-MM-DD), not in the future; today by default
+  * @param roundTrip Was the way back driven too: false by default
+  */
+final case class CreateMileageTrip(
+    vehicleId: String,
+    origin: String,
+    destination: String,
+    distanceKm: String,
+    purpose: String,
+    date: Option[String] = None,
+    roundTrip: Option[Boolean] = None
+)
+
+object CreateMileageTrip {
+  implicit lazy val encoder: Encoder.AsObject[CreateMileageTrip] = Encoder.AsObject.instance { v =>
+    JsonObject.fromIterable(
+      List(
+        Codecs.required("vehicleId", v.vehicleId),
+        Codecs.required("origin", v.origin),
+        Codecs.required("destination", v.destination),
+        Codecs.required("distanceKm", v.distanceKm),
+        Codecs.required("purpose", v.purpose),
+        Codecs.optional("date", v.date),
+        Codecs.optional("roundTrip", v.roundTrip),
+      ).flatten
+    )
+  }
+}
+
+/** A vehicle to register.
+  *
+  * @param name Its name, 200 characters at most
+  * @param fiscalPower Its fiscal power in CV, 1 to 99
+  * @param electric A 100 % electric vehicle: false by default
+  * @param userId Whose vehicle (user_<uuid>); the caller by default. Another person's needs ACCOUNTING_MANAGE
+  */
+final case class CreateMileageVehicle(
+    name: String,
+    fiscalPower: Int,
+    electric: Option[Boolean] = None,
+    userId: Option[String] = None
+)
+
+object CreateMileageVehicle {
+  implicit lazy val encoder: Encoder.AsObject[CreateMileageVehicle] = Encoder.AsObject.instance { v =>
+    JsonObject.fromIterable(
+      List(
+        Codecs.required("name", v.name),
+        Codecs.required("fiscalPower", v.fiscalPower),
+        Codecs.optional("electric", v.electric),
+        Codecs.optional("userId", v.userId),
       ).flatten
     )
   }
@@ -4291,6 +4516,967 @@ object EstablishmentWarning {
   }
 }
 
+/** An expense: a supplier invoice or a receipt the organization records, reviews and books to its ledger. subtotal,
+  * vat, total and the VAT lines are money in `currency`; euroTotal, what is booked, in EUR. vat is the sum of vatLines;
+  * journalEntryId is set while the expense is APPROVED.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param id The expense's id (expense_<uuid>)
+  * @param object Always "expense"
+  * @param organizationId The organization's id (organization_<uuid>)
+  * @param status DRAFT (being entered), REVIEW (submitted), APPROVED (booked to the ledger) or REFUSED
+  * @param supplierName The supplier's name, or null
+  * @param supplierSiren The supplier's SIREN (9 digits), or null
+  * @param supplierSiret The supplier's SIRET (14 digits), or null
+  * @param supplierVatNumber The supplier's intra-EU VAT number, or null
+  * @param invoiceNumber The invoice's number, or null
+  * @param invoiceDate The invoice's date (YYYY-MM-DD), or null
+  * @param dueDate The invoice's due date (YYYY-MM-DD), or null
+  * @param currency The ISO 4217 currency of the document's amounts (EUR unless a foreign supplier invoiced
+  *   otherwise)
+  * @param subtotal An amount of money: a decimal string and its ISO 4217 currency
+  * @param vat An amount of money: a decimal string and its ISO 4217 currency
+  * @param total An amount of money: a decimal string and its ISO 4217 currency
+  * @param vatLines The VAT by rate, as read from the invoice
+  * @param euroTotal An amount of money: a decimal string and its ISO 4217 currency
+  * @param exchangeRateDate The date of the ECB rate euroTotal was converted at, or null (typed, or a euro expense)
+  * @param accountNumber The chart account (its number: 606100) the charge is booked to, or null for the default
+  * @param vatDeductible Is the VAT reclaimed (deducted) when the expense is booked
+  * @param reverseCharge Reverse charge: the supplier invoiced no VAT, the organization assesses and deducts it
+  *   itself
+  * @param reverseChargeRate The VAT rate of a reverse charge, a decimal string in percent (20 when none was set)
+  * @param paymentMethod CARD (a company card), BANK (a transfer or a debit), CASH (the company's) or PERSONAL (out
+  *   of the author's pocket: a reimbursable expense), or null
+  * @param paidAt The day it was paid or reimbursed (YYYY-MM-DD), or null
+  * @param bankCardId The company card it was paid with (bankCard_<uuid>), or null
+  * @param bankCardLabel The card's label (« CB Thomas ••0423 »), or null
+  * @param paymentSuggested Was the card chosen by Myle from the last digits read on the receipt rather than by a
+  *   person
+  * @param description The motif: the business context (guests, purpose) that backs the deduction, or null
+  * @param refusalReason Why a validator refused it, or null
+  * @param document The document an expense was made from (a PDF, a photo, a scan), served by GET …/document
+  * @param extraction How the fields of an expense were read from its document
+  * @param importId The import it was cut from (expenseImport_<uuid>): the invoices of one multi-invoice file, or of
+  *   the files sent together; or null
+  * @param reimbursementId The reimbursement that settled it (expenseReimbursement_<uuid>), or null
+  * @param mileageVehicleId For a mileage allowance, the vehicle (mileageVehicle_<uuid>), or null
+  * @param mileagePeriod For a mileage allowance, its period (2026-03, or 2026-REGUL), or null
+  * @param journalEntryId The ledger entry that books it (journalEntry_<uuid>) while it is APPROVED, or null
+  * @param createdBy Who did something: a person (USER) or the robot account of an organization API key (ROBOT),
+  *   which acts in the key's name
+  * @param createdAt When it was made (RFC 3339, UTC)
+  * @param reviewedBy Who did something: a person (USER) or the robot account of an organization API key (ROBOT),
+  *   which acts in the key's name
+  * @param reviewedAt When it was approved or refused (RFC 3339, UTC), or null
+  */
+final case class Expense(
+    id: String,
+    `object`: String,
+    organizationId: String,
+    status: String,
+    supplierName: Option[String],
+    supplierSiren: Option[String],
+    supplierSiret: Option[String],
+    supplierVatNumber: Option[String],
+    invoiceNumber: Option[String],
+    invoiceDate: Option[String],
+    dueDate: Option[String],
+    currency: String,
+    subtotal: Option[Money],
+    vat: Option[Money],
+    total: Option[Money],
+    vatLines: List[ExpenseVatLine],
+    euroTotal: Option[Money],
+    exchangeRateDate: Option[String],
+    accountNumber: Option[String],
+    vatDeductible: Boolean,
+    reverseCharge: Boolean,
+    reverseChargeRate: String,
+    paymentMethod: Option[String],
+    paidAt: Option[String],
+    bankCardId: Option[String],
+    bankCardLabel: Option[String],
+    paymentSuggested: Boolean,
+    description: Option[String],
+    refusalReason: Option[String],
+    document: Option[ExpenseDocument],
+    extraction: ExpenseExtraction,
+    importId: Option[String],
+    reimbursementId: Option[String],
+    mileageVehicleId: Option[String],
+    mileagePeriod: Option[String],
+    journalEntryId: Option[String],
+    createdBy: Option[Author],
+    createdAt: String,
+    reviewedBy: Option[Author],
+    reviewedAt: Option[String]
+) extends MyleObject
+
+object Expense {
+  implicit lazy val decoder: Decoder[Expense] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("id")
+      v1 <- c.get[String]("object")
+      v2 <- c.get[String]("organizationId")
+      v3 <- c.get[String]("status")
+      v4 <- c.get[Option[String]]("supplierName")
+      v5 <- c.get[Option[String]]("supplierSiren")
+      v6 <- c.get[Option[String]]("supplierSiret")
+      v7 <- c.get[Option[String]]("supplierVatNumber")
+      v8 <- c.get[Option[String]]("invoiceNumber")
+      v9 <- c.get[Option[String]]("invoiceDate")
+      v10 <- c.get[Option[String]]("dueDate")
+      v11 <- c.get[String]("currency")
+      v12 <- c.get[Option[Money]]("subtotal")
+      v13 <- c.get[Option[Money]]("vat")
+      v14 <- c.get[Option[Money]]("total")
+      v15 <- c.get[List[ExpenseVatLine]]("vatLines")
+      v16 <- c.get[Option[Money]]("euroTotal")
+      v17 <- c.get[Option[String]]("exchangeRateDate")
+      v18 <- c.get[Option[String]]("accountNumber")
+      v19 <- c.get[Boolean]("vatDeductible")
+      v20 <- c.get[Boolean]("reverseCharge")
+      v21 <- c.get[String]("reverseChargeRate")
+      v22 <- c.get[Option[String]]("paymentMethod")
+      v23 <- c.get[Option[String]]("paidAt")
+      v24 <- c.get[Option[String]]("bankCardId")
+      v25 <- c.get[Option[String]]("bankCardLabel")
+      v26 <- c.get[Boolean]("paymentSuggested")
+      v27 <- c.get[Option[String]]("description")
+      v28 <- c.get[Option[String]]("refusalReason")
+      v29 <- c.get[Option[ExpenseDocument]]("document")
+      v30 <- c.get[ExpenseExtraction]("extraction")
+      v31 <- c.get[Option[String]]("importId")
+      v32 <- c.get[Option[String]]("reimbursementId")
+      v33 <- c.get[Option[String]]("mileageVehicleId")
+      v34 <- c.get[Option[String]]("mileagePeriod")
+      v35 <- c.get[Option[String]]("journalEntryId")
+      v36 <- c.get[Option[Author]]("createdBy")
+      v37 <- c.get[String]("createdAt")
+      v38 <- c.get[Option[Author]]("reviewedBy")
+      v39 <- c.get[Option[String]]("reviewedAt")
+    } yield MyleObject.keep(Expense(v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14, v15, v16, v17, v18, v19, v20, v21, v22, v23, v24, v25, v26, v27, v28, v29, v30, v31, v32, v33, v34, v35, v36, v37, v38, v39), c.value)
+  }
+}
+
+/** A person who claims expenses back and how they are paid: the account kind (EMPLOYEE: 421, PARTNER: 455, an
+  * associate's current account), the IBAN and BIC of their transfers (the IBAN is never shown, only its last four
+  * characters), and what is still owed to them (approved expenses paid out of their pocket, not reimbursed yet:
+  * pendingCount, and pendingTotal in EUR).
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param object Always "expenseClaimant"
+  * @param userId The person (user_<uuid>)
+  * @param organizationId The organization's id (organization_<uuid>)
+  * @param name The person's name, or null
+  * @param payableKind EMPLOYEE (account 421) or PARTNER (455); an employee until set otherwise
+  * @param payableAccount The ledger account their expenses are owed on: 421000 or 455000
+  * @param ibanLastFour The last four characters of their IBAN, or null without one
+  * @param bic Their BIC, or null
+  * @param pendingCount How many approved expenses of theirs wait to be reimbursed
+  * @param pendingTotal An amount of money: a decimal string and its ISO 4217 currency
+  */
+final case class ExpenseClaimant(
+    `object`: String,
+    userId: String,
+    organizationId: String,
+    name: Option[String],
+    payableKind: String,
+    payableAccount: String,
+    ibanLastFour: Option[String],
+    bic: Option[String],
+    pendingCount: Int,
+    pendingTotal: Money
+) extends MyleObject
+
+object ExpenseClaimant {
+  implicit lazy val decoder: Decoder[ExpenseClaimant] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("object")
+      v1 <- c.get[String]("userId")
+      v2 <- c.get[String]("organizationId")
+      v3 <- c.get[Option[String]]("name")
+      v4 <- c.get[String]("payableKind")
+      v5 <- c.get[String]("payableAccount")
+      v6 <- c.get[Option[String]]("ibanLastFour")
+      v7 <- c.get[Option[String]]("bic")
+      v8 <- c.get[Int]("pendingCount")
+      v9 <- c.get[Money]("pendingTotal")
+    } yield MyleObject.keep(ExpenseClaimant(v0, v1, v2, v3, v4, v5, v6, v7, v8, v9), c.value)
+  }
+}
+
+/** The document an expense was made from (a PDF, a photo, a scan), served by GET …/document.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param filename Its file name as sent, or null
+  * @param contentType Its type, as detected from its content
+  * @param size Its size in bytes, or null
+  * @param version Changes whenever the document is replaced (a rotation): a cache key for clients
+  */
+final case class ExpenseDocument(
+    filename: Option[String],
+    contentType: Option[String],
+    size: Option[Long],
+    version: String
+) extends MyleObject
+
+object ExpenseDocument {
+  implicit lazy val decoder: Decoder[ExpenseDocument] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[Option[String]]("filename")
+      v1 <- c.get[Option[String]]("contentType")
+      v2 <- c.get[Option[Long]]("size")
+      v3 <- c.get[String]("version")
+    } yield MyleObject.keep(ExpenseDocument(v0, v1, v2, v3), c.value)
+  }
+}
+
+/** The detail of this error.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param subtotal The subtotal (excluding VAT), or null
+  * @param vat The sum of the VAT lines
+  * @param total The total (including VAT), or null
+  */
+final case class ExpenseExpenseAmountMismatchContext(
+    subtotal: Option[Money],
+    vat: Option[Money],
+    total: Option[Money]
+) extends MyleObject
+
+object ExpenseExpenseAmountMismatchContext {
+  implicit lazy val decoder: Decoder[ExpenseExpenseAmountMismatchContext] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[Option[Money]]("subtotal")
+      v1 <- c.get[Option[Money]]("vat")
+      v2 <- c.get[Option[Money]]("total")
+    } yield MyleObject.keep(ExpenseExpenseAmountMismatchContext(v0, v1, v2), c.value)
+  }
+}
+
+/** The detail of this error.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param expenseIds The expenses already holding these invoices (expense_<uuid>), possibly none known
+  */
+final case class ExpenseExpenseDuplicateContext(
+    expenseIds: List[String]
+) extends MyleObject
+
+object ExpenseExpenseDuplicateContext {
+  implicit lazy val decoder: Decoder[ExpenseExpenseDuplicateContext] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[List[String]]("expenseIds")
+    } yield MyleObject.keep(ExpenseExpenseDuplicateContext(v0), c.value)
+  }
+}
+
+/** The detail of this error.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param incomingEinvoiceId The e-invoice received (incomingEinvoice_<uuid>)
+  * @param senderName Its sender, or null
+  * @param invoiceNumber Its number, or null
+  * @param total Its total, or null
+  */
+final case class ExpenseExpenseDuplicateEinvoiceContext(
+    incomingEinvoiceId: String,
+    senderName: String,
+    invoiceNumber: String,
+    total: Option[Money]
+) extends MyleObject
+
+object ExpenseExpenseDuplicateEinvoiceContext {
+  implicit lazy val decoder: Decoder[ExpenseExpenseDuplicateEinvoiceContext] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("incomingEinvoiceId")
+      v1 <- c.get[String]("senderName")
+      v2 <- c.get[String]("invoiceNumber")
+      v3 <- c.get[Option[Money]]("total")
+    } yield MyleObject.keep(ExpenseExpenseDuplicateEinvoiceContext(v0, v1, v2, v3), c.value)
+  }
+}
+
+/** The detail of this error.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param expenseId The expense (expense_<uuid>)
+  */
+final case class ExpenseExpenseNoDocumentContext(
+    expenseId: String
+) extends MyleObject
+
+object ExpenseExpenseNoDocumentContext {
+  implicit lazy val decoder: Decoder[ExpenseExpenseNoDocumentContext] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("expenseId")
+    } yield MyleObject.keep(ExpenseExpenseNoDocumentContext(v0), c.value)
+  }
+}
+
+/** The detail of this error.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param contentType The type of the document, or null
+  */
+final case class ExpenseExpenseNotRotatableContext(
+    contentType: String
+) extends MyleObject
+
+object ExpenseExpenseNotRotatableContext {
+  implicit lazy val decoder: Decoder[ExpenseExpenseNotRotatableContext] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("contentType")
+    } yield MyleObject.keep(ExpenseExpenseNotRotatableContext(v0), c.value)
+  }
+}
+
+/** The detail of this error.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param reason BOOKED (an entry cites it) or BANK_MATCHED (a bank transaction is matched to it)
+  */
+final case class ExpenseExpenseRetainedContext(
+    reason: String
+) extends MyleObject
+
+object ExpenseExpenseRetainedContext {
+  implicit lazy val decoder: Decoder[ExpenseExpenseRetainedContext] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("reason")
+    } yield MyleObject.keep(ExpenseExpenseRetainedContext(v0), c.value)
+  }
+}
+
+/** The detail of this error.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param contentType The type the file was sent with
+  */
+final case class ExpenseExpenseTypeNotAllowedContext(
+    contentType: String
+) extends MyleObject
+
+object ExpenseExpenseTypeNotAllowedContext {
+  implicit lazy val decoder: Decoder[ExpenseExpenseTypeNotAllowedContext] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("contentType")
+    } yield MyleObject.keep(ExpenseExpenseTypeNotAllowedContext(v0), c.value)
+  }
+}
+
+/** The detail of this error.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param missing What is missing: supplierTaxId, vatLines, invoiceNumber
+  */
+final case class ExpenseExpenseVatJustificationMissingContext(
+    missing: List[String]
+) extends MyleObject
+
+object ExpenseExpenseVatJustificationMissingContext {
+  implicit lazy val decoder: Decoder[ExpenseExpenseVatJustificationMissingContext] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[List[String]]("missing")
+    } yield MyleObject.keep(ExpenseExpenseVatJustificationMissingContext(v0), c.value)
+  }
+}
+
+/** How the fields of an expense were read from its document.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param source MANUAL (typed), FACTURX (the invoice's own data), TEXT_LAYER, OCR or NONE: an open list
+  * @param status NONE, DONE or FAILED (the photo analysis was available and read nothing: ask again with
+  *   …/reextract); PENDING is legacy
+  */
+final case class ExpenseExtraction(
+    source: String,
+    status: String
+) extends MyleObject
+
+object ExpenseExtraction {
+  implicit lazy val decoder: Decoder[ExpenseExtraction] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("source")
+      v1 <- c.get[String]("status")
+    } yield MyleObject.keep(ExpenseExtraction(v0, v1), c.value)
+  }
+}
+
+/** What a document imported: the expenses it made, and the invoices it held that were captured already.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param id The import's id (expenseImport_<uuid>): shared by the expenses of a multi-invoice document, or of the
+  *   files sent with the same importId; null for a lone invoice
+  * @param object Always "expenseImport"
+  * @param expenses The expenses made, DRAFT, in the order of the document's pages
+  * @param skippedDuplicates The invoices of a multi-invoice document that were captured before: no expense was made
+  *   for them
+  */
+final case class ExpenseImport(
+    id: Option[String],
+    `object`: String,
+    expenses: List[Expense],
+    skippedDuplicates: List[ExpenseSkippedDuplicate]
+) extends MyleObject
+
+object ExpenseImport {
+  implicit lazy val decoder: Decoder[ExpenseImport] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[Option[String]]("id")
+      v1 <- c.get[String]("object")
+      v2 <- c.get[List[Expense]]("expenses")
+      v3 <- c.get[List[ExpenseSkippedDuplicate]]("skippedDuplicates")
+    } yield MyleObject.keep(ExpenseImport(v0, v1, v2, v3), c.value)
+  }
+}
+
+/** An expense's place in the list: previous, the expense right before it, and next, the one right after it; each null
+  * at an end of the list, both null when the filters leave the expense out of it.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param previous An expense, in short: enough to name it and to fetch it
+  * @param next An expense, in short: enough to name it and to fetch it
+  */
+final case class ExpenseNeighbors(
+    previous: Option[ExpenseSummary],
+    next: Option[ExpenseSummary]
+) extends MyleObject
+
+object ExpenseNeighbors {
+  implicit lazy val decoder: Decoder[ExpenseNeighbors] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[Option[ExpenseSummary]]("previous")
+      v1 <- c.get[Option[ExpenseSummary]]("next")
+    } yield MyleObject.keep(ExpenseNeighbors(v0, v1), c.value)
+  }
+}
+
+/** A company card the « paid with » of an expense can name.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param object Always "expensePaidWithOption"
+  * @param bankCardId The card (bankCard_<uuid>), what an expense's bankCardId takes
+  * @param label What the selector shows: « CB Thomas ••0423 »
+  * @param name The card's name
+  * @param last4 Its last four digits
+  * @param holderId The member who holds it (user_<uuid>), or null
+  * @param holderName The holder's name, or null
+  * @param mine Is it held by the caller
+  */
+final case class ExpensePaidWithOption(
+    `object`: String,
+    bankCardId: String,
+    label: String,
+    name: String,
+    last4: String,
+    holderId: Option[String],
+    holderName: Option[String],
+    mine: Boolean
+) extends MyleObject
+
+object ExpensePaidWithOption {
+  implicit lazy val decoder: Decoder[ExpensePaidWithOption] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("object")
+      v1 <- c.get[String]("bankCardId")
+      v2 <- c.get[String]("label")
+      v3 <- c.get[String]("name")
+      v4 <- c.get[String]("last4")
+      v5 <- c.get[Option[String]]("holderId")
+      v6 <- c.get[Option[String]]("holderName")
+      v7 <- c.get[Boolean]("mine")
+    } yield MyleObject.keep(ExpensePaidWithOption(v0, v1, v2, v3, v4, v5, v6, v7), c.value)
+  }
+}
+
+/** A reimbursement: what one transfer pays one person back for the expenses it settles. It books a ledger entry (the
+  * person's account 421 or 455 against the bank) dated paidOn; cancelling it reverses the entry and the expenses are
+  * owed again. amount is what was paid, in EUR.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param id The reimbursement's id (expenseReimbursement_<uuid>)
+  * @param object Always "expenseReimbursement"
+  * @param organizationId The organization's id (organization_<uuid>)
+  * @param userId The person paid back (user_<uuid>)
+  * @param userName Their name, or null
+  * @param amount An amount of money: a decimal string and its ISO 4217 currency
+  * @param expenseCount How many expenses it settles
+  * @param expenseIds The expenses it settles (expense_<uuid>); none once it is cancelled
+  * @param method TRANSFER (a pain.001 file for the bank) or RECORDED (a payment made already)
+  * @param paidOn The day of the payment (YYYY-MM-DD): the entry's date
+  * @param bankAccountId The bank account that pays (bankAccount_<uuid>), or null
+  * @param payableAccount The ledger account of the person: 421000 or 455000
+  * @param transferMessageId The message id of the transfer file (a TRANSFER), or null
+  * @param status PAID, or CANCELLED
+  * @param bankMatched Is a debit of the bank statement matched to it: then it cannot be cancelled
+  * @param createdAt When it was made (RFC 3339, UTC)
+  * @param cancelledAt When it was cancelled (RFC 3339, UTC), or null
+  */
+final case class ExpenseReimbursement(
+    id: String,
+    `object`: String,
+    organizationId: String,
+    userId: String,
+    userName: Option[String],
+    amount: Money,
+    expenseCount: Int,
+    expenseIds: List[String],
+    method: String,
+    paidOn: String,
+    bankAccountId: Option[String],
+    payableAccount: String,
+    transferMessageId: Option[String],
+    status: String,
+    bankMatched: Boolean,
+    createdAt: String,
+    cancelledAt: Option[String]
+) extends MyleObject
+
+object ExpenseReimbursement {
+  implicit lazy val decoder: Decoder[ExpenseReimbursement] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("id")
+      v1 <- c.get[String]("object")
+      v2 <- c.get[String]("organizationId")
+      v3 <- c.get[String]("userId")
+      v4 <- c.get[Option[String]]("userName")
+      v5 <- c.get[Money]("amount")
+      v6 <- c.get[Int]("expenseCount")
+      v7 <- c.get[List[String]]("expenseIds")
+      v8 <- c.get[String]("method")
+      v9 <- c.get[String]("paidOn")
+      v10 <- c.get[Option[String]]("bankAccountId")
+      v11 <- c.get[String]("payableAccount")
+      v12 <- c.get[Option[String]]("transferMessageId")
+      v13 <- c.get[String]("status")
+      v14 <- c.get[Boolean]("bankMatched")
+      v15 <- c.get[String]("createdAt")
+      v16 <- c.get[Option[String]]("cancelledAt")
+    } yield MyleObject.keep(ExpenseReimbursement(v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14, v15, v16), c.value)
+  }
+}
+
+/** The detail of this error.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param userId The person (user_<uuid>)
+  * @param problem IBAN_MISSING, IBAN_INVALID, IBAN_NOT_SEPA or BIC_INVALID
+  */
+final case class ExpenseReimbursementClaimantAccountContext(
+    userId: String,
+    problem: String
+) extends MyleObject
+
+object ExpenseReimbursementClaimantAccountContext {
+  implicit lazy val decoder: Decoder[ExpenseReimbursementClaimantAccountContext] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("userId")
+      v1 <- c.get[String]("problem")
+    } yield MyleObject.keep(ExpenseReimbursementClaimantAccountContext(v0, v1), c.value)
+  }
+}
+
+/** A payment the plan cannot make: what is wrong with a person's account or with an expense.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param expenseId The expense left out (expense_<uuid>)
+  * @param reason Why: NOT_FOUND, NOT_PERSONAL (paid with the company's money), NOT_APPROVED, ALREADY_REIMBURSED,
+  *   ALREADY_PAID (settled by a bank match or marked paid) or NO_AMOUNT: an open list
+  */
+final case class ExpenseReimbursementExclusion(
+    expenseId: String,
+    reason: String
+) extends MyleObject
+
+object ExpenseReimbursementExclusion {
+  implicit lazy val decoder: Decoder[ExpenseReimbursementExclusion] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("expenseId")
+      v1 <- c.get[String]("reason")
+    } yield MyleObject.keep(ExpenseReimbursementExclusion(v0, v1), c.value)
+  }
+}
+
+/** The organization's own side of a transfer: its name, the last four characters of its IBAN, what is missing.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param name The name the transfer file carries as the debtor
+  * @param ibanLastFour The last four characters of the organization's IBAN, or null without one
+  * @param problem For a TRANSFER, what stops it: IBAN_MISSING, IBAN_INVALID or BIC_INVALID; else null
+  */
+final case class ExpenseReimbursementPayer(
+    name: String,
+    ibanLastFour: Option[String],
+    problem: Option[String]
+) extends MyleObject
+
+object ExpenseReimbursementPayer {
+  implicit lazy val decoder: Decoder[ExpenseReimbursementPayer] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("name")
+      v1 <- c.get[Option[String]]("ibanLastFour")
+      v2 <- c.get[Option[String]]("problem")
+    } yield MyleObject.keep(ExpenseReimbursementPayer(v0, v1, v2), c.value)
+  }
+}
+
+/** The detail of this error.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param problem IBAN_MISSING, IBAN_INVALID or BIC_INVALID
+  */
+final case class ExpenseReimbursementPayerAccountContext(
+    problem: String
+) extends MyleObject
+
+object ExpenseReimbursementPayerAccountContext {
+  implicit lazy val decoder: Decoder[ExpenseReimbursementPayerAccountContext] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("problem")
+    } yield MyleObject.keep(ExpenseReimbursementPayerAccountContext(v0), c.value)
+  }
+}
+
+/** The detail of this error.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param expenseIds The expenses that no longer qualify (expense_<uuid>)
+  */
+final case class ExpenseReimbursementPlanChangedContext(
+    expenseIds: List[String]
+) extends MyleObject
+
+object ExpenseReimbursementPlanChangedContext {
+  implicit lazy val decoder: Decoder[ExpenseReimbursementPlanChangedContext] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[List[String]]("expenseIds")
+    } yield MyleObject.keep(ExpenseReimbursementPlanChangedContext(v0), c.value)
+  }
+}
+
+/** What a reimbursement of the expenses asked would do, as the creation would do it: nothing is written (the totals are
+  * money in EUR).
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param object Always "expenseReimbursementPreview"
+  * @param method TRANSFER or RECORDED
+  * @param executionDate The day of the payment (YYYY-MM-DD): the execution date of a transfer (a business day, today
+  *   at the earliest), or the day of a payment made already
+  * @param bankAccountId The bank account that pays (bankAccount_<uuid>): the one asked for, else the only active
+  *   one, else the oldest; or null
+  * @param payer The organization's own side of a transfer: its name, the last four characters of its IBAN, what is
+  *   missing
+  * @param groups One group per person to pay
+  * @param excluded The expenses asked that would not be reimbursed, and why
+  * @param count How many expenses would be reimbursed
+  * @param total An amount of money: a decimal string and its ISO 4217 currency
+  */
+final case class ExpenseReimbursementPreview(
+    `object`: String,
+    method: String,
+    executionDate: String,
+    bankAccountId: Option[String],
+    payer: ExpenseReimbursementPayer,
+    groups: List[ExpenseReimbursementPreviewGroup],
+    excluded: List[ExpenseReimbursementExclusion],
+    count: Int,
+    total: Money
+) extends MyleObject
+
+object ExpenseReimbursementPreview {
+  implicit lazy val decoder: Decoder[ExpenseReimbursementPreview] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("object")
+      v1 <- c.get[String]("method")
+      v2 <- c.get[String]("executionDate")
+      v3 <- c.get[Option[String]]("bankAccountId")
+      v4 <- c.get[ExpenseReimbursementPayer]("payer")
+      v5 <- c.get[List[ExpenseReimbursementPreviewGroup]]("groups")
+      v6 <- c.get[List[ExpenseReimbursementExclusion]]("excluded")
+      v7 <- c.get[Int]("count")
+      v8 <- c.get[Money]("total")
+    } yield MyleObject.keep(ExpenseReimbursementPreview(v0, v1, v2, v3, v4, v5, v6, v7, v8), c.value)
+  }
+}
+
+/** What a reimbursement would pay one person: their expenses (the oldest invoice first), the total, what stops a
+  * transfer.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param userId The person (user_<uuid>)
+  * @param name Their name
+  * @param ibanLastFour The last four characters of their IBAN, or null
+  * @param count How many expenses
+  * @param total An amount of money: a decimal string and its ISO 4217 currency
+  * @param expenseIds The expenses (expense_<uuid>)
+  * @param problem For a TRANSFER, what stops it: IBAN_MISSING, IBAN_INVALID, IBAN_NOT_SEPA or BIC_INVALID; else null
+  */
+final case class ExpenseReimbursementPreviewGroup(
+    userId: String,
+    name: String,
+    ibanLastFour: Option[String],
+    count: Int,
+    total: Money,
+    expenseIds: List[String],
+    problem: Option[String]
+) extends MyleObject
+
+object ExpenseReimbursementPreviewGroup {
+  implicit lazy val decoder: Decoder[ExpenseReimbursementPreviewGroup] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("userId")
+      v1 <- c.get[String]("name")
+      v2 <- c.get[Option[String]]("ibanLastFour")
+      v3 <- c.get[Int]("count")
+      v4 <- c.get[Money]("total")
+      v5 <- c.get[List[String]]("expenseIds")
+      v6 <- c.get[Option[String]]("problem")
+    } yield MyleObject.keep(ExpenseReimbursementPreviewGroup(v0, v1, v2, v3, v4, v5, v6), c.value)
+  }
+}
+
+/** What a reimbursement asks: the expenses to pay back, and how.
+  *
+  * @param expenseIds The expenses to reimburse (expense_<uuid>), 1 to 500: approved, paid out of the author's
+  *   pocket, not reimbursed nor paid yet
+  * @param method TRANSFER (default: the answer carries the pain.001 file to submit to the bank) or RECORDED (a
+  *   payment made already)
+  * @param executionDate The day of the payment (YYYY-MM-DD). TRANSFER: a business day, not in the past, within a
+  *   year (a weekend or a holiday moves to the next business day); RECORDED: not in the future. Today by default
+  * @param bankAccountId The bank account that pays (bankAccount_<uuid>); by default the only active one, else the
+  *   oldest
+  */
+final case class ExpenseReimbursementRequest(
+    expenseIds: List[String],
+    method: Option[String] = None,
+    executionDate: Option[String] = None,
+    bankAccountId: Option[String] = None
+)
+
+object ExpenseReimbursementRequest {
+  implicit lazy val encoder: Encoder.AsObject[ExpenseReimbursementRequest] = Encoder.AsObject.instance { v =>
+    JsonObject.fromIterable(
+      List(
+        Codecs.required("expenseIds", v.expenseIds),
+        Codecs.optional("method", v.method),
+        Codecs.optional("executionDate", v.executionDate),
+        Codecs.optional("bankAccountId", v.bankAccountId),
+      ).flatten
+    )
+  }
+}
+
+/** What making reimbursements answers: one reimbursement per person, and the transfer file of a TRANSFER.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param object Always "expenseReimbursementSettlement"
+  * @param reimbursements reimbursements
+  * @param transferFile The pain.001 file of a TRANSFER; null for a RECORDED payment
+  */
+final case class ExpenseReimbursementSettlement(
+    `object`: String,
+    reimbursements: List[ExpenseReimbursement],
+    transferFile: Option[ExpenseReimbursementTransferFile]
+) extends MyleObject
+
+object ExpenseReimbursementSettlement {
+  implicit lazy val decoder: Decoder[ExpenseReimbursementSettlement] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("object")
+      v1 <- c.get[List[ExpenseReimbursement]]("reimbursements")
+      v2 <- c.get[Option[ExpenseReimbursementTransferFile]]("transferFile")
+    } yield MyleObject.keep(ExpenseReimbursementSettlement(v0, v1, v2), c.value)
+  }
+}
+
+/** The pain.001 file of a TRANSFER; null for a RECORDED payment.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param filename The file's name
+  * @param contentType application/xml
+  * @param content The file itself: an ISO 20022 pain.001.001.03 credit transfer initiation, as text
+  */
+final case class ExpenseReimbursementTransferFile(
+    filename: String,
+    contentType: String,
+    content: String
+) extends MyleObject
+
+object ExpenseReimbursementTransferFile {
+  implicit lazy val decoder: Decoder[ExpenseReimbursementTransferFile] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("filename")
+      v1 <- c.get[String]("contentType")
+      v2 <- c.get[String]("content")
+    } yield MyleObject.keep(ExpenseReimbursementTransferFile(v0, v1, v2), c.value)
+  }
+}
+
+/** An invoice of a document that an expense held already, so that none was made for it.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param invoiceNumber The invoice's number, or null
+  * @param expenseId The expense that holds it (expense_<uuid>)
+  */
+final case class ExpenseSkippedDuplicate(
+    invoiceNumber: Option[String],
+    expenseId: String
+) extends MyleObject
+
+object ExpenseSkippedDuplicate {
+  implicit lazy val decoder: Decoder[ExpenseSkippedDuplicate] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[Option[String]]("invoiceNumber")
+      v1 <- c.get[String]("expenseId")
+    } yield MyleObject.keep(ExpenseSkippedDuplicate(v0, v1), c.value)
+  }
+}
+
+/** An expense, in short: enough to name it and to fetch it.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param id The expense's id (expense_<uuid>)
+  * @param object Always "expense"
+  * @param status Its status (see the expense's)
+  * @param supplierName The supplier's name, or null
+  * @param invoiceNumber The invoice's number, or null
+  */
+final case class ExpenseSummary(
+    id: String,
+    `object`: String,
+    status: String,
+    supplierName: Option[String],
+    invoiceNumber: Option[String]
+) extends MyleObject
+
+object ExpenseSummary {
+  implicit lazy val decoder: Decoder[ExpenseSummary] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("id")
+      v1 <- c.get[String]("object")
+      v2 <- c.get[String]("status")
+      v3 <- c.get[Option[String]]("supplierName")
+      v4 <- c.get[Option[String]]("invoiceNumber")
+    } yield MyleObject.keep(ExpenseSummary(v0, v1, v2, v3, v4), c.value)
+  }
+}
+
+/** What a supplier field of the expense form suggests: a supplier already typed, learned or received.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param object Always "expenseSupplierSuggestion"
+  * @param name The supplier's name, or null
+  * @param siren Its SIREN, or null
+  * @param vatNumber Its intra-EU VAT number, or null
+  * @param defaultAccountNumber The chart account (its number) its expenses were booked to last, or null
+  * @param defaultVatDeductible Was the VAT of its last expenses reclaimed, or null
+  * @param defaultPaymentMethod How its last expenses were paid, or null
+  * @param timesUsed How many expenses name it (always 0 for a caller who sees only their own expenses)
+  */
+final case class ExpenseSupplierSuggestion(
+    `object`: String,
+    name: Option[String],
+    siren: Option[String],
+    vatNumber: Option[String],
+    defaultAccountNumber: Option[String],
+    defaultVatDeductible: Option[Boolean],
+    defaultPaymentMethod: Option[String],
+    timesUsed: Int
+) extends MyleObject
+
+object ExpenseSupplierSuggestion {
+  implicit lazy val decoder: Decoder[ExpenseSupplierSuggestion] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("object")
+      v1 <- c.get[Option[String]]("name")
+      v2 <- c.get[Option[String]]("siren")
+      v3 <- c.get[Option[String]]("vatNumber")
+      v4 <- c.get[Option[String]]("defaultAccountNumber")
+      v5 <- c.get[Option[Boolean]]("defaultVatDeductible")
+      v6 <- c.get[Option[String]]("defaultPaymentMethod")
+      v7 <- c.get[Int]("timesUsed")
+    } yield MyleObject.keep(ExpenseSupplierSuggestion(v0, v1, v2, v3, v4, v5, v6, v7), c.value)
+  }
+}
+
+/** One VAT rate present on the invoice: the rate, the taxable base and the VAT.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param rate The VAT rate in percent, a decimal string: 20, 10, 5.5, 2.1 or 0
+  * @param base An amount of money: a decimal string and its ISO 4217 currency
+  * @param amount An amount of money: a decimal string and its ISO 4217 currency
+  */
+final case class ExpenseVatLine(
+    rate: String,
+    base: Option[Money],
+    amount: Money
+) extends MyleObject
+
+object ExpenseVatLine {
+  implicit lazy val decoder: Decoder[ExpenseVatLine] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("rate")
+      v1 <- c.get[Option[Money]]("base")
+      v2 <- c.get[Money]("amount")
+    } yield MyleObject.keep(ExpenseVatLine(v0, v1, v2), c.value)
+  }
+}
+
+/** A VAT line of an invoice: base (optional) and amount are money in the expense's currency.
+  *
+  * @param rate The VAT rate in percent: 20, 10, 5.5, 2.1 or 0
+  * @param amount An amount of money: a decimal string and its ISO 4217 currency
+  * @param base An amount of money: a decimal string and its ISO 4217 currency
+  */
+final case class ExpenseVatLineInput(
+    rate: String,
+    amount: Money,
+    base: Option[Money] = None
+)
+
+object ExpenseVatLineInput {
+  implicit lazy val encoder: Encoder.AsObject[ExpenseVatLineInput] = Encoder.AsObject.instance { v =>
+    JsonObject.fromIterable(
+      List(
+        Codecs.required("rate", v.rate),
+        Codecs.required("amount", v.amount),
+        Codecs.optional("base", v.base),
+      ).flatten
+    )
+  }
+}
+
 /** A quotation's new validity.
   *
   * @param expiryDate The last day it is valid (YYYY-MM-DD), today (Paris) at the earliest; absent, today plus the
@@ -4545,6 +5731,201 @@ object HostedLink {
       v0 <- c.get[String]("object")
       v1 <- c.get[String]("url")
     } yield MyleObject.keep(HostedLink(v0, v1), c.value)
+  }
+}
+
+/** What became of one attachment of a message.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param filename Its file name
+  * @param contentType Its type
+  * @param size Its size in bytes
+  * @param outcome CREATED (an expense was made), SKIPPED, DUPLICATE (captured before) or FAILED
+  * @param reason Why nothing was made, when nothing was: NO_INVOICE, ANNEX, TOO_LARGE, UNSUPPORTED_TYPE…: an open
+  *   list; else null
+  */
+final case class InboundMailAttachment(
+    filename: String,
+    contentType: String,
+    size: Long,
+    outcome: String,
+    reason: Option[String]
+) extends MyleObject
+
+object InboundMailAttachment {
+  implicit lazy val decoder: Decoder[InboundMailAttachment] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("filename")
+      v1 <- c.get[String]("contentType")
+      v2 <- c.get[Long]("size")
+      v3 <- c.get[String]("outcome")
+      v4 <- c.get[Option[String]]("reason")
+    } yield MyleObject.keep(InboundMailAttachment(v0, v1, v2, v3, v4), c.value)
+  }
+}
+
+/** An expense a message made, with where it stands against the bank statement.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param expenseId The expense (expense_<uuid>)
+  * @param status DRAFT, REVIEW, APPROVED or REFUSED
+  * @param supplierName The supplier's name, or null
+  * @param total An amount of money: a decimal string and its ISO 4217 currency
+  * @param reconciliation MATCHED (a bank movement is matched), PAYMENT_FOUND (a debit of the same amount waits to be
+  *   validated), TO_REVIEW or REFUSED
+  */
+final case class InboundMailExpense(
+    expenseId: String,
+    status: String,
+    supplierName: Option[String],
+    total: Option[Money],
+    reconciliation: String
+) extends MyleObject
+
+object InboundMailExpense {
+  implicit lazy val decoder: Decoder[InboundMailExpense] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("expenseId")
+      v1 <- c.get[String]("status")
+      v2 <- c.get[Option[String]]("supplierName")
+      v3 <- c.get[Option[Money]]("total")
+      v4 <- c.get[String]("reconciliation")
+    } yield MyleObject.keep(InboundMailExpense(v0, v1, v2, v3, v4), c.value)
+  }
+}
+
+/** A message received at the deposit address, and what it gave. The expenses are the ones the caller can see.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param id The message's id (inboundMailMessage_<uuid>)
+  * @param object Always "inboundMailMessage"
+  * @param organizationId The organization's id (organization_<uuid>)
+  * @param fromAddress The sender's address, or null
+  * @param fromName The sender's display name, or null
+  * @param subject The subject, or null
+  * @param receivedAt When it was received (RFC 3339, UTC)
+  * @param attachmentCount How many attachments it carried
+  * @param knownSender Was the sender trusted when it arrived (or trusted since)
+  * @param senderAuthenticated Did the mail provider authenticate the sender (DKIM/SPF aligned): false means the From
+  *   cannot be believed; null for the oldest messages
+  * @param status PROCESSING (its attachments are being read), CREATED (at least one expense was made), IGNORED or
+  *   FAILED
+  * @param reason Why nothing was made, when nothing was: NO_INVOICE, DUPLICATE, SPAM, RATE_LIMITED… an open list;
+  *   else null
+  * @param attachments attachments
+  * @param expenses expenses
+  */
+final case class InboundMailMessage(
+    id: String,
+    `object`: String,
+    organizationId: String,
+    fromAddress: Option[String],
+    fromName: Option[String],
+    subject: Option[String],
+    receivedAt: String,
+    attachmentCount: Int,
+    knownSender: Boolean,
+    senderAuthenticated: Option[Boolean],
+    status: String,
+    reason: Option[String],
+    attachments: List[InboundMailAttachment],
+    expenses: List[InboundMailExpense]
+) extends MyleObject
+
+object InboundMailMessage {
+  implicit lazy val decoder: Decoder[InboundMailMessage] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("id")
+      v1 <- c.get[String]("object")
+      v2 <- c.get[String]("organizationId")
+      v3 <- c.get[Option[String]]("fromAddress")
+      v4 <- c.get[Option[String]]("fromName")
+      v5 <- c.get[Option[String]]("subject")
+      v6 <- c.get[String]("receivedAt")
+      v7 <- c.get[Int]("attachmentCount")
+      v8 <- c.get[Boolean]("knownSender")
+      v9 <- c.get[Option[Boolean]]("senderAuthenticated")
+      v10 <- c.get[String]("status")
+      v11 <- c.get[Option[String]]("reason")
+      v12 <- c.get[List[InboundMailAttachment]]("attachments")
+      v13 <- c.get[List[InboundMailExpense]]("expenses")
+    } yield MyleObject.keep(InboundMailMessage(v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13), c.value)
+  }
+}
+
+/** A sender the deposit mailbox trusts: what it sends is not « to check ».
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param id The sender's id (inboundMailSender_<uuid>)
+  * @param object Always "inboundMailSender"
+  * @param organizationId The organization's id (organization_<uuid>)
+  * @param email Its e-mail address, lower case
+  * @param source MANUAL (someone trusted it) or AUTO (learned from what the organization accepted)
+  * @param createdAt When it was trusted (RFC 3339, UTC)
+  * @param lastSeenAt When it last wrote (RFC 3339, UTC), or null
+  */
+final case class InboundMailSender(
+    id: String,
+    `object`: String,
+    organizationId: String,
+    email: String,
+    source: String,
+    createdAt: String,
+    lastSeenAt: Option[String]
+) extends MyleObject
+
+object InboundMailSender {
+  implicit lazy val decoder: Decoder[InboundMailSender] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("id")
+      v1 <- c.get[String]("object")
+      v2 <- c.get[String]("organizationId")
+      v3 <- c.get[String]("email")
+      v4 <- c.get[String]("source")
+      v5 <- c.get[String]("createdAt")
+      v6 <- c.get[Option[String]]("lastSeenAt")
+    } yield MyleObject.keep(InboundMailSender(v0, v1, v2, v3, v4, v5, v6), c.value)
+  }
+}
+
+/** The organization's deposit mailbox: the address documents are e-mailed to. address is null until the first POST
+  * …/regenerate (a read never makes it). It is a SECRET: anyone who knows it can post documents to the organization.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param object Always "inboundMail"
+  * @param organizationId The organization's id (organization_<uuid>)
+  * @param address The address to send documents to (<name>-<token>@<domain>), or null while none was made. A secret
+  * @param domain The deposit domain of this environment
+  * @param createdAt When the address was made (RFC 3339, UTC), or null
+  * @param lastInvoiceReceivedAt When the last message that made an expense was received (RFC 3339, UTC), or null
+  * @param knownSenderCount How many senders are trusted
+  */
+final case class InboundMailbox(
+    `object`: String,
+    organizationId: String,
+    address: Option[String],
+    domain: String,
+    createdAt: Option[String],
+    lastInvoiceReceivedAt: Option[String],
+    knownSenderCount: Int
+) extends MyleObject
+
+object InboundMailbox {
+  implicit lazy val decoder: Decoder[InboundMailbox] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("object")
+      v1 <- c.get[String]("organizationId")
+      v2 <- c.get[Option[String]]("address")
+      v3 <- c.get[String]("domain")
+      v4 <- c.get[Option[String]]("createdAt")
+      v5 <- c.get[Option[String]]("lastInvoiceReceivedAt")
+      v6 <- c.get[Int]("knownSenderCount")
+    } yield MyleObject.keep(InboundMailbox(v0, v1, v2, v3, v4, v5, v6), c.value)
   }
 }
 
@@ -6323,6 +7704,249 @@ object MarkJournalRead {
         Codecs.optional("upTo", v.upTo),
       ).flatten
     )
+  }
+}
+
+/** The scale a year's allowances are computed with: the official scale of the year, or the last known one while it is
+  * awaited.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param year The year of the scale applied
+  * @param source Where it comes from (the decree or the BOFiP page it was read from)
+  * @param provisional true: the scale of the year is not published yet, the last known one applies, to be
+  *   regularized later
+  */
+final case class MileageScale(
+    year: Int,
+    source: String,
+    provisional: Boolean
+) extends MyleObject
+
+object MileageScale {
+  implicit lazy val decoder: Decoder[MileageScale] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[Int]("year")
+      v1 <- c.get[String]("source")
+      v2 <- c.get[Boolean]("provisional")
+    } yield MyleObject.keep(MileageScale(v0, v1, v2), c.value)
+  }
+}
+
+/** A person's year of mileage allowances, computed from their trips and claims at the scale of the year: totalDue, the
+  * allowance of the year, and totalClaimed, what was claimed, in EUR.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param object Always "mileageSummary"
+  * @param year The year
+  * @param userId Whose year (user_<uuid>)
+  * @param scale The scale a year's allowances are computed with: the official scale of the year, or the last known
+  *   one while it is awaited
+  * @param totalDistanceKm All their vehicles' km, a decimal string
+  * @param totalDue An amount of money: a decimal string and its ISO 4217 currency
+  * @param totalClaimed An amount of money: a decimal string and its ISO 4217 currency
+  * @param vehicles vehicles
+  */
+final case class MileageSummary(
+    `object`: String,
+    year: Int,
+    userId: String,
+    scale: MileageScale,
+    totalDistanceKm: String,
+    totalDue: Money,
+    totalClaimed: Money,
+    vehicles: List[MileageSummaryVehicle]
+) extends MyleObject
+
+object MileageSummary {
+  implicit lazy val decoder: Decoder[MileageSummary] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("object")
+      v1 <- c.get[Int]("year")
+      v2 <- c.get[String]("userId")
+      v3 <- c.get[MileageScale]("scale")
+      v4 <- c.get[String]("totalDistanceKm")
+      v5 <- c.get[Money]("totalDue")
+      v6 <- c.get[Money]("totalClaimed")
+      v7 <- c.get[List[MileageSummaryVehicle]]("vehicles")
+    } yield MyleObject.keep(MileageSummary(v0, v1, v2, v3, v4, v5, v6, v7), c.value)
+  }
+}
+
+/** A month of the summary: the km driven, the trips and how many are not claimed yet, what was claimed (claimed, money
+  * in EUR, refused claims excluded).
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param month The month (YYYY-MM)
+  * @param distanceKm The km driven, a decimal string
+  * @param trips How many trips
+  * @param unclaimedTrips How many of them no claim holds yet
+  * @param claimed An amount of money: a decimal string and its ISO 4217 currency
+  * @param expenseIds The claims (expense_<uuid>)
+  */
+final case class MileageSummaryMonth(
+    month: String,
+    distanceKm: String,
+    trips: Int,
+    unclaimedTrips: Int,
+    claimed: Money,
+    expenseIds: List[String]
+) extends MyleObject
+
+object MileageSummaryMonth {
+  implicit lazy val decoder: Decoder[MileageSummaryMonth] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("month")
+      v1 <- c.get[String]("distanceKm")
+      v2 <- c.get[Int]("trips")
+      v3 <- c.get[Int]("unclaimedTrips")
+      v4 <- c.get[Money]("claimed")
+      v5 <- c.get[List[String]]("expenseIds")
+    } yield MyleObject.keep(MileageSummaryMonth(v0, v1, v2, v3, v4, v5), c.value)
+  }
+}
+
+/** A vehicle of the summary: the km of the year, the allowance due at the scale, what was claimed, what remains.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param vehicleId The vehicle (mileageVehicle_<uuid>)
+  * @param name name
+  * @param fiscalPower fiscalPower
+  * @param electric electric
+  * @param distanceKm The km of the year, a decimal string
+  * @param due An amount of money: a decimal string and its ISO 4217 currency
+  * @param claimed An amount of money: a decimal string and its ISO 4217 currency
+  * @param toClaim An amount of money: a decimal string and its ISO 4217 currency
+  * @param band The band of the scale the year's distance falls in: UP_TO_5000, FROM_5001_TO_20000 or OVER_20000
+  * @param months The months that have trips or claims
+  */
+final case class MileageSummaryVehicle(
+    vehicleId: String,
+    name: String,
+    fiscalPower: Int,
+    electric: Boolean,
+    distanceKm: String,
+    due: Money,
+    claimed: Money,
+    toClaim: Money,
+    band: String,
+    months: List[MileageSummaryMonth]
+) extends MyleObject
+
+object MileageSummaryVehicle {
+  implicit lazy val decoder: Decoder[MileageSummaryVehicle] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("vehicleId")
+      v1 <- c.get[String]("name")
+      v2 <- c.get[Int]("fiscalPower")
+      v3 <- c.get[Boolean]("electric")
+      v4 <- c.get[String]("distanceKm")
+      v5 <- c.get[Money]("due")
+      v6 <- c.get[Money]("claimed")
+      v7 <- c.get[Money]("toClaim")
+      v8 <- c.get[String]("band")
+      v9 <- c.get[List[MileageSummaryMonth]]("months")
+    } yield MyleObject.keep(MileageSummaryVehicle(v0, v1, v2, v3, v4, v5, v6, v7, v8, v9), c.value)
+  }
+}
+
+/** A business trip. distanceKm is one way, totalKm counts the way back when roundTrip; a trip a claim holds (claimed)
+  * is no longer changed nor deleted.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param id The trip's id (mileageTrip_<uuid>)
+  * @param object Always "mileageTrip"
+  * @param organizationId The organization's id (organization_<uuid>)
+  * @param userId Who drove (user_<uuid>): the person of the vehicle
+  * @param vehicleId The vehicle (mileageVehicle_<uuid>)
+  * @param date The day (YYYY-MM-DD)
+  * @param origin Where it started
+  * @param destination Where it ended
+  * @param distanceKm The distance one way, in km: a decimal string with one decimal ("120.5")
+  * @param roundTrip Was the way back driven too
+  * @param totalKm The distance counted, in km: distanceKm, twice for a round trip
+  * @param purpose The business reason, required
+  * @param expenseId The claim that asks for it (expense_<uuid>), or null
+  * @param claimed Does a claim hold it (an expense that is neither refused nor deleted): it is then read only
+  */
+final case class MileageTrip(
+    id: String,
+    `object`: String,
+    organizationId: String,
+    userId: String,
+    vehicleId: String,
+    date: String,
+    origin: String,
+    destination: String,
+    distanceKm: String,
+    roundTrip: Boolean,
+    totalKm: String,
+    purpose: String,
+    expenseId: Option[String],
+    claimed: Boolean
+) extends MyleObject
+
+object MileageTrip {
+  implicit lazy val decoder: Decoder[MileageTrip] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("id")
+      v1 <- c.get[String]("object")
+      v2 <- c.get[String]("organizationId")
+      v3 <- c.get[String]("userId")
+      v4 <- c.get[String]("vehicleId")
+      v5 <- c.get[String]("date")
+      v6 <- c.get[String]("origin")
+      v7 <- c.get[String]("destination")
+      v8 <- c.get[String]("distanceKm")
+      v9 <- c.get[Boolean]("roundTrip")
+      v10 <- c.get[String]("totalKm")
+      v11 <- c.get[String]("purpose")
+      v12 <- c.get[Option[String]]("expenseId")
+      v13 <- c.get[Boolean]("claimed")
+    } yield MyleObject.keep(MileageTrip(v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13), c.value)
+  }
+}
+
+/** A person's vehicle for the mileage allowances: its fiscal power decides the scale.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param id The vehicle's id (mileageVehicle_<uuid>)
+  * @param object Always "mileageVehicle"
+  * @param organizationId The organization's id (organization_<uuid>)
+  * @param userId Whose vehicle it is (user_<uuid>)
+  * @param name Its name (« Clio de Thomas »)
+  * @param fiscalPower Its fiscal power in CV (1 to 99), from the registration certificate
+  * @param electric A 100 % electric vehicle: its allowance is raised by 20 %
+  * @param archived Archived: it no longer takes trips, and shows in the yearly summary only if it has some
+  */
+final case class MileageVehicle(
+    id: String,
+    `object`: String,
+    organizationId: String,
+    userId: String,
+    name: String,
+    fiscalPower: Int,
+    electric: Boolean,
+    archived: Boolean
+) extends MyleObject
+
+object MileageVehicle {
+  implicit lazy val decoder: Decoder[MileageVehicle] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("id")
+      v1 <- c.get[String]("object")
+      v2 <- c.get[String]("organizationId")
+      v3 <- c.get[String]("userId")
+      v4 <- c.get[String]("name")
+      v5 <- c.get[Int]("fiscalPower")
+      v6 <- c.get[Boolean]("electric")
+      v7 <- c.get[Boolean]("archived")
+    } yield MyleObject.keep(MileageVehicle(v0, v1, v2, v3, v4, v5, v6, v7), c.value)
   }
 }
 
@@ -8155,6 +9779,24 @@ object QuotationSummary {
   }
 }
 
+/** What refusing an expense says.
+  *
+  * @param reason Why: the only thing its author gets back, 2000 characters at most
+  */
+final case class RefuseExpense(
+    reason: Option[String] = None
+)
+
+object RefuseExpense {
+  implicit lazy val encoder: Encoder.AsObject[RefuseExpense] = Encoder.AsObject.instance { v =>
+    JsonObject.fromIterable(
+      List(
+        Codecs.optional("reason", v.reason),
+      ).flatten
+    )
+  }
+}
+
 /** A refusal: an AFNOR reason code (MDT-113) sent to the supplier, and an optional note kept in Myle.
   *
   * @param reasonCode The reason, an AFNOR code of the refusal list (MDT-113): sent to the supplier through the
@@ -8277,6 +9919,24 @@ final case class RotateChatAttachment(
 
 object RotateChatAttachment {
   implicit lazy val encoder: Encoder.AsObject[RotateChatAttachment] = Encoder.AsObject.instance { v =>
+    JsonObject.fromIterable(
+      List(
+        Codecs.required("quarterTurns", v.quarterTurns),
+      ).flatten
+    )
+  }
+}
+
+/** How to turn the photo of a receipt.
+  *
+  * @param quarterTurns How many quarter turns clockwise: 1 (90°), 2 (180°) or 3 (270°)
+  */
+final case class RotateExpenseDocument(
+    quarterTurns: Int
+)
+
+object RotateExpenseDocument {
+  implicit lazy val encoder: Encoder.AsObject[RotateExpenseDocument] = Encoder.AsObject.instance { v =>
     JsonObject.fromIterable(
       List(
         Codecs.required("quarterTurns", v.quarterTurns),
@@ -9299,6 +10959,114 @@ object UpdateDeliveryNote {
   }
 }
 
+/** A merge patch of an expense (RFC 7396): an absent member is unchanged, null clears it (not currency, vatDeductible
+  * nor reverseCharge). Money ({amount, currency}) is in the expense's currency once the patch is applied (send currency
+  * to change it); euroTotal in EUR. Only while the expense is not approved. The status moves through POST …/submit,
+  * …/approve and …/refuse.
+  *
+  * A merge patch: a member left `Patch.Absent` is not sent (unchanged), `Patch.Null` clears it, `Patch(value)` sets it.
+  *
+  * @param supplierName The supplier's name
+  * @param supplierSiren The supplier's SIREN (9 digits; a SIRET's first nine are taken)
+  * @param supplierSiret The supplier's SIRET (14 digits)
+  * @param supplierVatNumber The supplier's intra-EU VAT number
+  * @param invoiceNumber The invoice's number
+  * @param invoiceDate The invoice's date (YYYY-MM-DD)
+  * @param dueDate The due date (YYYY-MM-DD)
+  * @param currency The ISO 4217 currency of the amounts; changing it changes the euro total too
+  * @param subtotal An amount of money: a decimal string and its ISO 4217 currency
+  * @param total An amount of money: a decimal string and its ISO 4217 currency
+  * @param vatLines The VAT by rate, all of them; null for none
+  * @param euroTotal An amount of money: a decimal string and its ISO 4217 currency
+  * @param accountNumber The chart account (its number) the charge is booked to
+  * @param vatDeductible Is the VAT reclaimed when it is booked
+  * @param reverseCharge Reverse charge: the supplier invoiced no VAT
+  * @param reverseChargeRate The reverse charge's VAT rate in percent; null goes back to 20
+  * @param paymentMethod CARD, BANK, CASH or PERSONAL; anything but CARD clears the card
+  * @param paidAt The day it was paid (YYYY-MM-DD)
+  * @param bankCardId The company card (bankCard_<uuid>), for paymentMethod CARD
+  * @param description The motif, 2000 characters at most
+  */
+final case class UpdateExpense(
+    supplierName: Patch[String] = Patch.Absent,
+    supplierSiren: Patch[String] = Patch.Absent,
+    supplierSiret: Patch[String] = Patch.Absent,
+    supplierVatNumber: Patch[String] = Patch.Absent,
+    invoiceNumber: Patch[String] = Patch.Absent,
+    invoiceDate: Patch[String] = Patch.Absent,
+    dueDate: Patch[String] = Patch.Absent,
+    currency: Patch[String] = Patch.Absent,
+    subtotal: Patch[Money] = Patch.Absent,
+    total: Patch[Money] = Patch.Absent,
+    vatLines: Patch[List[ExpenseVatLineInput]] = Patch.Absent,
+    euroTotal: Patch[Money] = Patch.Absent,
+    accountNumber: Patch[String] = Patch.Absent,
+    vatDeductible: Patch[Boolean] = Patch.Absent,
+    reverseCharge: Patch[Boolean] = Patch.Absent,
+    reverseChargeRate: Patch[String] = Patch.Absent,
+    paymentMethod: Patch[String] = Patch.Absent,
+    paidAt: Patch[String] = Patch.Absent,
+    bankCardId: Patch[String] = Patch.Absent,
+    description: Patch[String] = Patch.Absent
+)
+
+object UpdateExpense {
+  implicit lazy val encoder: Encoder.AsObject[UpdateExpense] = Encoder.AsObject.instance { v =>
+    JsonObject.fromIterable(
+      List(
+        Codecs.patch("supplierName", v.supplierName),
+        Codecs.patch("supplierSiren", v.supplierSiren),
+        Codecs.patch("supplierSiret", v.supplierSiret),
+        Codecs.patch("supplierVatNumber", v.supplierVatNumber),
+        Codecs.patch("invoiceNumber", v.invoiceNumber),
+        Codecs.patch("invoiceDate", v.invoiceDate),
+        Codecs.patch("dueDate", v.dueDate),
+        Codecs.patch("currency", v.currency),
+        Codecs.patch("subtotal", v.subtotal),
+        Codecs.patch("total", v.total),
+        Codecs.patch("vatLines", v.vatLines),
+        Codecs.patch("euroTotal", v.euroTotal),
+        Codecs.patch("accountNumber", v.accountNumber),
+        Codecs.patch("vatDeductible", v.vatDeductible),
+        Codecs.patch("reverseCharge", v.reverseCharge),
+        Codecs.patch("reverseChargeRate", v.reverseChargeRate),
+        Codecs.patch("paymentMethod", v.paymentMethod),
+        Codecs.patch("paidAt", v.paidAt),
+        Codecs.patch("bankCardId", v.bankCardId),
+        Codecs.patch("description", v.description),
+      ).flatten
+    )
+  }
+}
+
+/** A merge patch of a claimant (RFC 7396): an absent member is unchanged, null clears the IBAN or the BIC (not the
+  * kind). Changing someone's IBAN is the validators' alone, and the audit trail keeps it masked.
+  *
+  * A merge patch: a member left `Patch.Absent` is not sent (unchanged), `Patch.Null` clears it, `Patch(value)` sets it.
+  *
+  * @param payableKind EMPLOYEE (their expenses are owed on account 421) or PARTNER (455, an associate's current
+  *   account)
+  * @param iban The IBAN of their reimbursement transfers: spaces and case are ignored, the key is checked
+  * @param bic The BIC of their bank, optional
+  */
+final case class UpdateExpenseClaimant(
+    payableKind: Patch[String] = Patch.Absent,
+    iban: Patch[String] = Patch.Absent,
+    bic: Patch[String] = Patch.Absent
+)
+
+object UpdateExpenseClaimant {
+  implicit lazy val encoder: Encoder.AsObject[UpdateExpenseClaimant] = Encoder.AsObject.instance { v =>
+    JsonObject.fromIterable(
+      List(
+        Codecs.patch("payableKind", v.payableKind),
+        Codecs.patch("iban", v.iban),
+        Codecs.patch("bic", v.bic),
+      ).flatten
+    )
+  }
+}
+
 /** A merge patch of a draft invoice (RFC 7396): an absent member is unchanged. Its lines, customer and description are
   * not changed here yet.
   *
@@ -9350,6 +11118,73 @@ object UpdateJournalNote {
         Codecs.patch("tags", v.tags),
         Codecs.patch("noteDate", v.noteDate),
         Codecs.patch("journalAttachmentIds", v.journalAttachmentIds),
+      ).flatten
+    )
+  }
+}
+
+/** A merge patch of a trip no claim holds (RFC 7396): an absent member is unchanged; none can be null.
+  *
+  * A merge patch: a member left `Patch.Absent` is not sent (unchanged), `Patch.Null` clears it, `Patch(value)` sets it.
+  *
+  * @param vehicleId The vehicle (mileageVehicle_<uuid>): one of the same person's, not archived
+  * @param date The day (YYYY-MM-DD), not in the future
+  * @param origin Where it started
+  * @param destination Where it ended
+  * @param distanceKm The distance one way, in km: a decimal string, above 0 and under 10 000
+  * @param roundTrip Was the way back driven too
+  * @param purpose The business reason
+  */
+final case class UpdateMileageTrip(
+    vehicleId: Patch[String] = Patch.Absent,
+    date: Patch[String] = Patch.Absent,
+    origin: Patch[String] = Patch.Absent,
+    destination: Patch[String] = Patch.Absent,
+    distanceKm: Patch[String] = Patch.Absent,
+    roundTrip: Patch[Boolean] = Patch.Absent,
+    purpose: Patch[String] = Patch.Absent
+)
+
+object UpdateMileageTrip {
+  implicit lazy val encoder: Encoder.AsObject[UpdateMileageTrip] = Encoder.AsObject.instance { v =>
+    JsonObject.fromIterable(
+      List(
+        Codecs.patch("vehicleId", v.vehicleId),
+        Codecs.patch("date", v.date),
+        Codecs.patch("origin", v.origin),
+        Codecs.patch("destination", v.destination),
+        Codecs.patch("distanceKm", v.distanceKm),
+        Codecs.patch("roundTrip", v.roundTrip),
+        Codecs.patch("purpose", v.purpose),
+      ).flatten
+    )
+  }
+}
+
+/** A merge patch of a vehicle (RFC 7396): an absent member is unchanged; none can be null.
+  *
+  * A merge patch: a member left `Patch.Absent` is not sent (unchanged), `Patch.Null` clears it, `Patch(value)` sets it.
+  *
+  * @param name Its name, 200 characters at most
+  * @param fiscalPower Its fiscal power in CV, 1 to 99
+  * @param electric A 100 % electric vehicle
+  * @param archived true archives it (it takes no new trip), false brings it back
+  */
+final case class UpdateMileageVehicle(
+    name: Patch[String] = Patch.Absent,
+    fiscalPower: Patch[Int] = Patch.Absent,
+    electric: Patch[Boolean] = Patch.Absent,
+    archived: Patch[Boolean] = Patch.Absent
+)
+
+object UpdateMileageVehicle {
+  implicit lazy val encoder: Encoder.AsObject[UpdateMileageVehicle] = Encoder.AsObject.instance { v =>
+    JsonObject.fromIterable(
+      List(
+        Codecs.patch("name", v.name),
+        Codecs.patch("fiscalPower", v.fiscalPower),
+        Codecs.patch("electric", v.electric),
+        Codecs.patch("archived", v.archived),
       ).flatten
     )
   }

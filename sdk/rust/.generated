@@ -25,7 +25,12 @@ src/resources/delivery_note_status_history.rs
 src/resources/delivery_notes.rs
 src/resources/einvoices.rs
 src/resources/einvoicing_resource.rs
+src/resources/expense_claimants.rs
+src/resources/expense_reimbursements.rs
+src/resources/expenses.rs
 src/resources/fiscal_years.rs
+src/resources/inbound_mail.rs
+src/resources/inbound_mail_senders.rs
 src/resources/incoming_einvoices.rs
 src/resources/invoice_correctable_invoices.rs
 src/resources/invoice_credit_notes.rs
@@ -39,6 +44,9 @@ src/resources/journal_note_reactions.rs
 src/resources/journal_note_revisions.rs
 src/resources/journal_notes.rs
 src/resources/me.rs
+src/resources/mileage.rs
+src/resources/mileage_trips.rs
+src/resources/mileage_vehicles.rs
 src/resources/mod.rs
 src/resources/my_api_keys.rs
 src/resources/my_chat.rs

@@ -8,7 +8,7 @@ use reqwest::Method;
 use crate::transport::{path, request_options, Core, Request, RequestOptions, Response};
 use crate::Result;
 use crate::models::Organization;
-use crate::resources::{ApiKeys, Articles, ChartAccountMappings, ChartAccounts, ChatChannels, ChatDocumentReferences, Companies, DeliveryModes, DeliveryNotes, Einvoices, EinvoicingResource, FiscalYears, IncomingEinvoices, Invoices, JournalAttachments, JournalEntries, JournalLines, JournalNotes, Orders, PaymentsAccountResource, PresenceResource, Quotations, Reports, VatDeclarations};
+use crate::resources::{ApiKeys, Articles, ChartAccountMappings, ChartAccounts, ChatChannels, ChatDocumentReferences, Companies, DeliveryModes, DeliveryNotes, Einvoices, EinvoicingResource, Expenses, FiscalYears, InboundMail, IncomingEinvoices, Invoices, JournalAttachments, JournalEntries, JournalLines, JournalNotes, Mileage, Orders, PaymentsAccountResource, PresenceResource, Quotations, Reports, VatDeclarations};
 
 /// `myle.organization("organization_…")`: one organization and what it holds.
 #[derive(Debug, Clone)]
@@ -72,6 +72,27 @@ impl OrganizationScope {
     /// `myle.organization("organization_…").delivery_modes()`: the delivery modes.
     pub fn delivery_modes(&self) -> DeliveryModes {
         DeliveryModes::new(self.core.clone(), self.organization_id.clone())
+    }
+
+    /// `myle.organization("organization_…").expenses()`: The organization's expenses: supplier invoices and
+    /// receipts, captured by hand or from a document, submitted, approved (booked to the ledger) or refused, with
+    /// their documents.
+    pub fn expenses(&self) -> Expenses {
+        Expenses::new(self.core.clone(), self.organization_id.clone())
+    }
+
+    /// `myle.organization("organization_…").mileage()`: The mileage allowances (indemnités kilométriques): a
+    /// person's vehicles and business trips, the yearly scale applied to them, the month's claim and the year-end
+    /// regularization, which end as expenses.
+    pub fn mileage(&self) -> Mileage {
+        Mileage::new(self.core.clone(), self.organization_id.clone())
+    }
+
+    /// `myle.organization("organization_…").inbound_mail()`: The deposit mailbox: the e-mail address suppliers
+    /// send their invoices to (a secret: anyone who knows it can post documents), the messages it received and
+    /// what they gave, the senders it trusts.
+    pub fn inbound_mail(&self) -> InboundMail {
+        InboundMail::new(self.core.clone(), self.organization_id.clone())
     }
 
     /// `myle.organization("organization_…").journal_notes()`: the journal notes.

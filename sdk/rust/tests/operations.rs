@@ -59,7 +59,7 @@ async fn check(id: &str, call: Call) {
         mock.on(move |_, _| Reply::json(status, &body));
         let e = call(client(&mock)).await.expect_err(id);
         let code = error["code"].as_str().unwrap();
-        assert_eq!(e.code(), Some(code), "{id}");
+        assert_eq!(e.code(), Some(code), "{id}: {e}");
         assert_eq!(e.status(), Some(status), "{id}: {code}");
         assert_eq!(e.request_id(), error["body"]["request_id"].as_str(), "{id}: {code}");
         assert_eq!(e.api_error().unwrap().message, error["body"]["error"].as_str().unwrap(), "{id}: {code}");
@@ -255,6 +255,33 @@ fn typed_context(e: &Error) -> Option<Value> {
         Error::DeliveryNoteDeliveryNoteDepositDraftPending(e) => Some(serde_json::to_value(&e.context).unwrap()),
         Error::DeliveryNoteDeliveryNoteRecipientUnsubscribed(e) => Some(serde_json::to_value(&e.context).unwrap()),
         Error::DeliveryNoteDeliveryNoteLotBlocked(e) => Some(serde_json::to_value(&e.context).unwrap()),
+        Error::ExpenseExpenseAlreadyBooked(e) => Some(serde_json::to_value(&e.context).unwrap()),
+        Error::ExpenseExpenseRefused(e) => Some(serde_json::to_value(&e.context).unwrap()),
+        Error::ExpenseExpenseChanged(e) => Some(serde_json::to_value(&e.context).unwrap()),
+        Error::ExpenseExpenseAmountMismatch(e) => Some(serde_json::to_value(&e.context).unwrap()),
+        Error::ExpenseExpenseMissingTotal(e) => Some(serde_json::to_value(&e.context).unwrap()),
+        Error::ExpenseExpenseMissingEuroTotal(e) => Some(serde_json::to_value(&e.context).unwrap()),
+        Error::ExpenseExpenseReverseChargeWithVat(e) => Some(serde_json::to_value(&e.context).unwrap()),
+        Error::ExpenseExpenseVatJustificationMissing(e) => Some(serde_json::to_value(&e.context).unwrap()),
+        Error::ExpenseExpenseDuplicateEinvoice(e) => Some(serde_json::to_value(&e.context).unwrap()),
+        Error::ExpenseExpenseNotBookable(e) => Some(serde_json::to_value(&e.context).unwrap()),
+        Error::ExpenseExpenseReimbursed(e) => Some(serde_json::to_value(&e.context).unwrap()),
+        Error::ExpenseExpenseRetained(e) => Some(serde_json::to_value(&e.context).unwrap()),
+        Error::ExpenseExpenseDuplicate(e) => Some(serde_json::to_value(&e.context).unwrap()),
+        Error::ExpenseExpenseTypeNotAllowed(e) => Some(serde_json::to_value(&e.context).unwrap()),
+        Error::ExpenseExpenseNoDocument(e) => Some(serde_json::to_value(&e.context).unwrap()),
+        Error::ExpenseExpenseNotRotatable(e) => Some(serde_json::to_value(&e.context).unwrap()),
+        Error::ExpenseExpenseImageTooLarge(e) => Some(serde_json::to_value(&e.context).unwrap()),
+        Error::ExpenseExpenseSharedDemoAsset(e) => Some(serde_json::to_value(&e.context).unwrap()),
+        Error::ExpenseReimbursementPlanChanged(e) => Some(serde_json::to_value(&e.context).unwrap()),
+        Error::ExpenseReimbursementClaimantAccount(e) => Some(serde_json::to_value(&e.context).unwrap()),
+        Error::ExpenseReimbursementPayerAccount(e) => Some(serde_json::to_value(&e.context).unwrap()),
+        Error::ExpenseReimbursementBankMatched(e) => Some(serde_json::to_value(&e.context).unwrap()),
+        Error::ExpenseMileageTripClaimed(e) => Some(serde_json::to_value(&e.context).unwrap()),
+        Error::ExpenseMileageNothingToClaim(e) => Some(serde_json::to_value(&e.context).unwrap()),
+        Error::ExpenseMileageNothingToRegularize(e) => Some(serde_json::to_value(&e.context).unwrap()),
+        Error::ExpenseMileageChanged(e) => Some(serde_json::to_value(&e.context).unwrap()),
+        Error::ExpenseInboundMailDisabled(e) => Some(serde_json::to_value(&e.context).unwrap()),
         Error::JournalJournalNoteNotAuthor(e) => Some(serde_json::to_value(&e.context).unwrap()),
         Error::JournalJournalNoteEmpty(e) => Some(serde_json::to_value(&e.context).unwrap()),
         Error::JournalJournalNoteSourceDeleted(e) => Some(serde_json::to_value(&e.context).unwrap()),
@@ -427,6 +454,33 @@ async fn every_error_code_is_its_variant() {
         (409, r#"{"code": "delivery-notes.delivery-note.deposit-draft-pending", "context": {}, "error": "The delivery note's order is billed in proportion to its deposits, and one of them is still a draft: validate or delete it first, otherwise this invoice would not deduct it. Nothing was created.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
         (503, r#"{"code": "delivery-notes.delivery-note.recipient-unsubscribed", "context": {"emailAddressId": "companyEmailAddress_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f"}, "error": "This address unsubscribed from the organization's e-mails: the delivery note was not sent to it.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
         (409, r#"{"code": "delivery-notes.delivery-note.lot-blocked", "context": {"lot": "lot", "lots": ["lots"], "stockIds": ["stockIds"]}, "error": "A line takes stock out of a lot that is blocked (by hand, or by a recall): a blocked lot no longer leaves the stock, on no delivery note. Unblock the lot, or choose another one. Nothing was written.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
+        (409, r#"{"code": "expenses.expense.already-booked", "context": {}, "error": "The expense is approved: it was booked to the ledger and is no longer corrected, submitted again or re-read. Refuse it first (the entry is reversed), then correct it. Nothing was written.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
+        (409, r#"{"code": "expenses.expense.refused", "context": {}, "error": "The expense is refused: only a member who reviews the accounting reopens it (POST …/submit) before it is corrected, submitted or approved. Nothing was written.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
+        (409, r#"{"code": "expenses.expense.changed", "context": {}, "error": "The expense was approved, refused or rewritten by someone else while this write ran: read it again and retry. Nothing was written.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
+        (422, r#"{"code": "expenses.expense.amount-mismatch", "context": {"subtotal": {"amount": "12.50", "currency": "EUR"}, "vat": {"amount": "12.50", "currency": "EUR"}, "total": {"amount": "12.50", "currency": "EUR"}}, "error": "The subtotal plus the VAT lines does not give the total (a rounding of two cents is accepted): one of the three was misread or mistyped. Correct it first (PATCH). Nothing was written.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
+        (422, r#"{"code": "expenses.expense.missing-total", "context": {}, "error": "The expense has no total (including VAT): it cannot be booked. Nothing was written.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
+        (422, r#"{"code": "expenses.expense.missing-euro-total", "context": {}, "error": "The expense is in a foreign currency and has no total in euros (the reference rate of its invoice date could not be read): send euroTotal, the amount the bank debited. Nothing was written.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
+        (422, r#"{"code": "expenses.expense.reverse-charge-with-vat", "context": {}, "error": "Under reverse charge the supplier invoiced no VAT, but the expense carries VAT lines: booking both would deduct the VAT and assess it again. Remove the lines or the reverse charge. Nothing was written.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
+        (422, r#"{"code": "expenses.expense.vat-justification-missing", "context": {"missing": ["missing"]}, "error": "VAT is only deductible on an invoice that names the supplier's tax identity, details the VAT by rate and has a number (CGI art. 271): complete those, or send vatDeductible false. Nothing was written.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
+        (409, r#"{"code": "expenses.expense.duplicate-einvoice", "context": {"incomingEinvoiceId": "incomingEinvoice_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", "senderName": "senderName", "invoiceNumber": "invoiceNumber", "total": {"amount": "12.50", "currency": "EUR"}}, "error": "The same supplier invoice was already received as an e-invoice: booking this expense too would deduct its VAT twice. Send force true to book it anyway. Nothing was written.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
+        (422, r#"{"code": "expenses.expense.not-bookable", "context": {}, "error": "No ledger entry can be made from this expense as it stands. Nothing was written.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
+        (409, r#"{"code": "expenses.expense.reimbursed", "context": {}, "error": "The expense was reimbursed to its author: refusing it would leave the reimbursement's entry without its counterpart. Cancel the reimbursement first. Nothing was changed.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
+        (409, r#"{"code": "expenses.expense.retained", "context": {"reason": "reason"}, "error": "The expense was booked to the ledger at some point, or a bank transaction is matched to it: it and its document back the books and are kept 10 years (L. 102 B LPF), so it is neither deleted nor is its document rotated. Nothing was changed.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
+        (409, r#"{"code": "expenses.expense.duplicate", "context": {"expenseIds": ["expenseIds"]}, "error": "This supplier invoice was captured already (the same supplier and invoice number): for a document holding several invoices, every one was. Nothing was created.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
+        (415, r#"{"code": "expenses.expense.type-not-allowed", "context": {"contentType": "contentType"}, "error": "Only a PDF or an image (a photo or a scan, not an SVG) is kept as a receipt. Nothing was stored.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
+        (404, r#"{"code": "expenses.expense.no-document", "context": {"expenseId": "expense_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f"}, "error": "The expense has no document (it was entered by hand).", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
+        (415, r#"{"code": "expenses.expense.not-rotatable", "context": {"contentType": "contentType"}, "error": "Only a JPEG, PNG or WebP image can be rotated. Nothing was changed.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
+        (413, r#"{"code": "expenses.expense.image-too-large", "context": {}, "error": "The image is too large to be rotated (its decoded size is bounded). Nothing was changed.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
+        (409, r#"{"code": "expenses.expense.shared-demo-asset", "context": {}, "error": "This receipt is shared by every demo organization: it is never rewritten. Nothing was changed.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
+        (409, r#"{"code": "expenses.reimbursement.plan-changed", "context": {"expenseIds": ["expenseIds"]}, "error": "One or more of the expenses asked can no longer be reimbursed (not approved, not paid out of the author's pocket, reimbursed or paid already, with no amount, or unknown): a reimbursement is all or nothing. Read POST …/reimbursements/preview for the reason of each. Nothing was written.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
+        (422, r#"{"code": "expenses.reimbursement.claimant-account", "context": {"userId": "user_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f", "problem": "problem"}, "error": "A transfer needs the person's IBAN, valid and in the SEPA area, and a well-formed BIC if there is one: set them with PATCH …/expenses/claimants/{userId} (or send method RECORDED if the payment was made already). Nothing was written.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
+        (422, r#"{"code": "expenses.reimbursement.payer-account", "context": {"problem": "problem"}, "error": "A transfer file needs the organization's own IBAN, valid, and a well-formed BIC if there is one: they are set in the organization's settings. Nothing was written.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
+        (409, r#"{"code": "expenses.reimbursement.bank-matched", "context": {}, "error": "A debit of the bank statement is matched to this reimbursement: undo that match first. Nothing was changed.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
+        (409, r#"{"code": "expenses.mileage.trip-claimed", "context": {}, "error": "A claim (an expense that is not refused) holds this trip: it is no longer changed nor deleted. Refuse or delete the claim first. Nothing was changed.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
+        (409, r#"{"code": "expenses.mileage.nothing-to-claim", "context": {}, "error": "No trip of the year up to that month is left to claim, or nothing more is due at the cumulated distance (regularize the year if trips changed). Nothing was written.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
+        (409, r#"{"code": "expenses.mileage.nothing-to-regularize", "context": {}, "error": "The year's claims already match the scale. Nothing was written.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
+        (409, r#"{"code": "expenses.mileage.changed", "context": {}, "error": "The trip was moved to another vehicle or deleted by someone else while this write ran: read it again and retry. Nothing was written.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
+        (404, r#"{"code": "expenses.inbound-mail.disabled", "context": {}, "error": "This environment has no deposit domain: there is no deposit mailbox to read or change.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
         (403, r#"{"code": "journal.journal-note.not-author", "context": {}, "error": "A journal note is edited and deleted by its author, by the member who consigned it, and, for a deletion, by a member who manages the organization's roles. Nothing was written.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
         (422, r#"{"code": "journal.journal-note.empty", "context": {}, "error": "A journal note carries something: text, a file, or the chat message it consigns. Nothing was written.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
         (409, r#"{"code": "journal.journal-note.source-deleted", "context": {"chatMessageId": "chatMessage_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f"}, "error": "The chat message to consign was deleted: it is no longer a message a journal note can point at.", "request_id": "01M803CAJ14DSK72C4MKMWBPT7"}"#),
@@ -1842,6 +1896,406 @@ async fn get_delivery_mode() {
     check("getDeliveryMode", |m| Box::pin(call_get_delivery_mode(m))).await;
 }
 
+async fn call_list_expense_paid_with_options(myle: Myle) -> Answer {
+    let page = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").expenses().list_paid_with_options().send().await?;
+    Ok((serde_json::to_value(&page.data).unwrap(), None))
+}
+
+#[tokio::test]
+async fn list_expense_paid_with_options() {
+    check("listExpensePaidWithOptions", |m| Box::pin(call_list_expense_paid_with_options(m))).await;
+}
+
+async fn call_list_expense_claimants(myle: Myle) -> Answer {
+    let page = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").expenses().claimants().list().send().await?;
+    Ok((serde_json::to_value(&page.data).unwrap(), None))
+}
+
+#[tokio::test]
+async fn list_expense_claimants() {
+    check("listExpenseClaimants", |m| Box::pin(call_list_expense_claimants(m))).await;
+}
+
+async fn call_get_expense_claimant(myle: Myle) -> Answer {
+    let resource = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").expenses().claimants().get("user_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").send().await?;
+    Ok((serde_json::to_value(&*resource).unwrap(), resource.etag().map(String::from)))
+}
+
+#[tokio::test]
+async fn get_expense_claimant() {
+    check("getExpenseClaimant", |m| Box::pin(call_get_expense_claimant(m))).await;
+}
+
+async fn call_update_expense_claimant(myle: Myle) -> Answer {
+    let resource = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").expenses().claimants().update("user_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").send().await?;
+    Ok((serde_json::to_value(&*resource).unwrap(), resource.etag().map(String::from)))
+}
+
+#[tokio::test]
+async fn update_expense_claimant() {
+    check("updateExpenseClaimant", |m| Box::pin(call_update_expense_claimant(m))).await;
+}
+
+async fn call_preview_expense_reimbursements(myle: Myle) -> Answer {
+    let resource = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").expenses().reimbursements().preview().expense_ids(["expenseIds"]).send().await?;
+    Ok((serde_json::to_value(&*resource).unwrap(), resource.etag().map(String::from)))
+}
+
+#[tokio::test]
+async fn preview_expense_reimbursements() {
+    check("previewExpenseReimbursements", |m| Box::pin(call_preview_expense_reimbursements(m))).await;
+}
+
+async fn call_list_expense_reimbursements(myle: Myle) -> Answer {
+    let page = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").expenses().reimbursements().list().send().await?;
+    Ok((serde_json::to_value(&page.data).unwrap(), None))
+}
+
+#[tokio::test]
+async fn list_expense_reimbursements() {
+    check("listExpenseReimbursements", |m| Box::pin(call_list_expense_reimbursements(m))).await;
+}
+
+async fn call_create_expense_reimbursements(myle: Myle) -> Answer {
+    let resource = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").expenses().reimbursements().create().expense_ids(["expenseIds"]).send().await?;
+    Ok((serde_json::to_value(&*resource).unwrap(), resource.etag().map(String::from)))
+}
+
+#[tokio::test]
+async fn create_expense_reimbursements() {
+    check("createExpenseReimbursements", |m| Box::pin(call_create_expense_reimbursements(m))).await;
+}
+
+async fn call_get_expense_reimbursement(myle: Myle) -> Answer {
+    let resource = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").expenses().reimbursements().get("expenseReimbursement_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").send().await?;
+    Ok((serde_json::to_value(&*resource).unwrap(), resource.etag().map(String::from)))
+}
+
+#[tokio::test]
+async fn get_expense_reimbursement() {
+    check("getExpenseReimbursement", |m| Box::pin(call_get_expense_reimbursement(m))).await;
+}
+
+async fn call_cancel_expense_reimbursement(myle: Myle) -> Answer {
+    let resource = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").expenses().reimbursements().cancel("expenseReimbursement_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").send().await?;
+    Ok((serde_json::to_value(&*resource).unwrap(), resource.etag().map(String::from)))
+}
+
+#[tokio::test]
+async fn cancel_expense_reimbursement() {
+    check("cancelExpenseReimbursement", |m| Box::pin(call_cancel_expense_reimbursement(m))).await;
+}
+
+async fn call_list_expenses(myle: Myle) -> Answer {
+    let page = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").expenses().list().send().await?;
+    Ok((serde_json::to_value(&page.data).unwrap(), None))
+}
+
+#[tokio::test]
+async fn list_expenses() {
+    check("listExpenses", |m| Box::pin(call_list_expenses(m))).await;
+}
+
+async fn call_create_expense(myle: Myle) -> Answer {
+    let resource = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").expenses().create().send().await?;
+    Ok((serde_json::to_value(&*resource).unwrap(), resource.etag().map(String::from)))
+}
+
+#[tokio::test]
+async fn create_expense() {
+    check("createExpense", |m| Box::pin(call_create_expense(m))).await;
+}
+
+async fn call_import_expenses(myle: Myle) -> Answer {
+    let resource = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").expenses().import().file(myle::FileUpload::from_bytes(support::base64_decode("AAH+/015bGUgdXBsb2FkDQotLW15bGUtYm91bmRhcnktbG9va2FsaWtlDQqAgSBlbmQK"))).filename("notes.bin").import_id("expenseImport_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").send().await?;
+    Ok((serde_json::to_value(&*resource).unwrap(), resource.etag().map(String::from)))
+}
+
+#[tokio::test]
+async fn import_expenses() {
+    check("importExpenses", |m| Box::pin(call_import_expenses(m))).await;
+}
+
+async fn call_list_expense_supplier_suggestions(myle: Myle) -> Answer {
+    let page = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").expenses().list_supplier_suggestions().send().await?;
+    Ok((serde_json::to_value(&page.data).unwrap(), None))
+}
+
+#[tokio::test]
+async fn list_expense_supplier_suggestions() {
+    check("listExpenseSupplierSuggestions", |m| Box::pin(call_list_expense_supplier_suggestions(m))).await;
+}
+
+async fn call_get_expense(myle: Myle) -> Answer {
+    let resource = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").expenses().get("expense_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").send().await?;
+    Ok((serde_json::to_value(&*resource).unwrap(), resource.etag().map(String::from)))
+}
+
+#[tokio::test]
+async fn get_expense() {
+    check("getExpense", |m| Box::pin(call_get_expense(m))).await;
+}
+
+async fn call_delete_expense(myle: Myle) -> Answer {
+    myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").expenses().delete("expense_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").send().await?;
+    Ok((Value::Null, None))
+}
+
+#[tokio::test]
+async fn delete_expense() {
+    check("deleteExpense", |m| Box::pin(call_delete_expense(m))).await;
+}
+
+async fn call_update_expense(myle: Myle) -> Answer {
+    let resource = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").expenses().update("expense_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").send().await?;
+    Ok((serde_json::to_value(&*resource).unwrap(), resource.etag().map(String::from)))
+}
+
+#[tokio::test]
+async fn update_expense() {
+    check("updateExpense", |m| Box::pin(call_update_expense(m))).await;
+}
+
+async fn call_get_expense_neighbors(myle: Myle) -> Answer {
+    let resource = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").expenses().get_neighbors("expense_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").send().await?;
+    Ok((serde_json::to_value(&*resource).unwrap(), resource.etag().map(String::from)))
+}
+
+#[tokio::test]
+async fn get_expense_neighbors() {
+    check("getExpenseNeighbors", |m| Box::pin(call_get_expense_neighbors(m))).await;
+}
+
+async fn call_submit_expense(myle: Myle) -> Answer {
+    let resource = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").expenses().submit("expense_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").send().await?;
+    Ok((serde_json::to_value(&*resource).unwrap(), resource.etag().map(String::from)))
+}
+
+#[tokio::test]
+async fn submit_expense() {
+    check("submitExpense", |m| Box::pin(call_submit_expense(m))).await;
+}
+
+async fn call_approve_expense(myle: Myle) -> Answer {
+    let resource = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").expenses().approve("expense_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").send().await?;
+    Ok((serde_json::to_value(&*resource).unwrap(), resource.etag().map(String::from)))
+}
+
+#[tokio::test]
+async fn approve_expense() {
+    check("approveExpense", |m| Box::pin(call_approve_expense(m))).await;
+}
+
+async fn call_refuse_expense(myle: Myle) -> Answer {
+    let resource = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").expenses().refuse("expense_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").send().await?;
+    Ok((serde_json::to_value(&*resource).unwrap(), resource.etag().map(String::from)))
+}
+
+#[tokio::test]
+async fn refuse_expense() {
+    check("refuseExpense", |m| Box::pin(call_refuse_expense(m))).await;
+}
+
+async fn call_reextract_expense(myle: Myle) -> Answer {
+    let resource = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").expenses().reextract("expense_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").send().await?;
+    Ok((serde_json::to_value(&*resource).unwrap(), resource.etag().map(String::from)))
+}
+
+#[tokio::test]
+async fn reextract_expense() {
+    check("reextractExpense", |m| Box::pin(call_reextract_expense(m))).await;
+}
+
+async fn call_rotate_expense_document(myle: Myle) -> Answer {
+    let resource = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").expenses().rotate_document("expense_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").quarter_turns(1).send().await?;
+    Ok((serde_json::to_value(&*resource).unwrap(), resource.etag().map(String::from)))
+}
+
+#[tokio::test]
+async fn rotate_expense_document() {
+    check("rotateExpenseDocument", |m| Box::pin(call_rotate_expense_document(m))).await;
+}
+
+async fn call_list_mileage_vehicles(myle: Myle) -> Answer {
+    let page = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").mileage().vehicles().list().send().await?;
+    Ok((serde_json::to_value(&page.data).unwrap(), None))
+}
+
+#[tokio::test]
+async fn list_mileage_vehicles() {
+    check("listMileageVehicles", |m| Box::pin(call_list_mileage_vehicles(m))).await;
+}
+
+async fn call_create_mileage_vehicle(myle: Myle) -> Answer {
+    let resource = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").mileage().vehicles().create().name("name").fiscal_power(1).send().await?;
+    Ok((serde_json::to_value(&*resource).unwrap(), resource.etag().map(String::from)))
+}
+
+#[tokio::test]
+async fn create_mileage_vehicle() {
+    check("createMileageVehicle", |m| Box::pin(call_create_mileage_vehicle(m))).await;
+}
+
+async fn call_get_mileage_vehicle(myle: Myle) -> Answer {
+    let resource = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").mileage().vehicles().get("mileageVehicle_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").send().await?;
+    Ok((serde_json::to_value(&*resource).unwrap(), resource.etag().map(String::from)))
+}
+
+#[tokio::test]
+async fn get_mileage_vehicle() {
+    check("getMileageVehicle", |m| Box::pin(call_get_mileage_vehicle(m))).await;
+}
+
+async fn call_update_mileage_vehicle(myle: Myle) -> Answer {
+    let resource = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").mileage().vehicles().update("mileageVehicle_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").send().await?;
+    Ok((serde_json::to_value(&*resource).unwrap(), resource.etag().map(String::from)))
+}
+
+#[tokio::test]
+async fn update_mileage_vehicle() {
+    check("updateMileageVehicle", |m| Box::pin(call_update_mileage_vehicle(m))).await;
+}
+
+async fn call_list_mileage_trips(myle: Myle) -> Answer {
+    let page = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").mileage().trips().list().send().await?;
+    Ok((serde_json::to_value(&page.data).unwrap(), None))
+}
+
+#[tokio::test]
+async fn list_mileage_trips() {
+    check("listMileageTrips", |m| Box::pin(call_list_mileage_trips(m))).await;
+}
+
+async fn call_create_mileage_trip(myle: Myle) -> Answer {
+    let resource = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").mileage().trips().create().vehicle_id("mileageVehicle_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").origin("origin").destination("destination").distance_km("distanceKm").purpose("purpose").send().await?;
+    Ok((serde_json::to_value(&*resource).unwrap(), resource.etag().map(String::from)))
+}
+
+#[tokio::test]
+async fn create_mileage_trip() {
+    check("createMileageTrip", |m| Box::pin(call_create_mileage_trip(m))).await;
+}
+
+async fn call_get_mileage_trip(myle: Myle) -> Answer {
+    let resource = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").mileage().trips().get("mileageTrip_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").send().await?;
+    Ok((serde_json::to_value(&*resource).unwrap(), resource.etag().map(String::from)))
+}
+
+#[tokio::test]
+async fn get_mileage_trip() {
+    check("getMileageTrip", |m| Box::pin(call_get_mileage_trip(m))).await;
+}
+
+async fn call_delete_mileage_trip(myle: Myle) -> Answer {
+    myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").mileage().trips().delete("mileageTrip_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").send().await?;
+    Ok((Value::Null, None))
+}
+
+#[tokio::test]
+async fn delete_mileage_trip() {
+    check("deleteMileageTrip", |m| Box::pin(call_delete_mileage_trip(m))).await;
+}
+
+async fn call_update_mileage_trip(myle: Myle) -> Answer {
+    let resource = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").mileage().trips().update("mileageTrip_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").send().await?;
+    Ok((serde_json::to_value(&*resource).unwrap(), resource.etag().map(String::from)))
+}
+
+#[tokio::test]
+async fn update_mileage_trip() {
+    check("updateMileageTrip", |m| Box::pin(call_update_mileage_trip(m))).await;
+}
+
+async fn call_get_mileage_summary(myle: Myle) -> Answer {
+    let resource = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").mileage().get_summary().send().await?;
+    Ok((serde_json::to_value(&*resource).unwrap(), resource.etag().map(String::from)))
+}
+
+#[tokio::test]
+async fn get_mileage_summary() {
+    check("getMileageSummary", |m| Box::pin(call_get_mileage_summary(m))).await;
+}
+
+async fn call_create_mileage_claim(myle: Myle) -> Answer {
+    let resource = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").mileage().create_claim().vehicle_id("mileageVehicle_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").month("month").send().await?;
+    Ok((serde_json::to_value(&*resource).unwrap(), resource.etag().map(String::from)))
+}
+
+#[tokio::test]
+async fn create_mileage_claim() {
+    check("createMileageClaim", |m| Box::pin(call_create_mileage_claim(m))).await;
+}
+
+async fn call_create_mileage_regularization(myle: Myle) -> Answer {
+    let resource = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").mileage().create_regularization().vehicle_id("mileageVehicle_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").year(1).send().await?;
+    Ok((serde_json::to_value(&*resource).unwrap(), resource.etag().map(String::from)))
+}
+
+#[tokio::test]
+async fn create_mileage_regularization() {
+    check("createMileageRegularization", |m| Box::pin(call_create_mileage_regularization(m))).await;
+}
+
+async fn call_get_inbound_mail(myle: Myle) -> Answer {
+    let resource = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").inbound_mail().get().send().await?;
+    Ok((serde_json::to_value(&*resource).unwrap(), resource.etag().map(String::from)))
+}
+
+#[tokio::test]
+async fn get_inbound_mail() {
+    check("getInboundMail", |m| Box::pin(call_get_inbound_mail(m))).await;
+}
+
+async fn call_regenerate_inbound_mail_address(myle: Myle) -> Answer {
+    let resource = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").inbound_mail().regenerate_address().send().await?;
+    Ok((serde_json::to_value(&*resource).unwrap(), resource.etag().map(String::from)))
+}
+
+#[tokio::test]
+async fn regenerate_inbound_mail_address() {
+    check("regenerateInboundMailAddress", |m| Box::pin(call_regenerate_inbound_mail_address(m))).await;
+}
+
+async fn call_list_inbound_mail_messages(myle: Myle) -> Answer {
+    let page = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").inbound_mail().list_messages().send().await?;
+    Ok((serde_json::to_value(&page.data).unwrap(), None))
+}
+
+#[tokio::test]
+async fn list_inbound_mail_messages() {
+    check("listInboundMailMessages", |m| Box::pin(call_list_inbound_mail_messages(m))).await;
+}
+
+async fn call_list_inbound_mail_senders(myle: Myle) -> Answer {
+    let page = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").inbound_mail().senders().list().send().await?;
+    Ok((serde_json::to_value(&page.data).unwrap(), None))
+}
+
+#[tokio::test]
+async fn list_inbound_mail_senders() {
+    check("listInboundMailSenders", |m| Box::pin(call_list_inbound_mail_senders(m))).await;
+}
+
+async fn call_create_inbound_mail_sender(myle: Myle) -> Answer {
+    let resource = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").inbound_mail().senders().create().email("contact@example.com").send().await?;
+    Ok((serde_json::to_value(&*resource).unwrap(), resource.etag().map(String::from)))
+}
+
+#[tokio::test]
+async fn create_inbound_mail_sender() {
+    check("createInboundMailSender", |m| Box::pin(call_create_inbound_mail_sender(m))).await;
+}
+
+async fn call_delete_inbound_mail_sender(myle: Myle) -> Answer {
+    myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").inbound_mail().senders().delete("inboundMailSender_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").send().await?;
+    Ok((Value::Null, None))
+}
+
+#[tokio::test]
+async fn delete_inbound_mail_sender() {
+    check("deleteInboundMailSender", |m| Box::pin(call_delete_inbound_mail_sender(m))).await;
+}
+
 async fn call_list_journal_notes(myle: Myle) -> Answer {
     let page = myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").journal_notes().list().send().await?;
     Ok((serde_json::to_value(&page.data).unwrap(), None))
@@ -2996,6 +3450,24 @@ async fn call_get_delivery_note_pdf(myle: Myle) -> myle::Result<myle::FileDownlo
 #[tokio::test]
 async fn get_delivery_note_pdf() {
     check_file("getDeliveryNotePdf", |m| Box::pin(call_get_delivery_note_pdf(m))).await;
+}
+
+async fn call_get_expense_claimant_summary(myle: Myle) -> myle::Result<myle::FileDownload> {
+    myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").expenses().claimants().get_summary("user_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").month("month").send().await
+}
+
+#[tokio::test]
+async fn get_expense_claimant_summary() {
+    check_file("getExpenseClaimantSummary", |m| Box::pin(call_get_expense_claimant_summary(m))).await;
+}
+
+async fn call_get_expense_document(myle: Myle) -> myle::Result<myle::FileDownload> {
+    myle.organization("organization_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").expenses().get_document("expense_0193a7c2-5b1e-7c3d-9f40-1a2b3c4d5e6f").send().await
+}
+
+#[tokio::test]
+async fn get_expense_document() {
+    check_file("getExpenseDocument", |m| Box::pin(call_get_expense_document(m))).await;
 }
 
 async fn call_get_incoming_einvoice_pdf(myle: Myle) -> myle::Result<myle::FileDownload> {

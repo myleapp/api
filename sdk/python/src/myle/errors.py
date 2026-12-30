@@ -97,6 +97,17 @@ from .models import (
     EinvoicingEinvoiceNotRetryableContext,
     EinvoicingIncomingEinvoiceNotAcceptedContext,
     EinvoicingRoutingAddressNotPublishedContext,
+    ExpenseExpenseAmountMismatchContext,
+    ExpenseExpenseDuplicateContext,
+    ExpenseExpenseDuplicateEinvoiceContext,
+    ExpenseExpenseNoDocumentContext,
+    ExpenseExpenseNotRotatableContext,
+    ExpenseExpenseRetainedContext,
+    ExpenseExpenseTypeNotAllowedContext,
+    ExpenseExpenseVatJustificationMissingContext,
+    ExpenseReimbursementClaimantAccountContext,
+    ExpenseReimbursementPayerAccountContext,
+    ExpenseReimbursementPlanChangedContext,
     JournalAttachmentFileTooLargeContext,
     JournalAttachmentNoTranscriptContext,
     JournalAttachmentNotAudioContext,
@@ -248,6 +259,33 @@ __all__ = [
     "EinvoicingOrganizationNotSubjectError",
     "EinvoicingOrganizationPaidPlanRequiredError",
     "EinvoicingRoutingAddressNotPublishedError",
+    "ExpenseExpenseAlreadyBookedError",
+    "ExpenseExpenseAmountMismatchError",
+    "ExpenseExpenseChangedError",
+    "ExpenseExpenseDuplicateEinvoiceError",
+    "ExpenseExpenseDuplicateError",
+    "ExpenseExpenseImageTooLargeError",
+    "ExpenseExpenseMissingEuroTotalError",
+    "ExpenseExpenseMissingTotalError",
+    "ExpenseExpenseNoDocumentError",
+    "ExpenseExpenseNotBookableError",
+    "ExpenseExpenseNotRotatableError",
+    "ExpenseExpenseRefusedError",
+    "ExpenseExpenseReimbursedError",
+    "ExpenseExpenseRetainedError",
+    "ExpenseExpenseReverseChargeWithVatError",
+    "ExpenseExpenseSharedDemoAssetError",
+    "ExpenseExpenseTypeNotAllowedError",
+    "ExpenseExpenseVatJustificationMissingError",
+    "ExpenseInboundMailDisabledError",
+    "ExpenseMileageChangedError",
+    "ExpenseMileageNothingToClaimError",
+    "ExpenseMileageNothingToRegularizeError",
+    "ExpenseMileageTripClaimedError",
+    "ExpenseReimbursementBankMatchedError",
+    "ExpenseReimbursementClaimantAccountError",
+    "ExpenseReimbursementPayerAccountError",
+    "ExpenseReimbursementPlanChangedError",
     "InternalServerError",
     "JournalAttachmentChangedError",
     "JournalAttachmentDemoReadOnlyError",
@@ -1280,6 +1318,293 @@ class DeliveryNoteDeliveryNoteLotBlockedError(ConflictError):
     context: DeliveryNoteDeliveryNoteLotBlockedContext
 
 
+class ExpenseExpenseAlreadyBookedError(ConflictError):
+    """``409 expenses.expense.already-booked``: The expense is approved: it was booked to the ledger and is no
+    longer corrected, submitted again or re-read. Refuse it first (the entry is reversed), then correct it.
+    Nothing was written.
+    """
+
+    CODE: ClassVar[str | None] = "expenses.expense.already-booked"
+    STATUS: ClassVar[int | None] = 409
+    context: dict[str, Any]
+
+
+class ExpenseExpenseRefusedError(ConflictError):
+    """``409 expenses.expense.refused``: The expense is refused: only a member who reviews the accounting reopens
+    it (POST …/submit) before it is corrected, submitted or approved. Nothing was written.
+    """
+
+    CODE: ClassVar[str | None] = "expenses.expense.refused"
+    STATUS: ClassVar[int | None] = 409
+    context: dict[str, Any]
+
+
+class ExpenseExpenseChangedError(ConflictError):
+    """``409 expenses.expense.changed``: The expense was approved, refused or rewritten by someone else while this
+    write ran: read it again and retry. Nothing was written.
+    """
+
+    CODE: ClassVar[str | None] = "expenses.expense.changed"
+    STATUS: ClassVar[int | None] = 409
+    context: dict[str, Any]
+
+
+class ExpenseExpenseAmountMismatchError(UnprocessableEntityError):
+    """``422 expenses.expense.amount-mismatch``: The subtotal plus the VAT lines does not give the total (a
+    rounding of two cents is accepted): one of the three was misread or mistyped. Correct it first (PATCH).
+    Nothing was written.
+    """
+
+    CODE: ClassVar[str | None] = "expenses.expense.amount-mismatch"
+    STATUS: ClassVar[int | None] = 422
+    _context_type: ClassVar[Any] = ExpenseExpenseAmountMismatchContext
+    context: ExpenseExpenseAmountMismatchContext
+
+
+class ExpenseExpenseMissingTotalError(UnprocessableEntityError):
+    """``422 expenses.expense.missing-total``: The expense has no total (including VAT): it cannot be booked.
+    Nothing was written.
+    """
+
+    CODE: ClassVar[str | None] = "expenses.expense.missing-total"
+    STATUS: ClassVar[int | None] = 422
+    context: dict[str, Any]
+
+
+class ExpenseExpenseMissingEuroTotalError(UnprocessableEntityError):
+    """``422 expenses.expense.missing-euro-total``: The expense is in a foreign currency and has no total in euros
+    (the reference rate of its invoice date could not be read): send euroTotal, the amount the bank debited.
+    Nothing was written.
+    """
+
+    CODE: ClassVar[str | None] = "expenses.expense.missing-euro-total"
+    STATUS: ClassVar[int | None] = 422
+    context: dict[str, Any]
+
+
+class ExpenseExpenseReverseChargeWithVatError(UnprocessableEntityError):
+    """``422 expenses.expense.reverse-charge-with-vat``: Under reverse charge the supplier invoiced no VAT, but the
+    expense carries VAT lines: booking both would deduct the VAT and assess it again. Remove the lines or the
+    reverse charge. Nothing was written.
+    """
+
+    CODE: ClassVar[str | None] = "expenses.expense.reverse-charge-with-vat"
+    STATUS: ClassVar[int | None] = 422
+    context: dict[str, Any]
+
+
+class ExpenseExpenseVatJustificationMissingError(UnprocessableEntityError):
+    """``422 expenses.expense.vat-justification-missing``: VAT is only deductible on an invoice that names the
+    supplier's tax identity, details the VAT by rate and has a number (CGI art. 271): complete those, or send
+    vatDeductible false. Nothing was written.
+    """
+
+    CODE: ClassVar[str | None] = "expenses.expense.vat-justification-missing"
+    STATUS: ClassVar[int | None] = 422
+    _context_type: ClassVar[Any] = ExpenseExpenseVatJustificationMissingContext
+    context: ExpenseExpenseVatJustificationMissingContext
+
+
+class ExpenseExpenseDuplicateEinvoiceError(ConflictError):
+    """``409 expenses.expense.duplicate-einvoice``: The same supplier invoice was already received as an e-invoice:
+    booking this expense too would deduct its VAT twice. Send force true to book it anyway. Nothing was written.
+    """
+
+    CODE: ClassVar[str | None] = "expenses.expense.duplicate-einvoice"
+    STATUS: ClassVar[int | None] = 409
+    _context_type: ClassVar[Any] = ExpenseExpenseDuplicateEinvoiceContext
+    context: ExpenseExpenseDuplicateEinvoiceContext
+
+
+class ExpenseExpenseNotBookableError(UnprocessableEntityError):
+    """``422 expenses.expense.not-bookable``: No ledger entry can be made from this expense as it stands. Nothing
+    was written.
+    """
+
+    CODE: ClassVar[str | None] = "expenses.expense.not-bookable"
+    STATUS: ClassVar[int | None] = 422
+    context: dict[str, Any]
+
+
+class ExpenseExpenseReimbursedError(ConflictError):
+    """``409 expenses.expense.reimbursed``: The expense was reimbursed to its author: refusing it would leave the
+    reimbursement's entry without its counterpart. Cancel the reimbursement first. Nothing was changed.
+    """
+
+    CODE: ClassVar[str | None] = "expenses.expense.reimbursed"
+    STATUS: ClassVar[int | None] = 409
+    context: dict[str, Any]
+
+
+class ExpenseExpenseRetainedError(ConflictError):
+    """``409 expenses.expense.retained``: The expense was booked to the ledger at some point, or a bank transaction
+    is matched to it: it and its document back the books and are kept 10 years (L. 102 B LPF), so it is neither
+    deleted nor is its document rotated. Nothing was changed.
+    """
+
+    CODE: ClassVar[str | None] = "expenses.expense.retained"
+    STATUS: ClassVar[int | None] = 409
+    _context_type: ClassVar[Any] = ExpenseExpenseRetainedContext
+    context: ExpenseExpenseRetainedContext
+
+
+class ExpenseExpenseDuplicateError(ConflictError):
+    """``409 expenses.expense.duplicate``: This supplier invoice was captured already (the same supplier and
+    invoice number): for a document holding several invoices, every one was. Nothing was created.
+    """
+
+    CODE: ClassVar[str | None] = "expenses.expense.duplicate"
+    STATUS: ClassVar[int | None] = 409
+    _context_type: ClassVar[Any] = ExpenseExpenseDuplicateContext
+    context: ExpenseExpenseDuplicateContext
+
+
+class ExpenseExpenseTypeNotAllowedError(UnsupportedMediaTypeError):
+    """``415 expenses.expense.type-not-allowed``: Only a PDF or an image (a photo or a scan, not an SVG) is kept as
+    a receipt. Nothing was stored.
+    """
+
+    CODE: ClassVar[str | None] = "expenses.expense.type-not-allowed"
+    STATUS: ClassVar[int | None] = 415
+    _context_type: ClassVar[Any] = ExpenseExpenseTypeNotAllowedContext
+    context: ExpenseExpenseTypeNotAllowedContext
+
+
+class ExpenseExpenseNoDocumentError(NotFoundError):
+    """``404 expenses.expense.no-document``: The expense has no document (it was entered by hand)."""
+
+    CODE: ClassVar[str | None] = "expenses.expense.no-document"
+    STATUS: ClassVar[int | None] = 404
+    _context_type: ClassVar[Any] = ExpenseExpenseNoDocumentContext
+    context: ExpenseExpenseNoDocumentContext
+
+
+class ExpenseExpenseNotRotatableError(UnsupportedMediaTypeError):
+    """``415 expenses.expense.not-rotatable``: Only a JPEG, PNG or WebP image can be rotated. Nothing was changed.
+    """
+
+    CODE: ClassVar[str | None] = "expenses.expense.not-rotatable"
+    STATUS: ClassVar[int | None] = 415
+    _context_type: ClassVar[Any] = ExpenseExpenseNotRotatableContext
+    context: ExpenseExpenseNotRotatableContext
+
+
+class ExpenseExpenseImageTooLargeError(PayloadTooLargeError):
+    """``413 expenses.expense.image-too-large``: The image is too large to be rotated (its decoded size is
+    bounded). Nothing was changed.
+    """
+
+    CODE: ClassVar[str | None] = "expenses.expense.image-too-large"
+    STATUS: ClassVar[int | None] = 413
+    context: dict[str, Any]
+
+
+class ExpenseExpenseSharedDemoAssetError(ConflictError):
+    """``409 expenses.expense.shared-demo-asset``: This receipt is shared by every demo organization: it is never
+    rewritten. Nothing was changed.
+    """
+
+    CODE: ClassVar[str | None] = "expenses.expense.shared-demo-asset"
+    STATUS: ClassVar[int | None] = 409
+    context: dict[str, Any]
+
+
+class ExpenseReimbursementPlanChangedError(ConflictError):
+    """``409 expenses.reimbursement.plan-changed``: One or more of the expenses asked can no longer be reimbursed
+    (not approved, not paid out of the author's pocket, reimbursed or paid already, with no amount, or unknown):
+    a reimbursement is all or nothing. Read POST …/reimbursements/preview for the reason of each. Nothing was
+    written.
+    """
+
+    CODE: ClassVar[str | None] = "expenses.reimbursement.plan-changed"
+    STATUS: ClassVar[int | None] = 409
+    _context_type: ClassVar[Any] = ExpenseReimbursementPlanChangedContext
+    context: ExpenseReimbursementPlanChangedContext
+
+
+class ExpenseReimbursementClaimantAccountError(UnprocessableEntityError):
+    """``422 expenses.reimbursement.claimant-account``: A transfer needs the person's IBAN, valid and in the SEPA
+    area, and a well-formed BIC if there is one: set them with PATCH …/expenses/claimants/{userId} (or send
+    method RECORDED if the payment was made already). Nothing was written.
+    """
+
+    CODE: ClassVar[str | None] = "expenses.reimbursement.claimant-account"
+    STATUS: ClassVar[int | None] = 422
+    _context_type: ClassVar[Any] = ExpenseReimbursementClaimantAccountContext
+    context: ExpenseReimbursementClaimantAccountContext
+
+
+class ExpenseReimbursementPayerAccountError(UnprocessableEntityError):
+    """``422 expenses.reimbursement.payer-account``: A transfer file needs the organization's own IBAN, valid, and
+    a well-formed BIC if there is one: they are set in the organization's settings. Nothing was written.
+    """
+
+    CODE: ClassVar[str | None] = "expenses.reimbursement.payer-account"
+    STATUS: ClassVar[int | None] = 422
+    _context_type: ClassVar[Any] = ExpenseReimbursementPayerAccountContext
+    context: ExpenseReimbursementPayerAccountContext
+
+
+class ExpenseReimbursementBankMatchedError(ConflictError):
+    """``409 expenses.reimbursement.bank-matched``: A debit of the bank statement is matched to this reimbursement:
+    undo that match first. Nothing was changed.
+    """
+
+    CODE: ClassVar[str | None] = "expenses.reimbursement.bank-matched"
+    STATUS: ClassVar[int | None] = 409
+    context: dict[str, Any]
+
+
+class ExpenseMileageTripClaimedError(ConflictError):
+    """``409 expenses.mileage.trip-claimed``: A claim (an expense that is not refused) holds this trip: it is no
+    longer changed nor deleted. Refuse or delete the claim first. Nothing was changed.
+    """
+
+    CODE: ClassVar[str | None] = "expenses.mileage.trip-claimed"
+    STATUS: ClassVar[int | None] = 409
+    context: dict[str, Any]
+
+
+class ExpenseMileageNothingToClaimError(ConflictError):
+    """``409 expenses.mileage.nothing-to-claim``: No trip of the year up to that month is left to claim, or nothing
+    more is due at the cumulated distance (regularize the year if trips changed). Nothing was written.
+    """
+
+    CODE: ClassVar[str | None] = "expenses.mileage.nothing-to-claim"
+    STATUS: ClassVar[int | None] = 409
+    context: dict[str, Any]
+
+
+class ExpenseMileageNothingToRegularizeError(ConflictError):
+    """``409 expenses.mileage.nothing-to-regularize``: The year's claims already match the scale. Nothing was
+    written.
+    """
+
+    CODE: ClassVar[str | None] = "expenses.mileage.nothing-to-regularize"
+    STATUS: ClassVar[int | None] = 409
+    context: dict[str, Any]
+
+
+class ExpenseMileageChangedError(ConflictError):
+    """``409 expenses.mileage.changed``: The trip was moved to another vehicle or deleted by someone else while
+    this write ran: read it again and retry. Nothing was written.
+    """
+
+    CODE: ClassVar[str | None] = "expenses.mileage.changed"
+    STATUS: ClassVar[int | None] = 409
+    context: dict[str, Any]
+
+
+class ExpenseInboundMailDisabledError(NotFoundError):
+    """``404 expenses.inbound-mail.disabled``: This environment has no deposit domain: there is no deposit mailbox
+    to read or change.
+    """
+
+    CODE: ClassVar[str | None] = "expenses.inbound-mail.disabled"
+    STATUS: ClassVar[int | None] = 404
+    context: dict[str, Any]
+
+
 class JournalJournalNoteNotAuthorError(PermissionDeniedError):
     """``403 journal.journal-note.not-author``: A journal note is edited and deleted by its author, by the member
     who consigned it, and, for a deletion, by a member who manages the organization's roles. Nothing was
@@ -2134,6 +2459,33 @@ ERROR_CLASSES: dict[str, type[MyleApiError]] = {
     "delivery-notes.delivery-note.deposit-draft-pending": DeliveryNoteDeliveryNoteDepositDraftPendingError,
     "delivery-notes.delivery-note.recipient-unsubscribed": DeliveryNoteDeliveryNoteRecipientUnsubscribedError,
     "delivery-notes.delivery-note.lot-blocked": DeliveryNoteDeliveryNoteLotBlockedError,
+    "expenses.expense.already-booked": ExpenseExpenseAlreadyBookedError,
+    "expenses.expense.refused": ExpenseExpenseRefusedError,
+    "expenses.expense.changed": ExpenseExpenseChangedError,
+    "expenses.expense.amount-mismatch": ExpenseExpenseAmountMismatchError,
+    "expenses.expense.missing-total": ExpenseExpenseMissingTotalError,
+    "expenses.expense.missing-euro-total": ExpenseExpenseMissingEuroTotalError,
+    "expenses.expense.reverse-charge-with-vat": ExpenseExpenseReverseChargeWithVatError,
+    "expenses.expense.vat-justification-missing": ExpenseExpenseVatJustificationMissingError,
+    "expenses.expense.duplicate-einvoice": ExpenseExpenseDuplicateEinvoiceError,
+    "expenses.expense.not-bookable": ExpenseExpenseNotBookableError,
+    "expenses.expense.reimbursed": ExpenseExpenseReimbursedError,
+    "expenses.expense.retained": ExpenseExpenseRetainedError,
+    "expenses.expense.duplicate": ExpenseExpenseDuplicateError,
+    "expenses.expense.type-not-allowed": ExpenseExpenseTypeNotAllowedError,
+    "expenses.expense.no-document": ExpenseExpenseNoDocumentError,
+    "expenses.expense.not-rotatable": ExpenseExpenseNotRotatableError,
+    "expenses.expense.image-too-large": ExpenseExpenseImageTooLargeError,
+    "expenses.expense.shared-demo-asset": ExpenseExpenseSharedDemoAssetError,
+    "expenses.reimbursement.plan-changed": ExpenseReimbursementPlanChangedError,
+    "expenses.reimbursement.claimant-account": ExpenseReimbursementClaimantAccountError,
+    "expenses.reimbursement.payer-account": ExpenseReimbursementPayerAccountError,
+    "expenses.reimbursement.bank-matched": ExpenseReimbursementBankMatchedError,
+    "expenses.mileage.trip-claimed": ExpenseMileageTripClaimedError,
+    "expenses.mileage.nothing-to-claim": ExpenseMileageNothingToClaimError,
+    "expenses.mileage.nothing-to-regularize": ExpenseMileageNothingToRegularizeError,
+    "expenses.mileage.changed": ExpenseMileageChangedError,
+    "expenses.inbound-mail.disabled": ExpenseInboundMailDisabledError,
     "journal.journal-note.not-author": JournalJournalNoteNotAuthorError,
     "journal.journal-note.empty": JournalJournalNoteEmptyError,
     "journal.journal-note.source-deleted": JournalJournalNoteSourceDeletedError,

@@ -232,6 +232,68 @@ The organization's delivery notes: the goods handed to a customer, with the lots
 - `GET /organizations/{id}/delivery-modes` (listDeliveryModes): List the delivery modes.
 - `GET /organizations/{id}/delivery-modes/{deliveryModeId}` (getDeliveryMode): Get a delivery mode.
 
+### Reimbursements
+
+Paying the members back for the expenses they advanced: who claims what and how they are paid, a reimbursement previewed, made (one transfer per person, its pain.001 file) and cancelled, the monthly summary of a person, the company cards to choose « paid with ».
+
+- `GET /organizations/{id}/expenses/paid-with-options` (listExpensePaidWithOptions): List the cards an expense can be paid with.
+- `GET /organizations/{id}/expenses/claimants` (listExpenseClaimants): List the people who claim expenses.
+- `GET /organizations/{id}/expenses/claimants/{userId}` (getExpenseClaimant): Get a claimant.
+- `PATCH /organizations/{id}/expenses/claimants/{userId}` (updateExpenseClaimant): Set a claimant up.
+- `GET /organizations/{id}/expenses/claimants/{userId}/summary` (getExpenseClaimantSummary): Download a person's monthly summary.
+- `POST /organizations/{id}/expenses/reimbursements/preview` (previewExpenseReimbursements): Preview a reimbursement.
+- `GET /organizations/{id}/expenses/reimbursements` (listExpenseReimbursements): List the reimbursements.
+- `POST /organizations/{id}/expenses/reimbursements` (createExpenseReimbursements): Reimburse expenses.
+- `GET /organizations/{id}/expenses/reimbursements/{expenseReimbursementId}` (getExpenseReimbursement): Get a reimbursement.
+- `POST /organizations/{id}/expenses/reimbursements/{expenseReimbursementId}/cancel` (cancelExpenseReimbursement): Cancel a reimbursement.
+
+### Expenses
+
+The organization's expenses: supplier invoices and receipts, captured by hand or from a document, submitted, approved (booked to the ledger) or refused, with their documents.
+
+- `GET /organizations/{id}/expenses` (listExpenses): List the expenses.
+- `POST /organizations/{id}/expenses` (createExpense): Create an expense.
+- `POST /organizations/{id}/expenses/import` (importExpenses): Make expenses from a document.
+- `GET /organizations/{id}/expenses/supplier-suggestions` (listExpenseSupplierSuggestions): List the supplier suggestions of the expense form.
+- `GET /organizations/{id}/expenses/{expenseId}` (getExpense): Get an expense.
+- `DELETE /organizations/{id}/expenses/{expenseId}` (deleteExpense): Delete an expense.
+- `PATCH /organizations/{id}/expenses/{expenseId}` (updateExpense): Correct an expense.
+- `GET /organizations/{id}/expenses/{expenseId}/neighbors` (getExpenseNeighbors): Get an expense's neighbors in the list.
+- `POST /organizations/{id}/expenses/{expenseId}/submit` (submitExpense): Submit an expense for review.
+- `POST /organizations/{id}/expenses/{expenseId}/approve` (approveExpense): Approve an expense: book it to the ledger.
+- `POST /organizations/{id}/expenses/{expenseId}/refuse` (refuseExpense): Refuse an expense.
+- `POST /organizations/{id}/expenses/{expenseId}/reextract` (reextractExpense): Read an expense's document again.
+- `GET /organizations/{id}/expenses/{expenseId}/document` (getExpenseDocument): Download an expense's document.
+- `POST /organizations/{id}/expenses/{expenseId}/document/rotate` (rotateExpenseDocument): Rotate the photo of a receipt.
+
+### Mileage
+
+The mileage allowances (indemnités kilométriques): a person's vehicles and business trips, the yearly scale applied to them, the month's claim and the year-end regularization, which end as expenses.
+
+- `GET /organizations/{id}/mileage/vehicles` (listMileageVehicles): List the vehicles.
+- `POST /organizations/{id}/mileage/vehicles` (createMileageVehicle): Register a vehicle.
+- `GET /organizations/{id}/mileage/vehicles/{mileageVehicleId}` (getMileageVehicle): Get a vehicle.
+- `PATCH /organizations/{id}/mileage/vehicles/{mileageVehicleId}` (updateMileageVehicle): Change a vehicle.
+- `GET /organizations/{id}/mileage/trips` (listMileageTrips): List the trips.
+- `POST /organizations/{id}/mileage/trips` (createMileageTrip): Record a trip.
+- `GET /organizations/{id}/mileage/trips/{mileageTripId}` (getMileageTrip): Get a trip.
+- `DELETE /organizations/{id}/mileage/trips/{mileageTripId}` (deleteMileageTrip): Delete a trip.
+- `PATCH /organizations/{id}/mileage/trips/{mileageTripId}` (updateMileageTrip): Correct a trip.
+- `GET /organizations/{id}/mileage/summary` (getMileageSummary): Get a person's year of allowances.
+- `POST /organizations/{id}/mileage/claims` (createMileageClaim): Claim a month's allowance.
+- `POST /organizations/{id}/mileage/regularizations` (createMileageRegularization): Regularize a year's allowances.
+
+### Inbound mail
+
+The deposit mailbox: the e-mail address suppliers send their invoices to (a secret: anyone who knows it can post documents), the messages it received and what they gave, the senders it trusts.
+
+- `GET /organizations/{id}/inbound-mail` (getInboundMail): Get the deposit mailbox.
+- `POST /organizations/{id}/inbound-mail/regenerate` (regenerateInboundMailAddress): Make or replace the deposit address.
+- `GET /organizations/{id}/inbound-mail/messages` (listInboundMailMessages): List the messages received.
+- `GET /organizations/{id}/inbound-mail/senders` (listInboundMailSenders): List the trusted senders.
+- `POST /organizations/{id}/inbound-mail/senders` (createInboundMailSender): Trust a sender.
+- `DELETE /organizations/{id}/inbound-mail/senders/{inboundMailSenderId}` (deleteInboundMailSender): Forget a sender.
+
 ### Journal
 
 The organization's shared logbook: dated notes written or consigned from a chat message, their tags, reactions, pins, revisions, and who has read the journal.

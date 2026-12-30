@@ -5,7 +5,7 @@ exception class per error code, auto-pagination with `IAsyncEnumerable<T>`, idem
 `If-Match`, `CancellationToken` everywhere. .NET 8, `HttpClient`, System.Text.Json source generation (trimming
 and native AOT safe), no dependency. Generated from the API's OpenAPI document by `sdk/generator` (Apache-2.0).
 
-SDK version `0.4.0`, built against `Myle-API-Version: 2026-11-21`.
+SDK version `0.5.0`, built against `Myle-API-Version: 2026-11-21`.
 
 ```sh
 dotnet add package Myle
@@ -218,6 +218,33 @@ network failure is a `MyleConnectionException` (`MyleTimeoutException` for a tim
 | `delivery-notes.delivery-note.deposit-draft-pending` | 409 | `DeliveryNoteDeliveryNoteDepositDraftPendingException` |
 | `delivery-notes.delivery-note.recipient-unsubscribed` | — | `DeliveryNoteDeliveryNoteRecipientUnsubscribedException` |
 | `delivery-notes.delivery-note.lot-blocked` | 409 | `DeliveryNoteDeliveryNoteLotBlockedException` |
+| `expenses.expense.already-booked` | 409 | `ExpenseExpenseAlreadyBookedException` |
+| `expenses.expense.refused` | 409 | `ExpenseExpenseRefusedException` |
+| `expenses.expense.changed` | 409 | `ExpenseExpenseChangedException` |
+| `expenses.expense.amount-mismatch` | 422 | `ExpenseExpenseAmountMismatchException` |
+| `expenses.expense.missing-total` | 422 | `ExpenseExpenseMissingTotalException` |
+| `expenses.expense.missing-euro-total` | 422 | `ExpenseExpenseMissingEuroTotalException` |
+| `expenses.expense.reverse-charge-with-vat` | 422 | `ExpenseExpenseReverseChargeWithVatException` |
+| `expenses.expense.vat-justification-missing` | 422 | `ExpenseExpenseVatJustificationMissingException` |
+| `expenses.expense.duplicate-einvoice` | 409 | `ExpenseExpenseDuplicateEinvoiceException` |
+| `expenses.expense.not-bookable` | 422 | `ExpenseExpenseNotBookableException` |
+| `expenses.expense.reimbursed` | 409 | `ExpenseExpenseReimbursedException` |
+| `expenses.expense.retained` | 409 | `ExpenseExpenseRetainedException` |
+| `expenses.expense.duplicate` | 409 | `ExpenseExpenseDuplicateException` |
+| `expenses.expense.type-not-allowed` | 415 | `ExpenseExpenseTypeNotAllowedException` |
+| `expenses.expense.no-document` | 404 | `ExpenseExpenseNoDocumentException` |
+| `expenses.expense.not-rotatable` | 415 | `ExpenseExpenseNotRotatableException` |
+| `expenses.expense.image-too-large` | 413 | `ExpenseExpenseImageTooLargeException` |
+| `expenses.expense.shared-demo-asset` | 409 | `ExpenseExpenseSharedDemoAssetException` |
+| `expenses.reimbursement.plan-changed` | 409 | `ExpenseReimbursementPlanChangedException` |
+| `expenses.reimbursement.claimant-account` | 422 | `ExpenseReimbursementClaimantAccountException` |
+| `expenses.reimbursement.payer-account` | 422 | `ExpenseReimbursementPayerAccountException` |
+| `expenses.reimbursement.bank-matched` | 409 | `ExpenseReimbursementBankMatchedException` |
+| `expenses.mileage.trip-claimed` | 409 | `ExpenseMileageTripClaimedException` |
+| `expenses.mileage.nothing-to-claim` | 409 | `ExpenseMileageNothingToClaimException` |
+| `expenses.mileage.nothing-to-regularize` | 409 | `ExpenseMileageNothingToRegularizeException` |
+| `expenses.mileage.changed` | 409 | `ExpenseMileageChangedException` |
+| `expenses.inbound-mail.disabled` | 404 | `ExpenseInboundMailDisabledException` |
 | `journal.journal-note.not-author` | 403 | `JournalJournalNoteNotAuthorException` |
 | `journal.journal-note.empty` | 422 | `JournalJournalNoteEmptyException` |
 | `journal.journal-note.source-deleted` | 409 | `JournalJournalNoteSourceDeletedException` |
@@ -714,6 +741,88 @@ is called once per operation and client (a line on the standard error by default
 |---|---|---|
 | `ListAsync(DeliveryModeListParams)` | `GET /organizations/{id}/delivery-modes` | List the delivery modes |
 | `GetAsync(deliveryModeId)` | `GET /organizations/{id}/delivery-modes/{deliveryModeId}` | Get a delivery mode |
+
+### `client.Organization("organization_…").Expenses`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `ListPaidWithOptionsAsync()` | `GET /organizations/{id}/expenses/paid-with-options` | List the cards an expense can be paid with |
+| `ListAsync(ExpenseListParams)` | `GET /organizations/{id}/expenses` | List the expenses |
+| `CreateAsync(ExpenseCreateParams)` | `POST /organizations/{id}/expenses` | Create an expense |
+| `ImportAsync(ExpenseImportParams)` | `POST /organizations/{id}/expenses/import` | Make expenses from a document |
+| `ListSupplierSuggestionsAsync(ExpenseListSupplierSuggestionsParams)` | `GET /organizations/{id}/expenses/supplier-suggestions` | List the supplier suggestions of the expense form |
+| `GetAsync(expenseId)` | `GET /organizations/{id}/expenses/{expenseId}` | Get an expense |
+| `DeleteAsync(expenseId)` | `DELETE /organizations/{id}/expenses/{expenseId}` | Delete an expense |
+| `UpdateAsync(expenseId, ExpenseUpdateParams)` | `PATCH /organizations/{id}/expenses/{expenseId}` | Correct an expense |
+| `GetNeighborsAsync(expenseId, ExpenseGetNeighborsParams)` | `GET /organizations/{id}/expenses/{expenseId}/neighbors` | Get an expense's neighbors in the list |
+| `SubmitAsync(expenseId)` | `POST /organizations/{id}/expenses/{expenseId}/submit` | Submit an expense for review |
+| `ApproveAsync(expenseId, ExpenseApproveParams)` | `POST /organizations/{id}/expenses/{expenseId}/approve` | Approve an expense: book it to the ledger |
+| `RefuseAsync(expenseId, ExpenseRefuseParams)` | `POST /organizations/{id}/expenses/{expenseId}/refuse` | Refuse an expense |
+| `ReextractAsync(expenseId)` | `POST /organizations/{id}/expenses/{expenseId}/reextract` | Read an expense's document again |
+| `GetDocumentAsync(expenseId, GetExpenseDocumentParams)` | `GET /organizations/{id}/expenses/{expenseId}/document` (`Accept: application/octet-stream`) | Download an expense's document |
+| `RotateDocumentAsync(expenseId, ExpenseRotateDocumentParams)` | `POST /organizations/{id}/expenses/{expenseId}/document/rotate` | Rotate the photo of a receipt |
+
+### `client.Organization("organization_…").Expenses.Claimants`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `ListAsync()` | `GET /organizations/{id}/expenses/claimants` | List the people who claim expenses |
+| `GetAsync(userId)` | `GET /organizations/{id}/expenses/claimants/{userId}` | Get a claimant |
+| `UpdateAsync(userId, ExpenseClaimantUpdateParams)` | `PATCH /organizations/{id}/expenses/claimants/{userId}` | Set a claimant up |
+| `GetSummaryAsync(userId, GetExpenseClaimantSummaryParams)` | `GET /organizations/{id}/expenses/claimants/{userId}/summary` (`Accept: application/pdf`) | Download a person's monthly summary |
+
+### `client.Organization("organization_…").Expenses.Reimbursements`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `PreviewAsync(ExpenseReimbursementPreviewParams)` | `POST /organizations/{id}/expenses/reimbursements/preview` | Preview a reimbursement |
+| `ListAsync(ExpenseReimbursementListParams)` | `GET /organizations/{id}/expenses/reimbursements` | List the reimbursements |
+| `CreateAsync(ExpenseReimbursementCreateParams)` | `POST /organizations/{id}/expenses/reimbursements` | Reimburse expenses |
+| `GetAsync(expenseReimbursementId)` | `GET /organizations/{id}/expenses/reimbursements/{expenseReimbursementId}` | Get a reimbursement |
+| `CancelAsync(expenseReimbursementId)` | `POST /organizations/{id}/expenses/reimbursements/{expenseReimbursementId}/cancel` | Cancel a reimbursement |
+
+### `client.Organization("organization_…").Mileage`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `GetSummaryAsync(MileageGetSummaryParams)` | `GET /organizations/{id}/mileage/summary` | Get a person's year of allowances |
+| `CreateClaimAsync(MileageCreateClaimParams)` | `POST /organizations/{id}/mileage/claims` | Claim a month's allowance |
+| `CreateRegularizationAsync(MileageCreateRegularizationParams)` | `POST /organizations/{id}/mileage/regularizations` | Regularize a year's allowances |
+
+### `client.Organization("organization_…").Mileage.Vehicles`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `ListAsync(MileageVehicleListParams)` | `GET /organizations/{id}/mileage/vehicles` | List the vehicles |
+| `CreateAsync(MileageVehicleCreateParams)` | `POST /organizations/{id}/mileage/vehicles` | Register a vehicle |
+| `GetAsync(mileageVehicleId)` | `GET /organizations/{id}/mileage/vehicles/{mileageVehicleId}` | Get a vehicle |
+| `UpdateAsync(mileageVehicleId, MileageVehicleUpdateParams)` | `PATCH /organizations/{id}/mileage/vehicles/{mileageVehicleId}` | Change a vehicle |
+
+### `client.Organization("organization_…").Mileage.Trips`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `ListAsync(MileageTripListParams)` | `GET /organizations/{id}/mileage/trips` | List the trips |
+| `CreateAsync(MileageTripCreateParams)` | `POST /organizations/{id}/mileage/trips` | Record a trip |
+| `GetAsync(mileageTripId)` | `GET /organizations/{id}/mileage/trips/{mileageTripId}` | Get a trip |
+| `DeleteAsync(mileageTripId)` | `DELETE /organizations/{id}/mileage/trips/{mileageTripId}` | Delete a trip |
+| `UpdateAsync(mileageTripId, MileageTripUpdateParams)` | `PATCH /organizations/{id}/mileage/trips/{mileageTripId}` | Correct a trip |
+
+### `client.Organization("organization_…").InboundMail`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `GetAsync()` | `GET /organizations/{id}/inbound-mail` | Get the deposit mailbox |
+| `RegenerateAddressAsync()` | `POST /organizations/{id}/inbound-mail/regenerate` | Make or replace the deposit address |
+| `ListMessagesAsync(InboundMailListMessagesParams)` | `GET /organizations/{id}/inbound-mail/messages` | List the messages received |
+
+### `client.Organization("organization_…").InboundMail.Senders`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `ListAsync()` | `GET /organizations/{id}/inbound-mail/senders` | List the trusted senders |
+| `CreateAsync(InboundMailSenderCreateParams)` | `POST /organizations/{id}/inbound-mail/senders` | Trust a sender |
+| `DeleteAsync(inboundMailSenderId)` | `DELETE /organizations/{id}/inbound-mail/senders/{inboundMailSenderId}` | Forget a sender |
 
 ### `client.Organization("organization_…").JournalNotes`
 

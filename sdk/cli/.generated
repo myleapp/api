@@ -9,4 +9,5 @@ src/credentials.rs
 src/data.rs
 src/invoke.rs
 src/main.rs
+src/multipart.rs
 src/output.rs

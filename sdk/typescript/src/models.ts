@@ -138,6 +138,17 @@ export interface ApiKey {
 }
 
 /**
+ * What approving an expense asks: nothing, but whether to book it although it was received as an e-invoice
+ */
+export interface ApproveExpense {
+  /**
+   * true: book it although the same supplier invoice was already received as an e-invoice (the VAT is then deducted
+   * once, by this expense: cancel the e-invoice's)
+   */
+  force?: boolean | null;
+}
+
+/**
  * An article of the organization's catalog, goods or a service. unitPrice: its unit price excluding VAT, up to 4
  * decimals, or null when the catalog gives none; costPrice: its purchase price excluding VAT (set by a supplier
  * catalog import), or null; createdBy: who created it, a person or an organization key's robot, or null when that
@@ -1512,6 +1523,65 @@ export interface CreateDeliveryNote {
 }
 
 /**
+ * The fields of an expense to record, all optional: a draft is made of what is known. subtotal, total and the VAT
+ * lines' base and amount are money ({amount, currency}) in `currency` (EUR when absent); euroTotal is in EUR, what
+ * the bank debited
+ */
+export interface CreateExpense {
+  /** The supplier's name */
+  supplierName?: string | null;
+  /** The supplier's SIREN (9 digits; a SIRET's first nine are taken) */
+  supplierSiren?: string | null;
+  /** The supplier's SIRET (14 digits) */
+  supplierSiret?: string | null;
+  /** The supplier's intra-EU VAT number (key-checked for a French one) */
+  supplierVatNumber?: string | null;
+  /** The invoice's number */
+  invoiceNumber?: string | null;
+  /** The invoice's date (YYYY-MM-DD) */
+  invoiceDate?: string | null;
+  /** The due date (YYYY-MM-DD) */
+  dueDate?: string | null;
+  /** The ISO 4217 currency of the amounts, EUR by default; the amounts below must be in it */
+  currency?: string | null;
+  /** An amount of money: a decimal string and its ISO 4217 currency */
+  subtotal?: Money | null;
+  /** An amount of money: a decimal string and its ISO 4217 currency */
+  total?: Money | null;
+  /** The VAT by rate; the French legal rates only (20, 10, 5.5, 2.1, 0) */
+  vatLines?: Array<ExpenseVatLineInput> | null;
+  /** An amount of money: a decimal string and its ISO 4217 currency */
+  euroTotal?: Money | null;
+  /** The chart account (its number) the charge is booked to; it must be an account of the organization */
+  accountNumber?: string | null;
+  /**
+   * Is the VAT reclaimed when it is booked: true by default (an invoice that names the supplier, details the VAT
+   * and has a number)
+   */
+  vatDeductible?: boolean | null;
+  /** Reverse charge: the supplier invoiced no VAT */
+  reverseCharge?: boolean | null;
+  /** The reverse charge's VAT rate in percent, a legal non-zero rate (20 by default) */
+  reverseChargeRate?: string | null;
+  /** CARD, BANK, CASH or PERSONAL */
+  paymentMethod?: string | null;
+  /** The day it was paid (YYYY-MM-DD) */
+  paidAt?: string | null;
+  /** The company card it was paid with (bankCard_<uuid>), for paymentMethod CARD */
+  bankCardId?: string | null;
+  /** The motif: the business context that backs the deduction, 2000 characters at most */
+  description?: string | null;
+}
+
+/**
+ * A sender to trust
+ */
+export interface CreateInboundMailSender {
+  /** Its e-mail address: a bare address or « Name <address> » (320 characters at most) */
+  email: string;
+}
+
+/**
  * A new draft invoice. companyId: the customer, one of the organization's companies. Each line's unitPrice is in
  * EUR, excluding VAT; without INVOICES_CUSTOMIZE_PRICE, a catalog article's line takes its catalog price (the
  * customer's own price if it has one) and no discount, whatever is sent.
@@ -1548,6 +1618,62 @@ export interface CreateJournalNote {
    * member answers the note it made, with 200
    */
   clientKey?: string | null;
+}
+
+/**
+ * The claim of a month: the trips of the year up to its end that no claim holds yet, at the cumulated allowance
+ */
+export interface CreateMileageClaim {
+  /** The vehicle (mileageVehicle_<uuid>): the caller's own, or anyone's for ACCOUNTING_MANAGE */
+  vehicleId: string;
+  /** The month (YYYY-MM), not after the current one */
+  month: string;
+  /** true: the expense is submitted for review at once; false (default): it stays a draft */
+  submit?: boolean | null;
+}
+
+/**
+ * The year-end regularization: the allowance of the whole year as it is now, minus everything claimed
+ */
+export interface CreateMileageRegularization {
+  /** The vehicle (mileageVehicle_<uuid>): the caller's own, or anyone's for ACCOUNTING_MANAGE */
+  vehicleId: string;
+  /** The year, not after the current one */
+  year: number;
+}
+
+/**
+ * A business trip to record, for the person of the vehicle
+ */
+export interface CreateMileageTrip {
+  /** The vehicle (mileageVehicle_<uuid>): the caller's own, or anyone's for ACCOUNTING_MANAGE; not archived */
+  vehicleId: string;
+  /** The day (YYYY-MM-DD), not in the future; today by default */
+  date?: string | null;
+  /** Where it started */
+  origin: string;
+  /** Where it ended */
+  destination: string;
+  /** The distance one way, in km: a decimal string, above 0 and under 10 000 (one decimal is kept) */
+  distanceKm: string;
+  /** Was the way back driven too: false by default */
+  roundTrip?: boolean | null;
+  /** The business reason: required, it backs the deduction */
+  purpose: string;
+}
+
+/**
+ * A vehicle to register
+ */
+export interface CreateMileageVehicle {
+  /** Its name, 200 characters at most */
+  name: string;
+  /** Its fiscal power in CV, 1 to 99 */
+  fiscalPower: number;
+  /** A 100 % electric vehicle: false by default */
+  electric?: boolean | null;
+  /** Whose vehicle (user_<uuid>); the caller by default. Another person's needs ACCOUNTING_MANAGE */
+  userId?: string | null;
 }
 
 /**
@@ -2382,6 +2508,549 @@ export interface EstablishmentWarning {
 }
 
 /**
+ * An expense: a supplier invoice or a receipt the organization records, reviews and books to its ledger. subtotal,
+ * vat, total and the VAT lines are money in `currency`; euroTotal, what is booked, in EUR. vat is the sum of
+ * vatLines; journalEntryId is set while the expense is APPROVED
+ */
+export interface Expense {
+  /** The expense's id (expense_<uuid>) */
+  id: string;
+  /** Always "expense" */
+  object: string;
+  /** The organization's id (organization_<uuid>) */
+  organizationId: string;
+  /** DRAFT (being entered), REVIEW (submitted), APPROVED (booked to the ledger) or REFUSED */
+  status: string;
+  /** The supplier's name, or null */
+  supplierName: string | null;
+  /** The supplier's SIREN (9 digits), or null */
+  supplierSiren: string | null;
+  /** The supplier's SIRET (14 digits), or null */
+  supplierSiret: string | null;
+  /** The supplier's intra-EU VAT number, or null */
+  supplierVatNumber: string | null;
+  /** The invoice's number, or null */
+  invoiceNumber: string | null;
+  /** The invoice's date (YYYY-MM-DD), or null */
+  invoiceDate: string | null;
+  /** The invoice's due date (YYYY-MM-DD), or null */
+  dueDate: string | null;
+  /** The ISO 4217 currency of the document's amounts (EUR unless a foreign supplier invoiced otherwise) */
+  currency: string;
+  /** An amount of money: a decimal string and its ISO 4217 currency */
+  subtotal: Money | null;
+  /** An amount of money: a decimal string and its ISO 4217 currency */
+  vat: Money | null;
+  /** An amount of money: a decimal string and its ISO 4217 currency */
+  total: Money | null;
+  /** The VAT by rate, as read from the invoice */
+  vatLines: Array<ExpenseVatLine>;
+  /** An amount of money: a decimal string and its ISO 4217 currency */
+  euroTotal: Money | null;
+  /** The date of the ECB rate euroTotal was converted at, or null (typed, or a euro expense) */
+  exchangeRateDate: string | null;
+  /** The chart account (its number: 606100) the charge is booked to, or null for the default */
+  accountNumber: string | null;
+  /** Is the VAT reclaimed (deducted) when the expense is booked */
+  vatDeductible: boolean;
+  /** Reverse charge: the supplier invoiced no VAT, the organization assesses and deducts it itself */
+  reverseCharge: boolean;
+  /** The VAT rate of a reverse charge, a decimal string in percent (20 when none was set) */
+  reverseChargeRate: string;
+  /**
+   * CARD (a company card), BANK (a transfer or a debit), CASH (the company's) or PERSONAL (out of the author's
+   * pocket: a reimbursable expense), or null
+   */
+  paymentMethod: string | null;
+  /** The day it was paid or reimbursed (YYYY-MM-DD), or null */
+  paidAt: string | null;
+  /** The company card it was paid with (bankCard_<uuid>), or null */
+  bankCardId: string | null;
+  /** The card's label (« CB Thomas ••0423 »), or null */
+  bankCardLabel: string | null;
+  /** Was the card chosen by Myle from the last digits read on the receipt rather than by a person */
+  paymentSuggested: boolean;
+  /** The motif: the business context (guests, purpose) that backs the deduction, or null */
+  description: string | null;
+  /** Why a validator refused it, or null */
+  refusalReason: string | null;
+  /** The document an expense was made from (a PDF, a photo, a scan), served by GET …/document */
+  document: ExpenseDocument | null;
+  /** How the fields of an expense were read from its document */
+  extraction: ExpenseExtraction;
+  /**
+   * The import it was cut from (expenseImport_<uuid>): the invoices of one multi-invoice file, or of the files sent
+   * together; or null
+   */
+  importId: string | null;
+  /** The reimbursement that settled it (expenseReimbursement_<uuid>), or null */
+  reimbursementId: string | null;
+  /** For a mileage allowance, the vehicle (mileageVehicle_<uuid>), or null */
+  mileageVehicleId: string | null;
+  /** For a mileage allowance, its period (2026-03, or 2026-REGUL), or null */
+  mileagePeriod: string | null;
+  /** The ledger entry that books it (journalEntry_<uuid>) while it is APPROVED, or null */
+  journalEntryId: string | null;
+  /**
+   * Who did something: a person (USER) or the robot account of an organization API key (ROBOT), which acts in the
+   * key's name
+   */
+  createdBy: Author | null;
+  /** When it was made (RFC 3339, UTC) */
+  createdAt: string;
+  /**
+   * Who did something: a person (USER) or the robot account of an organization API key (ROBOT), which acts in the
+   * key's name
+   */
+  reviewedBy: Author | null;
+  /** When it was approved or refused (RFC 3339, UTC), or null */
+  reviewedAt: string | null;
+}
+
+/**
+ * A person who claims expenses back and how they are paid: the account kind (EMPLOYEE: 421, PARTNER: 455, an
+ * associate's current account), the IBAN and BIC of their transfers (the IBAN is never shown, only its last four
+ * characters), and what is still owed to them (approved expenses paid out of their pocket, not reimbursed yet:
+ * pendingCount, and pendingTotal in EUR)
+ */
+export interface ExpenseClaimant {
+  /** Always "expenseClaimant" */
+  object: string;
+  /** The person (user_<uuid>) */
+  userId: string;
+  /** The organization's id (organization_<uuid>) */
+  organizationId: string;
+  /** The person's name, or null */
+  name: string | null;
+  /** EMPLOYEE (account 421) or PARTNER (455); an employee until set otherwise */
+  payableKind: string;
+  /** The ledger account their expenses are owed on: 421000 or 455000 */
+  payableAccount: string;
+  /** The last four characters of their IBAN, or null without one */
+  ibanLastFour: string | null;
+  /** Their BIC, or null */
+  bic: string | null;
+  /** How many approved expenses of theirs wait to be reimbursed */
+  pendingCount: number;
+  /** An amount of money: a decimal string and its ISO 4217 currency */
+  pendingTotal: Money;
+}
+
+/**
+ * The document an expense was made from (a PDF, a photo, a scan), served by GET …/document
+ */
+export interface ExpenseDocument {
+  /** Its file name as sent, or null */
+  filename: string | null;
+  /** Its type, as detected from its content */
+  contentType: string | null;
+  /** Its size in bytes, or null */
+  size: number | null;
+  /** Changes whenever the document is replaced (a rotation): a cache key for clients */
+  version: string;
+}
+
+/**
+ * The detail of this error
+ */
+export interface ExpenseExpenseAmountMismatchContext {
+  /** The subtotal (excluding VAT), or null */
+  subtotal: Money | null;
+  /** The sum of the VAT lines */
+  vat: Money | null;
+  /** The total (including VAT), or null */
+  total: Money | null;
+}
+
+/**
+ * The detail of this error
+ */
+export interface ExpenseExpenseDuplicateContext {
+  /** The expenses already holding these invoices (expense_<uuid>), possibly none known */
+  expenseIds: Array<string>;
+}
+
+/**
+ * The detail of this error
+ */
+export interface ExpenseExpenseDuplicateEinvoiceContext {
+  /** The e-invoice received (incomingEinvoice_<uuid>) */
+  incomingEinvoiceId: string;
+  /** Its sender, or null */
+  senderName: string;
+  /** Its number, or null */
+  invoiceNumber: string;
+  /** Its total, or null */
+  total: Money | null;
+}
+
+/**
+ * The detail of this error
+ */
+export interface ExpenseExpenseNoDocumentContext {
+  /** The expense (expense_<uuid>) */
+  expenseId: string;
+}
+
+/**
+ * The detail of this error
+ */
+export interface ExpenseExpenseNotRotatableContext {
+  /** The type of the document, or null */
+  contentType: string;
+}
+
+/**
+ * The detail of this error
+ */
+export interface ExpenseExpenseRetainedContext {
+  /** BOOKED (an entry cites it) or BANK_MATCHED (a bank transaction is matched to it) */
+  reason: string;
+}
+
+/**
+ * The detail of this error
+ */
+export interface ExpenseExpenseTypeNotAllowedContext {
+  /** The type the file was sent with */
+  contentType: string;
+}
+
+/**
+ * The detail of this error
+ */
+export interface ExpenseExpenseVatJustificationMissingContext {
+  /** What is missing: supplierTaxId, vatLines, invoiceNumber */
+  missing: Array<string>;
+}
+
+/**
+ * How the fields of an expense were read from its document
+ */
+export interface ExpenseExtraction {
+  /** MANUAL (typed), FACTURX (the invoice's own data), TEXT_LAYER, OCR or NONE: an open list */
+  source: string;
+  /**
+   * NONE, DONE or FAILED (the photo analysis was available and read nothing: ask again with …/reextract); PENDING
+   * is legacy
+   */
+  status: string;
+}
+
+/**
+ * What a document imported: the expenses it made, and the invoices it held that were captured already
+ */
+export interface ExpenseImport {
+  /**
+   * The import's id (expenseImport_<uuid>): shared by the expenses of a multi-invoice document, or of the files
+   * sent with the same importId; null for a lone invoice
+   */
+  id: string | null;
+  /** Always "expenseImport" */
+  object: string;
+  /** The expenses made, DRAFT, in the order of the document's pages */
+  expenses: Array<Expense>;
+  /** The invoices of a multi-invoice document that were captured before: no expense was made for them */
+  skippedDuplicates: Array<ExpenseSkippedDuplicate>;
+}
+
+/**
+ * An expense's place in the list: previous, the expense right before it, and next, the one right after it; each
+ * null at an end of the list, both null when the filters leave the expense out of it
+ */
+export interface ExpenseNeighbors {
+  /** An expense, in short: enough to name it and to fetch it */
+  previous: ExpenseSummary | null;
+  /** An expense, in short: enough to name it and to fetch it */
+  next: ExpenseSummary | null;
+}
+
+/**
+ * A company card the « paid with » of an expense can name
+ */
+export interface ExpensePaidWithOption {
+  /** Always "expensePaidWithOption" */
+  object: string;
+  /** The card (bankCard_<uuid>), what an expense's bankCardId takes */
+  bankCardId: string;
+  /** What the selector shows: « CB Thomas ••0423 » */
+  label: string;
+  /** The card's name */
+  name: string;
+  /** Its last four digits */
+  last4: string;
+  /** The member who holds it (user_<uuid>), or null */
+  holderId: string | null;
+  /** The holder's name, or null */
+  holderName: string | null;
+  /** Is it held by the caller */
+  mine: boolean;
+}
+
+/**
+ * A reimbursement: what one transfer pays one person back for the expenses it settles. It books a ledger entry (the
+ * person's account 421 or 455 against the bank) dated paidOn; cancelling it reverses the entry and the expenses are
+ * owed again. amount is what was paid, in EUR
+ */
+export interface ExpenseReimbursement {
+  /** The reimbursement's id (expenseReimbursement_<uuid>) */
+  id: string;
+  /** Always "expenseReimbursement" */
+  object: string;
+  /** The organization's id (organization_<uuid>) */
+  organizationId: string;
+  /** The person paid back (user_<uuid>) */
+  userId: string;
+  /** Their name, or null */
+  userName: string | null;
+  /** An amount of money: a decimal string and its ISO 4217 currency */
+  amount: Money;
+  /** How many expenses it settles */
+  expenseCount: number;
+  /** The expenses it settles (expense_<uuid>); none once it is cancelled */
+  expenseIds: Array<string>;
+  /** TRANSFER (a pain.001 file for the bank) or RECORDED (a payment made already) */
+  method: string;
+  /** The day of the payment (YYYY-MM-DD): the entry's date */
+  paidOn: string;
+  /** The bank account that pays (bankAccount_<uuid>), or null */
+  bankAccountId: string | null;
+  /** The ledger account of the person: 421000 or 455000 */
+  payableAccount: string;
+  /** The message id of the transfer file (a TRANSFER), or null */
+  transferMessageId: string | null;
+  /** PAID, or CANCELLED */
+  status: string;
+  /** Is a debit of the bank statement matched to it: then it cannot be cancelled */
+  bankMatched: boolean;
+  /** When it was made (RFC 3339, UTC) */
+  createdAt: string;
+  /** When it was cancelled (RFC 3339, UTC), or null */
+  cancelledAt: string | null;
+}
+
+/**
+ * The detail of this error
+ */
+export interface ExpenseReimbursementClaimantAccountContext {
+  /** The person (user_<uuid>) */
+  userId: string;
+  /** IBAN_MISSING, IBAN_INVALID, IBAN_NOT_SEPA or BIC_INVALID */
+  problem: string;
+}
+
+/**
+ * A payment the plan cannot make: what is wrong with a person's account or with an expense
+ */
+export interface ExpenseReimbursementExclusion {
+  /** The expense left out (expense_<uuid>) */
+  expenseId: string;
+  /**
+   * Why: NOT_FOUND, NOT_PERSONAL (paid with the company's money), NOT_APPROVED, ALREADY_REIMBURSED, ALREADY_PAID
+   * (settled by a bank match or marked paid) or NO_AMOUNT: an open list
+   */
+  reason: string;
+}
+
+/**
+ * The organization's own side of a transfer: its name, the last four characters of its IBAN, what is missing
+ */
+export interface ExpenseReimbursementPayer {
+  /** The name the transfer file carries as the debtor */
+  name: string;
+  /** The last four characters of the organization's IBAN, or null without one */
+  ibanLastFour: string | null;
+  /** For a TRANSFER, what stops it: IBAN_MISSING, IBAN_INVALID or BIC_INVALID; else null */
+  problem: string | null;
+}
+
+/**
+ * The detail of this error
+ */
+export interface ExpenseReimbursementPayerAccountContext {
+  /** IBAN_MISSING, IBAN_INVALID or BIC_INVALID */
+  problem: string;
+}
+
+/**
+ * The detail of this error
+ */
+export interface ExpenseReimbursementPlanChangedContext {
+  /** The expenses that no longer qualify (expense_<uuid>) */
+  expenseIds: Array<string>;
+}
+
+/**
+ * What a reimbursement of the expenses asked would do, as the creation would do it: nothing is written (the totals
+ * are money in EUR)
+ */
+export interface ExpenseReimbursementPreview {
+  /** Always "expenseReimbursementPreview" */
+  object: string;
+  /** TRANSFER or RECORDED */
+  method: string;
+  /**
+   * The day of the payment (YYYY-MM-DD): the execution date of a transfer (a business day, today at the earliest),
+   * or the day of a payment made already
+   */
+  executionDate: string;
+  /**
+   * The bank account that pays (bankAccount_<uuid>): the one asked for, else the only active one, else the oldest;
+   * or null
+   */
+  bankAccountId: string | null;
+  /** The organization's own side of a transfer: its name, the last four characters of its IBAN, what is missing */
+  payer: ExpenseReimbursementPayer;
+  /** One group per person to pay */
+  groups: Array<ExpenseReimbursementPreviewGroup>;
+  /** The expenses asked that would not be reimbursed, and why */
+  excluded: Array<ExpenseReimbursementExclusion>;
+  /** How many expenses would be reimbursed */
+  count: number;
+  /** An amount of money: a decimal string and its ISO 4217 currency */
+  total: Money;
+}
+
+/**
+ * What a reimbursement would pay one person: their expenses (the oldest invoice first), the total, what stops a
+ * transfer
+ */
+export interface ExpenseReimbursementPreviewGroup {
+  /** The person (user_<uuid>) */
+  userId: string;
+  /** Their name */
+  name: string;
+  /** The last four characters of their IBAN, or null */
+  ibanLastFour: string | null;
+  /** How many expenses */
+  count: number;
+  /** An amount of money: a decimal string and its ISO 4217 currency */
+  total: Money;
+  /** The expenses (expense_<uuid>) */
+  expenseIds: Array<string>;
+  /** For a TRANSFER, what stops it: IBAN_MISSING, IBAN_INVALID, IBAN_NOT_SEPA or BIC_INVALID; else null */
+  problem: string | null;
+}
+
+/**
+ * What a reimbursement asks: the expenses to pay back, and how
+ */
+export interface ExpenseReimbursementRequest {
+  /**
+   * The expenses to reimburse (expense_<uuid>), 1 to 500: approved, paid out of the author's pocket, not reimbursed
+   * nor paid yet
+   */
+  expenseIds: Array<string>;
+  /**
+   * TRANSFER (default: the answer carries the pain.001 file to submit to the bank) or RECORDED (a payment made
+   * already)
+   */
+  method?: string | null;
+  /**
+   * The day of the payment (YYYY-MM-DD). TRANSFER: a business day, not in the past, within a year (a weekend or a
+   * holiday moves to the next business day); RECORDED: not in the future. Today by default
+   */
+  executionDate?: string | null;
+  /** The bank account that pays (bankAccount_<uuid>); by default the only active one, else the oldest */
+  bankAccountId?: string | null;
+}
+
+/**
+ * What making reimbursements answers: one reimbursement per person, and the transfer file of a TRANSFER
+ */
+export interface ExpenseReimbursementSettlement {
+  /** Always "expenseReimbursementSettlement" */
+  object: string;
+  reimbursements: Array<ExpenseReimbursement>;
+  /** The pain.001 file of a TRANSFER; null for a RECORDED payment */
+  transferFile: ExpenseReimbursementTransferFile | null;
+}
+
+/**
+ * The pain.001 file of a TRANSFER; null for a RECORDED payment
+ */
+export interface ExpenseReimbursementTransferFile {
+  /** The file's name */
+  filename: string;
+  /** application/xml */
+  contentType: string;
+  /** The file itself: an ISO 20022 pain.001.001.03 credit transfer initiation, as text */
+  content: string;
+}
+
+/**
+ * An invoice of a document that an expense held already, so that none was made for it
+ */
+export interface ExpenseSkippedDuplicate {
+  /** The invoice's number, or null */
+  invoiceNumber: string | null;
+  /** The expense that holds it (expense_<uuid>) */
+  expenseId: string;
+}
+
+/**
+ * An expense, in short: enough to name it and to fetch it
+ */
+export interface ExpenseSummary {
+  /** The expense's id (expense_<uuid>) */
+  id: string;
+  /** Always "expense" */
+  object: string;
+  /** Its status (see the expense's) */
+  status: string;
+  /** The supplier's name, or null */
+  supplierName: string | null;
+  /** The invoice's number, or null */
+  invoiceNumber: string | null;
+}
+
+/**
+ * What a supplier field of the expense form suggests: a supplier already typed, learned or received
+ */
+export interface ExpenseSupplierSuggestion {
+  /** Always "expenseSupplierSuggestion" */
+  object: string;
+  /** The supplier's name, or null */
+  name: string | null;
+  /** Its SIREN, or null */
+  siren: string | null;
+  /** Its intra-EU VAT number, or null */
+  vatNumber: string | null;
+  /** The chart account (its number) its expenses were booked to last, or null */
+  defaultAccountNumber: string | null;
+  /** Was the VAT of its last expenses reclaimed, or null */
+  defaultVatDeductible: boolean | null;
+  /** How its last expenses were paid, or null */
+  defaultPaymentMethod: string | null;
+  /** How many expenses name it (always 0 for a caller who sees only their own expenses) */
+  timesUsed: number;
+}
+
+/**
+ * One VAT rate present on the invoice: the rate, the taxable base and the VAT
+ */
+export interface ExpenseVatLine {
+  /** The VAT rate in percent, a decimal string: 20, 10, 5.5, 2.1 or 0 */
+  rate: string;
+  /** An amount of money: a decimal string and its ISO 4217 currency */
+  base: Money | null;
+  /** An amount of money: a decimal string and its ISO 4217 currency */
+  amount: Money;
+}
+
+/**
+ * A VAT line of an invoice: base (optional) and amount are money in the expense's currency
+ */
+export interface ExpenseVatLineInput {
+  /** The VAT rate in percent: 20, 10, 5.5, 2.1 or 0 */
+  rate: string;
+  /** An amount of money: a decimal string and its ISO 4217 currency */
+  base?: Money | null;
+  /** An amount of money: a decimal string and its ISO 4217 currency */
+  amount: Money;
+}
+
+/**
  * A quotation's new validity
  */
 export interface ExtendQuotation {
@@ -2545,6 +3214,120 @@ export interface HostedLink {
   object: string;
   /** The page's address, at Stripe */
   url: string;
+}
+
+/**
+ * What became of one attachment of a message
+ */
+export interface InboundMailAttachment {
+  /** Its file name */
+  filename: string;
+  /** Its type */
+  contentType: string;
+  /** Its size in bytes */
+  size: number;
+  /** CREATED (an expense was made), SKIPPED, DUPLICATE (captured before) or FAILED */
+  outcome: string;
+  /**
+   * Why nothing was made, when nothing was: NO_INVOICE, ANNEX, TOO_LARGE, UNSUPPORTED_TYPE…: an open list; else
+   * null
+   */
+  reason: string | null;
+}
+
+/**
+ * An expense a message made, with where it stands against the bank statement
+ */
+export interface InboundMailExpense {
+  /** The expense (expense_<uuid>) */
+  expenseId: string;
+  /** DRAFT, REVIEW, APPROVED or REFUSED */
+  status: string;
+  /** The supplier's name, or null */
+  supplierName: string | null;
+  /** An amount of money: a decimal string and its ISO 4217 currency */
+  total: Money | null;
+  /**
+   * MATCHED (a bank movement is matched), PAYMENT_FOUND (a debit of the same amount waits to be validated),
+   * TO_REVIEW or REFUSED
+   */
+  reconciliation: string;
+}
+
+/**
+ * A message received at the deposit address, and what it gave. The expenses are the ones the caller can see
+ */
+export interface InboundMailMessage {
+  /** The message's id (inboundMailMessage_<uuid>) */
+  id: string;
+  /** Always "inboundMailMessage" */
+  object: string;
+  /** The organization's id (organization_<uuid>) */
+  organizationId: string;
+  /** The sender's address, or null */
+  fromAddress: string | null;
+  /** The sender's display name, or null */
+  fromName: string | null;
+  /** The subject, or null */
+  subject: string | null;
+  /** When it was received (RFC 3339, UTC) */
+  receivedAt: string;
+  /** How many attachments it carried */
+  attachmentCount: number;
+  /** Was the sender trusted when it arrived (or trusted since) */
+  knownSender: boolean;
+  /**
+   * Did the mail provider authenticate the sender (DKIM/SPF aligned): false means the From cannot be believed; null
+   * for the oldest messages
+   */
+  senderAuthenticated: boolean | null;
+  /** PROCESSING (its attachments are being read), CREATED (at least one expense was made), IGNORED or FAILED */
+  status: string;
+  /** Why nothing was made, when nothing was: NO_INVOICE, DUPLICATE, SPAM, RATE_LIMITED… an open list; else null */
+  reason: string | null;
+  attachments: Array<InboundMailAttachment>;
+  expenses: Array<InboundMailExpense>;
+}
+
+/**
+ * A sender the deposit mailbox trusts: what it sends is not « to check »
+ */
+export interface InboundMailSender {
+  /** The sender's id (inboundMailSender_<uuid>) */
+  id: string;
+  /** Always "inboundMailSender" */
+  object: string;
+  /** The organization's id (organization_<uuid>) */
+  organizationId: string;
+  /** Its e-mail address, lower case */
+  email: string;
+  /** MANUAL (someone trusted it) or AUTO (learned from what the organization accepted) */
+  source: string;
+  /** When it was trusted (RFC 3339, UTC) */
+  createdAt: string;
+  /** When it last wrote (RFC 3339, UTC), or null */
+  lastSeenAt: string | null;
+}
+
+/**
+ * The organization's deposit mailbox: the address documents are e-mailed to. address is null until the first POST
+ * …/regenerate (a read never makes it). It is a SECRET: anyone who knows it can post documents to the organization
+ */
+export interface InboundMailbox {
+  /** Always "inboundMail" */
+  object: string;
+  /** The organization's id (organization_<uuid>) */
+  organizationId: string;
+  /** The address to send documents to (<name>-<token>@<domain>), or null while none was made. A secret */
+  address: string | null;
+  /** The deposit domain of this environment */
+  domain: string;
+  /** When the address was made (RFC 3339, UTC), or null */
+  createdAt: string | null;
+  /** When the last message that made an expense was received (RFC 3339, UTC), or null */
+  lastInvoiceReceivedAt: string | null;
+  /** How many senders are trusted */
+  knownSenderCount: number;
 }
 
 /**
@@ -3534,6 +4317,143 @@ export interface MarkJournalRead {
    * before it. Now when absent. The mark never moves back, nor past the server's clock
    */
   upTo?: string | null;
+}
+
+/**
+ * The scale a year's allowances are computed with: the official scale of the year, or the last known one while it
+ * is awaited
+ */
+export interface MileageScale {
+  /** The year of the scale applied */
+  year: number;
+  /** Where it comes from (the decree or the BOFiP page it was read from) */
+  source: string;
+  /** true: the scale of the year is not published yet, the last known one applies, to be regularized later */
+  provisional: boolean;
+}
+
+/**
+ * A person's year of mileage allowances, computed from their trips and claims at the scale of the year: totalDue,
+ * the allowance of the year, and totalClaimed, what was claimed, in EUR
+ */
+export interface MileageSummary {
+  /** Always "mileageSummary" */
+  object: string;
+  /** The year */
+  year: number;
+  /** Whose year (user_<uuid>) */
+  userId: string;
+  /**
+   * The scale a year's allowances are computed with: the official scale of the year, or the last known one while it
+   * is awaited
+   */
+  scale: MileageScale;
+  /** All their vehicles' km, a decimal string */
+  totalDistanceKm: string;
+  /** An amount of money: a decimal string and its ISO 4217 currency */
+  totalDue: Money;
+  /** An amount of money: a decimal string and its ISO 4217 currency */
+  totalClaimed: Money;
+  vehicles: Array<MileageSummaryVehicle>;
+}
+
+/**
+ * A month of the summary: the km driven, the trips and how many are not claimed yet, what was claimed (claimed,
+ * money in EUR, refused claims excluded)
+ */
+export interface MileageSummaryMonth {
+  /** The month (YYYY-MM) */
+  month: string;
+  /** The km driven, a decimal string */
+  distanceKm: string;
+  /** How many trips */
+  trips: number;
+  /** How many of them no claim holds yet */
+  unclaimedTrips: number;
+  /** An amount of money: a decimal string and its ISO 4217 currency */
+  claimed: Money;
+  /** The claims (expense_<uuid>) */
+  expenseIds: Array<string>;
+}
+
+/**
+ * A vehicle of the summary: the km of the year, the allowance due at the scale, what was claimed, what remains
+ */
+export interface MileageSummaryVehicle {
+  /** The vehicle (mileageVehicle_<uuid>) */
+  vehicleId: string;
+  name: string;
+  fiscalPower: number;
+  electric: boolean;
+  /** The km of the year, a decimal string */
+  distanceKm: string;
+  /** An amount of money: a decimal string and its ISO 4217 currency */
+  due: Money;
+  /** An amount of money: a decimal string and its ISO 4217 currency */
+  claimed: Money;
+  /** An amount of money: a decimal string and its ISO 4217 currency */
+  toClaim: Money;
+  /** The band of the scale the year's distance falls in: UP_TO_5000, FROM_5001_TO_20000 or OVER_20000 */
+  band: string;
+  /** The months that have trips or claims */
+  months: Array<MileageSummaryMonth>;
+}
+
+/**
+ * A business trip. distanceKm is one way, totalKm counts the way back when roundTrip; a trip a claim holds
+ * (claimed) is no longer changed nor deleted
+ */
+export interface MileageTrip {
+  /** The trip's id (mileageTrip_<uuid>) */
+  id: string;
+  /** Always "mileageTrip" */
+  object: string;
+  /** The organization's id (organization_<uuid>) */
+  organizationId: string;
+  /** Who drove (user_<uuid>): the person of the vehicle */
+  userId: string;
+  /** The vehicle (mileageVehicle_<uuid>) */
+  vehicleId: string;
+  /** The day (YYYY-MM-DD) */
+  date: string;
+  /** Where it started */
+  origin: string;
+  /** Where it ended */
+  destination: string;
+  /** The distance one way, in km: a decimal string with one decimal ("120.5") */
+  distanceKm: string;
+  /** Was the way back driven too */
+  roundTrip: boolean;
+  /** The distance counted, in km: distanceKm, twice for a round trip */
+  totalKm: string;
+  /** The business reason, required */
+  purpose: string;
+  /** The claim that asks for it (expense_<uuid>), or null */
+  expenseId: string | null;
+  /** Does a claim hold it (an expense that is neither refused nor deleted): it is then read only */
+  claimed: boolean;
+}
+
+/**
+ * A person's vehicle for the mileage allowances: its fiscal power decides the scale
+ */
+export interface MileageVehicle {
+  /** The vehicle's id (mileageVehicle_<uuid>) */
+  id: string;
+  /** Always "mileageVehicle" */
+  object: string;
+  /** The organization's id (organization_<uuid>) */
+  organizationId: string;
+  /** Whose vehicle it is (user_<uuid>) */
+  userId: string;
+  /** Its name (« Clio de Thomas ») */
+  name: string;
+  /** Its fiscal power in CV (1 to 99), from the registration certificate */
+  fiscalPower: number;
+  /** A 100 % electric vehicle: its allowance is raised by 20 % */
+  electric: boolean;
+  /** Archived: it no longer takes trips, and shows in the yearly summary only if it has some */
+  archived: boolean;
 }
 
 /**
@@ -4540,6 +5460,14 @@ export interface QuotationSummary {
 }
 
 /**
+ * What refusing an expense says
+ */
+export interface RefuseExpense {
+  /** Why: the only thing its author gets back, 2000 characters at most */
+  reason?: string | null;
+}
+
+/**
  * A refusal: an AFNOR reason code (MDT-113) sent to the supplier, and an optional note kept in Myle
  */
 export interface RefuseIncomingEinvoice {
@@ -4597,6 +5525,14 @@ export interface Right {
  * How to turn a photo
  */
 export interface RotateChatAttachment {
+  /** How many quarter turns clockwise: 1 (90°), 2 (180°) or 3 (270°) */
+  quarterTurns: number;
+}
+
+/**
+ * How to turn the photo of a receipt
+ */
+export interface RotateExpenseDocument {
   /** How many quarter turns clockwise: 1 (90°), 2 (180°) or 3 (270°) */
   quarterTurns: number;
 }
@@ -5184,6 +6120,68 @@ export interface UpdateDeliveryNote {
 }
 
 /**
+ * A merge patch of an expense (RFC 7396): an absent member is unchanged, null clears it (not currency,
+ * vatDeductible nor reverseCharge). Money ({amount, currency}) is in the expense's currency once the patch is
+ * applied (send currency to change it); euroTotal in EUR. Only while the expense is not approved. The status moves
+ * through POST …/submit, …/approve and …/refuse.
+ */
+export interface UpdateExpense {
+  /** The supplier's name */
+  supplierName?: string | null;
+  /** The supplier's SIREN (9 digits; a SIRET's first nine are taken) */
+  supplierSiren?: string | null;
+  /** The supplier's SIRET (14 digits) */
+  supplierSiret?: string | null;
+  /** The supplier's intra-EU VAT number */
+  supplierVatNumber?: string | null;
+  /** The invoice's number */
+  invoiceNumber?: string | null;
+  /** The invoice's date (YYYY-MM-DD) */
+  invoiceDate?: string | null;
+  /** The due date (YYYY-MM-DD) */
+  dueDate?: string | null;
+  /** The ISO 4217 currency of the amounts; changing it changes the euro total too */
+  currency?: string | null;
+  /** An amount of money: a decimal string and its ISO 4217 currency */
+  subtotal?: Money | null;
+  /** An amount of money: a decimal string and its ISO 4217 currency */
+  total?: Money | null;
+  /** The VAT by rate, all of them; null for none */
+  vatLines?: Array<ExpenseVatLineInput> | null;
+  /** An amount of money: a decimal string and its ISO 4217 currency */
+  euroTotal?: Money | null;
+  /** The chart account (its number) the charge is booked to */
+  accountNumber?: string | null;
+  /** Is the VAT reclaimed when it is booked */
+  vatDeductible?: boolean | null;
+  /** Reverse charge: the supplier invoiced no VAT */
+  reverseCharge?: boolean | null;
+  /** The reverse charge's VAT rate in percent; null goes back to 20 */
+  reverseChargeRate?: string | null;
+  /** CARD, BANK, CASH or PERSONAL; anything but CARD clears the card */
+  paymentMethod?: string | null;
+  /** The day it was paid (YYYY-MM-DD) */
+  paidAt?: string | null;
+  /** The company card (bankCard_<uuid>), for paymentMethod CARD */
+  bankCardId?: string | null;
+  /** The motif, 2000 characters at most */
+  description?: string | null;
+}
+
+/**
+ * A merge patch of a claimant (RFC 7396): an absent member is unchanged, null clears the IBAN or the BIC (not the
+ * kind). Changing someone's IBAN is the validators' alone, and the audit trail keeps it masked
+ */
+export interface UpdateExpenseClaimant {
+  /** EMPLOYEE (their expenses are owed on account 421) or PARTNER (455, an associate's current account) */
+  payableKind?: string | null;
+  /** The IBAN of their reimbursement transfers: spaces and case are ignored, the key is checked */
+  iban?: string | null;
+  /** The BIC of their bank, optional */
+  bic?: string | null;
+}
+
+/**
  * A merge patch of a draft invoice (RFC 7396): an absent member is unchanged. Its lines, customer and description
  * are not changed here yet.
  */
@@ -5214,6 +6212,40 @@ export interface UpdateJournalNote {
    * once added; null is refused
    */
   journalAttachmentIds?: Array<string> | null;
+}
+
+/**
+ * A merge patch of a trip no claim holds (RFC 7396): an absent member is unchanged; none can be null
+ */
+export interface UpdateMileageTrip {
+  /** The vehicle (mileageVehicle_<uuid>): one of the same person's, not archived */
+  vehicleId?: string | null;
+  /** The day (YYYY-MM-DD), not in the future */
+  date?: string | null;
+  /** Where it started */
+  origin?: string | null;
+  /** Where it ended */
+  destination?: string | null;
+  /** The distance one way, in km: a decimal string, above 0 and under 10 000 */
+  distanceKm?: string | null;
+  /** Was the way back driven too */
+  roundTrip?: boolean | null;
+  /** The business reason */
+  purpose?: string | null;
+}
+
+/**
+ * A merge patch of a vehicle (RFC 7396): an absent member is unchanged; none can be null
+ */
+export interface UpdateMileageVehicle {
+  /** Its name, 200 characters at most */
+  name?: string | null;
+  /** Its fiscal power in CV, 1 to 99 */
+  fiscalPower?: number | null;
+  /** A 100 % electric vehicle */
+  electric?: boolean | null;
+  /** true archives it (it takes no new trip), false brings it back */
+  archived?: boolean | null;
 }
 
 /**
@@ -6726,6 +7758,210 @@ export interface GetDeliveryNoteNeighborsParams {
 export interface ListDeliveryModesParams {
   /** true: the retired modes too */
   includeInactive?: boolean;
+}
+
+/**
+ * The query parameters of `listExpenses` (list the expenses).
+ */
+export interface ListExpensesParams {
+  /** Expenses of one of these statuses (repeat it for several): DRAFT, REVIEW, APPROVED, REFUSED */
+  status?: 'DRAFT' | 'REVIEW' | 'APPROVED' | 'REFUSED' | ReadonlyArray<'DRAFT' | 'REVIEW' | 'APPROVED' | 'REFUSED'>;
+  /**
+   * Text searched in the supplier, the invoice number, the motif, the file name, the author's name and the total
+   * (accents and case ignored)
+   */
+  q?: string;
+  /** Expenses whose supplier's name contains this (accents and case ignored) */
+  supplierName?: string;
+  /** Expenses whose invoice number contains this */
+  invoiceNumber?: string;
+  /** Invoices dated on or after this day (YYYY-MM-DD) */
+  invoiceDateFrom?: string;
+  /** Invoices dated on or before this day (YYYY-MM-DD) */
+  invoiceDateTo?: string;
+  /** Invoices due on or after this day (YYYY-MM-DD) */
+  dueDateFrom?: string;
+  /** Invoices due on or before this day (YYYY-MM-DD) */
+  dueDateTo?: string;
+  /** Expenses made on or after this day (YYYY-MM-DD, UTC) */
+  createdAtFrom?: string;
+  /** Expenses made on or before this day (YYYY-MM-DD, UTC) */
+  createdAtTo?: string;
+  /** Expenses made by this person or robot (user_<uuid>, robot_<uuid>) */
+  createdBy?: string;
+  /**
+   * The expenses of one import (expenseImport_<uuid>); with sort=createdAt, in the order of the documents sent and
+   * of their pages
+   */
+  importId?: string;
+  /**
+   * -createdAt (the default, the newest first), createdAt, invoiceDate, dueDate, total or supplierName; with a
+   * leading - for descending. An expense without the value comes last in both directions; ties are broken by the
+   * expense's id
+   */
+  sort?: '-createdAt' | 'createdAt' | '-invoiceDate' | 'invoiceDate' | '-dueDate' | 'dueDate' | '-total' | 'total' | '-supplierName' | 'supplierName';
+  /** The page size, 50 by default, 200 at most */
+  limit?: number;
+  /** The nextCursor of the previous page */
+  cursor?: string;
+  /**
+   * true: the answer gives totalCount, the number of expenses of the whole list with these filters (one more count
+   * on the server); absent or false: it does not
+   */
+  includeTotal?: boolean;
+}
+
+/**
+ * The parameters of `importExpenses` (make expenses from a document): the file, its simple fields (sent as text
+ * parts of a `multipart/form-data` body).
+ */
+export interface ImportExpensesParams {
+  /**
+   * The document: a PDF, or an image (a photo or a scan, not an SVG). Its type is checked against its content. A
+   * `Blob`, bytes, a stream of bytes or `{ path }`: see `FileInput`.
+   */
+  file: FileInput;
+  /**
+   * The name to keep, as the client knows it. A client that percent-escapes the name of a part (React Native) sends
+   * the real one here; absent, the part's own file name is used
+   */
+  filename?: string;
+  /**
+   * Ties several files into ONE import: an id the client made (expenseImport_<uuid>), sent with each of them; every
+   * expense made takes it. Absent, a multi-invoice document makes its own
+   */
+  importId?: string;
+}
+
+/**
+ * The query parameters of `listExpenseSupplierSuggestions` (list the supplier suggestions of the expense form).
+ */
+export interface ListExpenseSupplierSuggestionsParams {
+  /** Text searched in the suppliers' names, SIREN and VAT numbers */
+  q?: string;
+}
+
+/**
+ * The query parameters of `getExpenseNeighbors` (get an expense's neighbors in the list).
+ */
+export interface GetExpenseNeighborsParams {
+  /** Expenses of one of these statuses (repeat it for several): DRAFT, REVIEW, APPROVED, REFUSED */
+  status?: 'DRAFT' | 'REVIEW' | 'APPROVED' | 'REFUSED' | ReadonlyArray<'DRAFT' | 'REVIEW' | 'APPROVED' | 'REFUSED'>;
+  /**
+   * Text searched in the supplier, the invoice number, the motif, the file name, the author's name and the total
+   * (accents and case ignored)
+   */
+  q?: string;
+  /** Expenses whose supplier's name contains this (accents and case ignored) */
+  supplierName?: string;
+  /** Expenses whose invoice number contains this */
+  invoiceNumber?: string;
+  /** Invoices dated on or after this day (YYYY-MM-DD) */
+  invoiceDateFrom?: string;
+  /** Invoices dated on or before this day (YYYY-MM-DD) */
+  invoiceDateTo?: string;
+  /** Invoices due on or after this day (YYYY-MM-DD) */
+  dueDateFrom?: string;
+  /** Invoices due on or before this day (YYYY-MM-DD) */
+  dueDateTo?: string;
+  /** Expenses made on or after this day (YYYY-MM-DD, UTC) */
+  createdAtFrom?: string;
+  /** Expenses made on or before this day (YYYY-MM-DD, UTC) */
+  createdAtTo?: string;
+  /** Expenses made by this person or robot (user_<uuid>, robot_<uuid>) */
+  createdBy?: string;
+  /**
+   * The expenses of one import (expenseImport_<uuid>); with sort=createdAt, in the order of the documents sent and
+   * of their pages
+   */
+  importId?: string;
+  /**
+   * -createdAt (the default, the newest first), createdAt, invoiceDate, dueDate, total or supplierName; with a
+   * leading - for descending. An expense without the value comes last in both directions; ties are broken by the
+   * expense's id
+   */
+  sort?: '-createdAt' | 'createdAt' | '-invoiceDate' | 'invoiceDate' | '-dueDate' | 'dueDate' | '-total' | 'total' | '-supplierName' | 'supplierName';
+}
+
+/**
+ * The query parameters of `getExpenseDocument` (download an expense's document).
+ */
+export interface GetExpenseDocumentParams {
+  /** An image only: serve a JPEG at most this wide, in pixels */
+  width?: number;
+}
+
+/**
+ * The query parameters of `getExpenseClaimantSummary` (download a person's monthly summary).
+ */
+export interface GetExpenseClaimantSummaryParams {
+  /** The month, YYYY-MM */
+  month: string;
+}
+
+/**
+ * The query parameters of `listExpenseReimbursements` (list the reimbursements).
+ */
+export interface ListExpenseReimbursementsParams {
+  /** The reimbursements of this person (user_<uuid>); a caller who sees only their own gets nothing for another */
+  userId?: string;
+  /** true: only the cancelled ones; false: only those still paid; absent: both */
+  cancelled?: boolean;
+  /** Paid on or after this day (YYYY-MM-DD) */
+  paidOnFrom?: string;
+  /** Paid on or before this day (YYYY-MM-DD) */
+  paidOnTo?: string;
+  /** The page size, 50 by default, 200 at most */
+  limit?: number;
+  /** The nextCursor of the previous page */
+  cursor?: string;
+}
+
+/**
+ * The query parameters of `getMileageSummary` (get a person's year of allowances).
+ */
+export interface GetMileageSummaryParams {
+  /** The year; the current one by default */
+  year?: number;
+  /**
+   * Whose (user_<uuid>); the caller by default. Another person's needs ACCOUNTING_VIEW or ACCOUNTING_MANAGE:
+   * without them the answer is empty, never someone else's
+   */
+  userId?: string;
+}
+
+/**
+ * The query parameters of `listMileageVehicles` (list the vehicles).
+ */
+export interface ListMileageVehiclesParams {
+  /**
+   * Whose (user_<uuid>); the caller by default. Another person's needs ACCOUNTING_VIEW or ACCOUNTING_MANAGE:
+   * without them the answer is empty, never someone else's
+   */
+  userId?: string;
+}
+
+/**
+ * The query parameters of `listMileageTrips` (list the trips).
+ */
+export interface ListMileageTripsParams {
+  /** The year; the current one by default */
+  year?: number;
+  /** A month of the year (1 to 12); absent: the whole year */
+  month?: number;
+  /**
+   * Whose (user_<uuid>); the caller by default. Another person's needs ACCOUNTING_VIEW or ACCOUNTING_MANAGE:
+   * without them the answer is empty, never someone else's
+   */
+  userId?: string;
+}
+
+/**
+ * The query parameters of `listInboundMailMessages` (list the messages received).
+ */
+export interface ListInboundMailMessagesParams {
+  /** How many messages, 30 by default, 100 at most */
+  limit?: number;
 }
 
 /**

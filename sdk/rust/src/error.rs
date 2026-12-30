@@ -30,7 +30,7 @@ use std::time::Duration;
 use serde::de::DeserializeOwned;
 
 use crate::api_error::{ApiError, ErrorMeta, TransportError};
-use crate::models::{AccountingLedgerIncompleteContext, AccountingLedgerTagScopedContext, AccountingReportPeriodSpansFiscalYearsContext, AccountingReportTooLargeContext, ArticleBarcodeDuplicateContext, ArticleBarcodeOutsideCompanyPrefixContext, AuthApiKeyLimitReachedContext, AuthRightMissingContext, AuthStepUpRequiredContext, BillingInvoiceAlreadyCreditedContext, BillingInvoiceAlreadyReinvoicedContext, BillingInvoiceCorrectionFixedContext, BillingInvoiceForeignArticleContext, BillingInvoiceNotADraftContext, BillingInvoiceNotCorrectableContext, BillingInvoiceNotCreditableContext, BillingInvoiceNotDuplicableContext, BillingInvoiceNotEditableContext, BillingInvoiceNotPayableContext, BillingInvoiceNotReinvoiceableContext, BillingInvoiceOutOfScopeReferenceContext, BillingInvoiceRecipientUnsubscribedContext, BillingInvoiceReinvoiceSkippedContext, BillingInvoiceTransitionRefusedContext, BillingPaymentNotRemovableContext, ChatAttachmentFileTooLargeContext, ChatAttachmentNoTranscriptContext, ChatAttachmentNotAudioContext, ChatAttachmentNotRotatableContext, ChatAttachmentStorageQuotaExceededContext, ChatAttachmentTypeNotAllowedContext, ChatMessageConsignedInJournalContext, ChatMessageEditWindowExpiredContext, CoreApiVersionUnsupportedContext, CoreBadGatewayContext, CoreConflictContext, CoreModuleRequiredContext, CoreNotAcceptableContext, CoreNotFoundContext, CorePayloadTooLargeContext, CorePlanLimitReachedContext, CoreRateLimitedContext, CoreValidationFailedContext, CrmCompanyAccountingNumberTakenContext, CrmCompanyInvalidIdentifierContext, CrmCompanyInvalidSiretContext, CrmPostalAddressReferencedContext, DeliveryNoteDeliveryNoteAlreadyInvoicedContext, DeliveryNoteDeliveryNoteBilledWithOrderContext, DeliveryNoteDeliveryNoteForeignArticleContext, DeliveryNoteDeliveryNoteLotBlockedContext, DeliveryNoteDeliveryNoteNotDeletableContext, DeliveryNoteDeliveryNoteNotEditableContext, DeliveryNoteDeliveryNoteOutOfScopeReferenceContext, DeliveryNoteDeliveryNoteRecipientUnsubscribedContext, EinvoicingEinvoiceNotEligibleContext, EinvoicingEinvoiceNotRetryableContext, EinvoicingIncomingEinvoiceNotAcceptedContext, EinvoicingRoutingAddressNotPublishedContext, JournalAttachmentFileTooLargeContext, JournalAttachmentNoTranscriptContext, JournalAttachmentNotAudioContext, JournalAttachmentNotRotatableContext, JournalAttachmentStorageQuotaExceededContext, JournalAttachmentTypeNotAllowedContext, JournalJournalNoteSourceDeletedContext, JournalJournalNoteSourceEphemeralContext, JournalJournalNoteTooManyTagsContext, OrderOrderAlreadyInvoicedContext, OrderOrderForeignArticleContext, OrderOrderNotDeletableContext, OrderOrderNotEditableContext, OrderOrderOutOfScopeReferenceContext, OrderOrderRecipientUnsubscribedContext, OrderOrderTransitionRefusedContext, PaymentCollectionPausedContext, PaymentDebitAboveMaximumContext, PaymentDebitBelowMinimumContext, PaymentDebitNotDebitableContext, PaymentDebitQuotaReachedContext, QuotationQuotationAlreadyInvoicedContext, QuotationQuotationConvertedContext, QuotationQuotationForeignArticleContext, QuotationQuotationNotEditableContext, QuotationQuotationNotExtendableContext, QuotationQuotationOutOfScopeReferenceContext, QuotationQuotationRecipientUnsubscribedContext, QuotationQuotationTransitionRefusedContext};
+use crate::models::{AccountingLedgerIncompleteContext, AccountingLedgerTagScopedContext, AccountingReportPeriodSpansFiscalYearsContext, AccountingReportTooLargeContext, ArticleBarcodeDuplicateContext, ArticleBarcodeOutsideCompanyPrefixContext, AuthApiKeyLimitReachedContext, AuthRightMissingContext, AuthStepUpRequiredContext, BillingInvoiceAlreadyCreditedContext, BillingInvoiceAlreadyReinvoicedContext, BillingInvoiceCorrectionFixedContext, BillingInvoiceForeignArticleContext, BillingInvoiceNotADraftContext, BillingInvoiceNotCorrectableContext, BillingInvoiceNotCreditableContext, BillingInvoiceNotDuplicableContext, BillingInvoiceNotEditableContext, BillingInvoiceNotPayableContext, BillingInvoiceNotReinvoiceableContext, BillingInvoiceOutOfScopeReferenceContext, BillingInvoiceRecipientUnsubscribedContext, BillingInvoiceReinvoiceSkippedContext, BillingInvoiceTransitionRefusedContext, BillingPaymentNotRemovableContext, ChatAttachmentFileTooLargeContext, ChatAttachmentNoTranscriptContext, ChatAttachmentNotAudioContext, ChatAttachmentNotRotatableContext, ChatAttachmentStorageQuotaExceededContext, ChatAttachmentTypeNotAllowedContext, ChatMessageConsignedInJournalContext, ChatMessageEditWindowExpiredContext, CoreApiVersionUnsupportedContext, CoreBadGatewayContext, CoreConflictContext, CoreModuleRequiredContext, CoreNotAcceptableContext, CoreNotFoundContext, CorePayloadTooLargeContext, CorePlanLimitReachedContext, CoreRateLimitedContext, CoreValidationFailedContext, CrmCompanyAccountingNumberTakenContext, CrmCompanyInvalidIdentifierContext, CrmCompanyInvalidSiretContext, CrmPostalAddressReferencedContext, DeliveryNoteDeliveryNoteAlreadyInvoicedContext, DeliveryNoteDeliveryNoteBilledWithOrderContext, DeliveryNoteDeliveryNoteForeignArticleContext, DeliveryNoteDeliveryNoteLotBlockedContext, DeliveryNoteDeliveryNoteNotDeletableContext, DeliveryNoteDeliveryNoteNotEditableContext, DeliveryNoteDeliveryNoteOutOfScopeReferenceContext, DeliveryNoteDeliveryNoteRecipientUnsubscribedContext, EinvoicingEinvoiceNotEligibleContext, EinvoicingEinvoiceNotRetryableContext, EinvoicingIncomingEinvoiceNotAcceptedContext, EinvoicingRoutingAddressNotPublishedContext, ExpenseExpenseAmountMismatchContext, ExpenseExpenseDuplicateContext, ExpenseExpenseDuplicateEinvoiceContext, ExpenseExpenseNoDocumentContext, ExpenseExpenseNotRotatableContext, ExpenseExpenseRetainedContext, ExpenseExpenseTypeNotAllowedContext, ExpenseExpenseVatJustificationMissingContext, ExpenseReimbursementClaimantAccountContext, ExpenseReimbursementPayerAccountContext, ExpenseReimbursementPlanChangedContext, JournalAttachmentFileTooLargeContext, JournalAttachmentNoTranscriptContext, JournalAttachmentNotAudioContext, JournalAttachmentNotRotatableContext, JournalAttachmentStorageQuotaExceededContext, JournalAttachmentTypeNotAllowedContext, JournalJournalNoteSourceDeletedContext, JournalJournalNoteSourceEphemeralContext, JournalJournalNoteTooManyTagsContext, OrderOrderAlreadyInvoicedContext, OrderOrderForeignArticleContext, OrderOrderNotDeletableContext, OrderOrderNotEditableContext, OrderOrderOutOfScopeReferenceContext, OrderOrderRecipientUnsubscribedContext, OrderOrderTransitionRefusedContext, PaymentCollectionPausedContext, PaymentDebitAboveMaximumContext, PaymentDebitBelowMinimumContext, PaymentDebitNotDebitableContext, PaymentDebitQuotaReachedContext, QuotationQuotationAlreadyInvoicedContext, QuotationQuotationConvertedContext, QuotationQuotationForeignArticleContext, QuotationQuotationNotEditableContext, QuotationQuotationNotExtendableContext, QuotationQuotationOutOfScopeReferenceContext, QuotationQuotationRecipientUnsubscribedContext, QuotationQuotationTransitionRefusedContext};
 
 /// A `Result` whose error is the SDK's [`Error`].
 pub type Result<T, E = Error> = std::result::Result<T, E>;
@@ -332,6 +332,95 @@ pub enum Error {
     /// or by a recall): a blocked lot no longer leaves the stock, on no delivery note. Unblock the lot, or choose
     /// another one. Nothing was written.
     DeliveryNoteDeliveryNoteLotBlocked(Box<ApiError<DeliveryNoteDeliveryNoteLotBlockedContext>>),
+    /// `409 expenses.expense.already-booked`: The expense is approved: it was booked to the ledger and is no
+    /// longer corrected, submitted again or re-read. Refuse it first (the entry is reversed), then correct it.
+    /// Nothing was written.
+    ExpenseExpenseAlreadyBooked(Box<ApiError>),
+    /// `409 expenses.expense.refused`: The expense is refused: only a member who reviews the accounting reopens
+    /// it (POST …/submit) before it is corrected, submitted or approved. Nothing was written.
+    ExpenseExpenseRefused(Box<ApiError>),
+    /// `409 expenses.expense.changed`: The expense was approved, refused or rewritten by someone else while this
+    /// write ran: read it again and retry. Nothing was written.
+    ExpenseExpenseChanged(Box<ApiError>),
+    /// `422 expenses.expense.amount-mismatch`: The subtotal plus the VAT lines does not give the total (a
+    /// rounding of two cents is accepted): one of the three was misread or mistyped. Correct it first (PATCH).
+    /// Nothing was written.
+    ExpenseExpenseAmountMismatch(Box<ApiError<ExpenseExpenseAmountMismatchContext>>),
+    /// `422 expenses.expense.missing-total`: The expense has no total (including VAT): it cannot be booked.
+    /// Nothing was written.
+    ExpenseExpenseMissingTotal(Box<ApiError>),
+    /// `422 expenses.expense.missing-euro-total`: The expense is in a foreign currency and has no total in euros
+    /// (the reference rate of its invoice date could not be read): send euroTotal, the amount the bank debited.
+    /// Nothing was written.
+    ExpenseExpenseMissingEuroTotal(Box<ApiError>),
+    /// `422 expenses.expense.reverse-charge-with-vat`: Under reverse charge the supplier invoiced no VAT, but the
+    /// expense carries VAT lines: booking both would deduct the VAT and assess it again. Remove the lines or the
+    /// reverse charge. Nothing was written.
+    ExpenseExpenseReverseChargeWithVat(Box<ApiError>),
+    /// `422 expenses.expense.vat-justification-missing`: VAT is only deductible on an invoice that names the
+    /// supplier's tax identity, details the VAT by rate and has a number (CGI art. 271): complete those, or send
+    /// vatDeductible false. Nothing was written.
+    ExpenseExpenseVatJustificationMissing(Box<ApiError<ExpenseExpenseVatJustificationMissingContext>>),
+    /// `409 expenses.expense.duplicate-einvoice`: The same supplier invoice was already received as an e-invoice:
+    /// booking this expense too would deduct its VAT twice. Send force true to book it anyway. Nothing was
+    /// written.
+    ExpenseExpenseDuplicateEinvoice(Box<ApiError<ExpenseExpenseDuplicateEinvoiceContext>>),
+    /// `422 expenses.expense.not-bookable`: No ledger entry can be made from this expense as it stands. Nothing
+    /// was written.
+    ExpenseExpenseNotBookable(Box<ApiError>),
+    /// `409 expenses.expense.reimbursed`: The expense was reimbursed to its author: refusing it would leave the
+    /// reimbursement's entry without its counterpart. Cancel the reimbursement first. Nothing was changed.
+    ExpenseExpenseReimbursed(Box<ApiError>),
+    /// `409 expenses.expense.retained`: The expense was booked to the ledger at some point, or a bank transaction
+    /// is matched to it: it and its document back the books and are kept 10 years (L. 102 B LPF), so it is
+    /// neither deleted nor is its document rotated. Nothing was changed.
+    ExpenseExpenseRetained(Box<ApiError<ExpenseExpenseRetainedContext>>),
+    /// `409 expenses.expense.duplicate`: This supplier invoice was captured already (the same supplier and
+    /// invoice number): for a document holding several invoices, every one was. Nothing was created.
+    ExpenseExpenseDuplicate(Box<ApiError<ExpenseExpenseDuplicateContext>>),
+    /// `415 expenses.expense.type-not-allowed`: Only a PDF or an image (a photo or a scan, not an SVG) is kept as
+    /// a receipt. Nothing was stored.
+    ExpenseExpenseTypeNotAllowed(Box<ApiError<ExpenseExpenseTypeNotAllowedContext>>),
+    /// `404 expenses.expense.no-document`: The expense has no document (it was entered by hand).
+    ExpenseExpenseNoDocument(Box<ApiError<ExpenseExpenseNoDocumentContext>>),
+    /// `415 expenses.expense.not-rotatable`: Only a JPEG, PNG or WebP image can be rotated. Nothing was changed.
+    ExpenseExpenseNotRotatable(Box<ApiError<ExpenseExpenseNotRotatableContext>>),
+    /// `413 expenses.expense.image-too-large`: The image is too large to be rotated (its decoded size is
+    /// bounded). Nothing was changed.
+    ExpenseExpenseImageTooLarge(Box<ApiError>),
+    /// `409 expenses.expense.shared-demo-asset`: This receipt is shared by every demo organization: it is never
+    /// rewritten. Nothing was changed.
+    ExpenseExpenseSharedDemoAsset(Box<ApiError>),
+    /// `409 expenses.reimbursement.plan-changed`: One or more of the expenses asked can no longer be reimbursed
+    /// (not approved, not paid out of the author's pocket, reimbursed or paid already, with no amount, or
+    /// unknown): a reimbursement is all or nothing. Read POST …/reimbursements/preview for the reason of each.
+    /// Nothing was written.
+    ExpenseReimbursementPlanChanged(Box<ApiError<ExpenseReimbursementPlanChangedContext>>),
+    /// `422 expenses.reimbursement.claimant-account`: A transfer needs the person's IBAN, valid and in the SEPA
+    /// area, and a well-formed BIC if there is one: set them with PATCH …/expenses/claimants/{userId} (or send
+    /// method RECORDED if the payment was made already). Nothing was written.
+    ExpenseReimbursementClaimantAccount(Box<ApiError<ExpenseReimbursementClaimantAccountContext>>),
+    /// `422 expenses.reimbursement.payer-account`: A transfer file needs the organization's own IBAN, valid, and
+    /// a well-formed BIC if there is one: they are set in the organization's settings. Nothing was written.
+    ExpenseReimbursementPayerAccount(Box<ApiError<ExpenseReimbursementPayerAccountContext>>),
+    /// `409 expenses.reimbursement.bank-matched`: A debit of the bank statement is matched to this reimbursement:
+    /// undo that match first. Nothing was changed.
+    ExpenseReimbursementBankMatched(Box<ApiError>),
+    /// `409 expenses.mileage.trip-claimed`: A claim (an expense that is not refused) holds this trip: it is no
+    /// longer changed nor deleted. Refuse or delete the claim first. Nothing was changed.
+    ExpenseMileageTripClaimed(Box<ApiError>),
+    /// `409 expenses.mileage.nothing-to-claim`: No trip of the year up to that month is left to claim, or nothing
+    /// more is due at the cumulated distance (regularize the year if trips changed). Nothing was written.
+    ExpenseMileageNothingToClaim(Box<ApiError>),
+    /// `409 expenses.mileage.nothing-to-regularize`: The year's claims already match the scale. Nothing was
+    /// written.
+    ExpenseMileageNothingToRegularize(Box<ApiError>),
+    /// `409 expenses.mileage.changed`: The trip was moved to another vehicle or deleted by someone else while
+    /// this write ran: read it again and retry. Nothing was written.
+    ExpenseMileageChanged(Box<ApiError>),
+    /// `404 expenses.inbound-mail.disabled`: This environment has no deposit domain: there is no deposit mailbox
+    /// to read or change.
+    ExpenseInboundMailDisabled(Box<ApiError>),
     /// `403 journal.journal-note.not-author`: A journal note is edited and deleted by its author, by the member
     /// who consigned it, and, for a deletion, by a member who manages the organization's roles. Nothing was
     /// written.
@@ -682,6 +771,33 @@ impl Error {
             "delivery-notes.delivery-note.deposit-draft-pending" => Error::DeliveryNoteDeliveryNoteDepositDraftPending(Box::new(raw(meta))),
             "delivery-notes.delivery-note.recipient-unsubscribed" => typed(meta, Error::DeliveryNoteDeliveryNoteRecipientUnsubscribed),
             "delivery-notes.delivery-note.lot-blocked" => typed(meta, Error::DeliveryNoteDeliveryNoteLotBlocked),
+            "expenses.expense.already-booked" => Error::ExpenseExpenseAlreadyBooked(Box::new(raw(meta))),
+            "expenses.expense.refused" => Error::ExpenseExpenseRefused(Box::new(raw(meta))),
+            "expenses.expense.changed" => Error::ExpenseExpenseChanged(Box::new(raw(meta))),
+            "expenses.expense.amount-mismatch" => typed(meta, Error::ExpenseExpenseAmountMismatch),
+            "expenses.expense.missing-total" => Error::ExpenseExpenseMissingTotal(Box::new(raw(meta))),
+            "expenses.expense.missing-euro-total" => Error::ExpenseExpenseMissingEuroTotal(Box::new(raw(meta))),
+            "expenses.expense.reverse-charge-with-vat" => Error::ExpenseExpenseReverseChargeWithVat(Box::new(raw(meta))),
+            "expenses.expense.vat-justification-missing" => typed(meta, Error::ExpenseExpenseVatJustificationMissing),
+            "expenses.expense.duplicate-einvoice" => typed(meta, Error::ExpenseExpenseDuplicateEinvoice),
+            "expenses.expense.not-bookable" => Error::ExpenseExpenseNotBookable(Box::new(raw(meta))),
+            "expenses.expense.reimbursed" => Error::ExpenseExpenseReimbursed(Box::new(raw(meta))),
+            "expenses.expense.retained" => typed(meta, Error::ExpenseExpenseRetained),
+            "expenses.expense.duplicate" => typed(meta, Error::ExpenseExpenseDuplicate),
+            "expenses.expense.type-not-allowed" => typed(meta, Error::ExpenseExpenseTypeNotAllowed),
+            "expenses.expense.no-document" => typed(meta, Error::ExpenseExpenseNoDocument),
+            "expenses.expense.not-rotatable" => typed(meta, Error::ExpenseExpenseNotRotatable),
+            "expenses.expense.image-too-large" => Error::ExpenseExpenseImageTooLarge(Box::new(raw(meta))),
+            "expenses.expense.shared-demo-asset" => Error::ExpenseExpenseSharedDemoAsset(Box::new(raw(meta))),
+            "expenses.reimbursement.plan-changed" => typed(meta, Error::ExpenseReimbursementPlanChanged),
+            "expenses.reimbursement.claimant-account" => typed(meta, Error::ExpenseReimbursementClaimantAccount),
+            "expenses.reimbursement.payer-account" => typed(meta, Error::ExpenseReimbursementPayerAccount),
+            "expenses.reimbursement.bank-matched" => Error::ExpenseReimbursementBankMatched(Box::new(raw(meta))),
+            "expenses.mileage.trip-claimed" => Error::ExpenseMileageTripClaimed(Box::new(raw(meta))),
+            "expenses.mileage.nothing-to-claim" => Error::ExpenseMileageNothingToClaim(Box::new(raw(meta))),
+            "expenses.mileage.nothing-to-regularize" => Error::ExpenseMileageNothingToRegularize(Box::new(raw(meta))),
+            "expenses.mileage.changed" => Error::ExpenseMileageChanged(Box::new(raw(meta))),
+            "expenses.inbound-mail.disabled" => Error::ExpenseInboundMailDisabled(Box::new(raw(meta))),
             "journal.journal-note.not-author" => Error::JournalJournalNoteNotAuthor(Box::new(raw(meta))),
             "journal.journal-note.empty" => Error::JournalJournalNoteEmpty(Box::new(raw(meta))),
             "journal.journal-note.source-deleted" => typed(meta, Error::JournalJournalNoteSourceDeleted),
@@ -854,6 +970,33 @@ impl Error {
             Error::DeliveryNoteDeliveryNoteDepositDraftPending(e) => Some(&e.meta),
             Error::DeliveryNoteDeliveryNoteRecipientUnsubscribed(e) => Some(&e.meta),
             Error::DeliveryNoteDeliveryNoteLotBlocked(e) => Some(&e.meta),
+            Error::ExpenseExpenseAlreadyBooked(e) => Some(&e.meta),
+            Error::ExpenseExpenseRefused(e) => Some(&e.meta),
+            Error::ExpenseExpenseChanged(e) => Some(&e.meta),
+            Error::ExpenseExpenseAmountMismatch(e) => Some(&e.meta),
+            Error::ExpenseExpenseMissingTotal(e) => Some(&e.meta),
+            Error::ExpenseExpenseMissingEuroTotal(e) => Some(&e.meta),
+            Error::ExpenseExpenseReverseChargeWithVat(e) => Some(&e.meta),
+            Error::ExpenseExpenseVatJustificationMissing(e) => Some(&e.meta),
+            Error::ExpenseExpenseDuplicateEinvoice(e) => Some(&e.meta),
+            Error::ExpenseExpenseNotBookable(e) => Some(&e.meta),
+            Error::ExpenseExpenseReimbursed(e) => Some(&e.meta),
+            Error::ExpenseExpenseRetained(e) => Some(&e.meta),
+            Error::ExpenseExpenseDuplicate(e) => Some(&e.meta),
+            Error::ExpenseExpenseTypeNotAllowed(e) => Some(&e.meta),
+            Error::ExpenseExpenseNoDocument(e) => Some(&e.meta),
+            Error::ExpenseExpenseNotRotatable(e) => Some(&e.meta),
+            Error::ExpenseExpenseImageTooLarge(e) => Some(&e.meta),
+            Error::ExpenseExpenseSharedDemoAsset(e) => Some(&e.meta),
+            Error::ExpenseReimbursementPlanChanged(e) => Some(&e.meta),
+            Error::ExpenseReimbursementClaimantAccount(e) => Some(&e.meta),
+            Error::ExpenseReimbursementPayerAccount(e) => Some(&e.meta),
+            Error::ExpenseReimbursementBankMatched(e) => Some(&e.meta),
+            Error::ExpenseMileageTripClaimed(e) => Some(&e.meta),
+            Error::ExpenseMileageNothingToClaim(e) => Some(&e.meta),
+            Error::ExpenseMileageNothingToRegularize(e) => Some(&e.meta),
+            Error::ExpenseMileageChanged(e) => Some(&e.meta),
+            Error::ExpenseInboundMailDisabled(e) => Some(&e.meta),
             Error::JournalJournalNoteNotAuthor(e) => Some(&e.meta),
             Error::JournalJournalNoteEmpty(e) => Some(&e.meta),
             Error::JournalJournalNoteSourceDeleted(e) => Some(&e.meta),

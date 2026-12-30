@@ -653,6 +653,63 @@ object InvoiceFormat {
   implicit val encoder: Encoder[InvoiceFormat] = Encoder.encodeString.contramap(_.value)
 }
 
+/** Expenses of one of these statuses (repeat it for several): DRAFT, REVIEW, APPROVED, REFUSED.
+  *
+  * Open: a value this SDK does not know yet may arrive and is kept (`isKnown` is false), so match with a default case.
+  */
+final case class ExpenseStatus(value: String) {
+
+  /** Whether this SDK knows the value. */
+  def isKnown: Boolean = ExpenseStatus.values.contains(this)
+
+  override def toString: String = value
+}
+
+object ExpenseStatus {
+  val Draft: ExpenseStatus = ExpenseStatus("DRAFT")
+  val Review: ExpenseStatus = ExpenseStatus("REVIEW")
+  val Approved: ExpenseStatus = ExpenseStatus("APPROVED")
+  val Refused: ExpenseStatus = ExpenseStatus("REFUSED")
+
+  /** The values this SDK knows. */
+  val values: List[ExpenseStatus] = List(Draft, Review, Approved, Refused)
+
+  implicit val decoder: Decoder[ExpenseStatus] = Decoder.decodeString.map(ExpenseStatus(_))
+  implicit val encoder: Encoder[ExpenseStatus] = Encoder.encodeString.contramap(_.value)
+}
+
+/** -createdAt (the default, the newest first), createdAt, invoiceDate, dueDate, total or supplierName; with a leading -
+  * for descending. An expense without the value comes last in both directions; ties are broken by the expense's id.
+  *
+  * Open: a value this SDK does not know yet may arrive and is kept (`isKnown` is false), so match with a default case.
+  */
+final case class ExpenseSort(value: String) {
+
+  /** Whether this SDK knows the value. */
+  def isKnown: Boolean = ExpenseSort.values.contains(this)
+
+  override def toString: String = value
+}
+
+object ExpenseSort {
+  val CreatedAtDesc: ExpenseSort = ExpenseSort("-createdAt")
+  val CreatedAt: ExpenseSort = ExpenseSort("createdAt")
+  val InvoiceDateDesc: ExpenseSort = ExpenseSort("-invoiceDate")
+  val InvoiceDate: ExpenseSort = ExpenseSort("invoiceDate")
+  val DueDateDesc: ExpenseSort = ExpenseSort("-dueDate")
+  val DueDate: ExpenseSort = ExpenseSort("dueDate")
+  val TotalDesc: ExpenseSort = ExpenseSort("-total")
+  val Total: ExpenseSort = ExpenseSort("total")
+  val SupplierNameDesc: ExpenseSort = ExpenseSort("-supplierName")
+  val SupplierName: ExpenseSort = ExpenseSort("supplierName")
+
+  /** The values this SDK knows. */
+  val values: List[ExpenseSort] = List(CreatedAtDesc, CreatedAt, InvoiceDateDesc, InvoiceDate, DueDateDesc, DueDate, TotalDesc, Total, SupplierNameDesc, SupplierName)
+
+  implicit val decoder: Decoder[ExpenseSort] = Decoder.decodeString.map(ExpenseSort(_))
+  implicit val encoder: Encoder[ExpenseSort] = Encoder.encodeString.contramap(_.value)
+}
+
 /** E-invoices of one of these statuses (repeat it for several): RECEIVED, APPROVED, REFUSED….
   *
   * Open: a value this SDK does not know yet may arrive and is kept (`isKnown` is false), so match with a default case.

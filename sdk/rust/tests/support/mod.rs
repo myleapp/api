@@ -8,6 +8,7 @@
 
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::Duration;
@@ -190,11 +191,26 @@ struct State {
     handler: Handler,
 }
 
-/// The mock server; it stops with the test process.
+/// The mock server; it stops with the last clone of it: hundreds of tests in one process would otherwise keep as many
+/// listening sockets, and run out of file descriptors (`ulimit -n` is often 1024).
 #[derive(Clone)]
 pub struct MockServer {
     pub base_url: String,
     state: Arc<Mutex<State>>,
+    _listening: Arc<Listening>,
+}
+
+/// Closes the listening socket when dropped: the flag, then a connection that wakes the accepting thread.
+struct Listening {
+    address: std::net::SocketAddr,
+    stopped: Arc<AtomicBool>,
+}
+
+impl Drop for Listening {
+    fn drop(&mut self) {
+        self.stopped.store(true, Ordering::SeqCst);
+        let _ = TcpStream::connect(self.address);
+    }
 }
 
 /// The success fixture of the operation whose path template and method match the request (literal segments win
@@ -257,17 +273,23 @@ impl MockServer {
     /// A server answering with `handler(request, index of the request)`.
     pub fn with(handler: impl FnMut(&Received, usize) -> Reply + Send + 'static) -> Self {
         let listener = TcpListener::bind("127.0.0.1:0").expect("bind 127.0.0.1");
-        let base_url = format!("http://{}", listener.local_addr().unwrap());
+        let address = listener.local_addr().unwrap();
+        let base_url = format!("http://{address}");
+        let stopped = Arc::new(AtomicBool::new(false));
+        let stop = stopped.clone();
         let state = Arc::new(Mutex::new(State { received: Vec::new(), handler: Box::new(handler) }));
         let shared = state.clone();
         thread::spawn(move || {
             for stream in listener.incoming() {
+                if stop.load(Ordering::SeqCst) {
+                    break;
+                }
                 let Ok(stream) = stream else { continue };
                 let shared = shared.clone();
                 thread::spawn(move || serve(stream, &shared));
             }
         });
-        Self { base_url, state }
+        Self { base_url, state, _listening: Arc::new(Listening { address, stopped }) }
     }
 
     /// Replaces the handler.

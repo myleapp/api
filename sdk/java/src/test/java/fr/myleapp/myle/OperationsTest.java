@@ -91,7 +91,7 @@ class OperationsTest {
     /** The full signature of a method: its ids, its parameters object if any, then RequestOptions. */
     static Method primary(Object resource, String name, int ids) {
         return Arrays.stream(resource.getClass().getMethods())
-                .filter(m -> m.getName().equals(name))
+                .filter(m -> m.getName().equals(name) || m.getName().equals(name + "_"))
                 .filter(m -> m.getParameterCount() > ids
                         && m.getParameterTypes()[m.getParameterCount() - 1] == RequestOptions.class)
                 .max(Comparator.comparingInt(Method::getParameterCount))

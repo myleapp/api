@@ -96,6 +96,17 @@ import type {
   EinvoicingEinvoiceNotRetryableContext,
   EinvoicingIncomingEinvoiceNotAcceptedContext,
   EinvoicingRoutingAddressNotPublishedContext,
+  ExpenseExpenseAmountMismatchContext,
+  ExpenseExpenseDuplicateContext,
+  ExpenseExpenseDuplicateEinvoiceContext,
+  ExpenseExpenseNoDocumentContext,
+  ExpenseExpenseNotRotatableContext,
+  ExpenseExpenseRetainedContext,
+  ExpenseExpenseTypeNotAllowedContext,
+  ExpenseExpenseVatJustificationMissingContext,
+  ExpenseReimbursementClaimantAccountContext,
+  ExpenseReimbursementPayerAccountContext,
+  ExpenseReimbursementPlanChangedContext,
   JournalAttachmentFileTooLargeContext,
   JournalAttachmentNoTranscriptContext,
   JournalAttachmentNotAudioContext,
@@ -955,6 +966,253 @@ export class DeliveryNoteDeliveryNoteLotBlockedError extends ConflictError<'deli
 }
 
 /**
+ * `409 expenses.expense.already-booked`: The expense is approved: it was booked to the ledger and is no longer
+ * corrected, submitted again or re-read. Refuse it first (the entry is reversed), then correct it. Nothing was
+ * written.
+ */
+export class ExpenseExpenseAlreadyBookedError extends ConflictError<'expenses.expense.already-booked', EmptyContext> {
+  static readonly code = 'expenses.expense.already-booked';
+  static readonly status: number | null = 409;
+}
+
+/**
+ * `409 expenses.expense.refused`: The expense is refused: only a member who reviews the accounting reopens it (POST
+ * …/submit) before it is corrected, submitted or approved. Nothing was written.
+ */
+export class ExpenseExpenseRefusedError extends ConflictError<'expenses.expense.refused', EmptyContext> {
+  static readonly code = 'expenses.expense.refused';
+  static readonly status: number | null = 409;
+}
+
+/**
+ * `409 expenses.expense.changed`: The expense was approved, refused or rewritten by someone else while this write
+ * ran: read it again and retry. Nothing was written.
+ */
+export class ExpenseExpenseChangedError extends ConflictError<'expenses.expense.changed', EmptyContext> {
+  static readonly code = 'expenses.expense.changed';
+  static readonly status: number | null = 409;
+}
+
+/**
+ * `422 expenses.expense.amount-mismatch`: The subtotal plus the VAT lines does not give the total (a rounding of
+ * two cents is accepted): one of the three was misread or mistyped. Correct it first (PATCH). Nothing was written.
+ */
+export class ExpenseExpenseAmountMismatchError extends UnprocessableEntityError<'expenses.expense.amount-mismatch', ExpenseExpenseAmountMismatchContext> {
+  static readonly code = 'expenses.expense.amount-mismatch';
+  static readonly status: number | null = 422;
+}
+
+/**
+ * `422 expenses.expense.missing-total`: The expense has no total (including VAT): it cannot be booked. Nothing was
+ * written.
+ */
+export class ExpenseExpenseMissingTotalError extends UnprocessableEntityError<'expenses.expense.missing-total', EmptyContext> {
+  static readonly code = 'expenses.expense.missing-total';
+  static readonly status: number | null = 422;
+}
+
+/**
+ * `422 expenses.expense.missing-euro-total`: The expense is in a foreign currency and has no total in euros (the
+ * reference rate of its invoice date could not be read): send euroTotal, the amount the bank debited. Nothing was
+ * written.
+ */
+export class ExpenseExpenseMissingEuroTotalError extends UnprocessableEntityError<'expenses.expense.missing-euro-total', EmptyContext> {
+  static readonly code = 'expenses.expense.missing-euro-total';
+  static readonly status: number | null = 422;
+}
+
+/**
+ * `422 expenses.expense.reverse-charge-with-vat`: Under reverse charge the supplier invoiced no VAT, but the
+ * expense carries VAT lines: booking both would deduct the VAT and assess it again. Remove the lines or the reverse
+ * charge. Nothing was written.
+ */
+export class ExpenseExpenseReverseChargeWithVatError extends UnprocessableEntityError<'expenses.expense.reverse-charge-with-vat', EmptyContext> {
+  static readonly code = 'expenses.expense.reverse-charge-with-vat';
+  static readonly status: number | null = 422;
+}
+
+/**
+ * `422 expenses.expense.vat-justification-missing`: VAT is only deductible on an invoice that names the supplier's
+ * tax identity, details the VAT by rate and has a number (CGI art. 271): complete those, or send vatDeductible
+ * false. Nothing was written.
+ */
+export class ExpenseExpenseVatJustificationMissingError extends UnprocessableEntityError<'expenses.expense.vat-justification-missing', ExpenseExpenseVatJustificationMissingContext> {
+  static readonly code = 'expenses.expense.vat-justification-missing';
+  static readonly status: number | null = 422;
+}
+
+/**
+ * `409 expenses.expense.duplicate-einvoice`: The same supplier invoice was already received as an e-invoice:
+ * booking this expense too would deduct its VAT twice. Send force true to book it anyway. Nothing was written.
+ */
+export class ExpenseExpenseDuplicateEinvoiceError extends ConflictError<'expenses.expense.duplicate-einvoice', ExpenseExpenseDuplicateEinvoiceContext> {
+  static readonly code = 'expenses.expense.duplicate-einvoice';
+  static readonly status: number | null = 409;
+}
+
+/**
+ * `422 expenses.expense.not-bookable`: No ledger entry can be made from this expense as it stands. Nothing was
+ * written.
+ */
+export class ExpenseExpenseNotBookableError extends UnprocessableEntityError<'expenses.expense.not-bookable', EmptyContext> {
+  static readonly code = 'expenses.expense.not-bookable';
+  static readonly status: number | null = 422;
+}
+
+/**
+ * `409 expenses.expense.reimbursed`: The expense was reimbursed to its author: refusing it would leave the
+ * reimbursement's entry without its counterpart. Cancel the reimbursement first. Nothing was changed.
+ */
+export class ExpenseExpenseReimbursedError extends ConflictError<'expenses.expense.reimbursed', EmptyContext> {
+  static readonly code = 'expenses.expense.reimbursed';
+  static readonly status: number | null = 409;
+}
+
+/**
+ * `409 expenses.expense.retained`: The expense was booked to the ledger at some point, or a bank transaction is
+ * matched to it: it and its document back the books and are kept 10 years (L. 102 B LPF), so it is neither deleted
+ * nor is its document rotated. Nothing was changed.
+ */
+export class ExpenseExpenseRetainedError extends ConflictError<'expenses.expense.retained', ExpenseExpenseRetainedContext> {
+  static readonly code = 'expenses.expense.retained';
+  static readonly status: number | null = 409;
+}
+
+/**
+ * `409 expenses.expense.duplicate`: This supplier invoice was captured already (the same supplier and invoice
+ * number): for a document holding several invoices, every one was. Nothing was created.
+ */
+export class ExpenseExpenseDuplicateError extends ConflictError<'expenses.expense.duplicate', ExpenseExpenseDuplicateContext> {
+  static readonly code = 'expenses.expense.duplicate';
+  static readonly status: number | null = 409;
+}
+
+/**
+ * `415 expenses.expense.type-not-allowed`: Only a PDF or an image (a photo or a scan, not an SVG) is kept as a
+ * receipt. Nothing was stored.
+ */
+export class ExpenseExpenseTypeNotAllowedError extends UnsupportedMediaTypeError<'expenses.expense.type-not-allowed', ExpenseExpenseTypeNotAllowedContext> {
+  static readonly code = 'expenses.expense.type-not-allowed';
+  static readonly status: number | null = 415;
+}
+
+/**
+ * `404 expenses.expense.no-document`: The expense has no document (it was entered by hand).
+ */
+export class ExpenseExpenseNoDocumentError extends NotFoundError<'expenses.expense.no-document', ExpenseExpenseNoDocumentContext> {
+  static readonly code = 'expenses.expense.no-document';
+  static readonly status: number | null = 404;
+}
+
+/**
+ * `415 expenses.expense.not-rotatable`: Only a JPEG, PNG or WebP image can be rotated. Nothing was changed.
+ */
+export class ExpenseExpenseNotRotatableError extends UnsupportedMediaTypeError<'expenses.expense.not-rotatable', ExpenseExpenseNotRotatableContext> {
+  static readonly code = 'expenses.expense.not-rotatable';
+  static readonly status: number | null = 415;
+}
+
+/**
+ * `413 expenses.expense.image-too-large`: The image is too large to be rotated (its decoded size is bounded).
+ * Nothing was changed.
+ */
+export class ExpenseExpenseImageTooLargeError extends PayloadTooLargeError<'expenses.expense.image-too-large', EmptyContext> {
+  static readonly code = 'expenses.expense.image-too-large';
+  static readonly status: number | null = 413;
+}
+
+/**
+ * `409 expenses.expense.shared-demo-asset`: This receipt is shared by every demo organization: it is never
+ * rewritten. Nothing was changed.
+ */
+export class ExpenseExpenseSharedDemoAssetError extends ConflictError<'expenses.expense.shared-demo-asset', EmptyContext> {
+  static readonly code = 'expenses.expense.shared-demo-asset';
+  static readonly status: number | null = 409;
+}
+
+/**
+ * `409 expenses.reimbursement.plan-changed`: One or more of the expenses asked can no longer be reimbursed (not
+ * approved, not paid out of the author's pocket, reimbursed or paid already, with no amount, or unknown): a
+ * reimbursement is all or nothing. Read POST …/reimbursements/preview for the reason of each. Nothing was written.
+ */
+export class ExpenseReimbursementPlanChangedError extends ConflictError<'expenses.reimbursement.plan-changed', ExpenseReimbursementPlanChangedContext> {
+  static readonly code = 'expenses.reimbursement.plan-changed';
+  static readonly status: number | null = 409;
+}
+
+/**
+ * `422 expenses.reimbursement.claimant-account`: A transfer needs the person's IBAN, valid and in the SEPA area,
+ * and a well-formed BIC if there is one: set them with PATCH …/expenses/claimants/{userId} (or send method RECORDED
+ * if the payment was made already). Nothing was written.
+ */
+export class ExpenseReimbursementClaimantAccountError extends UnprocessableEntityError<'expenses.reimbursement.claimant-account', ExpenseReimbursementClaimantAccountContext> {
+  static readonly code = 'expenses.reimbursement.claimant-account';
+  static readonly status: number | null = 422;
+}
+
+/**
+ * `422 expenses.reimbursement.payer-account`: A transfer file needs the organization's own IBAN, valid, and a
+ * well-formed BIC if there is one: they are set in the organization's settings. Nothing was written.
+ */
+export class ExpenseReimbursementPayerAccountError extends UnprocessableEntityError<'expenses.reimbursement.payer-account', ExpenseReimbursementPayerAccountContext> {
+  static readonly code = 'expenses.reimbursement.payer-account';
+  static readonly status: number | null = 422;
+}
+
+/**
+ * `409 expenses.reimbursement.bank-matched`: A debit of the bank statement is matched to this reimbursement: undo
+ * that match first. Nothing was changed.
+ */
+export class ExpenseReimbursementBankMatchedError extends ConflictError<'expenses.reimbursement.bank-matched', EmptyContext> {
+  static readonly code = 'expenses.reimbursement.bank-matched';
+  static readonly status: number | null = 409;
+}
+
+/**
+ * `409 expenses.mileage.trip-claimed`: A claim (an expense that is not refused) holds this trip: it is no longer
+ * changed nor deleted. Refuse or delete the claim first. Nothing was changed.
+ */
+export class ExpenseMileageTripClaimedError extends ConflictError<'expenses.mileage.trip-claimed', EmptyContext> {
+  static readonly code = 'expenses.mileage.trip-claimed';
+  static readonly status: number | null = 409;
+}
+
+/**
+ * `409 expenses.mileage.nothing-to-claim`: No trip of the year up to that month is left to claim, or nothing more
+ * is due at the cumulated distance (regularize the year if trips changed). Nothing was written.
+ */
+export class ExpenseMileageNothingToClaimError extends ConflictError<'expenses.mileage.nothing-to-claim', EmptyContext> {
+  static readonly code = 'expenses.mileage.nothing-to-claim';
+  static readonly status: number | null = 409;
+}
+
+/**
+ * `409 expenses.mileage.nothing-to-regularize`: The year's claims already match the scale. Nothing was written.
+ */
+export class ExpenseMileageNothingToRegularizeError extends ConflictError<'expenses.mileage.nothing-to-regularize', EmptyContext> {
+  static readonly code = 'expenses.mileage.nothing-to-regularize';
+  static readonly status: number | null = 409;
+}
+
+/**
+ * `409 expenses.mileage.changed`: The trip was moved to another vehicle or deleted by someone else while this write
+ * ran: read it again and retry. Nothing was written.
+ */
+export class ExpenseMileageChangedError extends ConflictError<'expenses.mileage.changed', EmptyContext> {
+  static readonly code = 'expenses.mileage.changed';
+  static readonly status: number | null = 409;
+}
+
+/**
+ * `404 expenses.inbound-mail.disabled`: This environment has no deposit domain: there is no deposit mailbox to read
+ * or change.
+ */
+export class ExpenseInboundMailDisabledError extends NotFoundError<'expenses.inbound-mail.disabled', EmptyContext> {
+  static readonly code = 'expenses.inbound-mail.disabled';
+  static readonly status: number | null = 404;
+}
+
+/**
  * `403 journal.journal-note.not-author`: A journal note is edited and deleted by its author, by the member who
  * consigned it, and, for a deletion, by a member who manages the organization's roles. Nothing was written.
  */
@@ -1710,6 +1968,33 @@ export const ERROR_CLASSES: Readonly<Record<string, ErrorClass>> = {
   'delivery-notes.delivery-note.deposit-draft-pending': DeliveryNoteDeliveryNoteDepositDraftPendingError,
   'delivery-notes.delivery-note.recipient-unsubscribed': DeliveryNoteDeliveryNoteRecipientUnsubscribedError,
   'delivery-notes.delivery-note.lot-blocked': DeliveryNoteDeliveryNoteLotBlockedError,
+  'expenses.expense.already-booked': ExpenseExpenseAlreadyBookedError,
+  'expenses.expense.refused': ExpenseExpenseRefusedError,
+  'expenses.expense.changed': ExpenseExpenseChangedError,
+  'expenses.expense.amount-mismatch': ExpenseExpenseAmountMismatchError,
+  'expenses.expense.missing-total': ExpenseExpenseMissingTotalError,
+  'expenses.expense.missing-euro-total': ExpenseExpenseMissingEuroTotalError,
+  'expenses.expense.reverse-charge-with-vat': ExpenseExpenseReverseChargeWithVatError,
+  'expenses.expense.vat-justification-missing': ExpenseExpenseVatJustificationMissingError,
+  'expenses.expense.duplicate-einvoice': ExpenseExpenseDuplicateEinvoiceError,
+  'expenses.expense.not-bookable': ExpenseExpenseNotBookableError,
+  'expenses.expense.reimbursed': ExpenseExpenseReimbursedError,
+  'expenses.expense.retained': ExpenseExpenseRetainedError,
+  'expenses.expense.duplicate': ExpenseExpenseDuplicateError,
+  'expenses.expense.type-not-allowed': ExpenseExpenseTypeNotAllowedError,
+  'expenses.expense.no-document': ExpenseExpenseNoDocumentError,
+  'expenses.expense.not-rotatable': ExpenseExpenseNotRotatableError,
+  'expenses.expense.image-too-large': ExpenseExpenseImageTooLargeError,
+  'expenses.expense.shared-demo-asset': ExpenseExpenseSharedDemoAssetError,
+  'expenses.reimbursement.plan-changed': ExpenseReimbursementPlanChangedError,
+  'expenses.reimbursement.claimant-account': ExpenseReimbursementClaimantAccountError,
+  'expenses.reimbursement.payer-account': ExpenseReimbursementPayerAccountError,
+  'expenses.reimbursement.bank-matched': ExpenseReimbursementBankMatchedError,
+  'expenses.mileage.trip-claimed': ExpenseMileageTripClaimedError,
+  'expenses.mileage.nothing-to-claim': ExpenseMileageNothingToClaimError,
+  'expenses.mileage.nothing-to-regularize': ExpenseMileageNothingToRegularizeError,
+  'expenses.mileage.changed': ExpenseMileageChangedError,
+  'expenses.inbound-mail.disabled': ExpenseInboundMailDisabledError,
   'journal.journal-note.not-author': JournalJournalNoteNotAuthorError,
   'journal.journal-note.empty': JournalJournalNoteEmptyError,
   'journal.journal-note.source-deleted': JournalJournalNoteSourceDeletedError,
@@ -1879,6 +2164,33 @@ export type MyleErrorCode =
   | 'delivery-notes.delivery-note.deposit-draft-pending'
   | 'delivery-notes.delivery-note.recipient-unsubscribed'
   | 'delivery-notes.delivery-note.lot-blocked'
+  | 'expenses.expense.already-booked'
+  | 'expenses.expense.refused'
+  | 'expenses.expense.changed'
+  | 'expenses.expense.amount-mismatch'
+  | 'expenses.expense.missing-total'
+  | 'expenses.expense.missing-euro-total'
+  | 'expenses.expense.reverse-charge-with-vat'
+  | 'expenses.expense.vat-justification-missing'
+  | 'expenses.expense.duplicate-einvoice'
+  | 'expenses.expense.not-bookable'
+  | 'expenses.expense.reimbursed'
+  | 'expenses.expense.retained'
+  | 'expenses.expense.duplicate'
+  | 'expenses.expense.type-not-allowed'
+  | 'expenses.expense.no-document'
+  | 'expenses.expense.not-rotatable'
+  | 'expenses.expense.image-too-large'
+  | 'expenses.expense.shared-demo-asset'
+  | 'expenses.reimbursement.plan-changed'
+  | 'expenses.reimbursement.claimant-account'
+  | 'expenses.reimbursement.payer-account'
+  | 'expenses.reimbursement.bank-matched'
+  | 'expenses.mileage.trip-claimed'
+  | 'expenses.mileage.nothing-to-claim'
+  | 'expenses.mileage.nothing-to-regularize'
+  | 'expenses.mileage.changed'
+  | 'expenses.inbound-mail.disabled'
   | 'journal.journal-note.not-author'
   | 'journal.journal-note.empty'
   | 'journal.journal-note.source-deleted'
@@ -2047,6 +2359,33 @@ export type KnownMyleApiError =
   | DeliveryNoteDeliveryNoteDepositDraftPendingError
   | DeliveryNoteDeliveryNoteRecipientUnsubscribedError
   | DeliveryNoteDeliveryNoteLotBlockedError
+  | ExpenseExpenseAlreadyBookedError
+  | ExpenseExpenseRefusedError
+  | ExpenseExpenseChangedError
+  | ExpenseExpenseAmountMismatchError
+  | ExpenseExpenseMissingTotalError
+  | ExpenseExpenseMissingEuroTotalError
+  | ExpenseExpenseReverseChargeWithVatError
+  | ExpenseExpenseVatJustificationMissingError
+  | ExpenseExpenseDuplicateEinvoiceError
+  | ExpenseExpenseNotBookableError
+  | ExpenseExpenseReimbursedError
+  | ExpenseExpenseRetainedError
+  | ExpenseExpenseDuplicateError
+  | ExpenseExpenseTypeNotAllowedError
+  | ExpenseExpenseNoDocumentError
+  | ExpenseExpenseNotRotatableError
+  | ExpenseExpenseImageTooLargeError
+  | ExpenseExpenseSharedDemoAssetError
+  | ExpenseReimbursementPlanChangedError
+  | ExpenseReimbursementClaimantAccountError
+  | ExpenseReimbursementPayerAccountError
+  | ExpenseReimbursementBankMatchedError
+  | ExpenseMileageTripClaimedError
+  | ExpenseMileageNothingToClaimError
+  | ExpenseMileageNothingToRegularizeError
+  | ExpenseMileageChangedError
+  | ExpenseInboundMailDisabledError
   | JournalJournalNoteNotAuthorError
   | JournalJournalNoteEmptyError
   | JournalJournalNoteSourceDeletedError

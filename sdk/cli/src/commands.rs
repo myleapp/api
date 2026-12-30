@@ -6,7 +6,7 @@
 
 use clap::{ArgAction, Args, Subcommand};
 
-use crate::invoke::{CallArgs, FileOp, Invocation, Kind, Member, Op};
+use crate::invoke::{CallArgs, FileOp, Invocation, Kind, Member, Op, UploadOp};
 
 /// The contract date the commands were generated against (the SDK's `Myle-API-Version`).
 pub const API_VERSION: &str = "2026-11-21";
@@ -256,6 +256,54 @@ pub enum ResourceCommand {
     DeliveryModes {
         #[command(subcommand)]
         verb: DeliveryModesVerb,
+    },
+    /// The organization's expenses: supplier invoices and receipts, captured by hand or from a document, submitted, approved (booked to the ledger) or refused, with their documents
+    #[command(name = "expenses", subcommand_required = true, arg_required_else_help = true)]
+    Expenses {
+        #[command(subcommand)]
+        verb: ExpensesVerb,
+    },
+    /// The claimants of a expense
+    #[command(name = "expense-claimants", subcommand_required = true, arg_required_else_help = true)]
+    ExpenseClaimants {
+        #[command(subcommand)]
+        verb: ExpenseClaimantsVerb,
+    },
+    /// Paying the members back for the expenses they advanced: who claims what and how they are paid, a reimbursement previewed, made (one transfer per person, its pain.001 file) and cancelled, the monthly summary of a person, the company cards to choose « paid with »
+    #[command(name = "expense-reimbursements", subcommand_required = true, arg_required_else_help = true)]
+    ExpenseReimbursements {
+        #[command(subcommand)]
+        verb: ExpenseReimbursementsVerb,
+    },
+    /// The mileage allowances (indemnités kilométriques): a person's vehicles and business trips, the yearly scale applied to them, the month's claim and the year-end regularization, which end as expenses
+    #[command(name = "mileage", subcommand_required = true, arg_required_else_help = true)]
+    Mileage {
+        #[command(subcommand)]
+        verb: MileageVerb,
+    },
+    /// The vehicles of a mileage
+    #[command(name = "mileage-vehicles", subcommand_required = true, arg_required_else_help = true)]
+    MileageVehicles {
+        #[command(subcommand)]
+        verb: MileageVehiclesVerb,
+    },
+    /// The trips of a mileage
+    #[command(name = "mileage-trips", subcommand_required = true, arg_required_else_help = true)]
+    MileageTrips {
+        #[command(subcommand)]
+        verb: MileageTripsVerb,
+    },
+    /// The deposit mailbox: the e-mail address suppliers send their invoices to (a secret: anyone who knows it can post documents), the messages it received and what they gave, the senders it trusts
+    #[command(name = "inbound-mail", subcommand_required = true, arg_required_else_help = true)]
+    InboundMail {
+        #[command(subcommand)]
+        verb: InboundMailVerb,
+    },
+    /// The senders of a inbound mail
+    #[command(name = "inbound-mail-senders", subcommand_required = true, arg_required_else_help = true)]
+    InboundMailSenders {
+        #[command(subcommand)]
+        verb: InboundMailSendersVerb,
     },
     /// The journal notes
     #[command(name = "journal-notes", subcommand_required = true, arg_required_else_help = true)]
@@ -808,6 +856,15 @@ pub enum MyChatChannelMessageReactionsVerb {
 #[derive(Debug, Subcommand)]
 #[allow(clippy::large_enum_variant, clippy::enum_variant_names)]
 pub enum MyChatChannelAttachmentsVerb {
+    /// Upload a file to a channel
+    ///
+    /// Stores one file in a channel the caller is a member of, as multipart/form-data: a `file` part, and the optional fields `filename` and `ttlSeconds`. The file is kept unlinked: send it with a message by its id (chatAttachmentIds). An image's size is read, a file's type is detected from its content, and each type has its own ceiling (25 MB, 20 MB for a video). The storage quota is the organization's, shared by the discussions and the logbook. Nothing is uploaded to an archived channel. Send an Idempotency-Key to retry safely: the same file under the same key stores one attachment.
+    ///
+    /// POST /me/chat-channels/{chatChannelId}/attachments
+    ///
+    /// Sends a file as multipart/form-data: --file <path> (- for stdin), its media type guessed from the extension or given with --content-type; the other parts are flags
+    #[command(name = "upload-chat")]
+    UploadChat(MyChatChannelAttachmentsUploadChat),
     /// Cancel an upload
     ///
     /// Deletes an upload that no message sent yet, and its file, so that its bytes stop counting against the storage quota. Only the member who uploaded it may; an attachment a message sent is never deleted here (it goes with its message), and answers 404 like one that does not exist.
@@ -1896,6 +1953,354 @@ pub enum DeliveryModesVerb {
     Retrieve(DeliveryModesRetrieve),
 }
 
+/// The operations of `myle expenses`.
+#[derive(Debug, Subcommand)]
+#[allow(clippy::large_enum_variant, clippy::enum_variant_names)]
+pub enum ExpensesVerb {
+    /// List the cards an expense can be paid with
+    ///
+    /// Returns the organization's active company cards, the choices of an expense's « paid with » (its bankCardId, with paymentMethod CARD); mine tells the ones the caller holds. All at once: nextCursor is never present.
+    ///
+    /// GET /organizations/{id}/expenses/paid-with-options · requires one of EXPENSES_SUBMIT, ACCOUNTING_VIEW, ACCOUNTING_MANAGE
+    #[command(name = "list-paid-with-options")]
+    ListPaidWithOptions(ExpensesListPaidWithOptions),
+    /// List the expenses
+    ///
+    /// Returns the organization's expenses the caller can see, filtered and sorted, one page at a time. A member holding EXPENSES_SUBMIT alone sees the expenses they made; ACCOUNTING_VIEW and ACCOUNTING_MANAGE see all of them. The counters of a screen's chips are this list with status and includeTotal=true.
+    ///
+    /// GET /organizations/{id}/expenses · requires one of EXPENSES_SUBMIT, ACCOUNTING_VIEW, ACCOUNTING_MANAGE
+    #[command(name = "list")]
+    List(ExpensesList),
+    /// Create an expense
+    ///
+    /// Records an expense typed by hand (a lost receipt, a purchase without a document), as a DRAFT made of the fields sent, all optional. SIREN, SIRET and VAT number are checked, VAT rates must be French legal rates, the account an account of the organization, the card one of its cards; the euro total of a foreign-currency expense is read from the ECB reference rate of the invoice date unless sent. Submit it with POST …/submit when it is complete. A supplier invoice number captured before for the same supplier is a 409. Send an Idempotency-Key to retry safely.
+    ///
+    /// POST /organizations/{id}/expenses · requires one of EXPENSES_SUBMIT, ACCOUNTING_MANAGE
+    #[command(name = "create")]
+    Create(ExpensesCreate),
+    /// Make expenses from a document
+    ///
+    /// Sends a supplier invoice or a receipt as multipart/form-data (`file`, and optionally `filename` and `importId`): the document is stored privately, read (the invoice's own data when it is a Factur-X, else its text layer, else OCR for a photo) and a DRAFT made around it, its supplier's learned defaults applied. A PDF that holds several invoices (a marketplace's recap, one per seller) makes one expense per invoice, each with its own pages as its document, all of one import, in the order of the pages; an invoice captured before is not made again and is listed in skippedDuplicates, and when every one was, the answer is 409 expenses.expense.duplicate. Only a PDF or an image (not an SVG), 15 MB at most. Send an Idempotency-Key to retry safely: the same file under the same key makes its expenses once.
+    ///
+    /// POST /organizations/{id}/expenses/import · requires one of EXPENSES_SUBMIT, ACCOUNTING_MANAGE
+    ///
+    /// Sends a file as multipart/form-data: --file <path> (- for stdin), its media type guessed from the extension or given with --content-type; the other parts are flags
+    #[command(name = "import")]
+    Import(ExpensesImport),
+    /// List the supplier suggestions of the expense form
+    ///
+    /// Returns the suppliers a form can suggest: the registry learned from approved expenses merged with every supplier typed on an expense, most used first, at most 50, narrowed by q (accents and case ignored). Visible as the list is: a caller who sees only their own expenses gets the suppliers of those, without defaults nor counts. All at once: nextCursor is never present.
+    ///
+    /// GET /organizations/{id}/expenses/supplier-suggestions · requires one of EXPENSES_SUBMIT, ACCOUNTING_VIEW, ACCOUNTING_MANAGE
+    #[command(name = "list-supplier-suggestions")]
+    ListSupplierSuggestions(ExpensesListSupplierSuggestions),
+    /// Get an expense
+    ///
+    /// Returns an expense the caller can see; another member's (for a caller who sees only their own), unknown or another organization's is a 404.
+    ///
+    /// GET /organizations/{id}/expenses/{expenseId} · requires one of EXPENSES_SUBMIT, ACCOUNTING_VIEW, ACCOUNTING_MANAGE
+    #[command(name = "retrieve")]
+    Retrieve(ExpensesRetrieve),
+    /// Delete an expense
+    ///
+    /// Deletes an expense that was never booked and its stored document, by the member who made it or by one who reviews the accounting: never one that was booked to the ledger at some point (even if it was refused since: its entries cite it) nor one a bank transaction is matched to, which are kept 10 years (409 expenses.expense.retained). With If-Match, refused (412) if the expense changed since it was read.
+    ///
+    /// DELETE /organizations/{id}/expenses/{expenseId} · requires one of EXPENSES_SUBMIT, ACCOUNTING_MANAGE
+    #[command(name = "delete")]
+    Delete(ExpensesDelete),
+    /// Correct an expense
+    ///
+    /// Changes the members sent (a JSON merge patch) of an expense that is not approved, by the member who made it or by one who reviews the accounting (a refused expense is corrected by the latter only). The same checks as the creation. A patch that changes nothing writes nothing, its ETag stays. The status moves through POST …/submit, …/approve and …/refuse. With If-Match, refused (412) if the expense changed since it was read.
+    ///
+    /// PATCH /organizations/{id}/expenses/{expenseId} · requires one of EXPENSES_SUBMIT, ACCOUNTING_MANAGE
+    #[command(name = "update")]
+    Update(ExpensesUpdate),
+    /// Get an expense's neighbors in the list
+    ///
+    /// Returns the expenses right before and right after this one in the list read with the same filters and sort (the list's query parameters, without limit, cursor and includeTotal): next is the first expense of the page that follows a page ending on this one, previous the one before it in that order. Each is null at an end of the list, and both are null when the filters leave the expense out of it. The expense must be one the caller can see (404 otherwise).
+    ///
+    /// GET /organizations/{id}/expenses/{expenseId}/neighbors · requires one of EXPENSES_SUBMIT, ACCOUNTING_VIEW, ACCOUNTING_MANAGE
+    #[command(name = "get-neighbors")]
+    GetNeighbors(ExpensesGetNeighbors),
+    /// Submit an expense for review
+    ///
+    /// Moves a DRAFT to REVIEW, for the validators: the amounts are checked first (the subtotal plus the VAT lines must give the total, a rounding of two cents accepted: 422 expenses.expense.amount-mismatch). A member who reviews the accounting also reopens a REFUSED expense this way (its refusal reason is cleared); the author of a refused one cannot (409). Submitting what is in REVIEW already writes nothing. With If-Match, refused (412) if the expense changed since it was read. Send an Idempotency-Key to retry safely.
+    ///
+    /// POST /organizations/{id}/expenses/{expenseId}/submit · requires one of EXPENSES_SUBMIT, ACCOUNTING_MANAGE
+    #[command(name = "submit")]
+    Submit(ExpensesSubmit),
+    /// Approve an expense: book it to the ledger
+    ///
+    /// Books the expense to the purchases journal (the charge, the deductible VAT per rate, the supplier's or the employee's account), then marks it APPROVED, in one transaction: the supplier's defaults are learned, its file is found or made, and the payment leg of a bank transaction matched to it before is booked and lettered. Two approvals at the same time book once (the second is 409 expenses.expense.already-booked). Refused when it cannot be booked as it stands (a total missing, amounts that do not add up, VAT lines under a reverse charge, a deduction that lacks its justification, the same invoice already received as an e-invoice unless force is true). Requires ACCOUNTING_MANAGE. With If-Match, refused (412) if the expense changed since it was read. Send an Idempotency-Key to retry safely.
+    ///
+    /// POST /organizations/{id}/expenses/{expenseId}/approve · requires ACCOUNTING_MANAGE
+    #[command(name = "approve")]
+    Approve(ExpensesApprove),
+    /// Refuse an expense
+    ///
+    /// Marks the expense REFUSED, with the reason its author reads back. An approved expense is reversed in the ledger (an entry that cancels the booking: nothing is erased) in the same transaction. Refusing a refused expense answers it as it is and writes nothing. Not an expense that was reimbursed (409): cancel the reimbursement first. Requires ACCOUNTING_MANAGE. With If-Match, refused (412) if the expense changed since it was read. Send an Idempotency-Key to retry safely.
+    ///
+    /// POST /organizations/{id}/expenses/{expenseId}/refuse · requires ACCOUNTING_MANAGE
+    #[command(name = "refuse")]
+    Refuse(ExpensesRefuse),
+    /// Read an expense's document again
+    ///
+    /// Runs the extraction chain again on the stored document (the invoice's own data, its text layer, OCR for a photo) and rewrites the fields it reads, the euro total of a foreign-currency expense included: what was typed since is overwritten. Not an approved expense (409). A photo the analysis could not read leaves extraction.status FAILED. Requires ACCOUNTING_MANAGE. Send an Idempotency-Key to retry safely.
+    ///
+    /// POST /organizations/{id}/expenses/{expenseId}/reextract · requires ACCOUNTING_MANAGE
+    #[command(name = "reextract")]
+    Reextract(ExpensesReextract),
+    /// Download an expense's document
+    ///
+    /// Returns the stored document (a PDF, a photo or a scan) of an expense the caller can see. The bucket is private: the bytes only leave through this operation, with the headers that keep them safe (a type that could run in a browser is served as application/octet-stream, always nosniff, a sandbox, the file name sanitized). With width, an image is served as a JPEG at most that wide (clamped to 64..2048 pixels), for a thumbnail. 404 expenses.expense.no-document for an expense typed by hand.
+    ///
+    /// GET /organizations/{id}/expenses/{expenseId}/document · requires one of EXPENSES_SUBMIT, ACCOUNTING_VIEW, ACCOUNTING_MANAGE
+    ///
+    /// Answers a file only: --format file -o <file> (application/octet-stream); -o - for stdout
+    #[command(name = "get-document")]
+    GetDocument(ExpensesGetDocument),
+    /// Rotate the photo of a receipt
+    ///
+    /// Rotates the photo (a JPEG, PNG or WebP image) of an expense clockwise by 1 to 3 quarter turns: the rewritten image replaces the original under a new version (document.version changes), the old file is deleted. By the member who made the expense or one who reviews the accounting; never on an accounting piece: an approved expense, one that was booked at some point or matched to a bank transaction keeps its receipt as it was received (409 expenses.expense.retained). With If-Match, refused (412) if the expense changed since it was read. Send an Idempotency-Key to retry safely.
+    ///
+    /// POST /organizations/{id}/expenses/{expenseId}/document/rotate · requires one of EXPENSES_SUBMIT, ACCOUNTING_MANAGE
+    #[command(name = "rotate-document")]
+    RotateDocument(ExpensesRotateDocument),
+}
+
+/// The operations of `myle expense-claimants`.
+#[derive(Debug, Subcommand)]
+#[allow(clippy::large_enum_variant, clippy::enum_variant_names)]
+pub enum ExpenseClaimantsVerb {
+    /// List the people who claim expenses
+    ///
+    /// Returns the people who have approved expenses to be reimbursed, and those already set up (account kind, IBAN), by name: who is owed what, and whether a transfer to them can be made. Requires ACCOUNTING_VIEW or ACCOUNTING_MANAGE. All at once: nextCursor is never present.
+    ///
+    /// GET /organizations/{id}/expenses/claimants · requires one of ACCOUNTING_VIEW, ACCOUNTING_MANAGE
+    #[command(name = "list")]
+    List(ExpenseClaimantsList),
+    /// Get a claimant
+    ///
+    /// Returns a member who claims expenses (or any person with expenses to reimburse), with its ETag. Requires ACCOUNTING_VIEW or ACCOUNTING_MANAGE; a person who is none of the organization's is a 404.
+    ///
+    /// GET /organizations/{id}/expenses/claimants/{userId} · requires one of ACCOUNTING_VIEW, ACCOUNTING_MANAGE
+    #[command(name = "retrieve")]
+    Retrieve(ExpenseClaimantsRetrieve),
+    /// Set a claimant up
+    ///
+    /// Changes the account kind, the IBAN and the BIC of a person's reimbursement transfers (a JSON merge patch). The IBAN is checked (key, SEPA area), normalized, never shown back (only its last four characters) and masked in the audit trail. A patch that changes nothing writes nothing, its ETag stays. Requires ACCOUNTING_MANAGE. With If-Match, refused (412) if the claimant changed since it was read.
+    ///
+    /// PATCH /organizations/{id}/expenses/claimants/{userId} · requires ACCOUNTING_MANAGE
+    #[command(name = "update")]
+    Update(ExpenseClaimantsUpdate),
+    /// Download a person's monthly summary
+    ///
+    /// Returns a PDF: what the person advanced in the month (their expenses paid out of their pocket, mileage allowances included), where each one stands, what was reimbursed and what is still due: the page one signs or attaches to the payroll. A member without ACCOUNTING_VIEW or ACCOUNTING_MANAGE reads their own only: another person's is a 404.
+    ///
+    /// GET /organizations/{id}/expenses/claimants/{userId}/summary · requires one of EXPENSES_SUBMIT, ACCOUNTING_VIEW, ACCOUNTING_MANAGE
+    ///
+    /// Answers a file only: --format pdf -o <file> (application/pdf); -o - for stdout
+    #[command(name = "get-summary")]
+    GetSummary(ExpenseClaimantsGetSummary),
+}
+
+/// The operations of `myle expense-reimbursements`.
+#[derive(Debug, Subcommand)]
+#[allow(clippy::large_enum_variant, clippy::enum_variant_names)]
+pub enum ExpenseReimbursementsVerb {
+    /// Preview a reimbursement
+    ///
+    /// Says what reimbursing these expenses would do, exactly as the creation would decide it, and writes nothing: the people to pay (one transfer each, the expenses of each, the total, what stops a transfer: a missing IBAN), the expenses that would be left out and why, the day of the payment and the bank account that pays. Requires ACCOUNTING_MANAGE. Send an Idempotency-Key to retry safely.
+    ///
+    /// POST /organizations/{id}/expenses/reimbursements/preview · requires ACCOUNTING_MANAGE
+    #[command(name = "preview")]
+    Preview(ExpenseReimbursementsPreview),
+    /// List the reimbursements
+    ///
+    /// Returns the organization's reimbursements, the latest first (day of payment, then creation), one page at a time. ACCOUNTING_VIEW and ACCOUNTING_MANAGE see all of them; a member holding EXPENSES_SUBMIT alone sees their own.
+    ///
+    /// GET /organizations/{id}/expenses/reimbursements · requires one of EXPENSES_SUBMIT, ACCOUNTING_VIEW, ACCOUNTING_MANAGE
+    #[command(name = "list")]
+    List(ExpenseReimbursementsList),
+    /// Reimburse expenses
+    ///
+    /// Pays back approved expenses paid out of their authors' pockets, one reimbursement per person, all or nothing and in one transaction: each expense is settled (reimbursementId, paidAt), the entry is booked (the person's account 421 or 455 against the bank, dated the day of the payment) and lettered, and a TRANSFER answers the pain.001 file to submit to the bank (Myle sends no transfer itself). If one expense no longer qualifies the answer is 409 and nothing is written (preview first). Two reimbursements of the same expense at the same time settle it once. The file is only in this answer: a client that lost it retries with the same Idempotency-Key, which answers it again for 24 hours (then cancel and make the reimbursement anew). Requires ACCOUNTING_MANAGE. Send an Idempotency-Key to retry safely.
+    ///
+    /// POST /organizations/{id}/expenses/reimbursements · requires ACCOUNTING_MANAGE
+    #[command(name = "create")]
+    Create(ExpenseReimbursementsCreate),
+    /// Get a reimbursement
+    ///
+    /// Returns a reimbursement the caller can see, with its ETag; another member's (for a caller who sees only their own), unknown or another organization's is a 404.
+    ///
+    /// GET /organizations/{id}/expenses/reimbursements/{expenseReimbursementId} · requires one of EXPENSES_SUBMIT, ACCOUNTING_VIEW, ACCOUNTING_MANAGE
+    #[command(name = "retrieve")]
+    Retrieve(ExpenseReimbursementsRetrieve),
+    /// Cancel a reimbursement
+    ///
+    /// Cancels a reimbursement the bank statement has not matched: its ledger entry is reversed (nothing is erased), its expenses are owed again and can be reimbursed anew. A cancelled reimbursement answered as it is, writing nothing. Never one a bank debit is matched to (409): undo the match first. Requires ACCOUNTING_MANAGE. With If-Match, refused (412) if the reimbursement changed since it was read. Send an Idempotency-Key to retry safely.
+    ///
+    /// POST /organizations/{id}/expenses/reimbursements/{expenseReimbursementId}/cancel · requires ACCOUNTING_MANAGE
+    #[command(name = "cancel")]
+    Cancel(ExpenseReimbursementsCancel),
+}
+
+/// The operations of `myle mileage`.
+#[derive(Debug, Subcommand)]
+#[allow(clippy::large_enum_variant, clippy::enum_variant_names)]
+pub enum MileageVerb {
+    /// Get a person's year of allowances
+    ///
+    /// Computes a person's year: the scale applied (the official one of the year, or the last known while it is awaited: provisional), per vehicle the km, the allowance due at the cumulated distance (the band is read on the year's total, never a trip's or a month's), what was claimed and what remains, per month. The caller's by default; another person's with userId needs ACCOUNTING_VIEW or ACCOUNTING_MANAGE (404 otherwise).
+    ///
+    /// GET /organizations/{id}/mileage/summary · requires one of EXPENSES_SUBMIT, ACCOUNTING_VIEW, ACCOUNTING_MANAGE
+    #[command(name = "get-summary")]
+    GetSummary(MileageGetSummary),
+    /// Claim a month's allowance
+    ///
+    /// Makes the expense of a month for a vehicle: the trips of the year up to the end of the month that no claim holds yet, claimed at « allowance due at the cumulated km − already claimed this year » (so a month's note carries the change of band on its own). The expense (supplier « Indemnités kilométriques », personal money, account 625100, no VAT, no document: the trip sheet) is a draft, or in review with submit; the trips are held by it until it is refused or deleted. Two claims at the same time never share a trip. 409 expenses.mileage.nothing-to-claim when nothing is left. Send an Idempotency-Key to retry safely.
+    ///
+    /// POST /organizations/{id}/mileage/claims · requires one of EXPENSES_SUBMIT, ACCOUNTING_MANAGE
+    #[command(name = "create-claim")]
+    CreateClaim(MileageCreateClaim),
+    /// Regularize a year's allowances
+    ///
+    /// Makes the year-end adjustment for a vehicle: the allowance of the whole year as it is now (trips, fiscal power and the scale as they stand) minus everything claimed. Positive, a complement is owed; negative, a refund to take back. The expense is submitted for review at once, and counts as claimed. 409 expenses.mileage.nothing-to-regularize when the year's claims already match the scale. Send an Idempotency-Key to retry safely.
+    ///
+    /// POST /organizations/{id}/mileage/regularizations · requires one of EXPENSES_SUBMIT, ACCOUNTING_MANAGE
+    #[command(name = "create-regularization")]
+    CreateRegularization(MileageCreateRegularization),
+}
+
+/// The operations of `myle mileage-vehicles`.
+#[derive(Debug, Subcommand)]
+#[allow(clippy::large_enum_variant, clippy::enum_variant_names)]
+pub enum MileageVehiclesVerb {
+    /// List the vehicles
+    ///
+    /// Returns a person's vehicles, the active ones first: the caller's by default, another person's with userId for ACCOUNTING_VIEW or ACCOUNTING_MANAGE (without them the list is empty). All at once: nextCursor is never present.
+    ///
+    /// GET /organizations/{id}/mileage/vehicles · requires one of EXPENSES_SUBMIT, ACCOUNTING_VIEW, ACCOUNTING_MANAGE
+    #[command(name = "list")]
+    List(MileageVehiclesList),
+    /// Register a vehicle
+    ///
+    /// Registers a vehicle for the caller, or for another member with ACCOUNTING_MANAGE (userId). Its fiscal power decides the scale its trips are paid at. Send an Idempotency-Key to retry safely.
+    ///
+    /// POST /organizations/{id}/mileage/vehicles · requires one of EXPENSES_SUBMIT, ACCOUNTING_MANAGE
+    #[command(name = "create")]
+    Create(MileageVehiclesCreate),
+    /// Get a vehicle
+    ///
+    /// Returns a vehicle the caller can see (their own, or anyone's with ACCOUNTING_VIEW or ACCOUNTING_MANAGE), with its ETag; another person's, unknown or another organization's is a 404.
+    ///
+    /// GET /organizations/{id}/mileage/vehicles/{mileageVehicleId} · requires one of EXPENSES_SUBMIT, ACCOUNTING_VIEW, ACCOUNTING_MANAGE
+    #[command(name = "retrieve")]
+    Retrieve(MileageVehiclesRetrieve),
+    /// Change a vehicle
+    ///
+    /// Changes the members sent (a JSON merge patch) of the caller's vehicle, or anyone's with ACCOUNTING_MANAGE. archived true archives it, false brings it back. A patch that changes nothing writes nothing, its ETag stays. Trips already claimed keep their allowance as it was claimed: a changed fiscal power shows in the next regularization. With If-Match, refused (412) if the vehicle changed since it was read.
+    ///
+    /// PATCH /organizations/{id}/mileage/vehicles/{mileageVehicleId} · requires one of EXPENSES_SUBMIT, ACCOUNTING_MANAGE
+    #[command(name = "update")]
+    Update(MileageVehiclesUpdate),
+}
+
+/// The operations of `myle mileage-trips`.
+#[derive(Debug, Subcommand)]
+#[allow(clippy::large_enum_variant, clippy::enum_variant_names)]
+pub enum MileageTripsVerb {
+    /// List the trips
+    ///
+    /// Returns a person's trips of a year or of one month of it, by date: the caller's by default, another person's with userId for ACCOUNTING_VIEW or ACCOUNTING_MANAGE (without them the list is empty). All at once: nextCursor is never present.
+    ///
+    /// GET /organizations/{id}/mileage/trips · requires one of EXPENSES_SUBMIT, ACCOUNTING_VIEW, ACCOUNTING_MANAGE
+    #[command(name = "list")]
+    List(MileageTripsList),
+    /// Record a trip
+    ///
+    /// Records a business trip of the person of the vehicle: the caller's own, or anyone's with ACCOUNTING_MANAGE. The places and the business reason are required, the distance (one way) is above 0 and under 10 000 km, the day is not in the future, the vehicle is not archived. Send an Idempotency-Key to retry safely.
+    ///
+    /// POST /organizations/{id}/mileage/trips · requires one of EXPENSES_SUBMIT, ACCOUNTING_MANAGE
+    #[command(name = "create")]
+    Create(MileageTripsCreate),
+    /// Get a trip
+    ///
+    /// Returns a trip the caller can see (their own, or anyone's with ACCOUNTING_VIEW or ACCOUNTING_MANAGE), with its ETag; another person's, unknown or another organization's is a 404.
+    ///
+    /// GET /organizations/{id}/mileage/trips/{mileageTripId} · requires one of EXPENSES_SUBMIT, ACCOUNTING_VIEW, ACCOUNTING_MANAGE
+    #[command(name = "retrieve")]
+    Retrieve(MileageTripsRetrieve),
+    /// Delete a trip
+    ///
+    /// Deletes a trip no claim holds (409 expenses.mileage.trip-claimed otherwise). With If-Match, refused (412) if the trip changed since it was read.
+    ///
+    /// DELETE /organizations/{id}/mileage/trips/{mileageTripId} · requires one of EXPENSES_SUBMIT, ACCOUNTING_MANAGE
+    #[command(name = "delete")]
+    Delete(MileageTripsDelete),
+    /// Correct a trip
+    ///
+    /// Changes the members sent (a JSON merge patch) of a trip no claim holds (409 expenses.mileage.trip-claimed: refuse or delete the claim first), with the same checks as the creation. A patch that changes nothing writes nothing, its ETag stays. With If-Match, refused (412) if the trip changed since it was read.
+    ///
+    /// PATCH /organizations/{id}/mileage/trips/{mileageTripId} · requires one of EXPENSES_SUBMIT, ACCOUNTING_MANAGE
+    #[command(name = "update")]
+    Update(MileageTripsUpdate),
+}
+
+/// The operations of `myle inbound-mail`.
+#[derive(Debug, Subcommand)]
+#[allow(clippy::large_enum_variant, clippy::enum_variant_names)]
+pub enum InboundMailVerb {
+    /// Get the deposit mailbox
+    ///
+    /// Returns the deposit address: the address the organization's suppliers and members e-mail their invoices to, an expense being made of each attachment. address is null until POST …/regenerate made it: a read never creates it. The address is a secret (anyone who knows it can post documents): it is shown to EXPENSES_SUBMIT and ACCOUNTING_MANAGE only, and never logged. 404 expenses.inbound-mail.disabled where the environment has no deposit domain.
+    ///
+    /// GET /organizations/{id}/inbound-mail · requires one of EXPENSES_SUBMIT, ACCOUNTING_MANAGE
+    #[command(name = "retrieve")]
+    Retrieve(InboundMailRetrieve),
+    /// Make or replace the deposit address
+    ///
+    /// Makes the deposit address the first time, and replaces it afterwards: THE OLD ADDRESS STOPS BEING ACCEPTED AT ONCE (mail sent to it is refused), so every supplier that has it must be told the new one. Do it when the address leaked. Two replacements at the same time follow each other. With If-Match, refused (412) if the active address is no longer the one that was read. Send an Idempotency-Key to retry safely.
+    ///
+    /// POST /organizations/{id}/inbound-mail/regenerate · requires one of EXPENSES_SUBMIT, ACCOUNTING_MANAGE
+    #[command(name = "regenerate-address")]
+    RegenerateAddress(InboundMailRegenerateAddress),
+    /// List the messages received
+    ///
+    /// Returns the latest messages received at the deposit address, the newest first, and what each gave. A member who sees only the expenses they made sees only those among what a message gave. At most limit messages, no cursor: nextCursor is never present.
+    ///
+    /// GET /organizations/{id}/inbound-mail/messages · requires one of EXPENSES_SUBMIT, ACCOUNTING_MANAGE
+    #[command(name = "list-messages")]
+    ListMessages(InboundMailListMessages),
+}
+
+/// The operations of `myle inbound-mail-senders`.
+#[derive(Debug, Subcommand)]
+#[allow(clippy::large_enum_variant, clippy::enum_variant_names)]
+pub enum InboundMailSendersVerb {
+    /// List the trusted senders
+    ///
+    /// Returns the senders whose mail the deposit mailbox trusts, the last to have written first. All at once: nextCursor is never present.
+    ///
+    /// GET /organizations/{id}/inbound-mail/senders · requires one of EXPENSES_SUBMIT, ACCOUNTING_MANAGE
+    #[command(name = "list")]
+    List(InboundMailSendersList),
+    /// Trust a sender
+    ///
+    /// Trusts a sender (what it sent that was « to check » because it was unknown stops being so, and the note Myle wrote on its expenses goes). Trusting a sender that is already trusted answers it again and writes nothing for the sender. Send an Idempotency-Key to retry safely.
+    ///
+    /// POST /organizations/{id}/inbound-mail/senders · requires one of EXPENSES_SUBMIT, ACCOUNTING_MANAGE
+    #[command(name = "create")]
+    Create(InboundMailSendersCreate),
+    /// Forget a sender
+    ///
+    /// Stops trusting a sender: what it sends from now on is « to check » again.
+    ///
+    /// DELETE /organizations/{id}/inbound-mail/senders/{inboundMailSenderId} · requires one of EXPENSES_SUBMIT, ACCOUNTING_MANAGE
+    #[command(name = "delete")]
+    Delete(InboundMailSendersDelete),
+}
+
 /// The operations of `myle journal-notes`.
 #[derive(Debug, Subcommand)]
 #[allow(clippy::large_enum_variant, clippy::enum_variant_names)]
@@ -2363,6 +2768,15 @@ pub enum VatDeclarationsVerb {
 #[derive(Debug, Subcommand)]
 #[allow(clippy::large_enum_variant, clippy::enum_variant_names)]
 pub enum JournalAttachmentsVerb {
+    /// Upload a file to the logbook
+    ///
+    /// Stores one file, as multipart/form-data: a `file` part, and the optional fields `filename` and `ttlSeconds`. The file is kept unlinked: send it with a note by its id. An image's size is read, a file's type is detected from its content, and each type has its own ceiling (25 MB, 20 MB for a video). The storage quota is the organization's, shared by the discussions and the logbook. Send an Idempotency-Key to retry safely: the same file under the same key stores one attachment.
+    ///
+    /// POST /organizations/{id}/journal-attachments · requires JOURNAL_ACCESS
+    ///
+    /// Sends a file as multipart/form-data: --file <path> (- for stdin), its media type guessed from the extension or given with --content-type; the other parts are flags
+    #[command(name = "upload")]
+    Upload(JournalAttachmentsUpload),
     /// Cancel an upload
     ///
     /// Deletes an upload that no note sent yet, and its file, so that its bytes stop counting against the storage quota. Only the member who uploaded it may; an attachment a note sent is never deleted here (it goes with its note), and answers 404 like one that does not exist.
@@ -4061,6 +4475,43 @@ impl MyChatChannelMessageReactionsRemoveChatMessage {
 }
 
 #[derive(Debug, Args)]
+pub struct MyChatChannelAttachmentsUploadChat {
+    /// The chatChannel's id (chatChannel_<uuid>)
+    #[arg(value_name = "CHAT_CHANNEL_ID")]
+    pub chat_channel_id: String,
+    /// Required. The file to send: a path, or - for stdin (The file. Its type is detected from its content, not only from the Content-Type of the part)
+    #[arg(long = "file", value_name = "PATH", required = true)]
+    pub file: String,
+    /// The media type of the file, when its extension does not tell (default: guessed from it, else application/octet-stream)
+    #[arg(long = "content-type", value_name = "TYPE")]
+    pub file_content_type: Option<String>,
+    /// The name to keep, as the client knows it. A client that percent-escapes the name of a part (React Native) sends the real one here; absent, the part's own file name is used
+    #[arg(long = "filename", value_name = "FILENAME")]
+    pub filename: Option<String>,
+    /// Makes the attachment ephemeral: its file is deleted this many seconds after the message that sends it is created, clamped to 60 seconds..90 days. Absent: kept for good
+    #[arg(long = "ttl-seconds", value_name = "TTL_SECONDS")]
+    pub ttl_seconds: Option<i64>,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl MyChatChannelAttachmentsUploadChat {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[48], self.call);
+        inv.ids.push(("chatChannelId", self.chat_channel_id));
+        inv.file = Some(self.file);
+        inv.file_content_type = self.file_content_type;
+        if let Some(value) = self.filename {
+            inv.form("filename", serde_json::json!(value));
+        }
+        if let Some(value) = self.ttl_seconds {
+            inv.form("ttlSeconds", serde_json::json!(value));
+        }
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
 pub struct MyChatChannelAttachmentsDeleteChat {
     /// The chatChannel's id (chatChannel_<uuid>)
     #[arg(value_name = "CHAT_CHANNEL_ID")]
@@ -4074,7 +4525,7 @@ pub struct MyChatChannelAttachmentsDeleteChat {
 
 impl MyChatChannelAttachmentsDeleteChat {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[48], self.call);
+        let mut inv = Invocation::new(&OPS[49], self.call);
         inv.ids.push(("chatChannelId", self.chat_channel_id));
         inv.ids.push(("chatAttachmentId", self.chat_attachment_id));
         inv
@@ -4095,7 +4546,7 @@ pub struct MyChatChannelAttachmentsGetChatTranscript {
 
 impl MyChatChannelAttachmentsGetChatTranscript {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[49], self.call);
+        let mut inv = Invocation::new(&OPS[50], self.call);
         inv.ids.push(("chatChannelId", self.chat_channel_id));
         inv.ids.push(("chatAttachmentId", self.chat_attachment_id));
         inv
@@ -4116,7 +4567,7 @@ pub struct MyChatChannelAttachmentsRequestChatTranscript {
 
 impl MyChatChannelAttachmentsRequestChatTranscript {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[50], self.call);
+        let mut inv = Invocation::new(&OPS[51], self.call);
         inv.ids.push(("chatChannelId", self.chat_channel_id));
         inv.ids.push(("chatAttachmentId", self.chat_attachment_id));
         inv
@@ -4140,7 +4591,7 @@ pub struct MyChatChannelAttachmentsRotateChat {
 
 impl MyChatChannelAttachmentsRotateChat {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[51], self.call);
+        let mut inv = Invocation::new(&OPS[52], self.call);
         inv.ids.push(("chatChannelId", self.chat_channel_id));
         inv.ids.push(("chatAttachmentId", self.chat_attachment_id));
         if let Some(value) = self.quarter_turns {
@@ -4170,7 +4621,7 @@ pub struct MyPresenceSetMe {
 
 impl MyPresenceSetMe {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[52], self.call);
+        let mut inv = Invocation::new(&OPS[53], self.call);
         if let Some(value) = self.state {
             inv.body("state", serde_json::json!(value));
         }
@@ -4195,7 +4646,7 @@ pub struct MyPresenceGetMeSettings {
 
 impl MyPresenceGetMeSettings {
     fn invocation(self) -> Invocation {
-        Invocation::new(&OPS[53], self.call)
+        Invocation::new(&OPS[54], self.call)
     }
 }
 
@@ -4210,7 +4661,7 @@ pub struct MyPresenceUpdateMeSettings {
 
 impl MyPresenceUpdateMeSettings {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[54], self.call);
+        let mut inv = Invocation::new(&OPS[55], self.call);
         if let Some(value) = self.is_visible {
             inv.body("isVisible", serde_json::json!(value));
         }
@@ -4229,7 +4680,7 @@ pub struct OrganizationsRetrieve {
 
 impl OrganizationsRetrieve {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[55], self.call);
+        let mut inv = Invocation::new(&OPS[56], self.call);
         inv.organization = self.organization_id;
         inv
     }
@@ -4243,7 +4694,7 @@ pub struct ApiKeysList {
 
 impl ApiKeysList {
     fn invocation(self) -> Invocation {
-        Invocation::new(&OPS[56], self.call)
+        Invocation::new(&OPS[57], self.call)
     }
 }
 
@@ -4267,7 +4718,7 @@ pub struct ApiKeysCreate {
 
 impl ApiKeysCreate {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[57], self.call);
+        let mut inv = Invocation::new(&OPS[58], self.call);
         if let Some(value) = self.name {
             inv.body("name", serde_json::json!(value));
         }
@@ -4295,7 +4746,7 @@ pub struct ApiKeysRetrieve {
 
 impl ApiKeysRetrieve {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[58], self.call);
+        let mut inv = Invocation::new(&OPS[59], self.call);
         inv.ids.push(("apiKeyId", self.api_key_id));
         inv
     }
@@ -4312,7 +4763,7 @@ pub struct ApiKeysRevoke {
 
 impl ApiKeysRevoke {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[59], self.call);
+        let mut inv = Invocation::new(&OPS[60], self.call);
         inv.ids.push(("apiKeyId", self.api_key_id));
         inv
     }
@@ -4338,7 +4789,7 @@ pub struct ApiKeysUpdate {
 
 impl ApiKeysUpdate {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[60], self.call);
+        let mut inv = Invocation::new(&OPS[61], self.call);
         inv.ids.push(("apiKeyId", self.api_key_id));
         if let Some(value) = self.name {
             inv.body("name", serde_json::json!(value));
@@ -4364,7 +4815,7 @@ pub struct ApiKeysRotate {
 
 impl ApiKeysRotate {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[61], self.call);
+        let mut inv = Invocation::new(&OPS[62], self.call);
         inv.ids.push(("apiKeyId", self.api_key_id));
         inv
     }
@@ -4429,7 +4880,7 @@ pub struct ArticlesList {
 
 impl ArticlesList {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[62], self.call);
+        let mut inv = Invocation::new(&OPS[63], self.call);
         if let Some(value) = self.q {
             inv.query("q", serde_json::json!(value));
         }
@@ -4517,7 +4968,7 @@ pub struct ArticlesCreate {
 
 impl ArticlesCreate {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[63], self.call);
+        let mut inv = Invocation::new(&OPS[64], self.call);
         if let Some(value) = self.number {
             inv.body("number", serde_json::json!(value));
         }
@@ -4554,7 +5005,7 @@ pub struct ArticlesListTags {
 
 impl ArticlesListTags {
     fn invocation(self) -> Invocation {
-        Invocation::new(&OPS[64], self.call)
+        Invocation::new(&OPS[65], self.call)
     }
 }
 
@@ -4569,7 +5020,7 @@ pub struct ArticlesRetrieve {
 
 impl ArticlesRetrieve {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[65], self.call);
+        let mut inv = Invocation::new(&OPS[66], self.call);
         inv.ids.push(("articleId", self.article_id));
         inv
     }
@@ -4586,7 +5037,7 @@ pub struct ArticlesDelete {
 
 impl ArticlesDelete {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[66], self.call);
+        let mut inv = Invocation::new(&OPS[67], self.call);
         inv.ids.push(("articleId", self.article_id));
         inv
     }
@@ -4627,7 +5078,7 @@ pub struct ArticlesUpdate {
 
 impl ArticlesUpdate {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[67], self.call);
+        let mut inv = Invocation::new(&OPS[68], self.call);
         inv.ids.push(("articleId", self.article_id));
         if let Some(value) = self.number {
             inv.body("number", serde_json::json!(value));
@@ -4710,7 +5161,7 @@ pub struct ArticlesGetNeighbors {
 
 impl ArticlesGetNeighbors {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[68], self.call);
+        let mut inv = Invocation::new(&OPS[69], self.call);
         inv.ids.push(("articleId", self.article_id));
         if let Some(value) = self.q {
             inv.query("q", serde_json::json!(value));
@@ -4775,7 +5226,7 @@ pub struct ArticleBarcodesCreate {
 
 impl ArticleBarcodesCreate {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[69], self.call);
+        let mut inv = Invocation::new(&OPS[70], self.call);
         inv.ids.push(("articleId", self.article_id));
         if let Some(value) = self.value {
             inv.body("value", serde_json::json!(value));
@@ -4801,7 +5252,7 @@ pub struct ArticleBarcodesRetrieve {
 
 impl ArticleBarcodesRetrieve {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[70], self.call);
+        let mut inv = Invocation::new(&OPS[71], self.call);
         inv.ids.push(("articleId", self.article_id));
         inv.ids.push(("barcodeId", self.barcode_id));
         inv
@@ -4822,7 +5273,7 @@ pub struct ArticleBarcodesDelete {
 
 impl ArticleBarcodesDelete {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[71], self.call);
+        let mut inv = Invocation::new(&OPS[72], self.call);
         inv.ids.push(("articleId", self.article_id));
         inv.ids.push(("barcodeId", self.barcode_id));
         inv
@@ -4846,7 +5297,7 @@ pub struct ArticleBarcodesUpdate {
 
 impl ArticleBarcodesUpdate {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[72], self.call);
+        let mut inv = Invocation::new(&OPS[73], self.call);
         inv.ids.push(("articleId", self.article_id));
         inv.ids.push(("barcodeId", self.barcode_id));
         if let Some(value) = self.is_primary {
@@ -4864,7 +5315,7 @@ pub struct CompaniesListTags {
 
 impl CompaniesListTags {
     fn invocation(self) -> Invocation {
-        Invocation::new(&OPS[73], self.call)
+        Invocation::new(&OPS[74], self.call)
     }
 }
 
@@ -4921,7 +5372,7 @@ pub struct CompaniesGetNeighbors {
 
 impl CompaniesGetNeighbors {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[74], self.call);
+        let mut inv = Invocation::new(&OPS[75], self.call);
         inv.ids.push(("companyId", self.company_id));
         if let Some(value) = self.q {
             inv.query("q", serde_json::json!(value));
@@ -5028,7 +5479,7 @@ pub struct CompaniesList {
 
 impl CompaniesList {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[75], self.call);
+        let mut inv = Invocation::new(&OPS[76], self.call);
         if let Some(value) = self.q {
             inv.query("q", serde_json::json!(value));
         }
@@ -5128,7 +5579,7 @@ pub struct CompaniesCreate {
 
 impl CompaniesCreate {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[76], self.call);
+        let mut inv = Invocation::new(&OPS[77], self.call);
         if let Some(value) = self.number {
             inv.body("number", serde_json::json!(value));
         }
@@ -5180,7 +5631,7 @@ pub struct CompaniesRetrieve {
 
 impl CompaniesRetrieve {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[77], self.call);
+        let mut inv = Invocation::new(&OPS[78], self.call);
         inv.ids.push(("companyId", self.company_id));
         inv
     }
@@ -5197,7 +5648,7 @@ pub struct CompaniesDelete {
 
 impl CompaniesDelete {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[78], self.call);
+        let mut inv = Invocation::new(&OPS[79], self.call);
         inv.ids.push(("companyId", self.company_id));
         inv
     }
@@ -5256,7 +5707,7 @@ pub struct CompaniesUpdate {
 
 impl CompaniesUpdate {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[79], self.call);
+        let mut inv = Invocation::new(&OPS[80], self.call);
         inv.ids.push(("companyId", self.company_id));
         if let Some(value) = self.number {
             inv.body("number", serde_json::json!(value));
@@ -5315,7 +5766,7 @@ pub struct CompaniesGetEinvoicingRouting {
 
 impl CompaniesGetEinvoicingRouting {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[80], self.call);
+        let mut inv = Invocation::new(&OPS[81], self.call);
         inv.ids.push(("companyId", self.company_id));
         inv
     }
@@ -5335,7 +5786,7 @@ pub struct CompaniesReplaceEinvoicingRouting {
 
 impl CompaniesReplaceEinvoicingRouting {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[81], self.call);
+        let mut inv = Invocation::new(&OPS[82], self.call);
         inv.ids.push(("companyId", self.company_id));
         if let Some(value) = self.identifier {
             inv.body("identifier", serde_json::json!(value));
@@ -5355,7 +5806,7 @@ pub struct CompaniesGetSepaMandate {
 
 impl CompaniesGetSepaMandate {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[82], self.call);
+        let mut inv = Invocation::new(&OPS[83], self.call);
         inv.ids.push(("companyId", self.company_id));
         inv
     }
@@ -5381,7 +5832,7 @@ pub struct CompanyEmailAddressesCreate {
 
 impl CompanyEmailAddressesCreate {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[83], self.call);
+        let mut inv = Invocation::new(&OPS[84], self.call);
         inv.ids.push(("companyId", self.company_id));
         if let Some(value) = self.address {
             inv.body("address", serde_json::json!(value));
@@ -5410,7 +5861,7 @@ pub struct CompanyEmailAddressesDelete {
 
 impl CompanyEmailAddressesDelete {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[84], self.call);
+        let mut inv = Invocation::new(&OPS[85], self.call);
         inv.ids.push(("companyId", self.company_id));
         inv.ids.push(("companyEmailAddressId", self.company_email_address_id));
         inv
@@ -5437,7 +5888,7 @@ pub struct CompanyEmailAddressesUpdate {
 
 impl CompanyEmailAddressesUpdate {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[85], self.call);
+        let mut inv = Invocation::new(&OPS[86], self.call);
         inv.ids.push(("companyId", self.company_id));
         inv.ids.push(("companyEmailAddressId", self.company_email_address_id));
         if let Some(value) = self.label {
@@ -5464,7 +5915,7 @@ pub struct CompanyEmailAddressesResubscribe {
 
 impl CompanyEmailAddressesResubscribe {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[86], self.call);
+        let mut inv = Invocation::new(&OPS[87], self.call);
         inv.ids.push(("companyId", self.company_id));
         inv.ids.push(("companyEmailAddressId", self.company_email_address_id));
         inv
@@ -5503,7 +5954,7 @@ pub struct CompanyPostalAddressesCreate {
 
 impl CompanyPostalAddressesCreate {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[87], self.call);
+        let mut inv = Invocation::new(&OPS[88], self.call);
         inv.ids.push(("companyId", self.company_id));
         if let Some(value) = self.label {
             inv.body("label", serde_json::json!(value));
@@ -5544,7 +5995,7 @@ pub struct CompanyPostalAddressesRetrieve {
 
 impl CompanyPostalAddressesRetrieve {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[88], self.call);
+        let mut inv = Invocation::new(&OPS[89], self.call);
         inv.ids.push(("companyId", self.company_id));
         inv.ids.push(("postalAddressId", self.postal_address_id));
         inv
@@ -5565,7 +6016,7 @@ pub struct CompanyPostalAddressesDelete {
 
 impl CompanyPostalAddressesDelete {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[89], self.call);
+        let mut inv = Invocation::new(&OPS[90], self.call);
         inv.ids.push(("companyId", self.company_id));
         inv.ids.push(("postalAddressId", self.postal_address_id));
         inv
@@ -5607,7 +6058,7 @@ pub struct CompanyPostalAddressesUpdate {
 
 impl CompanyPostalAddressesUpdate {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[90], self.call);
+        let mut inv = Invocation::new(&OPS[91], self.call);
         inv.ids.push(("companyId", self.company_id));
         inv.ids.push(("postalAddressId", self.postal_address_id));
         if let Some(value) = self.label {
@@ -5655,7 +6106,7 @@ pub struct CompanySepaMandateCreateInvitation {
 
 impl CompanySepaMandateCreateInvitation {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[91], self.call);
+        let mut inv = Invocation::new(&OPS[92], self.call);
         inv.ids.push(("companyId", self.company_id));
         if let Some(value) = self.send_email {
             inv.body("sendEmail", serde_json::json!(value));
@@ -5681,7 +6132,7 @@ pub struct CompanySepaMandateRevoke {
 
 impl CompanySepaMandateRevoke {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[92], self.call);
+        let mut inv = Invocation::new(&OPS[93], self.call);
         inv.ids.push(("companyId", self.company_id));
         inv
     }
@@ -5728,7 +6179,7 @@ pub struct InvoicesList {
 
 impl InvoicesList {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[93], self.call);
+        let mut inv = Invocation::new(&OPS[94], self.call);
         if !self.status.is_empty() {
             inv.query("status", serde_json::json!(self.status));
         }
@@ -5783,7 +6234,7 @@ pub struct InvoicesCreate {
 
 impl InvoicesCreate {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[94], self.call);
+        let mut inv = Invocation::new(&OPS[95], self.call);
         if let Some(value) = self.company_id {
             inv.body("companyId", serde_json::json!(value));
         }
@@ -5805,7 +6256,7 @@ pub struct InvoicesListTags {
 
 impl InvoicesListTags {
     fn invocation(self) -> Invocation {
-        Invocation::new(&OPS[95], self.call)
+        Invocation::new(&OPS[96], self.call)
     }
 }
 
@@ -5841,7 +6292,7 @@ pub struct InvoicesGetEligibility {
 
 impl InvoicesGetEligibility {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[96], self.call);
+        let mut inv = Invocation::new(&OPS[97], self.call);
         if !self.status.is_empty() {
             inv.query("status", serde_json::json!(self.status));
         }
@@ -5881,7 +6332,7 @@ pub struct InvoicesRetrieve {
 
 impl InvoicesRetrieve {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[97], self.call);
+        let mut inv = Invocation::new(&OPS[98], self.call);
         inv.ids.push(("invoiceId", self.invoice_id));
         inv
     }
@@ -5898,7 +6349,7 @@ pub struct InvoicesDelete {
 
 impl InvoicesDelete {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[98], self.call);
+        let mut inv = Invocation::new(&OPS[99], self.call);
         inv.ids.push(("invoiceId", self.invoice_id));
         inv
     }
@@ -5918,7 +6369,7 @@ pub struct InvoicesUpdate {
 
 impl InvoicesUpdate {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[99], self.call);
+        let mut inv = Invocation::new(&OPS[100], self.call);
         inv.ids.push(("invoiceId", self.invoice_id));
         if !self.tags.is_empty() {
             inv.body("tags", serde_json::json!(self.tags));
@@ -5965,7 +6416,7 @@ pub struct InvoicesGetNeighbors {
 
 impl InvoicesGetNeighbors {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[100], self.call);
+        let mut inv = Invocation::new(&OPS[101], self.call);
         inv.ids.push(("invoiceId", self.invoice_id));
         if !self.status.is_empty() {
             inv.query("status", serde_json::json!(self.status));
@@ -6009,7 +6460,7 @@ pub struct InvoicesValidate {
 
 impl InvoicesValidate {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[101], self.call);
+        let mut inv = Invocation::new(&OPS[102], self.call);
         inv.ids.push(("invoiceId", self.invoice_id));
         inv
     }
@@ -6026,7 +6477,7 @@ pub struct InvoicesBatchValidate {
 
 impl InvoicesBatchValidate {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[102], self.call);
+        let mut inv = Invocation::new(&OPS[103], self.call);
         if !self.ids_.is_empty() {
             inv.body("ids", serde_json::json!(self.ids_));
         }
@@ -6048,7 +6499,7 @@ pub struct InvoicesBatchShare {
 
 impl InvoicesBatchShare {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[103], self.call);
+        let mut inv = Invocation::new(&OPS[104], self.call);
         if !self.ids_.is_empty() {
             inv.body("ids", serde_json::json!(self.ids_));
         }
@@ -6079,7 +6530,7 @@ pub struct InvoicesBatchCreatePayments {
 
 impl InvoicesBatchCreatePayments {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[104], self.call);
+        let mut inv = Invocation::new(&OPS[105], self.call);
         if let Some(value) = self.method {
             inv.body("method", serde_json::json!(value));
         }
@@ -6107,7 +6558,7 @@ pub struct InvoicesBatchCreateCreditNotes {
 
 impl InvoicesBatchCreateCreditNotes {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[105], self.call);
+        let mut inv = Invocation::new(&OPS[106], self.call);
         if !self.ids_.is_empty() {
             inv.body("ids", serde_json::json!(self.ids_));
         }
@@ -6126,7 +6577,7 @@ pub struct InvoicesBatchDuplicate {
 
 impl InvoicesBatchDuplicate {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[106], self.call);
+        let mut inv = Invocation::new(&OPS[107], self.call);
         if !self.ids_.is_empty() {
             inv.body("ids", serde_json::json!(self.ids_));
         }
@@ -6148,7 +6599,7 @@ pub struct InvoicesSend {
 
 impl InvoicesSend {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[107], self.call);
+        let mut inv = Invocation::new(&OPS[108], self.call);
         inv.ids.push(("invoiceId", self.invoice_id));
         if !self.to.is_empty() {
             inv.body("to", serde_json::json!(self.to));
@@ -6174,7 +6625,7 @@ pub struct InvoicesEdit {
 
 impl InvoicesEdit {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[108], self.call);
+        let mut inv = Invocation::new(&OPS[109], self.call);
         inv.ids.push(("invoiceId", self.invoice_id));
         if let Some(value) = self.company_id {
             inv.body("companyId", serde_json::json!(value));
@@ -6197,7 +6648,7 @@ pub struct InvoicesGetEditability {
 
 impl InvoicesGetEditability {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[109], self.call);
+        let mut inv = Invocation::new(&OPS[110], self.call);
         inv.ids.push(("invoiceId", self.invoice_id));
         inv
     }
@@ -6217,7 +6668,7 @@ pub struct InvoicesShare {
 
 impl InvoicesShare {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[110], self.call);
+        let mut inv = Invocation::new(&OPS[111], self.call);
         inv.ids.push(("invoiceId", self.invoice_id));
         if let Some(value) = self.force {
             inv.query("force", serde_json::json!(value));
@@ -6237,7 +6688,7 @@ pub struct InvoicesMarkLost {
 
 impl InvoicesMarkLost {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[111], self.call);
+        let mut inv = Invocation::new(&OPS[112], self.call);
         inv.ids.push(("invoiceId", self.invoice_id));
         inv
     }
@@ -6254,7 +6705,7 @@ pub struct InvoicesUnpay {
 
 impl InvoicesUnpay {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[112], self.call);
+        let mut inv = Invocation::new(&OPS[113], self.call);
         inv.ids.push(("invoiceId", self.invoice_id));
         inv
     }
@@ -6271,7 +6722,7 @@ pub struct InvoicesReinvoice {
 
 impl InvoicesReinvoice {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[113], self.call);
+        let mut inv = Invocation::new(&OPS[114], self.call);
         inv.ids.push(("invoiceId", self.invoice_id));
         inv
     }
@@ -6291,7 +6742,7 @@ pub struct InvoicesSetCorrectedInvoice {
 
 impl InvoicesSetCorrectedInvoice {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[114], self.call);
+        let mut inv = Invocation::new(&OPS[115], self.call);
         inv.ids.push(("invoiceId", self.invoice_id));
         if let Some(value) = self.corrects_invoice_id {
             inv.body("correctsInvoiceId", serde_json::json!(value));
@@ -6311,7 +6762,7 @@ pub struct InvoicesGetEinvoice {
 
 impl InvoicesGetEinvoice {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[115], self.call);
+        let mut inv = Invocation::new(&OPS[116], self.call);
         inv.ids.push(("invoiceId", self.invoice_id));
         inv
     }
@@ -6328,7 +6779,7 @@ pub struct InvoicesSubmitEinvoice {
 
 impl InvoicesSubmitEinvoice {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[116], self.call);
+        let mut inv = Invocation::new(&OPS[117], self.call);
         inv.ids.push(("invoiceId", self.invoice_id));
         inv
     }
@@ -6345,7 +6796,7 @@ pub struct InvoicesDebit {
 
 impl InvoicesDebit {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[117], self.call);
+        let mut inv = Invocation::new(&OPS[118], self.call);
         inv.ids.push(("invoiceId", self.invoice_id));
         inv
     }
@@ -6362,7 +6813,7 @@ pub struct InvoicesRefund {
 
 impl InvoicesRefund {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[118], self.call);
+        let mut inv = Invocation::new(&OPS[119], self.call);
         inv.ids.push(("invoiceId", self.invoice_id));
         inv
     }
@@ -6379,7 +6830,7 @@ pub struct InvoicesGetPaymentStatus {
 
 impl InvoicesGetPaymentStatus {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[119], self.call);
+        let mut inv = Invocation::new(&OPS[120], self.call);
         inv.ids.push(("invoiceId", self.invoice_id));
         inv
     }
@@ -6396,7 +6847,7 @@ pub struct InvoiceCreditNotesCreate {
 
 impl InvoiceCreditNotesCreate {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[120], self.call);
+        let mut inv = Invocation::new(&OPS[121], self.call);
         inv.ids.push(("invoiceId", self.invoice_id));
         inv
     }
@@ -6416,7 +6867,7 @@ pub struct InvoiceCorrectableInvoicesList {
 
 impl InvoiceCorrectableInvoicesList {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[121], self.call);
+        let mut inv = Invocation::new(&OPS[122], self.call);
         inv.ids.push(("invoiceId", self.invoice_id));
         if let Some(value) = self.q {
             inv.query("q", serde_json::json!(value));
@@ -6436,7 +6887,7 @@ pub struct InvoiceStatusHistoryList {
 
 impl InvoiceStatusHistoryList {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[122], self.call);
+        let mut inv = Invocation::new(&OPS[123], self.call);
         inv.ids.push(("invoiceId", self.invoice_id));
         inv
     }
@@ -6453,7 +6904,7 @@ pub struct InvoicePaymentsList {
 
 impl InvoicePaymentsList {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[123], self.call);
+        let mut inv = Invocation::new(&OPS[124], self.call);
         inv.ids.push(("invoiceId", self.invoice_id));
         inv
     }
@@ -6482,7 +6933,7 @@ pub struct InvoicePaymentsCreate {
 
 impl InvoicePaymentsCreate {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[124], self.call);
+        let mut inv = Invocation::new(&OPS[125], self.call);
         inv.ids.push(("invoiceId", self.invoice_id));
         if let Some(value) = self.method {
             inv.body("method", serde_json::json!(value));
@@ -6514,7 +6965,7 @@ pub struct InvoicePaymentsRetrieve {
 
 impl InvoicePaymentsRetrieve {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[125], self.call);
+        let mut inv = Invocation::new(&OPS[126], self.call);
         inv.ids.push(("invoiceId", self.invoice_id));
         inv.ids.push(("paymentId", self.payment_id));
         inv
@@ -6535,7 +6986,7 @@ pub struct InvoicePaymentsDelete {
 
 impl InvoicePaymentsDelete {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[126], self.call);
+        let mut inv = Invocation::new(&OPS[127], self.call);
         inv.ids.push(("invoiceId", self.invoice_id));
         inv.ids.push(("paymentId", self.payment_id));
         inv
@@ -6595,7 +7046,7 @@ pub struct QuotationsList {
 
 impl QuotationsList {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[127], self.call);
+        let mut inv = Invocation::new(&OPS[128], self.call);
         if !self.status.is_empty() {
             inv.query("status", serde_json::json!(self.status));
         }
@@ -6674,7 +7125,7 @@ pub struct QuotationsCreate {
 
 impl QuotationsCreate {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[128], self.call);
+        let mut inv = Invocation::new(&OPS[129], self.call);
         if let Some(value) = self.company_id {
             inv.body("companyId", serde_json::json!(value));
         }
@@ -6708,7 +7159,7 @@ pub struct QuotationsListTags {
 
 impl QuotationsListTags {
     fn invocation(self) -> Invocation {
-        Invocation::new(&OPS[129], self.call)
+        Invocation::new(&OPS[130], self.call)
     }
 }
 
@@ -6753,7 +7204,7 @@ pub struct QuotationsGetEligibility {
 
 impl QuotationsGetEligibility {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[130], self.call);
+        let mut inv = Invocation::new(&OPS[131], self.call);
         if !self.status.is_empty() {
             inv.query("status", serde_json::json!(self.status));
         }
@@ -6802,7 +7253,7 @@ pub struct QuotationsRetrieve {
 
 impl QuotationsRetrieve {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[131], self.call);
+        let mut inv = Invocation::new(&OPS[132], self.call);
         inv.ids.push(("quotationId", self.quotation_id));
         inv
     }
@@ -6819,7 +7270,7 @@ pub struct QuotationsDelete {
 
 impl QuotationsDelete {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[132], self.call);
+        let mut inv = Invocation::new(&OPS[133], self.call);
         inv.ids.push(("quotationId", self.quotation_id));
         inv
     }
@@ -6854,7 +7305,7 @@ pub struct QuotationsUpdate {
 
 impl QuotationsUpdate {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[133], self.call);
+        let mut inv = Invocation::new(&OPS[134], self.call);
         inv.ids.push(("quotationId", self.quotation_id));
         if let Some(value) = self.issue_date {
             inv.body("issueDate", serde_json::json!(value));
@@ -6925,7 +7376,7 @@ pub struct QuotationsGetNeighbors {
 
 impl QuotationsGetNeighbors {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[134], self.call);
+        let mut inv = Invocation::new(&OPS[135], self.call);
         inv.ids.push(("quotationId", self.quotation_id));
         if !self.status.is_empty() {
             inv.query("status", serde_json::json!(self.status));
@@ -6984,7 +7435,7 @@ pub struct QuotationsEdit {
 
 impl QuotationsEdit {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[135], self.call);
+        let mut inv = Invocation::new(&OPS[136], self.call);
         inv.ids.push(("quotationId", self.quotation_id));
         if let Some(value) = self.company_id {
             inv.body("companyId", serde_json::json!(value));
@@ -7007,7 +7458,7 @@ pub struct QuotationsGetEditability {
 
 impl QuotationsGetEditability {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[136], self.call);
+        let mut inv = Invocation::new(&OPS[137], self.call);
         inv.ids.push(("quotationId", self.quotation_id));
         inv
     }
@@ -7024,7 +7475,7 @@ pub struct QuotationsShare {
 
 impl QuotationsShare {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[137], self.call);
+        let mut inv = Invocation::new(&OPS[138], self.call);
         inv.ids.push(("quotationId", self.quotation_id));
         inv
     }
@@ -7041,7 +7492,7 @@ pub struct QuotationsApprove {
 
 impl QuotationsApprove {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[138], self.call);
+        let mut inv = Invocation::new(&OPS[139], self.call);
         inv.ids.push(("quotationId", self.quotation_id));
         inv
     }
@@ -7058,7 +7509,7 @@ pub struct QuotationsBatchShare {
 
 impl QuotationsBatchShare {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[139], self.call);
+        let mut inv = Invocation::new(&OPS[140], self.call);
         if !self.ids_.is_empty() {
             inv.body("ids", serde_json::json!(self.ids_));
         }
@@ -7077,7 +7528,7 @@ pub struct QuotationsBatchApprove {
 
 impl QuotationsBatchApprove {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[140], self.call);
+        let mut inv = Invocation::new(&OPS[141], self.call);
         if !self.ids_.is_empty() {
             inv.body("ids", serde_json::json!(self.ids_));
         }
@@ -7096,7 +7547,7 @@ pub struct QuotationsBatchOrder {
 
 impl QuotationsBatchOrder {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[141], self.call);
+        let mut inv = Invocation::new(&OPS[142], self.call);
         if !self.ids_.is_empty() {
             inv.body("ids", serde_json::json!(self.ids_));
         }
@@ -7115,7 +7566,7 @@ pub struct QuotationsCancel {
 
 impl QuotationsCancel {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[142], self.call);
+        let mut inv = Invocation::new(&OPS[143], self.call);
         inv.ids.push(("quotationId", self.quotation_id));
         inv
     }
@@ -7135,7 +7586,7 @@ pub struct QuotationsExtend {
 
 impl QuotationsExtend {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[143], self.call);
+        let mut inv = Invocation::new(&OPS[144], self.call);
         inv.ids.push(("quotationId", self.quotation_id));
         if let Some(value) = self.expiry_date {
             inv.body("expiryDate", serde_json::json!(value));
@@ -7155,7 +7606,7 @@ pub struct QuotationsOrder {
 
 impl QuotationsOrder {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[144], self.call);
+        let mut inv = Invocation::new(&OPS[145], self.call);
         inv.ids.push(("quotationId", self.quotation_id));
         inv
     }
@@ -7172,7 +7623,7 @@ pub struct QuotationsInvoice {
 
 impl QuotationsInvoice {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[145], self.call);
+        let mut inv = Invocation::new(&OPS[146], self.call);
         inv.ids.push(("quotationId", self.quotation_id));
         inv
     }
@@ -7192,7 +7643,7 @@ pub struct QuotationsSend {
 
 impl QuotationsSend {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[146], self.call);
+        let mut inv = Invocation::new(&OPS[147], self.call);
         inv.ids.push(("quotationId", self.quotation_id));
         if !self.to.is_empty() {
             inv.body("to", serde_json::json!(self.to));
@@ -7212,7 +7663,7 @@ pub struct QuotationStatusHistoryList {
 
 impl QuotationStatusHistoryList {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[147], self.call);
+        let mut inv = Invocation::new(&OPS[148], self.call);
         inv.ids.push(("quotationId", self.quotation_id));
         inv
     }
@@ -7277,7 +7728,7 @@ pub struct OrdersList {
 
 impl OrdersList {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[148], self.call);
+        let mut inv = Invocation::new(&OPS[149], self.call);
         if !self.status.is_empty() {
             inv.query("status", serde_json::json!(self.status));
         }
@@ -7353,7 +7804,7 @@ pub struct OrdersCreate {
 
 impl OrdersCreate {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[149], self.call);
+        let mut inv = Invocation::new(&OPS[150], self.call);
         if let Some(value) = self.company_id {
             inv.body("companyId", serde_json::json!(value));
         }
@@ -7378,7 +7829,7 @@ pub struct OrdersListTags {
 
 impl OrdersListTags {
     fn invocation(self) -> Invocation {
-        Invocation::new(&OPS[150], self.call)
+        Invocation::new(&OPS[151], self.call)
     }
 }
 
@@ -7429,7 +7880,7 @@ pub struct OrdersGetEligibility {
 
 impl OrdersGetEligibility {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[151], self.call);
+        let mut inv = Invocation::new(&OPS[152], self.call);
         if !self.status.is_empty() {
             inv.query("status", serde_json::json!(self.status));
         }
@@ -7484,7 +7935,7 @@ pub struct OrdersRetrieve {
 
 impl OrdersRetrieve {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[152], self.call);
+        let mut inv = Invocation::new(&OPS[153], self.call);
         inv.ids.push(("orderId", self.order_id));
         inv
     }
@@ -7501,7 +7952,7 @@ pub struct OrdersDelete {
 
 impl OrdersDelete {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[153], self.call);
+        let mut inv = Invocation::new(&OPS[154], self.call);
         inv.ids.push(("orderId", self.order_id));
         inv
     }
@@ -7527,7 +7978,7 @@ pub struct OrdersUpdate {
 
 impl OrdersUpdate {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[154], self.call);
+        let mut inv = Invocation::new(&OPS[155], self.call);
         inv.ids.push(("orderId", self.order_id));
         if let Some(value) = self.issue_date {
             inv.body("issueDate", serde_json::json!(value));
@@ -7595,7 +8046,7 @@ pub struct OrdersGetNeighbors {
 
 impl OrdersGetNeighbors {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[155], self.call);
+        let mut inv = Invocation::new(&OPS[156], self.call);
         inv.ids.push(("orderId", self.order_id));
         if !self.status.is_empty() {
             inv.query("status", serde_json::json!(self.status));
@@ -7663,7 +8114,7 @@ pub struct OrdersEdit {
 
 impl OrdersEdit {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[156], self.call);
+        let mut inv = Invocation::new(&OPS[157], self.call);
         inv.ids.push(("orderId", self.order_id));
         if let Some(value) = self.company_id {
             inv.body("companyId", serde_json::json!(value));
@@ -7689,7 +8140,7 @@ pub struct OrdersGetEditability {
 
 impl OrdersGetEditability {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[157], self.call);
+        let mut inv = Invocation::new(&OPS[158], self.call);
         inv.ids.push(("orderId", self.order_id));
         inv
     }
@@ -7706,7 +8157,7 @@ pub struct OrdersShare {
 
 impl OrdersShare {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[158], self.call);
+        let mut inv = Invocation::new(&OPS[159], self.call);
         inv.ids.push(("orderId", self.order_id));
         inv
     }
@@ -7723,7 +8174,7 @@ pub struct OrdersApprove {
 
 impl OrdersApprove {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[159], self.call);
+        let mut inv = Invocation::new(&OPS[160], self.call);
         inv.ids.push(("orderId", self.order_id));
         inv
     }
@@ -7740,7 +8191,7 @@ pub struct OrdersMarkWaitingForDelivery {
 
 impl OrdersMarkWaitingForDelivery {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[160], self.call);
+        let mut inv = Invocation::new(&OPS[161], self.call);
         inv.ids.push(("orderId", self.order_id));
         inv
     }
@@ -7757,7 +8208,7 @@ pub struct OrdersCancel {
 
 impl OrdersCancel {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[161], self.call);
+        let mut inv = Invocation::new(&OPS[162], self.call);
         inv.ids.push(("orderId", self.order_id));
         inv
     }
@@ -7774,7 +8225,7 @@ pub struct OrdersBatchShare {
 
 impl OrdersBatchShare {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[162], self.call);
+        let mut inv = Invocation::new(&OPS[163], self.call);
         if !self.ids_.is_empty() {
             inv.body("ids", serde_json::json!(self.ids_));
         }
@@ -7793,7 +8244,7 @@ pub struct OrdersBatchApprove {
 
 impl OrdersBatchApprove {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[163], self.call);
+        let mut inv = Invocation::new(&OPS[164], self.call);
         if !self.ids_.is_empty() {
             inv.body("ids", serde_json::json!(self.ids_));
         }
@@ -7812,7 +8263,7 @@ pub struct OrdersGetStockAvailability {
 
 impl OrdersGetStockAvailability {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[164], self.call);
+        let mut inv = Invocation::new(&OPS[165], self.call);
         inv.ids.push(("orderId", self.order_id));
         inv
     }
@@ -7829,7 +8280,7 @@ pub struct OrdersDeliver {
 
 impl OrdersDeliver {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[165], self.call);
+        let mut inv = Invocation::new(&OPS[166], self.call);
         inv.ids.push(("orderId", self.order_id));
         inv
     }
@@ -7846,7 +8297,7 @@ pub struct OrdersInvoice {
 
 impl OrdersInvoice {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[166], self.call);
+        let mut inv = Invocation::new(&OPS[167], self.call);
         inv.ids.push(("orderId", self.order_id));
         inv
     }
@@ -7866,7 +8317,7 @@ pub struct OrdersSend {
 
 impl OrdersSend {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[167], self.call);
+        let mut inv = Invocation::new(&OPS[168], self.call);
         inv.ids.push(("orderId", self.order_id));
         if !self.to.is_empty() {
             inv.body("to", serde_json::json!(self.to));
@@ -7886,7 +8337,7 @@ pub struct OrderStatusHistoryList {
 
 impl OrderStatusHistoryList {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[168], self.call);
+        let mut inv = Invocation::new(&OPS[169], self.call);
         inv.ids.push(("orderId", self.order_id));
         inv
     }
@@ -7945,7 +8396,7 @@ pub struct DeliveryNotesList {
 
 impl DeliveryNotesList {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[169], self.call);
+        let mut inv = Invocation::new(&OPS[170], self.call);
         if !self.status.is_empty() {
             inv.query("status", serde_json::json!(self.status));
         }
@@ -8021,7 +8472,7 @@ pub struct DeliveryNotesCreate {
 
 impl DeliveryNotesCreate {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[170], self.call);
+        let mut inv = Invocation::new(&OPS[171], self.call);
         if let Some(value) = self.company_id {
             inv.body("companyId", serde_json::json!(value));
         }
@@ -8052,7 +8503,7 @@ pub struct DeliveryNotesListTags {
 
 impl DeliveryNotesListTags {
     fn invocation(self) -> Invocation {
-        Invocation::new(&OPS[171], self.call)
+        Invocation::new(&OPS[172], self.call)
     }
 }
 
@@ -8067,7 +8518,7 @@ pub struct DeliveryNotesBatchInvoice {
 
 impl DeliveryNotesBatchInvoice {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[172], self.call);
+        let mut inv = Invocation::new(&OPS[173], self.call);
         if !self.ids_.is_empty() {
             inv.body("ids", serde_json::json!(self.ids_));
         }
@@ -8086,7 +8537,7 @@ pub struct DeliveryNotesRetrieve {
 
 impl DeliveryNotesRetrieve {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[173], self.call);
+        let mut inv = Invocation::new(&OPS[174], self.call);
         inv.ids.push(("deliveryNoteId", self.delivery_note_id));
         inv
     }
@@ -8103,7 +8554,7 @@ pub struct DeliveryNotesDelete {
 
 impl DeliveryNotesDelete {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[174], self.call);
+        let mut inv = Invocation::new(&OPS[175], self.call);
         inv.ids.push(("deliveryNoteId", self.delivery_note_id));
         inv
     }
@@ -8126,7 +8577,7 @@ pub struct DeliveryNotesUpdate {
 
 impl DeliveryNotesUpdate {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[175], self.call);
+        let mut inv = Invocation::new(&OPS[176], self.call);
         inv.ids.push(("deliveryNoteId", self.delivery_note_id));
         if let Some(value) = self.delivery_date {
             inv.body("deliveryDate", serde_json::json!(value));
@@ -8185,7 +8636,7 @@ pub struct DeliveryNotesGetNeighbors {
 
 impl DeliveryNotesGetNeighbors {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[176], self.call);
+        let mut inv = Invocation::new(&OPS[177], self.call);
         inv.ids.push(("deliveryNoteId", self.delivery_note_id));
         if !self.status.is_empty() {
             inv.query("status", serde_json::json!(self.status));
@@ -8250,7 +8701,7 @@ pub struct DeliveryNotesEdit {
 
 impl DeliveryNotesEdit {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[177], self.call);
+        let mut inv = Invocation::new(&OPS[178], self.call);
         inv.ids.push(("deliveryNoteId", self.delivery_note_id));
         if let Some(value) = self.company_id {
             inv.body("companyId", serde_json::json!(value));
@@ -8279,7 +8730,7 @@ pub struct DeliveryNotesGetEditability {
 
 impl DeliveryNotesGetEditability {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[178], self.call);
+        let mut inv = Invocation::new(&OPS[179], self.call);
         inv.ids.push(("deliveryNoteId", self.delivery_note_id));
         inv
     }
@@ -8296,7 +8747,7 @@ pub struct DeliveryNotesInvoice {
 
 impl DeliveryNotesInvoice {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[179], self.call);
+        let mut inv = Invocation::new(&OPS[180], self.call);
         inv.ids.push(("deliveryNoteId", self.delivery_note_id));
         inv
     }
@@ -8316,7 +8767,7 @@ pub struct DeliveryNotesSend {
 
 impl DeliveryNotesSend {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[180], self.call);
+        let mut inv = Invocation::new(&OPS[181], self.call);
         inv.ids.push(("deliveryNoteId", self.delivery_note_id));
         if !self.to.is_empty() {
             inv.body("to", serde_json::json!(self.to));
@@ -8336,7 +8787,7 @@ pub struct DeliveryNoteStatusHistoryList {
 
 impl DeliveryNoteStatusHistoryList {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[181], self.call);
+        let mut inv = Invocation::new(&OPS[182], self.call);
         inv.ids.push(("deliveryNoteId", self.delivery_note_id));
         inv
     }
@@ -8353,7 +8804,7 @@ pub struct DeliveryModesList {
 
 impl DeliveryModesList {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[182], self.call);
+        let mut inv = Invocation::new(&OPS[183], self.call);
         if let Some(value) = self.include_inactive {
             inv.query("includeInactive", serde_json::json!(value));
         }
@@ -8372,8 +8823,1367 @@ pub struct DeliveryModesRetrieve {
 
 impl DeliveryModesRetrieve {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[183], self.call);
+        let mut inv = Invocation::new(&OPS[184], self.call);
         inv.ids.push(("deliveryModeId", self.delivery_mode_id));
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct ExpensesListPaidWithOptions {
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl ExpensesListPaidWithOptions {
+    fn invocation(self) -> Invocation {
+        Invocation::new(&OPS[185], self.call)
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct ExpensesList {
+    /// Expenses of one of these statuses (repeat it for several): DRAFT, REVIEW, APPROVED, REFUSED Repeat it for several
+    #[arg(long = "status", value_parser = ["DRAFT", "REVIEW", "APPROVED", "REFUSED"], value_name = "STATUS")]
+    pub status: Vec<String>,
+    /// Text searched in the supplier, the invoice number, the motif, the file name, the author's name and the total (accents and case ignored)
+    #[arg(long = "q", value_name = "Q")]
+    pub q: Option<String>,
+    /// Expenses whose supplier's name contains this (accents and case ignored)
+    #[arg(long = "supplier-name", value_name = "SUPPLIER_NAME")]
+    pub supplier_name: Option<String>,
+    /// Expenses whose invoice number contains this
+    #[arg(long = "invoice-number", value_name = "INVOICE_NUMBER")]
+    pub invoice_number: Option<String>,
+    /// Invoices dated on or after this day (YYYY-MM-DD)
+    #[arg(long = "invoice-date-from", value_name = "INVOICE_DATE_FROM")]
+    pub invoice_date_from: Option<String>,
+    /// Invoices dated on or before this day (YYYY-MM-DD)
+    #[arg(long = "invoice-date-to", value_name = "INVOICE_DATE_TO")]
+    pub invoice_date_to: Option<String>,
+    /// Invoices due on or after this day (YYYY-MM-DD)
+    #[arg(long = "due-date-from", value_name = "DUE_DATE_FROM")]
+    pub due_date_from: Option<String>,
+    /// Invoices due on or before this day (YYYY-MM-DD)
+    #[arg(long = "due-date-to", value_name = "DUE_DATE_TO")]
+    pub due_date_to: Option<String>,
+    /// Expenses made on or after this day (YYYY-MM-DD, UTC)
+    #[arg(long = "created-at-from", value_name = "CREATED_AT_FROM")]
+    pub created_at_from: Option<String>,
+    /// Expenses made on or before this day (YYYY-MM-DD, UTC)
+    #[arg(long = "created-at-to", value_name = "CREATED_AT_TO")]
+    pub created_at_to: Option<String>,
+    /// Expenses made by this person or robot (user_<uuid>, robot_<uuid>)
+    #[arg(long = "created-by", value_name = "CREATED_BY")]
+    pub created_by: Option<String>,
+    /// The expenses of one import (expenseImport_<uuid>); with sort=createdAt, in the order of the documents sent and of their pages
+    #[arg(long = "import-id", value_name = "IMPORT_ID")]
+    pub import_id: Option<String>,
+    /// -createdAt (the default, the newest first), createdAt, invoiceDate, dueDate, total or supplierName; with a leading - for descending. An expense without the value comes last in both directions; ties are broken by the expense's id
+    #[arg(long = "sort", value_parser = ["-createdAt", "createdAt", "-invoiceDate", "invoiceDate", "-dueDate", "dueDate", "-total", "total", "-supplierName", "supplierName"], value_name = "SORT")]
+    pub sort: Option<String>,
+    /// The page size, 50 by default, 200 at most
+    #[arg(long = "limit", value_name = "LIMIT")]
+    pub limit: Option<i64>,
+    /// The nextCursor of the previous page
+    #[arg(long = "cursor", value_name = "CURSOR")]
+    pub cursor: Option<String>,
+    /// true: the answer gives totalCount, the number of expenses of the whole list with these filters (one more count on the server); absent or false: it does not
+    #[arg(long = "include-total", value_name = "true|false", action = ArgAction::Set)]
+    pub include_total: Option<bool>,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl ExpensesList {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[186], self.call);
+        if !self.status.is_empty() {
+            inv.query("status", serde_json::json!(self.status));
+        }
+        if let Some(value) = self.q {
+            inv.query("q", serde_json::json!(value));
+        }
+        if let Some(value) = self.supplier_name {
+            inv.query("supplierName", serde_json::json!(value));
+        }
+        if let Some(value) = self.invoice_number {
+            inv.query("invoiceNumber", serde_json::json!(value));
+        }
+        if let Some(value) = self.invoice_date_from {
+            inv.query("invoiceDateFrom", serde_json::json!(value));
+        }
+        if let Some(value) = self.invoice_date_to {
+            inv.query("invoiceDateTo", serde_json::json!(value));
+        }
+        if let Some(value) = self.due_date_from {
+            inv.query("dueDateFrom", serde_json::json!(value));
+        }
+        if let Some(value) = self.due_date_to {
+            inv.query("dueDateTo", serde_json::json!(value));
+        }
+        if let Some(value) = self.created_at_from {
+            inv.query("createdAtFrom", serde_json::json!(value));
+        }
+        if let Some(value) = self.created_at_to {
+            inv.query("createdAtTo", serde_json::json!(value));
+        }
+        if let Some(value) = self.created_by {
+            inv.query("createdBy", serde_json::json!(value));
+        }
+        if let Some(value) = self.import_id {
+            inv.query("importId", serde_json::json!(value));
+        }
+        if let Some(value) = self.sort {
+            inv.query("sort", serde_json::json!(value));
+        }
+        if let Some(value) = self.limit {
+            inv.query("limit", serde_json::json!(value));
+        }
+        if let Some(value) = self.cursor {
+            inv.query("cursor", serde_json::json!(value));
+        }
+        if let Some(value) = self.include_total {
+            inv.query("includeTotal", serde_json::json!(value));
+        }
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct ExpensesCreate {
+    /// The supplier's name
+    #[arg(long = "supplier-name", value_name = "SUPPLIER_NAME")]
+    pub supplier_name: Option<String>,
+    /// The supplier's SIREN (9 digits; a SIRET's first nine are taken)
+    #[arg(long = "supplier-siren", value_name = "SUPPLIER_SIREN")]
+    pub supplier_siren: Option<String>,
+    /// The supplier's SIRET (14 digits)
+    #[arg(long = "supplier-siret", value_name = "SUPPLIER_SIRET")]
+    pub supplier_siret: Option<String>,
+    /// The supplier's intra-EU VAT number (key-checked for a French one)
+    #[arg(long = "supplier-vat-number", value_name = "SUPPLIER_VAT_NUMBER")]
+    pub supplier_vat_number: Option<String>,
+    /// The invoice's number
+    #[arg(long = "invoice-number", value_name = "INVOICE_NUMBER")]
+    pub invoice_number: Option<String>,
+    /// The invoice's date (YYYY-MM-DD)
+    #[arg(long = "invoice-date", value_name = "INVOICE_DATE")]
+    pub invoice_date: Option<String>,
+    /// The due date (YYYY-MM-DD)
+    #[arg(long = "due-date", value_name = "DUE_DATE")]
+    pub due_date: Option<String>,
+    /// The ISO 4217 currency of the amounts, EUR by default; the amounts below must be in it
+    #[arg(long = "currency", value_name = "CURRENCY")]
+    pub currency: Option<String>,
+    /// The chart account (its number) the charge is booked to; it must be an account of the organization
+    #[arg(long = "account-number", value_name = "ACCOUNT_NUMBER")]
+    pub account_number: Option<String>,
+    /// Is the VAT reclaimed when it is booked: true by default (an invoice that names the supplier, details the VAT and has a number)
+    #[arg(long = "vat-deductible", value_name = "true|false", action = ArgAction::Set)]
+    pub vat_deductible: Option<bool>,
+    /// Reverse charge: the supplier invoiced no VAT
+    #[arg(long = "reverse-charge", value_name = "true|false", action = ArgAction::Set)]
+    pub reverse_charge: Option<bool>,
+    /// The reverse charge's VAT rate in percent, a legal non-zero rate (20 by default)
+    #[arg(long = "reverse-charge-rate", value_name = "REVERSE_CHARGE_RATE")]
+    pub reverse_charge_rate: Option<String>,
+    /// CARD, BANK, CASH or PERSONAL
+    #[arg(long = "payment-method", value_name = "PAYMENT_METHOD")]
+    pub payment_method: Option<String>,
+    /// The day it was paid (YYYY-MM-DD)
+    #[arg(long = "paid-at", value_name = "PAID_AT")]
+    pub paid_at: Option<String>,
+    /// The company card it was paid with (bankCard_<uuid>), for paymentMethod CARD
+    #[arg(long = "bank-card-id", value_name = "BANK_CARD_ID")]
+    pub bank_card_id: Option<String>,
+    /// The motif: the business context that backs the deduction, 2000 characters at most
+    #[arg(long = "description", value_name = "DESCRIPTION")]
+    pub description: Option<String>,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl ExpensesCreate {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[187], self.call);
+        if let Some(value) = self.supplier_name {
+            inv.body("supplierName", serde_json::json!(value));
+        }
+        if let Some(value) = self.supplier_siren {
+            inv.body("supplierSiren", serde_json::json!(value));
+        }
+        if let Some(value) = self.supplier_siret {
+            inv.body("supplierSiret", serde_json::json!(value));
+        }
+        if let Some(value) = self.supplier_vat_number {
+            inv.body("supplierVatNumber", serde_json::json!(value));
+        }
+        if let Some(value) = self.invoice_number {
+            inv.body("invoiceNumber", serde_json::json!(value));
+        }
+        if let Some(value) = self.invoice_date {
+            inv.body("invoiceDate", serde_json::json!(value));
+        }
+        if let Some(value) = self.due_date {
+            inv.body("dueDate", serde_json::json!(value));
+        }
+        if let Some(value) = self.currency {
+            inv.body("currency", serde_json::json!(value));
+        }
+        if let Some(value) = self.account_number {
+            inv.body("accountNumber", serde_json::json!(value));
+        }
+        if let Some(value) = self.vat_deductible {
+            inv.body("vatDeductible", serde_json::json!(value));
+        }
+        if let Some(value) = self.reverse_charge {
+            inv.body("reverseCharge", serde_json::json!(value));
+        }
+        if let Some(value) = self.reverse_charge_rate {
+            inv.body("reverseChargeRate", serde_json::json!(value));
+        }
+        if let Some(value) = self.payment_method {
+            inv.body("paymentMethod", serde_json::json!(value));
+        }
+        if let Some(value) = self.paid_at {
+            inv.body("paidAt", serde_json::json!(value));
+        }
+        if let Some(value) = self.bank_card_id {
+            inv.body("bankCardId", serde_json::json!(value));
+        }
+        if let Some(value) = self.description {
+            inv.body("description", serde_json::json!(value));
+        }
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct ExpensesImport {
+    /// Required. The file to send: a path, or - for stdin (The document: a PDF, or an image (a photo or a scan, not an SVG). Its type is checked against its content)
+    #[arg(long = "file", value_name = "PATH", required = true)]
+    pub file: String,
+    /// The media type of the file, when its extension does not tell (default: guessed from it, else application/octet-stream)
+    #[arg(long = "content-type", value_name = "TYPE")]
+    pub file_content_type: Option<String>,
+    /// The name to keep, as the client knows it. A client that percent-escapes the name of a part (React Native) sends the real one here; absent, the part's own file name is used
+    #[arg(long = "filename", value_name = "FILENAME")]
+    pub filename: Option<String>,
+    /// Ties several files into ONE import: an id the client made (expenseImport_<uuid>), sent with each of them; every expense made takes it. Absent, a multi-invoice document makes its own
+    #[arg(long = "import-id", value_name = "IMPORT_ID")]
+    pub import_id: Option<String>,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl ExpensesImport {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[188], self.call);
+        inv.file = Some(self.file);
+        inv.file_content_type = self.file_content_type;
+        if let Some(value) = self.filename {
+            inv.form("filename", serde_json::json!(value));
+        }
+        if let Some(value) = self.import_id {
+            inv.form("importId", serde_json::json!(value));
+        }
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct ExpensesListSupplierSuggestions {
+    /// Text searched in the suppliers' names, SIREN and VAT numbers
+    #[arg(long = "q", value_name = "Q")]
+    pub q: Option<String>,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl ExpensesListSupplierSuggestions {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[189], self.call);
+        if let Some(value) = self.q {
+            inv.query("q", serde_json::json!(value));
+        }
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct ExpensesRetrieve {
+    /// The expense's id (expense_<uuid>)
+    #[arg(value_name = "EXPENSE_ID")]
+    pub expense_id: String,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl ExpensesRetrieve {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[190], self.call);
+        inv.ids.push(("expenseId", self.expense_id));
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct ExpensesDelete {
+    /// The expense's id (expense_<uuid>)
+    #[arg(value_name = "EXPENSE_ID")]
+    pub expense_id: String,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl ExpensesDelete {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[191], self.call);
+        inv.ids.push(("expenseId", self.expense_id));
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct ExpensesUpdate {
+    /// The expense's id (expense_<uuid>)
+    #[arg(value_name = "EXPENSE_ID")]
+    pub expense_id: String,
+    /// The supplier's name
+    #[arg(long = "supplier-name", value_name = "SUPPLIER_NAME")]
+    pub supplier_name: Option<String>,
+    /// The supplier's SIREN (9 digits; a SIRET's first nine are taken)
+    #[arg(long = "supplier-siren", value_name = "SUPPLIER_SIREN")]
+    pub supplier_siren: Option<String>,
+    /// The supplier's SIRET (14 digits)
+    #[arg(long = "supplier-siret", value_name = "SUPPLIER_SIRET")]
+    pub supplier_siret: Option<String>,
+    /// The supplier's intra-EU VAT number
+    #[arg(long = "supplier-vat-number", value_name = "SUPPLIER_VAT_NUMBER")]
+    pub supplier_vat_number: Option<String>,
+    /// The invoice's number
+    #[arg(long = "invoice-number", value_name = "INVOICE_NUMBER")]
+    pub invoice_number: Option<String>,
+    /// The invoice's date (YYYY-MM-DD)
+    #[arg(long = "invoice-date", value_name = "INVOICE_DATE")]
+    pub invoice_date: Option<String>,
+    /// The due date (YYYY-MM-DD)
+    #[arg(long = "due-date", value_name = "DUE_DATE")]
+    pub due_date: Option<String>,
+    /// The ISO 4217 currency of the amounts; changing it changes the euro total too
+    #[arg(long = "currency", value_name = "CURRENCY")]
+    pub currency: Option<String>,
+    /// The chart account (its number) the charge is booked to
+    #[arg(long = "account-number", value_name = "ACCOUNT_NUMBER")]
+    pub account_number: Option<String>,
+    /// Is the VAT reclaimed when it is booked
+    #[arg(long = "vat-deductible", value_name = "true|false", action = ArgAction::Set)]
+    pub vat_deductible: Option<bool>,
+    /// Reverse charge: the supplier invoiced no VAT
+    #[arg(long = "reverse-charge", value_name = "true|false", action = ArgAction::Set)]
+    pub reverse_charge: Option<bool>,
+    /// The reverse charge's VAT rate in percent; null goes back to 20
+    #[arg(long = "reverse-charge-rate", value_name = "REVERSE_CHARGE_RATE")]
+    pub reverse_charge_rate: Option<String>,
+    /// CARD, BANK, CASH or PERSONAL; anything but CARD clears the card
+    #[arg(long = "payment-method", value_name = "PAYMENT_METHOD")]
+    pub payment_method: Option<String>,
+    /// The day it was paid (YYYY-MM-DD)
+    #[arg(long = "paid-at", value_name = "PAID_AT")]
+    pub paid_at: Option<String>,
+    /// The company card (bankCard_<uuid>), for paymentMethod CARD
+    #[arg(long = "bank-card-id", value_name = "BANK_CARD_ID")]
+    pub bank_card_id: Option<String>,
+    /// The motif, 2000 characters at most
+    #[arg(long = "description", value_name = "DESCRIPTION")]
+    pub description: Option<String>,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl ExpensesUpdate {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[192], self.call);
+        inv.ids.push(("expenseId", self.expense_id));
+        if let Some(value) = self.supplier_name {
+            inv.body("supplierName", serde_json::json!(value));
+        }
+        if let Some(value) = self.supplier_siren {
+            inv.body("supplierSiren", serde_json::json!(value));
+        }
+        if let Some(value) = self.supplier_siret {
+            inv.body("supplierSiret", serde_json::json!(value));
+        }
+        if let Some(value) = self.supplier_vat_number {
+            inv.body("supplierVatNumber", serde_json::json!(value));
+        }
+        if let Some(value) = self.invoice_number {
+            inv.body("invoiceNumber", serde_json::json!(value));
+        }
+        if let Some(value) = self.invoice_date {
+            inv.body("invoiceDate", serde_json::json!(value));
+        }
+        if let Some(value) = self.due_date {
+            inv.body("dueDate", serde_json::json!(value));
+        }
+        if let Some(value) = self.currency {
+            inv.body("currency", serde_json::json!(value));
+        }
+        if let Some(value) = self.account_number {
+            inv.body("accountNumber", serde_json::json!(value));
+        }
+        if let Some(value) = self.vat_deductible {
+            inv.body("vatDeductible", serde_json::json!(value));
+        }
+        if let Some(value) = self.reverse_charge {
+            inv.body("reverseCharge", serde_json::json!(value));
+        }
+        if let Some(value) = self.reverse_charge_rate {
+            inv.body("reverseChargeRate", serde_json::json!(value));
+        }
+        if let Some(value) = self.payment_method {
+            inv.body("paymentMethod", serde_json::json!(value));
+        }
+        if let Some(value) = self.paid_at {
+            inv.body("paidAt", serde_json::json!(value));
+        }
+        if let Some(value) = self.bank_card_id {
+            inv.body("bankCardId", serde_json::json!(value));
+        }
+        if let Some(value) = self.description {
+            inv.body("description", serde_json::json!(value));
+        }
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct ExpensesGetNeighbors {
+    /// The expense's id (expense_<uuid>)
+    #[arg(value_name = "EXPENSE_ID")]
+    pub expense_id: String,
+    /// Expenses of one of these statuses (repeat it for several): DRAFT, REVIEW, APPROVED, REFUSED Repeat it for several
+    #[arg(long = "status", value_parser = ["DRAFT", "REVIEW", "APPROVED", "REFUSED"], value_name = "STATUS")]
+    pub status: Vec<String>,
+    /// Text searched in the supplier, the invoice number, the motif, the file name, the author's name and the total (accents and case ignored)
+    #[arg(long = "q", value_name = "Q")]
+    pub q: Option<String>,
+    /// Expenses whose supplier's name contains this (accents and case ignored)
+    #[arg(long = "supplier-name", value_name = "SUPPLIER_NAME")]
+    pub supplier_name: Option<String>,
+    /// Expenses whose invoice number contains this
+    #[arg(long = "invoice-number", value_name = "INVOICE_NUMBER")]
+    pub invoice_number: Option<String>,
+    /// Invoices dated on or after this day (YYYY-MM-DD)
+    #[arg(long = "invoice-date-from", value_name = "INVOICE_DATE_FROM")]
+    pub invoice_date_from: Option<String>,
+    /// Invoices dated on or before this day (YYYY-MM-DD)
+    #[arg(long = "invoice-date-to", value_name = "INVOICE_DATE_TO")]
+    pub invoice_date_to: Option<String>,
+    /// Invoices due on or after this day (YYYY-MM-DD)
+    #[arg(long = "due-date-from", value_name = "DUE_DATE_FROM")]
+    pub due_date_from: Option<String>,
+    /// Invoices due on or before this day (YYYY-MM-DD)
+    #[arg(long = "due-date-to", value_name = "DUE_DATE_TO")]
+    pub due_date_to: Option<String>,
+    /// Expenses made on or after this day (YYYY-MM-DD, UTC)
+    #[arg(long = "created-at-from", value_name = "CREATED_AT_FROM")]
+    pub created_at_from: Option<String>,
+    /// Expenses made on or before this day (YYYY-MM-DD, UTC)
+    #[arg(long = "created-at-to", value_name = "CREATED_AT_TO")]
+    pub created_at_to: Option<String>,
+    /// Expenses made by this person or robot (user_<uuid>, robot_<uuid>)
+    #[arg(long = "created-by", value_name = "CREATED_BY")]
+    pub created_by: Option<String>,
+    /// The expenses of one import (expenseImport_<uuid>); with sort=createdAt, in the order of the documents sent and of their pages
+    #[arg(long = "import-id", value_name = "IMPORT_ID")]
+    pub import_id: Option<String>,
+    /// -createdAt (the default, the newest first), createdAt, invoiceDate, dueDate, total or supplierName; with a leading - for descending. An expense without the value comes last in both directions; ties are broken by the expense's id
+    #[arg(long = "sort", value_parser = ["-createdAt", "createdAt", "-invoiceDate", "invoiceDate", "-dueDate", "dueDate", "-total", "total", "-supplierName", "supplierName"], value_name = "SORT")]
+    pub sort: Option<String>,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl ExpensesGetNeighbors {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[193], self.call);
+        inv.ids.push(("expenseId", self.expense_id));
+        if !self.status.is_empty() {
+            inv.query("status", serde_json::json!(self.status));
+        }
+        if let Some(value) = self.q {
+            inv.query("q", serde_json::json!(value));
+        }
+        if let Some(value) = self.supplier_name {
+            inv.query("supplierName", serde_json::json!(value));
+        }
+        if let Some(value) = self.invoice_number {
+            inv.query("invoiceNumber", serde_json::json!(value));
+        }
+        if let Some(value) = self.invoice_date_from {
+            inv.query("invoiceDateFrom", serde_json::json!(value));
+        }
+        if let Some(value) = self.invoice_date_to {
+            inv.query("invoiceDateTo", serde_json::json!(value));
+        }
+        if let Some(value) = self.due_date_from {
+            inv.query("dueDateFrom", serde_json::json!(value));
+        }
+        if let Some(value) = self.due_date_to {
+            inv.query("dueDateTo", serde_json::json!(value));
+        }
+        if let Some(value) = self.created_at_from {
+            inv.query("createdAtFrom", serde_json::json!(value));
+        }
+        if let Some(value) = self.created_at_to {
+            inv.query("createdAtTo", serde_json::json!(value));
+        }
+        if let Some(value) = self.created_by {
+            inv.query("createdBy", serde_json::json!(value));
+        }
+        if let Some(value) = self.import_id {
+            inv.query("importId", serde_json::json!(value));
+        }
+        if let Some(value) = self.sort {
+            inv.query("sort", serde_json::json!(value));
+        }
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct ExpensesSubmit {
+    /// The expense's id (expense_<uuid>)
+    #[arg(value_name = "EXPENSE_ID")]
+    pub expense_id: String,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl ExpensesSubmit {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[194], self.call);
+        inv.ids.push(("expenseId", self.expense_id));
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct ExpensesApprove {
+    /// The expense's id (expense_<uuid>)
+    #[arg(value_name = "EXPENSE_ID")]
+    pub expense_id: String,
+    /// true: book it although the same supplier invoice was already received as an e-invoice (the VAT is then deducted once, by this expense: cancel the e-invoice's)
+    #[arg(long = "force", value_name = "true|false", action = ArgAction::Set)]
+    pub force: Option<bool>,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl ExpensesApprove {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[195], self.call);
+        inv.ids.push(("expenseId", self.expense_id));
+        if let Some(value) = self.force {
+            inv.body("force", serde_json::json!(value));
+        }
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct ExpensesRefuse {
+    /// The expense's id (expense_<uuid>)
+    #[arg(value_name = "EXPENSE_ID")]
+    pub expense_id: String,
+    /// Why: the only thing its author gets back, 2000 characters at most
+    #[arg(long = "reason", value_name = "REASON")]
+    pub reason: Option<String>,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl ExpensesRefuse {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[196], self.call);
+        inv.ids.push(("expenseId", self.expense_id));
+        if let Some(value) = self.reason {
+            inv.body("reason", serde_json::json!(value));
+        }
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct ExpensesReextract {
+    /// The expense's id (expense_<uuid>)
+    #[arg(value_name = "EXPENSE_ID")]
+    pub expense_id: String,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl ExpensesReextract {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[197], self.call);
+        inv.ids.push(("expenseId", self.expense_id));
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct ExpensesGetDocument {
+    /// The expense's id (expense_<uuid>)
+    #[arg(value_name = "EXPENSE_ID")]
+    pub expense_id: String,
+    /// An image only: serve a JPEG at most this wide, in pixels
+    #[arg(long = "width", value_name = "WIDTH")]
+    pub width: Option<i64>,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl ExpensesGetDocument {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[198], self.call);
+        inv.ids.push(("expenseId", self.expense_id));
+        if let Some(value) = self.width {
+            inv.query("width", serde_json::json!(value));
+        }
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct ExpensesRotateDocument {
+    /// The expense's id (expense_<uuid>)
+    #[arg(value_name = "EXPENSE_ID")]
+    pub expense_id: String,
+    /// Required. How many quarter turns clockwise: 1 (90°), 2 (180°) or 3 (270°)
+    #[arg(long = "quarter-turns", value_name = "QUARTER_TURNS")]
+    pub quarter_turns: Option<i64>,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl ExpensesRotateDocument {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[199], self.call);
+        inv.ids.push(("expenseId", self.expense_id));
+        if let Some(value) = self.quarter_turns {
+            inv.body("quarterTurns", serde_json::json!(value));
+        }
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct ExpenseClaimantsList {
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl ExpenseClaimantsList {
+    fn invocation(self) -> Invocation {
+        Invocation::new(&OPS[200], self.call)
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct ExpenseClaimantsRetrieve {
+    /// The user's id (user_<uuid>)
+    #[arg(value_name = "USER_ID")]
+    pub user_id: String,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl ExpenseClaimantsRetrieve {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[201], self.call);
+        inv.ids.push(("userId", self.user_id));
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct ExpenseClaimantsUpdate {
+    /// The user's id (user_<uuid>)
+    #[arg(value_name = "USER_ID")]
+    pub user_id: String,
+    /// EMPLOYEE (their expenses are owed on account 421) or PARTNER (455, an associate's current account)
+    #[arg(long = "payable-kind", value_name = "PAYABLE_KIND")]
+    pub payable_kind: Option<String>,
+    /// The IBAN of their reimbursement transfers: spaces and case are ignored, the key is checked
+    #[arg(long = "iban", value_name = "IBAN")]
+    pub iban: Option<String>,
+    /// The BIC of their bank, optional
+    #[arg(long = "bic", value_name = "BIC")]
+    pub bic: Option<String>,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl ExpenseClaimantsUpdate {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[202], self.call);
+        inv.ids.push(("userId", self.user_id));
+        if let Some(value) = self.payable_kind {
+            inv.body("payableKind", serde_json::json!(value));
+        }
+        if let Some(value) = self.iban {
+            inv.body("iban", serde_json::json!(value));
+        }
+        if let Some(value) = self.bic {
+            inv.body("bic", serde_json::json!(value));
+        }
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct ExpenseClaimantsGetSummary {
+    /// The user's id (user_<uuid>)
+    #[arg(value_name = "USER_ID")]
+    pub user_id: String,
+    /// The month, YYYY-MM
+    #[arg(long = "month", value_name = "MONTH")]
+    pub month: Option<String>,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl ExpenseClaimantsGetSummary {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[203], self.call);
+        inv.ids.push(("userId", self.user_id));
+        if let Some(value) = self.month {
+            inv.query("month", serde_json::json!(value));
+        }
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct ExpenseReimbursementsPreview {
+    /// Required. The expenses to reimburse (expense_<uuid>), 1 to 500: approved, paid out of the author's pocket, not reimbursed nor paid yet Repeat it for several
+    #[arg(long = "expense-ids", value_name = "EXPENSE_IDS")]
+    pub expense_ids: Vec<String>,
+    /// TRANSFER (default: the answer carries the pain.001 file to submit to the bank) or RECORDED (a payment made already)
+    #[arg(long = "method", value_name = "METHOD")]
+    pub method: Option<String>,
+    /// The day of the payment (YYYY-MM-DD). TRANSFER: a business day, not in the past, within a year (a weekend or a holiday moves to the next business day); RECORDED: not in the future. Today by default
+    #[arg(long = "execution-date", value_name = "EXECUTION_DATE")]
+    pub execution_date: Option<String>,
+    /// The bank account that pays (bankAccount_<uuid>); by default the only active one, else the oldest
+    #[arg(long = "bank-account-id", value_name = "BANK_ACCOUNT_ID")]
+    pub bank_account_id: Option<String>,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl ExpenseReimbursementsPreview {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[204], self.call);
+        if !self.expense_ids.is_empty() {
+            inv.body("expenseIds", serde_json::json!(self.expense_ids));
+        }
+        if let Some(value) = self.method {
+            inv.body("method", serde_json::json!(value));
+        }
+        if let Some(value) = self.execution_date {
+            inv.body("executionDate", serde_json::json!(value));
+        }
+        if let Some(value) = self.bank_account_id {
+            inv.body("bankAccountId", serde_json::json!(value));
+        }
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct ExpenseReimbursementsList {
+    /// The reimbursements of this person (user_<uuid>); a caller who sees only their own gets nothing for another
+    #[arg(long = "user-id", value_name = "USER_ID")]
+    pub user_id: Option<String>,
+    /// true: only the cancelled ones; false: only those still paid; absent: both
+    #[arg(long = "cancelled", value_name = "true|false", action = ArgAction::Set)]
+    pub cancelled: Option<bool>,
+    /// Paid on or after this day (YYYY-MM-DD)
+    #[arg(long = "paid-on-from", value_name = "PAID_ON_FROM")]
+    pub paid_on_from: Option<String>,
+    /// Paid on or before this day (YYYY-MM-DD)
+    #[arg(long = "paid-on-to", value_name = "PAID_ON_TO")]
+    pub paid_on_to: Option<String>,
+    /// The page size, 50 by default, 200 at most
+    #[arg(long = "limit", value_name = "LIMIT")]
+    pub limit: Option<i64>,
+    /// The nextCursor of the previous page
+    #[arg(long = "cursor", value_name = "CURSOR")]
+    pub cursor: Option<String>,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl ExpenseReimbursementsList {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[205], self.call);
+        if let Some(value) = self.user_id {
+            inv.query("userId", serde_json::json!(value));
+        }
+        if let Some(value) = self.cancelled {
+            inv.query("cancelled", serde_json::json!(value));
+        }
+        if let Some(value) = self.paid_on_from {
+            inv.query("paidOnFrom", serde_json::json!(value));
+        }
+        if let Some(value) = self.paid_on_to {
+            inv.query("paidOnTo", serde_json::json!(value));
+        }
+        if let Some(value) = self.limit {
+            inv.query("limit", serde_json::json!(value));
+        }
+        if let Some(value) = self.cursor {
+            inv.query("cursor", serde_json::json!(value));
+        }
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct ExpenseReimbursementsCreate {
+    /// Required. The expenses to reimburse (expense_<uuid>), 1 to 500: approved, paid out of the author's pocket, not reimbursed nor paid yet Repeat it for several
+    #[arg(long = "expense-ids", value_name = "EXPENSE_IDS")]
+    pub expense_ids: Vec<String>,
+    /// TRANSFER (default: the answer carries the pain.001 file to submit to the bank) or RECORDED (a payment made already)
+    #[arg(long = "method", value_name = "METHOD")]
+    pub method: Option<String>,
+    /// The day of the payment (YYYY-MM-DD). TRANSFER: a business day, not in the past, within a year (a weekend or a holiday moves to the next business day); RECORDED: not in the future. Today by default
+    #[arg(long = "execution-date", value_name = "EXECUTION_DATE")]
+    pub execution_date: Option<String>,
+    /// The bank account that pays (bankAccount_<uuid>); by default the only active one, else the oldest
+    #[arg(long = "bank-account-id", value_name = "BANK_ACCOUNT_ID")]
+    pub bank_account_id: Option<String>,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl ExpenseReimbursementsCreate {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[206], self.call);
+        if !self.expense_ids.is_empty() {
+            inv.body("expenseIds", serde_json::json!(self.expense_ids));
+        }
+        if let Some(value) = self.method {
+            inv.body("method", serde_json::json!(value));
+        }
+        if let Some(value) = self.execution_date {
+            inv.body("executionDate", serde_json::json!(value));
+        }
+        if let Some(value) = self.bank_account_id {
+            inv.body("bankAccountId", serde_json::json!(value));
+        }
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct ExpenseReimbursementsRetrieve {
+    /// The expenseReimbursement's id (expenseReimbursement_<uuid>)
+    #[arg(value_name = "EXPENSE_REIMBURSEMENT_ID")]
+    pub expense_reimbursement_id: String,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl ExpenseReimbursementsRetrieve {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[207], self.call);
+        inv.ids.push(("expenseReimbursementId", self.expense_reimbursement_id));
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct ExpenseReimbursementsCancel {
+    /// The expenseReimbursement's id (expenseReimbursement_<uuid>)
+    #[arg(value_name = "EXPENSE_REIMBURSEMENT_ID")]
+    pub expense_reimbursement_id: String,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl ExpenseReimbursementsCancel {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[208], self.call);
+        inv.ids.push(("expenseReimbursementId", self.expense_reimbursement_id));
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct MileageGetSummary {
+    /// The year; the current one by default
+    #[arg(long = "year", value_name = "YEAR")]
+    pub year: Option<i64>,
+    /// Whose (user_<uuid>); the caller by default. Another person's needs ACCOUNTING_VIEW or ACCOUNTING_MANAGE: without them the answer is empty, never someone else's
+    #[arg(long = "user-id", value_name = "USER_ID")]
+    pub user_id: Option<String>,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl MileageGetSummary {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[209], self.call);
+        if let Some(value) = self.year {
+            inv.query("year", serde_json::json!(value));
+        }
+        if let Some(value) = self.user_id {
+            inv.query("userId", serde_json::json!(value));
+        }
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct MileageCreateClaim {
+    /// Required. The vehicle (mileageVehicle_<uuid>): the caller's own, or anyone's for ACCOUNTING_MANAGE
+    #[arg(long = "vehicle-id", value_name = "VEHICLE_ID")]
+    pub vehicle_id: Option<String>,
+    /// Required. The month (YYYY-MM), not after the current one
+    #[arg(long = "month", value_name = "MONTH")]
+    pub month: Option<String>,
+    /// true: the expense is submitted for review at once; false (default): it stays a draft
+    #[arg(long = "submit", value_name = "true|false", action = ArgAction::Set)]
+    pub submit: Option<bool>,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl MileageCreateClaim {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[210], self.call);
+        if let Some(value) = self.vehicle_id {
+            inv.body("vehicleId", serde_json::json!(value));
+        }
+        if let Some(value) = self.month {
+            inv.body("month", serde_json::json!(value));
+        }
+        if let Some(value) = self.submit {
+            inv.body("submit", serde_json::json!(value));
+        }
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct MileageCreateRegularization {
+    /// Required. The vehicle (mileageVehicle_<uuid>): the caller's own, or anyone's for ACCOUNTING_MANAGE
+    #[arg(long = "vehicle-id", value_name = "VEHICLE_ID")]
+    pub vehicle_id: Option<String>,
+    /// Required. The year, not after the current one
+    #[arg(long = "year", value_name = "YEAR")]
+    pub year: Option<i64>,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl MileageCreateRegularization {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[211], self.call);
+        if let Some(value) = self.vehicle_id {
+            inv.body("vehicleId", serde_json::json!(value));
+        }
+        if let Some(value) = self.year {
+            inv.body("year", serde_json::json!(value));
+        }
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct MileageVehiclesList {
+    /// Whose (user_<uuid>); the caller by default. Another person's needs ACCOUNTING_VIEW or ACCOUNTING_MANAGE: without them the answer is empty, never someone else's
+    #[arg(long = "user-id", value_name = "USER_ID")]
+    pub user_id: Option<String>,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl MileageVehiclesList {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[212], self.call);
+        if let Some(value) = self.user_id {
+            inv.query("userId", serde_json::json!(value));
+        }
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct MileageVehiclesCreate {
+    /// Required. Its name, 200 characters at most
+    #[arg(long = "name", value_name = "NAME")]
+    pub name: Option<String>,
+    /// Required. Its fiscal power in CV, 1 to 99
+    #[arg(long = "fiscal-power", value_name = "FISCAL_POWER")]
+    pub fiscal_power: Option<i64>,
+    /// A 100 % electric vehicle: false by default
+    #[arg(long = "electric", value_name = "true|false", action = ArgAction::Set)]
+    pub electric: Option<bool>,
+    /// Whose vehicle (user_<uuid>); the caller by default. Another person's needs ACCOUNTING_MANAGE
+    #[arg(long = "user-id", value_name = "USER_ID")]
+    pub user_id: Option<String>,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl MileageVehiclesCreate {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[213], self.call);
+        if let Some(value) = self.name {
+            inv.body("name", serde_json::json!(value));
+        }
+        if let Some(value) = self.fiscal_power {
+            inv.body("fiscalPower", serde_json::json!(value));
+        }
+        if let Some(value) = self.electric {
+            inv.body("electric", serde_json::json!(value));
+        }
+        if let Some(value) = self.user_id {
+            inv.body("userId", serde_json::json!(value));
+        }
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct MileageVehiclesRetrieve {
+    /// The mileageVehicle's id (mileageVehicle_<uuid>)
+    #[arg(value_name = "MILEAGE_VEHICLE_ID")]
+    pub mileage_vehicle_id: String,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl MileageVehiclesRetrieve {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[214], self.call);
+        inv.ids.push(("mileageVehicleId", self.mileage_vehicle_id));
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct MileageVehiclesUpdate {
+    /// The mileageVehicle's id (mileageVehicle_<uuid>)
+    #[arg(value_name = "MILEAGE_VEHICLE_ID")]
+    pub mileage_vehicle_id: String,
+    /// Its name, 200 characters at most
+    #[arg(long = "name", value_name = "NAME")]
+    pub name: Option<String>,
+    /// Its fiscal power in CV, 1 to 99
+    #[arg(long = "fiscal-power", value_name = "FISCAL_POWER")]
+    pub fiscal_power: Option<i64>,
+    /// A 100 % electric vehicle
+    #[arg(long = "electric", value_name = "true|false", action = ArgAction::Set)]
+    pub electric: Option<bool>,
+    /// true archives it (it takes no new trip), false brings it back
+    #[arg(long = "archived", value_name = "true|false", action = ArgAction::Set)]
+    pub archived: Option<bool>,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl MileageVehiclesUpdate {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[215], self.call);
+        inv.ids.push(("mileageVehicleId", self.mileage_vehicle_id));
+        if let Some(value) = self.name {
+            inv.body("name", serde_json::json!(value));
+        }
+        if let Some(value) = self.fiscal_power {
+            inv.body("fiscalPower", serde_json::json!(value));
+        }
+        if let Some(value) = self.electric {
+            inv.body("electric", serde_json::json!(value));
+        }
+        if let Some(value) = self.archived {
+            inv.body("archived", serde_json::json!(value));
+        }
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct MileageTripsList {
+    /// The year; the current one by default
+    #[arg(long = "year", value_name = "YEAR")]
+    pub year: Option<i64>,
+    /// A month of the year (1 to 12); absent: the whole year
+    #[arg(long = "month", value_name = "MONTH")]
+    pub month: Option<i64>,
+    /// Whose (user_<uuid>); the caller by default. Another person's needs ACCOUNTING_VIEW or ACCOUNTING_MANAGE: without them the answer is empty, never someone else's
+    #[arg(long = "user-id", value_name = "USER_ID")]
+    pub user_id: Option<String>,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl MileageTripsList {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[216], self.call);
+        if let Some(value) = self.year {
+            inv.query("year", serde_json::json!(value));
+        }
+        if let Some(value) = self.month {
+            inv.query("month", serde_json::json!(value));
+        }
+        if let Some(value) = self.user_id {
+            inv.query("userId", serde_json::json!(value));
+        }
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct MileageTripsCreate {
+    /// Required. The vehicle (mileageVehicle_<uuid>): the caller's own, or anyone's for ACCOUNTING_MANAGE; not archived
+    #[arg(long = "vehicle-id", value_name = "VEHICLE_ID")]
+    pub vehicle_id: Option<String>,
+    /// The day (YYYY-MM-DD), not in the future; today by default
+    #[arg(long = "date", value_name = "DATE")]
+    pub date: Option<String>,
+    /// Required. Where it started
+    #[arg(long = "origin", value_name = "ORIGIN")]
+    pub origin: Option<String>,
+    /// Required. Where it ended
+    #[arg(long = "destination", value_name = "DESTINATION")]
+    pub destination: Option<String>,
+    /// Required. The distance one way, in km: a decimal string, above 0 and under 10 000 (one decimal is kept)
+    #[arg(long = "distance-km", value_name = "DISTANCE_KM")]
+    pub distance_km: Option<String>,
+    /// Was the way back driven too: false by default
+    #[arg(long = "round-trip", value_name = "true|false", action = ArgAction::Set)]
+    pub round_trip: Option<bool>,
+    /// Required. The business reason: required, it backs the deduction
+    #[arg(long = "purpose", value_name = "PURPOSE")]
+    pub purpose: Option<String>,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl MileageTripsCreate {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[217], self.call);
+        if let Some(value) = self.vehicle_id {
+            inv.body("vehicleId", serde_json::json!(value));
+        }
+        if let Some(value) = self.date {
+            inv.body("date", serde_json::json!(value));
+        }
+        if let Some(value) = self.origin {
+            inv.body("origin", serde_json::json!(value));
+        }
+        if let Some(value) = self.destination {
+            inv.body("destination", serde_json::json!(value));
+        }
+        if let Some(value) = self.distance_km {
+            inv.body("distanceKm", serde_json::json!(value));
+        }
+        if let Some(value) = self.round_trip {
+            inv.body("roundTrip", serde_json::json!(value));
+        }
+        if let Some(value) = self.purpose {
+            inv.body("purpose", serde_json::json!(value));
+        }
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct MileageTripsRetrieve {
+    /// The mileageTrip's id (mileageTrip_<uuid>)
+    #[arg(value_name = "MILEAGE_TRIP_ID")]
+    pub mileage_trip_id: String,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl MileageTripsRetrieve {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[218], self.call);
+        inv.ids.push(("mileageTripId", self.mileage_trip_id));
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct MileageTripsDelete {
+    /// The mileageTrip's id (mileageTrip_<uuid>)
+    #[arg(value_name = "MILEAGE_TRIP_ID")]
+    pub mileage_trip_id: String,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl MileageTripsDelete {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[219], self.call);
+        inv.ids.push(("mileageTripId", self.mileage_trip_id));
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct MileageTripsUpdate {
+    /// The mileageTrip's id (mileageTrip_<uuid>)
+    #[arg(value_name = "MILEAGE_TRIP_ID")]
+    pub mileage_trip_id: String,
+    /// The vehicle (mileageVehicle_<uuid>): one of the same person's, not archived
+    #[arg(long = "vehicle-id", value_name = "VEHICLE_ID")]
+    pub vehicle_id: Option<String>,
+    /// The day (YYYY-MM-DD), not in the future
+    #[arg(long = "date", value_name = "DATE")]
+    pub date: Option<String>,
+    /// Where it started
+    #[arg(long = "origin", value_name = "ORIGIN")]
+    pub origin: Option<String>,
+    /// Where it ended
+    #[arg(long = "destination", value_name = "DESTINATION")]
+    pub destination: Option<String>,
+    /// The distance one way, in km: a decimal string, above 0 and under 10 000
+    #[arg(long = "distance-km", value_name = "DISTANCE_KM")]
+    pub distance_km: Option<String>,
+    /// Was the way back driven too
+    #[arg(long = "round-trip", value_name = "true|false", action = ArgAction::Set)]
+    pub round_trip: Option<bool>,
+    /// The business reason
+    #[arg(long = "purpose", value_name = "PURPOSE")]
+    pub purpose: Option<String>,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl MileageTripsUpdate {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[220], self.call);
+        inv.ids.push(("mileageTripId", self.mileage_trip_id));
+        if let Some(value) = self.vehicle_id {
+            inv.body("vehicleId", serde_json::json!(value));
+        }
+        if let Some(value) = self.date {
+            inv.body("date", serde_json::json!(value));
+        }
+        if let Some(value) = self.origin {
+            inv.body("origin", serde_json::json!(value));
+        }
+        if let Some(value) = self.destination {
+            inv.body("destination", serde_json::json!(value));
+        }
+        if let Some(value) = self.distance_km {
+            inv.body("distanceKm", serde_json::json!(value));
+        }
+        if let Some(value) = self.round_trip {
+            inv.body("roundTrip", serde_json::json!(value));
+        }
+        if let Some(value) = self.purpose {
+            inv.body("purpose", serde_json::json!(value));
+        }
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct InboundMailRetrieve {
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl InboundMailRetrieve {
+    fn invocation(self) -> Invocation {
+        Invocation::new(&OPS[221], self.call)
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct InboundMailRegenerateAddress {
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl InboundMailRegenerateAddress {
+    fn invocation(self) -> Invocation {
+        Invocation::new(&OPS[222], self.call)
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct InboundMailListMessages {
+    /// How many messages, 30 by default, 100 at most
+    #[arg(long = "limit", value_name = "LIMIT")]
+    pub limit: Option<i64>,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl InboundMailListMessages {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[223], self.call);
+        if let Some(value) = self.limit {
+            inv.query("limit", serde_json::json!(value));
+        }
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct InboundMailSendersList {
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl InboundMailSendersList {
+    fn invocation(self) -> Invocation {
+        Invocation::new(&OPS[224], self.call)
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct InboundMailSendersCreate {
+    /// Required. Its e-mail address: a bare address or « Name <address> » (320 characters at most)
+    #[arg(long = "email", value_name = "EMAIL")]
+    pub email: Option<String>,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl InboundMailSendersCreate {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[225], self.call);
+        if let Some(value) = self.email {
+            inv.body("email", serde_json::json!(value));
+        }
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct InboundMailSendersDelete {
+    /// The inboundMailSender's id (inboundMailSender_<uuid>)
+    #[arg(value_name = "INBOUND_MAIL_SENDER_ID")]
+    pub inbound_mail_sender_id: String,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl InboundMailSendersDelete {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[226], self.call);
+        inv.ids.push(("inboundMailSenderId", self.inbound_mail_sender_id));
         inv
     }
 }
@@ -8407,7 +10217,7 @@ pub struct JournalNotesList {
 
 impl JournalNotesList {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[184], self.call);
+        let mut inv = Invocation::new(&OPS[227], self.call);
         if let Some(value) = self.tag {
             inv.query("tag", serde_json::json!(value));
         }
@@ -8456,7 +10266,7 @@ pub struct JournalNotesCreate {
 
 impl JournalNotesCreate {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[185], self.call);
+        let mut inv = Invocation::new(&OPS[228], self.call);
         if let Some(value) = self.body {
             inv.body("body", serde_json::json!(value));
         }
@@ -8484,7 +10294,7 @@ pub struct JournalNotesListPinned {
 
 impl JournalNotesListPinned {
     fn invocation(self) -> Invocation {
-        Invocation::new(&OPS[186], self.call)
+        Invocation::new(&OPS[229], self.call)
     }
 }
 
@@ -8496,7 +10306,7 @@ pub struct JournalNotesListTags {
 
 impl JournalNotesListTags {
     fn invocation(self) -> Invocation {
-        Invocation::new(&OPS[187], self.call)
+        Invocation::new(&OPS[230], self.call)
     }
 }
 
@@ -8520,7 +10330,7 @@ pub struct JournalNotesListActivity {
 
 impl JournalNotesListActivity {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[188], self.call);
+        let mut inv = Invocation::new(&OPS[231], self.call);
         if let Some(value) = self.from {
             inv.query("from", serde_json::json!(value));
         }
@@ -8545,7 +10355,7 @@ pub struct JournalNotesListJournalReadReceipts {
 
 impl JournalNotesListJournalReadReceipts {
     fn invocation(self) -> Invocation {
-        Invocation::new(&OPS[189], self.call)
+        Invocation::new(&OPS[232], self.call)
     }
 }
 
@@ -8560,7 +10370,7 @@ pub struct JournalNotesMarkJournalRead {
 
 impl JournalNotesMarkJournalRead {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[190], self.call);
+        let mut inv = Invocation::new(&OPS[233], self.call);
         if let Some(value) = self.up_to {
             inv.body("upTo", serde_json::json!(value));
         }
@@ -8579,7 +10389,7 @@ pub struct JournalNotesRetrieve {
 
 impl JournalNotesRetrieve {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[191], self.call);
+        let mut inv = Invocation::new(&OPS[234], self.call);
         inv.ids.push(("journalNoteId", self.journal_note_id));
         inv
     }
@@ -8596,7 +10406,7 @@ pub struct JournalNotesDelete {
 
 impl JournalNotesDelete {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[192], self.call);
+        let mut inv = Invocation::new(&OPS[235], self.call);
         inv.ids.push(("journalNoteId", self.journal_note_id));
         inv
     }
@@ -8625,7 +10435,7 @@ pub struct JournalNotesUpdate {
 
 impl JournalNotesUpdate {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[193], self.call);
+        let mut inv = Invocation::new(&OPS[236], self.call);
         inv.ids.push(("journalNoteId", self.journal_note_id));
         if let Some(value) = self.body {
             inv.body("body", serde_json::json!(value));
@@ -8654,7 +10464,7 @@ pub struct JournalNotesPin {
 
 impl JournalNotesPin {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[194], self.call);
+        let mut inv = Invocation::new(&OPS[237], self.call);
         inv.ids.push(("journalNoteId", self.journal_note_id));
         inv
     }
@@ -8671,7 +10481,7 @@ pub struct JournalNotesUnpin {
 
 impl JournalNotesUnpin {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[195], self.call);
+        let mut inv = Invocation::new(&OPS[238], self.call);
         inv.ids.push(("journalNoteId", self.journal_note_id));
         inv
     }
@@ -8688,7 +10498,7 @@ pub struct JournalNoteRevisionsList {
 
 impl JournalNoteRevisionsList {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[196], self.call);
+        let mut inv = Invocation::new(&OPS[239], self.call);
         inv.ids.push(("journalNoteId", self.journal_note_id));
         inv
     }
@@ -8708,7 +10518,7 @@ pub struct JournalNoteReactionsAdd {
 
 impl JournalNoteReactionsAdd {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[197], self.call);
+        let mut inv = Invocation::new(&OPS[240], self.call);
         inv.ids.push(("journalNoteId", self.journal_note_id));
         inv.ids.push(("reactionId", self.reaction_id));
         inv
@@ -8729,7 +10539,7 @@ pub struct JournalNoteReactionsRemove {
 
 impl JournalNoteReactionsRemove {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[198], self.call);
+        let mut inv = Invocation::new(&OPS[241], self.call);
         inv.ids.push(("journalNoteId", self.journal_note_id));
         inv.ids.push(("reactionId", self.reaction_id));
         inv
@@ -8744,7 +10554,7 @@ pub struct EinvoicingResourceRetrieve {
 
 impl EinvoicingResourceRetrieve {
     fn invocation(self) -> Invocation {
-        Invocation::new(&OPS[199], self.call)
+        Invocation::new(&OPS[242], self.call)
     }
 }
 
@@ -8756,7 +10566,7 @@ pub struct EinvoicingResourceConnect {
 
 impl EinvoicingResourceConnect {
     fn invocation(self) -> Invocation {
-        Invocation::new(&OPS[200], self.call)
+        Invocation::new(&OPS[243], self.call)
     }
 }
 
@@ -8768,7 +10578,7 @@ pub struct EinvoicingResourceDisconnect {
 
 impl EinvoicingResourceDisconnect {
     fn invocation(self) -> Invocation {
-        Invocation::new(&OPS[201], self.call)
+        Invocation::new(&OPS[244], self.call)
     }
 }
 
@@ -8780,7 +10590,7 @@ pub struct EinvoicingResourceSync {
 
 impl EinvoicingResourceSync {
     fn invocation(self) -> Invocation {
-        Invocation::new(&OPS[202], self.call)
+        Invocation::new(&OPS[245], self.call)
     }
 }
 
@@ -8792,7 +10602,7 @@ pub struct EinvoicingResourceGetAddress {
 
 impl EinvoicingResourceGetAddress {
     fn invocation(self) -> Invocation {
-        Invocation::new(&OPS[203], self.call)
+        Invocation::new(&OPS[246], self.call)
     }
 }
 
@@ -8807,7 +10617,7 @@ pub struct EinvoicingResourceReplaceAddress {
 
 impl EinvoicingResourceReplaceAddress {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[204], self.call);
+        let mut inv = Invocation::new(&OPS[247], self.call);
         if let Some(value) = self.identifier {
             inv.body("identifier", serde_json::json!(value));
         }
@@ -8823,7 +10633,7 @@ pub struct EinvoicesListOutgoingFailures {
 
 impl EinvoicesListOutgoingFailures {
     fn invocation(self) -> Invocation {
-        Invocation::new(&OPS[205], self.call)
+        Invocation::new(&OPS[248], self.call)
     }
 }
 
@@ -8850,7 +10660,7 @@ pub struct IncomingEinvoicesList {
 
 impl IncomingEinvoicesList {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[206], self.call);
+        let mut inv = Invocation::new(&OPS[249], self.call);
         if !self.status.is_empty() {
             inv.query("status", serde_json::json!(self.status));
         }
@@ -8881,7 +10691,7 @@ pub struct IncomingEinvoicesRetrieve {
 
 impl IncomingEinvoicesRetrieve {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[207], self.call);
+        let mut inv = Invocation::new(&OPS[250], self.call);
         inv.ids.push(("incomingEinvoiceId", self.incoming_einvoice_id));
         inv
     }
@@ -8898,7 +10708,7 @@ pub struct IncomingEinvoicesAccept {
 
 impl IncomingEinvoicesAccept {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[208], self.call);
+        let mut inv = Invocation::new(&OPS[251], self.call);
         inv.ids.push(("incomingEinvoiceId", self.incoming_einvoice_id));
         inv
     }
@@ -8921,7 +10731,7 @@ pub struct IncomingEinvoicesRefuse {
 
 impl IncomingEinvoicesRefuse {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[209], self.call);
+        let mut inv = Invocation::new(&OPS[252], self.call);
         inv.ids.push(("incomingEinvoiceId", self.incoming_einvoice_id));
         if let Some(value) = self.reason_code {
             inv.body("reasonCode", serde_json::json!(value));
@@ -8947,7 +10757,7 @@ pub struct IncomingEinvoicesDispute {
 
 impl IncomingEinvoicesDispute {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[210], self.call);
+        let mut inv = Invocation::new(&OPS[253], self.call);
         inv.ids.push(("incomingEinvoiceId", self.incoming_einvoice_id));
         if let Some(value) = self.reason {
             inv.body("reason", serde_json::json!(value));
@@ -8970,7 +10780,7 @@ pub struct IncomingEinvoicesAcceptPartially {
 
 impl IncomingEinvoicesAcceptPartially {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[211], self.call);
+        let mut inv = Invocation::new(&OPS[254], self.call);
         inv.ids.push(("incomingEinvoiceId", self.incoming_einvoice_id));
         if let Some(value) = self.reason {
             inv.body("reason", serde_json::json!(value));
@@ -8996,7 +10806,7 @@ pub struct IncomingEinvoicesMarkPaid {
 
 impl IncomingEinvoicesMarkPaid {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[212], self.call);
+        let mut inv = Invocation::new(&OPS[255], self.call);
         inv.ids.push(("incomingEinvoiceId", self.incoming_einvoice_id));
         if let Some(value) = self.method {
             inv.body("method", serde_json::json!(value));
@@ -9016,7 +10826,7 @@ pub struct PaymentsAccountResourceRetrieve {
 
 impl PaymentsAccountResourceRetrieve {
     fn invocation(self) -> Invocation {
-        Invocation::new(&OPS[213], self.call)
+        Invocation::new(&OPS[256], self.call)
     }
 }
 
@@ -9034,7 +10844,7 @@ pub struct PaymentsAccountResourceStartOnboarding {
 
 impl PaymentsAccountResourceStartOnboarding {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[214], self.call);
+        let mut inv = Invocation::new(&OPS[257], self.call);
         if let Some(value) = self.return_url {
             inv.body("returnUrl", serde_json::json!(value));
         }
@@ -9053,7 +10863,7 @@ pub struct PaymentsAccountResourceCreateDashboardLink {
 
 impl PaymentsAccountResourceCreateDashboardLink {
     fn invocation(self) -> Invocation {
-        Invocation::new(&OPS[215], self.call)
+        Invocation::new(&OPS[258], self.call)
     }
 }
 
@@ -9065,7 +10875,7 @@ pub struct PaymentsAccountResourceGetOnlinePaymentSetting {
 
 impl PaymentsAccountResourceGetOnlinePaymentSetting {
     fn invocation(self) -> Invocation {
-        Invocation::new(&OPS[216], self.call)
+        Invocation::new(&OPS[259], self.call)
     }
 }
 
@@ -9080,7 +10890,7 @@ pub struct PaymentsAccountResourceReplaceOnlinePaymentSetting {
 
 impl PaymentsAccountResourceReplaceOnlinePaymentSetting {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[217], self.call);
+        let mut inv = Invocation::new(&OPS[260], self.call);
         if let Some(value) = self.is_enabled {
             inv.body("isEnabled", serde_json::json!(value));
         }
@@ -9102,7 +10912,7 @@ pub struct PaymentsAccountResourceListSepaFees {
 
 impl PaymentsAccountResourceListSepaFees {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[218], self.call);
+        let mut inv = Invocation::new(&OPS[261], self.call);
         if let Some(value) = self.limit {
             inv.query("limit", serde_json::json!(value));
         }
@@ -9121,7 +10931,7 @@ pub struct PaymentsAccountResourceGetSepaQuota {
 
 impl PaymentsAccountResourceGetSepaQuota {
     fn invocation(self) -> Invocation {
-        Invocation::new(&OPS[219], self.call)
+        Invocation::new(&OPS[262], self.call)
     }
 }
 
@@ -9133,7 +10943,7 @@ pub struct ChartAccountsList {
 
 impl ChartAccountsList {
     fn invocation(self) -> Invocation {
-        Invocation::new(&OPS[220], self.call)
+        Invocation::new(&OPS[263], self.call)
     }
 }
 
@@ -9145,7 +10955,7 @@ pub struct ChartAccountMappingsList {
 
 impl ChartAccountMappingsList {
     fn invocation(self) -> Invocation {
-        Invocation::new(&OPS[221], self.call)
+        Invocation::new(&OPS[264], self.call)
     }
 }
 
@@ -9193,7 +11003,7 @@ pub struct JournalEntriesList {
 
 impl JournalEntriesList {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[222], self.call);
+        let mut inv = Invocation::new(&OPS[265], self.call);
         if !self.journal.is_empty() {
             inv.query("journal", serde_json::json!(self.journal));
         }
@@ -9245,7 +11055,7 @@ pub struct JournalEntriesRetrieve {
 
 impl JournalEntriesRetrieve {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[223], self.call);
+        let mut inv = Invocation::new(&OPS[266], self.call);
         inv.ids.push(("journalEntryId", self.journal_entry_id));
         inv
     }
@@ -9298,7 +11108,7 @@ pub struct JournalLinesList {
 
 impl JournalLinesList {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[224], self.call);
+        let mut inv = Invocation::new(&OPS[267], self.call);
         if !self.journal.is_empty() {
             inv.query("journal", serde_json::json!(self.journal));
         }
@@ -9350,7 +11160,7 @@ pub struct FiscalYearsList {
 
 impl FiscalYearsList {
     fn invocation(self) -> Invocation {
-        Invocation::new(&OPS[225], self.call)
+        Invocation::new(&OPS[268], self.call)
     }
 }
 
@@ -9365,7 +11175,7 @@ pub struct FiscalYearsRetrieve {
 
 impl FiscalYearsRetrieve {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[226], self.call);
+        let mut inv = Invocation::new(&OPS[269], self.call);
         inv.ids.push(("fiscalYearId", self.fiscal_year_id));
         inv
     }
@@ -9388,7 +11198,7 @@ pub struct ReportsGetTrialBalance {
 
 impl ReportsGetTrialBalance {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[227], self.call);
+        let mut inv = Invocation::new(&OPS[270], self.call);
         if let Some(value) = self.fiscal_year_id {
             inv.query("fiscalYearId", serde_json::json!(value));
         }
@@ -9422,7 +11232,7 @@ pub struct ReportsGetGeneralLedger {
 
 impl ReportsGetGeneralLedger {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[228], self.call);
+        let mut inv = Invocation::new(&OPS[271], self.call);
         if let Some(value) = self.account_number {
             inv.query("accountNumber", serde_json::json!(value));
         }
@@ -9462,7 +11272,7 @@ pub struct ReportsGetFinancialStatements {
 
 impl ReportsGetFinancialStatements {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[229], self.call);
+        let mut inv = Invocation::new(&OPS[272], self.call);
         if let Some(value) = self.fiscal_year_id {
             inv.query("fiscalYearId", serde_json::json!(value));
         }
@@ -9499,7 +11309,7 @@ pub struct ReportsGetVatReturn {
 
 impl ReportsGetVatReturn {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[230], self.call);
+        let mut inv = Invocation::new(&OPS[273], self.call);
         if let Some(value) = self.fiscal_year_id {
             inv.query("fiscalYearId", serde_json::json!(value));
         }
@@ -9533,7 +11343,7 @@ pub struct ReportsGetFec {
 
 impl ReportsGetFec {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[231], self.call);
+        let mut inv = Invocation::new(&OPS[274], self.call);
         if let Some(value) = self.fiscal_year_id {
             inv.query("fiscalYearId", serde_json::json!(value));
         }
@@ -9558,7 +11368,7 @@ pub struct ReportsGetLedgerIntegrity {
 
 impl ReportsGetLedgerIntegrity {
     fn invocation(self) -> Invocation {
-        Invocation::new(&OPS[232], self.call)
+        Invocation::new(&OPS[275], self.call)
     }
 }
 
@@ -9579,7 +11389,7 @@ pub struct ReportsGetInvoiceAccountingExport {
 
 impl ReportsGetInvoiceAccountingExport {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[233], self.call);
+        let mut inv = Invocation::new(&OPS[276], self.call);
         if let Some(value) = self.export_format {
             inv.query("exportFormat", serde_json::json!(value));
         }
@@ -9604,7 +11414,7 @@ pub struct VatDeclarationsList {
 
 impl VatDeclarationsList {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[234], self.call);
+        let mut inv = Invocation::new(&OPS[277], self.call);
         if let Some(value) = self.year {
             inv.query("year", serde_json::json!(value));
         }
@@ -9623,7 +11433,7 @@ pub struct VatDeclarationsRetrieve {
 
 impl VatDeclarationsRetrieve {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[235], self.call);
+        let mut inv = Invocation::new(&OPS[278], self.call);
         inv.ids.push(("vatDeclarationId", self.vat_declaration_id));
         inv
     }
@@ -9643,10 +11453,43 @@ pub struct VatDeclarationsGetBoxSources {
 
 impl VatDeclarationsGetBoxSources {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[236], self.call);
+        let mut inv = Invocation::new(&OPS[279], self.call);
         inv.ids.push(("vatDeclarationId", self.vat_declaration_id));
         if let Some(value) = self.box_id {
             inv.query("boxId", serde_json::json!(value));
+        }
+        inv
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct JournalAttachmentsUpload {
+    /// Required. The file to send: a path, or - for stdin (The file. Its type is detected from its content, not only from the Content-Type of the part)
+    #[arg(long = "file", value_name = "PATH", required = true)]
+    pub file: String,
+    /// The media type of the file, when its extension does not tell (default: guessed from it, else application/octet-stream)
+    #[arg(long = "content-type", value_name = "TYPE")]
+    pub file_content_type: Option<String>,
+    /// The name to keep, as the client knows it. A client that percent-escapes the name of a part (React Native) sends the real one here; absent, the part's own file name is used
+    #[arg(long = "filename", value_name = "FILENAME")]
+    pub filename: Option<String>,
+    /// Makes the attachment ephemeral: its file is deleted this many seconds after the note that sends it is created, clamped to 60 seconds..90 days. Absent: kept for good
+    #[arg(long = "ttl-seconds", value_name = "TTL_SECONDS")]
+    pub ttl_seconds: Option<i64>,
+    #[command(flatten)]
+    pub call: CallArgs,
+}
+
+impl JournalAttachmentsUpload {
+    fn invocation(self) -> Invocation {
+        let mut inv = Invocation::new(&OPS[280], self.call);
+        inv.file = Some(self.file);
+        inv.file_content_type = self.file_content_type;
+        if let Some(value) = self.filename {
+            inv.form("filename", serde_json::json!(value));
+        }
+        if let Some(value) = self.ttl_seconds {
+            inv.form("ttlSeconds", serde_json::json!(value));
         }
         inv
     }
@@ -9663,7 +11506,7 @@ pub struct JournalAttachmentsDelete {
 
 impl JournalAttachmentsDelete {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[237], self.call);
+        let mut inv = Invocation::new(&OPS[281], self.call);
         inv.ids.push(("journalAttachmentId", self.journal_attachment_id));
         inv
     }
@@ -9680,7 +11523,7 @@ pub struct JournalAttachmentsGetTranscript {
 
 impl JournalAttachmentsGetTranscript {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[238], self.call);
+        let mut inv = Invocation::new(&OPS[282], self.call);
         inv.ids.push(("journalAttachmentId", self.journal_attachment_id));
         inv
     }
@@ -9697,7 +11540,7 @@ pub struct JournalAttachmentsRequestTranscript {
 
 impl JournalAttachmentsRequestTranscript {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[239], self.call);
+        let mut inv = Invocation::new(&OPS[283], self.call);
         inv.ids.push(("journalAttachmentId", self.journal_attachment_id));
         inv
     }
@@ -9717,7 +11560,7 @@ pub struct JournalAttachmentsRotate {
 
 impl JournalAttachmentsRotate {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[240], self.call);
+        let mut inv = Invocation::new(&OPS[284], self.call);
         inv.ids.push(("journalAttachmentId", self.journal_attachment_id));
         if let Some(value) = self.quarter_turns {
             inv.body("quarterTurns", serde_json::json!(value));
@@ -9737,7 +11580,7 @@ pub struct ChatChannelsList {
 
 impl ChatChannelsList {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[241], self.call);
+        let mut inv = Invocation::new(&OPS[285], self.call);
         if let Some(value) = self.archived {
             inv.query("archived", serde_json::json!(value));
         }
@@ -9765,7 +11608,7 @@ pub struct ChatChannelsCreate {
 
 impl ChatChannelsCreate {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[242], self.call);
+        let mut inv = Invocation::new(&OPS[286], self.call);
         if let Some(value) = self.name {
             inv.body("name", serde_json::json!(value));
         }
@@ -9796,7 +11639,7 @@ pub struct ChatDocumentReferencesList {
 
 impl ChatDocumentReferencesList {
     fn invocation(self) -> Invocation {
-        let mut inv = Invocation::new(&OPS[243], self.call);
+        let mut inv = Invocation::new(&OPS[287], self.call);
         if let Some(value) = self.q {
             inv.query("q", serde_json::json!(value));
         }
@@ -9815,7 +11658,7 @@ pub struct PresenceResourceGetOrganization {
 
 impl PresenceResourceGetOrganization {
     fn invocation(self) -> Invocation {
-        Invocation::new(&OPS[244], self.call)
+        Invocation::new(&OPS[288], self.call)
     }
 }
 
@@ -9908,6 +11751,7 @@ impl ResourceCommand {
                 MyChatChannelMessageReactionsVerb::RemoveChatMessage(args) => args.invocation(),
             },
             ResourceCommand::MyChatChannelAttachments { verb } => match verb {
+                MyChatChannelAttachmentsVerb::UploadChat(args) => args.invocation(),
                 MyChatChannelAttachmentsVerb::DeleteChat(args) => args.invocation(),
                 MyChatChannelAttachmentsVerb::GetChatTranscript(args) => args.invocation(),
                 MyChatChannelAttachmentsVerb::RequestChatTranscript(args) => args.invocation(),
@@ -10087,6 +11931,64 @@ impl ResourceCommand {
                 DeliveryModesVerb::List(args) => args.invocation(),
                 DeliveryModesVerb::Retrieve(args) => args.invocation(),
             },
+            ResourceCommand::Expenses { verb } => match verb {
+                ExpensesVerb::ListPaidWithOptions(args) => args.invocation(),
+                ExpensesVerb::List(args) => args.invocation(),
+                ExpensesVerb::Create(args) => args.invocation(),
+                ExpensesVerb::Import(args) => args.invocation(),
+                ExpensesVerb::ListSupplierSuggestions(args) => args.invocation(),
+                ExpensesVerb::Retrieve(args) => args.invocation(),
+                ExpensesVerb::Delete(args) => args.invocation(),
+                ExpensesVerb::Update(args) => args.invocation(),
+                ExpensesVerb::GetNeighbors(args) => args.invocation(),
+                ExpensesVerb::Submit(args) => args.invocation(),
+                ExpensesVerb::Approve(args) => args.invocation(),
+                ExpensesVerb::Refuse(args) => args.invocation(),
+                ExpensesVerb::Reextract(args) => args.invocation(),
+                ExpensesVerb::GetDocument(args) => args.invocation(),
+                ExpensesVerb::RotateDocument(args) => args.invocation(),
+            },
+            ResourceCommand::ExpenseClaimants { verb } => match verb {
+                ExpenseClaimantsVerb::List(args) => args.invocation(),
+                ExpenseClaimantsVerb::Retrieve(args) => args.invocation(),
+                ExpenseClaimantsVerb::Update(args) => args.invocation(),
+                ExpenseClaimantsVerb::GetSummary(args) => args.invocation(),
+            },
+            ResourceCommand::ExpenseReimbursements { verb } => match verb {
+                ExpenseReimbursementsVerb::Preview(args) => args.invocation(),
+                ExpenseReimbursementsVerb::List(args) => args.invocation(),
+                ExpenseReimbursementsVerb::Create(args) => args.invocation(),
+                ExpenseReimbursementsVerb::Retrieve(args) => args.invocation(),
+                ExpenseReimbursementsVerb::Cancel(args) => args.invocation(),
+            },
+            ResourceCommand::Mileage { verb } => match verb {
+                MileageVerb::GetSummary(args) => args.invocation(),
+                MileageVerb::CreateClaim(args) => args.invocation(),
+                MileageVerb::CreateRegularization(args) => args.invocation(),
+            },
+            ResourceCommand::MileageVehicles { verb } => match verb {
+                MileageVehiclesVerb::List(args) => args.invocation(),
+                MileageVehiclesVerb::Create(args) => args.invocation(),
+                MileageVehiclesVerb::Retrieve(args) => args.invocation(),
+                MileageVehiclesVerb::Update(args) => args.invocation(),
+            },
+            ResourceCommand::MileageTrips { verb } => match verb {
+                MileageTripsVerb::List(args) => args.invocation(),
+                MileageTripsVerb::Create(args) => args.invocation(),
+                MileageTripsVerb::Retrieve(args) => args.invocation(),
+                MileageTripsVerb::Delete(args) => args.invocation(),
+                MileageTripsVerb::Update(args) => args.invocation(),
+            },
+            ResourceCommand::InboundMail { verb } => match verb {
+                InboundMailVerb::Retrieve(args) => args.invocation(),
+                InboundMailVerb::RegenerateAddress(args) => args.invocation(),
+                InboundMailVerb::ListMessages(args) => args.invocation(),
+            },
+            ResourceCommand::InboundMailSenders { verb } => match verb {
+                InboundMailSendersVerb::List(args) => args.invocation(),
+                InboundMailSendersVerb::Create(args) => args.invocation(),
+                InboundMailSendersVerb::Delete(args) => args.invocation(),
+            },
             ResourceCommand::JournalNotes { verb } => match verb {
                 JournalNotesVerb::List(args) => args.invocation(),
                 JournalNotesVerb::Create(args) => args.invocation(),
@@ -10169,6 +12071,7 @@ impl ResourceCommand {
                 VatDeclarationsVerb::GetBoxSources(args) => args.invocation(),
             },
             ResourceCommand::JournalAttachments { verb } => match verb {
+                JournalAttachmentsVerb::Upload(args) => args.invocation(),
                 JournalAttachmentsVerb::Delete(args) => args.invocation(),
                 JournalAttachmentsVerb::GetTranscript(args) => args.invocation(),
                 JournalAttachmentsVerb::RequestTranscript(args) => args.invocation(),
@@ -10209,6 +12112,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "searchArticles",
@@ -10229,6 +12133,7 @@ pub static OPS: &[Op] = &[
         query: &[Member { name: "organizationId", kind: Kind::Array(&Kind::String), required: false }, Member { name: "q", kind: Kind::String, required: false }, Member { name: "status", kind: Kind::Array(&Kind::Enum(&["ACTIVE"])), required: false }, Member { name: "tag", kind: Kind::Array(&Kind::String), required: false }, Member { name: "tagMode", kind: Kind::Enum(&["ANY", "ALL"]), required: false }, Member { name: "excludeTag", kind: Kind::Array(&Kind::String), required: false }, Member { name: "barcode", kind: Kind::String, required: false }, Member { name: "updatedAfter", kind: Kind::String, required: false }, Member { name: "name", kind: Kind::String, required: false }, Member { name: "number", kind: Kind::String, required: false }, Member { name: "accountingNumber", kind: Kind::String, required: false }, Member { name: "createdBy", kind: Kind::String, required: false }, Member { name: "createdByName", kind: Kind::String, required: false }, Member { name: "hasBarcode", kind: Kind::Boolean, required: false }, Member { name: "sort", kind: Kind::Enum(&["name", "-name", "number", "-number", "accountingNumber", "-accountingNumber", "createdAt", "-createdAt", "updatedAt", "-updatedAt"]), required: false }, Member { name: "limit", kind: Kind::Integer, required: false }, Member { name: "cursor", kind: Kind::String, required: false }, Member { name: "includeTotal", kind: Kind::Boolean, required: false }],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "searchCompanies",
@@ -10249,6 +12154,7 @@ pub static OPS: &[Op] = &[
         query: &[Member { name: "organizationId", kind: Kind::Array(&Kind::String), required: false }, Member { name: "q", kind: Kind::String, required: false }, Member { name: "tag", kind: Kind::Array(&Kind::String), required: false }, Member { name: "updatedAfter", kind: Kind::String, required: false }, Member { name: "sort", kind: Kind::Enum(&["name", "-name", "number", "-number", "createdAt", "-createdAt", "headquartersCity", "-headquartersCity", "updatedAt", "-updatedAt"]), required: false }, Member { name: "tagMode", kind: Kind::Enum(&["ANY", "ALL"]), required: false }, Member { name: "excludeTag", kind: Kind::Array(&Kind::String), required: false }, Member { name: "nameOrIdentifier", kind: Kind::String, required: false }, Member { name: "address", kind: Kind::String, required: false }, Member { name: "contact", kind: Kind::String, required: false }, Member { name: "invoicingPeriod", kind: Kind::Enum(&["MONTHLY", "TEN_DAYS", "DAILY", "DISABLED"]), required: false }, Member { name: "createdAtFrom", kind: Kind::String, required: false }, Member { name: "createdAtTo", kind: Kind::String, required: false }, Member { name: "hasUnpaidInvoices", kind: Kind::Boolean, required: false }, Member { name: "hasShopAccess", kind: Kind::Boolean, required: false }, Member { name: "limit", kind: Kind::Integer, required: false }, Member { name: "cursor", kind: Kind::String, required: false }, Member { name: "includeTotal", kind: Kind::Boolean, required: false }],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "searchInvoices",
@@ -10269,6 +12175,7 @@ pub static OPS: &[Op] = &[
         query: &[Member { name: "organizationId", kind: Kind::Array(&Kind::String), required: false }, Member { name: "status", kind: Kind::Array(&Kind::Enum(&["UNPAID", "PAID", "PARTIALLY_PAID", "PARTIALLY_PAID_OVERDUE", "DRAFT", "VALIDATED", "SHARED", "LOST", "SEPA_PENDING", "SEPA_FAILED", "SEPA_DISPUTED", "EINVOICE_SUBMITTED", "EINVOICE_REJECTED", "EINVOICE_DISPUTED", "EINVOICE_REFUSED", "PAYMENT_ANNOUNCED"])), required: false }, Member { name: "companyId", kind: Kind::Array(&Kind::String), required: false }, Member { name: "issueDateFrom", kind: Kind::String, required: false }, Member { name: "issueDateTo", kind: Kind::String, required: false }, Member { name: "dueDateFrom", kind: Kind::String, required: false }, Member { name: "dueDateTo", kind: Kind::String, required: false }, Member { name: "updatedAfter", kind: Kind::String, required: false }, Member { name: "tag", kind: Kind::Array(&Kind::String), required: false }, Member { name: "sort", kind: Kind::Enum(&["-createdAt", "createdAt", "updatedAt", "-updatedAt"]), required: false }, Member { name: "limit", kind: Kind::Integer, required: false }, Member { name: "cursor", kind: Kind::String, required: false }],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "searchQuotations",
@@ -10289,6 +12196,7 @@ pub static OPS: &[Op] = &[
         query: &[Member { name: "organizationId", kind: Kind::Array(&Kind::String), required: false }, Member { name: "status", kind: Kind::Array(&Kind::Enum(&["APPROVED", "CANCELED", "INVOICED", "SHARED", "ORDERED", "EXPIRED", "VALIDATED"])), required: false }, Member { name: "companyId", kind: Kind::Array(&Kind::String), required: false }, Member { name: "issueDateFrom", kind: Kind::String, required: false }, Member { name: "issueDateTo", kind: Kind::String, required: false }, Member { name: "expiryDateFrom", kind: Kind::String, required: false }, Member { name: "expiryDateTo", kind: Kind::String, required: false }, Member { name: "q", kind: Kind::String, required: false }, Member { name: "updatedAfter", kind: Kind::String, required: false }, Member { name: "tag", kind: Kind::Array(&Kind::String), required: false }, Member { name: "tagMode", kind: Kind::Enum(&["ANY", "ALL"]), required: false }, Member { name: "excludeTag", kind: Kind::Array(&Kind::String), required: false }, Member { name: "sort", kind: Kind::Enum(&["-number", "number", "-createdAt", "createdAt", "updatedAt", "-updatedAt", "-issueDate", "issueDate"]), required: false }, Member { name: "limit", kind: Kind::Integer, required: false }, Member { name: "cursor", kind: Kind::String, required: false }, Member { name: "includeTotal", kind: Kind::Boolean, required: false }],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "searchOrders",
@@ -10309,6 +12217,7 @@ pub static OPS: &[Op] = &[
         query: &[Member { name: "organizationId", kind: Kind::Array(&Kind::String), required: false }, Member { name: "status", kind: Kind::Array(&Kind::Enum(&["APPROVED", "CANCELED", "INVOICED", "SHARED", "ORDERED", "DELIVERED", "VALIDATED", "WAITING_FOR_DELIVERY"])), required: false }, Member { name: "companyId", kind: Kind::Array(&Kind::String), required: false }, Member { name: "issueDateFrom", kind: Kind::String, required: false }, Member { name: "issueDateTo", kind: Kind::String, required: false }, Member { name: "deliveryDateFrom", kind: Kind::String, required: false }, Member { name: "deliveryDateTo", kind: Kind::String, required: false }, Member { name: "preparerId", kind: Kind::Array(&Kind::String), required: false }, Member { name: "delivererId", kind: Kind::Array(&Kind::String), required: false }, Member { name: "q", kind: Kind::String, required: false }, Member { name: "updatedAfter", kind: Kind::String, required: false }, Member { name: "tag", kind: Kind::Array(&Kind::String), required: false }, Member { name: "tagMode", kind: Kind::Enum(&["ANY", "ALL"]), required: false }, Member { name: "excludeTag", kind: Kind::Array(&Kind::String), required: false }, Member { name: "sort", kind: Kind::Enum(&["-number", "number", "-createdAt", "createdAt", "updatedAt", "-updatedAt", "-issueDate", "issueDate"]), required: false }, Member { name: "limit", kind: Kind::Integer, required: false }, Member { name: "cursor", kind: Kind::String, required: false }, Member { name: "includeTotal", kind: Kind::Boolean, required: false }],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "searchDeliveryNotes",
@@ -10329,6 +12238,7 @@ pub static OPS: &[Op] = &[
         query: &[Member { name: "organizationId", kind: Kind::Array(&Kind::String), required: false }, Member { name: "status", kind: Kind::Array(&Kind::Enum(&["WAITING_FOR_INVOICING", "INVOICED", "BILLED_WITH_ORDER"])), required: false }, Member { name: "companyId", kind: Kind::Array(&Kind::String), required: false }, Member { name: "deliveryDateFrom", kind: Kind::String, required: false }, Member { name: "deliveryDateTo", kind: Kind::String, required: false }, Member { name: "createdAtFrom", kind: Kind::String, required: false }, Member { name: "createdAtTo", kind: Kind::String, required: false }, Member { name: "q", kind: Kind::String, required: false }, Member { name: "updatedAfter", kind: Kind::String, required: false }, Member { name: "tag", kind: Kind::Array(&Kind::String), required: false }, Member { name: "tagMode", kind: Kind::Enum(&["ANY", "ALL"]), required: false }, Member { name: "excludeTag", kind: Kind::Array(&Kind::String), required: false }, Member { name: "sort", kind: Kind::Enum(&["-number", "number", "-createdAt", "createdAt", "updatedAt", "-updatedAt", "-deliveryDate", "deliveryDate"]), required: false }, Member { name: "limit", kind: Kind::Integer, required: false }, Member { name: "cursor", kind: Kind::String, required: false }, Member { name: "includeTotal", kind: Kind::Boolean, required: false }],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "getMe",
@@ -10349,6 +12259,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "listMyApiKeys",
@@ -10369,6 +12280,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "createMyApiKey",
@@ -10389,6 +12301,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "getMyApiKey",
@@ -10409,6 +12322,7 @@ pub static OPS: &[Op] = &[
         query: &[Member { name: "organizationId", kind: Kind::String, required: false }],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "revokeMyApiKey",
@@ -10429,6 +12343,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "updateMyApiKey",
@@ -10449,6 +12364,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "rotateMyApiKey",
@@ -10469,6 +12385,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "getJournalUnreadSummary",
@@ -10489,6 +12406,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "getMeChatUnreadSummary",
@@ -10509,6 +12427,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "getMeChatInbox",
@@ -10529,6 +12448,7 @@ pub static OPS: &[Op] = &[
         query: &[Member { name: "limit", kind: Kind::Integer, required: false }],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "getMeChatBlockedUsers",
@@ -10549,6 +12469,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "blockChatUser",
@@ -10569,6 +12490,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "unblockChatUser",
@@ -10589,6 +12511,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "getMeChatMessages",
@@ -10609,6 +12532,7 @@ pub static OPS: &[Op] = &[
         query: &[Member { name: "q", kind: Kind::String, required: true }, Member { name: "limit", kind: Kind::Integer, required: false }],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "getMeChatChannels",
@@ -10629,6 +12553,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "getMeChatChannel",
@@ -10649,6 +12574,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "updateMeChatChannel",
@@ -10669,6 +12595,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "archiveChatChannel",
@@ -10689,6 +12616,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "unarchiveChatChannel",
@@ -10709,6 +12637,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "joinChatChannel",
@@ -10729,6 +12658,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "leaveChatChannel",
@@ -10749,6 +12679,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "setChatChannelNotificationLevel",
@@ -10769,6 +12700,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "markChatChannelRead",
@@ -10789,6 +12721,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "signalChatTyping",
@@ -10809,6 +12742,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "addChatChannelMember",
@@ -10829,6 +12763,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "removeChatChannelMember",
@@ -10849,6 +12784,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "listChatChannelReadReceipts",
@@ -10869,6 +12805,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "listChatChannelActivity",
@@ -10889,6 +12826,7 @@ pub static OPS: &[Op] = &[
         query: &[Member { name: "from", kind: Kind::String, required: false }, Member { name: "to", kind: Kind::String, required: false }, Member { name: "q", kind: Kind::String, required: false }],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "listChatMessages",
@@ -10909,6 +12847,7 @@ pub static OPS: &[Op] = &[
         query: &[Member { name: "q", kind: Kind::String, required: false }, Member { name: "cursor", kind: Kind::String, required: false }, Member { name: "newerThan", kind: Kind::String, required: false }, Member { name: "around", kind: Kind::String, required: false }, Member { name: "day", kind: Kind::String, required: false }, Member { name: "limit", kind: Kind::Integer, required: false }],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "createChatMessage",
@@ -10929,6 +12868,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "getChatMessage",
@@ -10949,6 +12889,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "deleteChatMessage",
@@ -10969,6 +12910,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "updateChatMessage",
@@ -10989,6 +12931,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "reportChatMessage",
@@ -11009,6 +12952,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "getChatMessageLinkPreview",
@@ -11029,6 +12973,7 @@ pub static OPS: &[Op] = &[
         query: &[Member { name: "url", kind: Kind::String, required: true }],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "getChatThread",
@@ -11049,6 +12994,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "followChatThread",
@@ -11069,6 +13015,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "unfollowChatThread",
@@ -11089,6 +13036,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "markChatThreadRead",
@@ -11109,6 +13057,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "addChatMessageReaction",
@@ -11129,6 +13078,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "removeChatMessageReaction",
@@ -11149,6 +13099,28 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
+    },
+    Op {
+        id: "uploadChatAttachment",
+        resource: "my-chat-channel-attachments",
+        verb: "upload-chat",
+        method: "POST",
+        path: "/me/chat-channels/{chatChannelId}/attachments",
+        organization: false,
+        summary: "Upload a file to a channel",
+        list: None,
+        idempotent: true,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: None,
+        query: &[],
+        files: &[],
+        files_only: false,
+        upload: Some(UploadOp { file_field: "file", file_required: true, fields: &[Member { name: "filename", kind: Kind::String, required: false }, Member { name: "ttlSeconds", kind: Kind::Integer, required: false }] }),
     },
     Op {
         id: "deleteChatAttachment",
@@ -11169,6 +13141,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "getChatAttachmentTranscript",
@@ -11189,6 +13162,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "requestChatAttachmentTranscript",
@@ -11209,6 +13183,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "rotateChatAttachment",
@@ -11229,6 +13204,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "setMePresence",
@@ -11249,6 +13225,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "getMePresenceSettings",
@@ -11269,6 +13246,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "updateMePresenceSettings",
@@ -11289,6 +13267,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "getOrganization",
@@ -11309,6 +13288,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "listApiKeys",
@@ -11329,6 +13309,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "createApiKey",
@@ -11349,6 +13330,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "getApiKey",
@@ -11369,6 +13351,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "revokeApiKey",
@@ -11389,6 +13372,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "updateApiKey",
@@ -11409,6 +13393,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "rotateApiKey",
@@ -11429,6 +13414,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "listArticles",
@@ -11449,6 +13435,7 @@ pub static OPS: &[Op] = &[
         query: &[Member { name: "q", kind: Kind::String, required: false }, Member { name: "status", kind: Kind::Array(&Kind::Enum(&["ACTIVE"])), required: false }, Member { name: "tag", kind: Kind::Array(&Kind::String), required: false }, Member { name: "tagMode", kind: Kind::Enum(&["ANY", "ALL"]), required: false }, Member { name: "excludeTag", kind: Kind::Array(&Kind::String), required: false }, Member { name: "barcode", kind: Kind::String, required: false }, Member { name: "updatedAfter", kind: Kind::String, required: false }, Member { name: "name", kind: Kind::String, required: false }, Member { name: "number", kind: Kind::String, required: false }, Member { name: "accountingNumber", kind: Kind::String, required: false }, Member { name: "createdBy", kind: Kind::String, required: false }, Member { name: "createdByName", kind: Kind::String, required: false }, Member { name: "hasBarcode", kind: Kind::Boolean, required: false }, Member { name: "sort", kind: Kind::Enum(&["name", "-name", "number", "-number", "accountingNumber", "-accountingNumber", "createdAt", "-createdAt", "updatedAt", "-updatedAt"]), required: false }, Member { name: "limit", kind: Kind::Integer, required: false }, Member { name: "cursor", kind: Kind::String, required: false }, Member { name: "includeTotal", kind: Kind::Boolean, required: false }],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "createArticle",
@@ -11469,6 +13456,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "listArticleTags",
@@ -11489,6 +13477,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "getArticle",
@@ -11509,6 +13498,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "deleteArticle",
@@ -11529,6 +13519,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "updateArticle",
@@ -11549,6 +13540,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "getArticleNeighbors",
@@ -11569,6 +13561,7 @@ pub static OPS: &[Op] = &[
         query: &[Member { name: "q", kind: Kind::String, required: false }, Member { name: "status", kind: Kind::Array(&Kind::Enum(&["ACTIVE"])), required: false }, Member { name: "tag", kind: Kind::Array(&Kind::String), required: false }, Member { name: "tagMode", kind: Kind::Enum(&["ANY", "ALL"]), required: false }, Member { name: "excludeTag", kind: Kind::Array(&Kind::String), required: false }, Member { name: "barcode", kind: Kind::String, required: false }, Member { name: "updatedAfter", kind: Kind::String, required: false }, Member { name: "name", kind: Kind::String, required: false }, Member { name: "number", kind: Kind::String, required: false }, Member { name: "accountingNumber", kind: Kind::String, required: false }, Member { name: "createdBy", kind: Kind::String, required: false }, Member { name: "createdByName", kind: Kind::String, required: false }, Member { name: "hasBarcode", kind: Kind::Boolean, required: false }, Member { name: "sort", kind: Kind::Enum(&["name", "-name", "number", "-number", "accountingNumber", "-accountingNumber", "createdAt", "-createdAt", "updatedAt", "-updatedAt"]), required: false }],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "createArticleBarcode",
@@ -11589,6 +13582,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "getArticleBarcode",
@@ -11609,6 +13603,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "deleteArticleBarcode",
@@ -11629,6 +13624,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "updateArticleBarcode",
@@ -11649,6 +13645,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "listCompanyTags",
@@ -11669,6 +13666,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "getCompanyNeighbors",
@@ -11689,6 +13687,7 @@ pub static OPS: &[Op] = &[
         query: &[Member { name: "q", kind: Kind::String, required: false }, Member { name: "tag", kind: Kind::Array(&Kind::String), required: false }, Member { name: "updatedAfter", kind: Kind::String, required: false }, Member { name: "sort", kind: Kind::Enum(&["name", "-name", "number", "-number", "createdAt", "-createdAt", "headquartersCity", "-headquartersCity", "updatedAt", "-updatedAt"]), required: false }, Member { name: "tagMode", kind: Kind::Enum(&["ANY", "ALL"]), required: false }, Member { name: "excludeTag", kind: Kind::Array(&Kind::String), required: false }, Member { name: "nameOrIdentifier", kind: Kind::String, required: false }, Member { name: "address", kind: Kind::String, required: false }, Member { name: "contact", kind: Kind::String, required: false }, Member { name: "invoicingPeriod", kind: Kind::Enum(&["MONTHLY", "TEN_DAYS", "DAILY", "DISABLED"]), required: false }, Member { name: "createdAtFrom", kind: Kind::String, required: false }, Member { name: "createdAtTo", kind: Kind::String, required: false }, Member { name: "hasUnpaidInvoices", kind: Kind::Boolean, required: false }, Member { name: "hasShopAccess", kind: Kind::Boolean, required: false }],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "listCompanies",
@@ -11709,6 +13708,7 @@ pub static OPS: &[Op] = &[
         query: &[Member { name: "q", kind: Kind::String, required: false }, Member { name: "tag", kind: Kind::Array(&Kind::String), required: false }, Member { name: "updatedAfter", kind: Kind::String, required: false }, Member { name: "sort", kind: Kind::Enum(&["name", "-name", "number", "-number", "createdAt", "-createdAt", "headquartersCity", "-headquartersCity", "updatedAt", "-updatedAt"]), required: false }, Member { name: "tagMode", kind: Kind::Enum(&["ANY", "ALL"]), required: false }, Member { name: "excludeTag", kind: Kind::Array(&Kind::String), required: false }, Member { name: "nameOrIdentifier", kind: Kind::String, required: false }, Member { name: "address", kind: Kind::String, required: false }, Member { name: "contact", kind: Kind::String, required: false }, Member { name: "invoicingPeriod", kind: Kind::Enum(&["MONTHLY", "TEN_DAYS", "DAILY", "DISABLED"]), required: false }, Member { name: "createdAtFrom", kind: Kind::String, required: false }, Member { name: "createdAtTo", kind: Kind::String, required: false }, Member { name: "hasUnpaidInvoices", kind: Kind::Boolean, required: false }, Member { name: "hasShopAccess", kind: Kind::Boolean, required: false }, Member { name: "limit", kind: Kind::Integer, required: false }, Member { name: "cursor", kind: Kind::String, required: false }, Member { name: "includeTotal", kind: Kind::Boolean, required: false }],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "createCompany",
@@ -11729,6 +13729,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "getCompany",
@@ -11749,6 +13750,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "deleteCompany",
@@ -11769,6 +13771,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "updateCompany",
@@ -11789,6 +13792,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "getCompanyEinvoicingRouting",
@@ -11809,6 +13813,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "replaceCompanyEinvoicingRouting",
@@ -11829,6 +13834,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "getCompanySepaMandate",
@@ -11849,6 +13855,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "createCompanyEmailAddress",
@@ -11869,6 +13876,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "deleteCompanyEmailAddress",
@@ -11889,6 +13897,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "updateCompanyEmailAddress",
@@ -11909,6 +13918,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "resubscribeCompanyEmailAddress",
@@ -11929,6 +13939,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "createCompanyPostalAddress",
@@ -11949,6 +13960,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "getCompanyPostalAddress",
@@ -11969,6 +13981,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "deleteCompanyPostalAddress",
@@ -11989,6 +14002,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "updateCompanyPostalAddress",
@@ -12009,6 +14023,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "createSepaMandateInvitation",
@@ -12029,6 +14044,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "revokeSepaMandate",
@@ -12049,6 +14065,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "listInvoices",
@@ -12069,6 +14086,7 @@ pub static OPS: &[Op] = &[
         query: &[Member { name: "status", kind: Kind::Array(&Kind::Enum(&["UNPAID", "PAID", "PARTIALLY_PAID", "PARTIALLY_PAID_OVERDUE", "DRAFT", "VALIDATED", "SHARED", "LOST", "SEPA_PENDING", "SEPA_FAILED", "SEPA_DISPUTED", "EINVOICE_SUBMITTED", "EINVOICE_REJECTED", "EINVOICE_DISPUTED", "EINVOICE_REFUSED", "PAYMENT_ANNOUNCED"])), required: false }, Member { name: "companyId", kind: Kind::Array(&Kind::String), required: false }, Member { name: "issueDateFrom", kind: Kind::String, required: false }, Member { name: "issueDateTo", kind: Kind::String, required: false }, Member { name: "dueDateFrom", kind: Kind::String, required: false }, Member { name: "dueDateTo", kind: Kind::String, required: false }, Member { name: "updatedAfter", kind: Kind::String, required: false }, Member { name: "tag", kind: Kind::Array(&Kind::String), required: false }, Member { name: "sort", kind: Kind::Enum(&["-createdAt", "createdAt", "updatedAt", "-updatedAt"]), required: false }, Member { name: "limit", kind: Kind::Integer, required: false }, Member { name: "cursor", kind: Kind::String, required: false }],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "createInvoice",
@@ -12089,6 +14107,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "listInvoiceTags",
@@ -12109,6 +14128,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "getInvoiceEligibility",
@@ -12129,6 +14149,7 @@ pub static OPS: &[Op] = &[
         query: &[Member { name: "status", kind: Kind::Array(&Kind::Enum(&["UNPAID", "PAID", "PARTIALLY_PAID", "PARTIALLY_PAID_OVERDUE", "DRAFT", "VALIDATED", "SHARED", "LOST", "SEPA_PENDING", "SEPA_FAILED", "SEPA_DISPUTED", "EINVOICE_SUBMITTED", "EINVOICE_REJECTED", "EINVOICE_DISPUTED", "EINVOICE_REFUSED", "PAYMENT_ANNOUNCED"])), required: false }, Member { name: "companyId", kind: Kind::Array(&Kind::String), required: false }, Member { name: "issueDateFrom", kind: Kind::String, required: false }, Member { name: "issueDateTo", kind: Kind::String, required: false }, Member { name: "dueDateFrom", kind: Kind::String, required: false }, Member { name: "dueDateTo", kind: Kind::String, required: false }, Member { name: "updatedAfter", kind: Kind::String, required: false }, Member { name: "tag", kind: Kind::Array(&Kind::String), required: false }],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "getInvoice",
@@ -12149,6 +14170,7 @@ pub static OPS: &[Op] = &[
         query: &[Member { name: "format", kind: Kind::Enum(&["pdf", "facturx"]), required: false }],
         files: &[FileOp { accept: "application/pdf", extension: "pdf", selector: Some(("format", &["pdf", "facturx"])) }],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "deleteInvoice",
@@ -12169,6 +14191,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "updateInvoice",
@@ -12189,6 +14212,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "getInvoiceNeighbors",
@@ -12209,6 +14233,7 @@ pub static OPS: &[Op] = &[
         query: &[Member { name: "status", kind: Kind::Array(&Kind::Enum(&["UNPAID", "PAID", "PARTIALLY_PAID", "PARTIALLY_PAID_OVERDUE", "DRAFT", "VALIDATED", "SHARED", "LOST", "SEPA_PENDING", "SEPA_FAILED", "SEPA_DISPUTED", "EINVOICE_SUBMITTED", "EINVOICE_REJECTED", "EINVOICE_DISPUTED", "EINVOICE_REFUSED", "PAYMENT_ANNOUNCED"])), required: false }, Member { name: "companyId", kind: Kind::Array(&Kind::String), required: false }, Member { name: "issueDateFrom", kind: Kind::String, required: false }, Member { name: "issueDateTo", kind: Kind::String, required: false }, Member { name: "dueDateFrom", kind: Kind::String, required: false }, Member { name: "dueDateTo", kind: Kind::String, required: false }, Member { name: "updatedAfter", kind: Kind::String, required: false }, Member { name: "tag", kind: Kind::Array(&Kind::String), required: false }, Member { name: "sort", kind: Kind::Enum(&["-createdAt", "createdAt", "updatedAt", "-updatedAt"]), required: false }],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "validateInvoice",
@@ -12229,6 +14254,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "batchValidateInvoices",
@@ -12249,6 +14275,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "batchShareInvoices",
@@ -12269,6 +14296,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "batchCreateInvoicePayments",
@@ -12289,6 +14317,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "batchCreateInvoiceCreditNotes",
@@ -12309,6 +14338,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "batchDuplicateInvoices",
@@ -12329,6 +14359,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "sendInvoice",
@@ -12349,6 +14380,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "editInvoice",
@@ -12369,6 +14401,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "getInvoiceEditability",
@@ -12389,6 +14422,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "shareInvoice",
@@ -12409,6 +14443,7 @@ pub static OPS: &[Op] = &[
         query: &[Member { name: "force", kind: Kind::Boolean, required: false }],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "markInvoiceLost",
@@ -12429,6 +14464,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "unpayInvoice",
@@ -12449,6 +14485,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "reinvoiceInvoice",
@@ -12469,6 +14506,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "setInvoiceCorrectedInvoice",
@@ -12489,6 +14527,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "getInvoiceEinvoice",
@@ -12509,6 +14548,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "submitInvoiceEinvoice",
@@ -12529,6 +14569,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "debitInvoice",
@@ -12549,6 +14590,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "refundInvoice",
@@ -12569,6 +14611,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "getInvoicePaymentStatus",
@@ -12589,6 +14632,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "createInvoiceCreditNote",
@@ -12609,6 +14653,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "listInvoiceCorrectableInvoices",
@@ -12629,6 +14674,7 @@ pub static OPS: &[Op] = &[
         query: &[Member { name: "q", kind: Kind::String, required: false }],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "listInvoiceStatusHistory",
@@ -12649,6 +14695,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "listInvoicePayments",
@@ -12669,6 +14716,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "createInvoicePayment",
@@ -12689,6 +14737,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "getInvoicePayment",
@@ -12709,6 +14758,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "deleteInvoicePayment",
@@ -12729,6 +14779,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "listQuotations",
@@ -12749,6 +14800,7 @@ pub static OPS: &[Op] = &[
         query: &[Member { name: "status", kind: Kind::Array(&Kind::Enum(&["APPROVED", "CANCELED", "INVOICED", "SHARED", "ORDERED", "EXPIRED", "VALIDATED"])), required: false }, Member { name: "companyId", kind: Kind::Array(&Kind::String), required: false }, Member { name: "issueDateFrom", kind: Kind::String, required: false }, Member { name: "issueDateTo", kind: Kind::String, required: false }, Member { name: "expiryDateFrom", kind: Kind::String, required: false }, Member { name: "expiryDateTo", kind: Kind::String, required: false }, Member { name: "q", kind: Kind::String, required: false }, Member { name: "updatedAfter", kind: Kind::String, required: false }, Member { name: "tag", kind: Kind::Array(&Kind::String), required: false }, Member { name: "tagMode", kind: Kind::Enum(&["ANY", "ALL"]), required: false }, Member { name: "excludeTag", kind: Kind::Array(&Kind::String), required: false }, Member { name: "sort", kind: Kind::Enum(&["-number", "number", "-createdAt", "createdAt", "updatedAt", "-updatedAt", "-issueDate", "issueDate"]), required: false }, Member { name: "limit", kind: Kind::Integer, required: false }, Member { name: "cursor", kind: Kind::String, required: false }, Member { name: "includeTotal", kind: Kind::Boolean, required: false }],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "createQuotation",
@@ -12769,6 +14821,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "listQuotationTags",
@@ -12789,6 +14842,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "getQuotationEligibility",
@@ -12809,6 +14863,7 @@ pub static OPS: &[Op] = &[
         query: &[Member { name: "status", kind: Kind::Array(&Kind::Enum(&["APPROVED", "CANCELED", "INVOICED", "SHARED", "ORDERED", "EXPIRED", "VALIDATED"])), required: false }, Member { name: "companyId", kind: Kind::Array(&Kind::String), required: false }, Member { name: "issueDateFrom", kind: Kind::String, required: false }, Member { name: "issueDateTo", kind: Kind::String, required: false }, Member { name: "expiryDateFrom", kind: Kind::String, required: false }, Member { name: "expiryDateTo", kind: Kind::String, required: false }, Member { name: "q", kind: Kind::String, required: false }, Member { name: "updatedAfter", kind: Kind::String, required: false }, Member { name: "tag", kind: Kind::Array(&Kind::String), required: false }, Member { name: "tagMode", kind: Kind::Enum(&["ANY", "ALL"]), required: false }, Member { name: "excludeTag", kind: Kind::Array(&Kind::String), required: false }],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "getQuotation",
@@ -12829,6 +14884,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[FileOp { accept: "application/pdf", extension: "pdf", selector: None }],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "deleteQuotation",
@@ -12849,6 +14905,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "updateQuotation",
@@ -12869,6 +14926,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "getQuotationNeighbors",
@@ -12889,6 +14947,7 @@ pub static OPS: &[Op] = &[
         query: &[Member { name: "status", kind: Kind::Array(&Kind::Enum(&["APPROVED", "CANCELED", "INVOICED", "SHARED", "ORDERED", "EXPIRED", "VALIDATED"])), required: false }, Member { name: "companyId", kind: Kind::Array(&Kind::String), required: false }, Member { name: "issueDateFrom", kind: Kind::String, required: false }, Member { name: "issueDateTo", kind: Kind::String, required: false }, Member { name: "expiryDateFrom", kind: Kind::String, required: false }, Member { name: "expiryDateTo", kind: Kind::String, required: false }, Member { name: "q", kind: Kind::String, required: false }, Member { name: "updatedAfter", kind: Kind::String, required: false }, Member { name: "tag", kind: Kind::Array(&Kind::String), required: false }, Member { name: "tagMode", kind: Kind::Enum(&["ANY", "ALL"]), required: false }, Member { name: "excludeTag", kind: Kind::Array(&Kind::String), required: false }, Member { name: "sort", kind: Kind::Enum(&["-number", "number", "-createdAt", "createdAt", "updatedAt", "-updatedAt", "-issueDate", "issueDate"]), required: false }],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "editQuotation",
@@ -12909,6 +14968,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "getQuotationEditability",
@@ -12929,6 +14989,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "shareQuotation",
@@ -12949,6 +15010,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "approveQuotation",
@@ -12969,6 +15031,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "batchShareQuotations",
@@ -12989,6 +15052,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "batchApproveQuotations",
@@ -13009,6 +15073,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "batchOrderQuotations",
@@ -13029,6 +15094,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "cancelQuotation",
@@ -13049,6 +15115,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "extendQuotation",
@@ -13069,6 +15136,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "orderQuotation",
@@ -13089,6 +15157,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "invoiceQuotation",
@@ -13109,6 +15178,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "sendQuotation",
@@ -13129,6 +15199,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "listQuotationStatusHistory",
@@ -13149,6 +15220,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "listOrders",
@@ -13169,6 +15241,7 @@ pub static OPS: &[Op] = &[
         query: &[Member { name: "status", kind: Kind::Array(&Kind::Enum(&["APPROVED", "CANCELED", "INVOICED", "SHARED", "ORDERED", "DELIVERED", "VALIDATED", "WAITING_FOR_DELIVERY"])), required: false }, Member { name: "companyId", kind: Kind::Array(&Kind::String), required: false }, Member { name: "issueDateFrom", kind: Kind::String, required: false }, Member { name: "issueDateTo", kind: Kind::String, required: false }, Member { name: "deliveryDateFrom", kind: Kind::String, required: false }, Member { name: "deliveryDateTo", kind: Kind::String, required: false }, Member { name: "preparerId", kind: Kind::Array(&Kind::String), required: false }, Member { name: "delivererId", kind: Kind::Array(&Kind::String), required: false }, Member { name: "q", kind: Kind::String, required: false }, Member { name: "updatedAfter", kind: Kind::String, required: false }, Member { name: "tag", kind: Kind::Array(&Kind::String), required: false }, Member { name: "tagMode", kind: Kind::Enum(&["ANY", "ALL"]), required: false }, Member { name: "excludeTag", kind: Kind::Array(&Kind::String), required: false }, Member { name: "sort", kind: Kind::Enum(&["-number", "number", "-createdAt", "createdAt", "updatedAt", "-updatedAt", "-issueDate", "issueDate"]), required: false }, Member { name: "limit", kind: Kind::Integer, required: false }, Member { name: "cursor", kind: Kind::String, required: false }, Member { name: "includeTotal", kind: Kind::Boolean, required: false }],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "createOrder",
@@ -13189,6 +15262,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "listOrderTags",
@@ -13209,6 +15283,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "getOrderEligibility",
@@ -13229,6 +15304,7 @@ pub static OPS: &[Op] = &[
         query: &[Member { name: "status", kind: Kind::Array(&Kind::Enum(&["APPROVED", "CANCELED", "INVOICED", "SHARED", "ORDERED", "DELIVERED", "VALIDATED", "WAITING_FOR_DELIVERY"])), required: false }, Member { name: "companyId", kind: Kind::Array(&Kind::String), required: false }, Member { name: "issueDateFrom", kind: Kind::String, required: false }, Member { name: "issueDateTo", kind: Kind::String, required: false }, Member { name: "deliveryDateFrom", kind: Kind::String, required: false }, Member { name: "deliveryDateTo", kind: Kind::String, required: false }, Member { name: "preparerId", kind: Kind::Array(&Kind::String), required: false }, Member { name: "delivererId", kind: Kind::Array(&Kind::String), required: false }, Member { name: "q", kind: Kind::String, required: false }, Member { name: "updatedAfter", kind: Kind::String, required: false }, Member { name: "tag", kind: Kind::Array(&Kind::String), required: false }, Member { name: "tagMode", kind: Kind::Enum(&["ANY", "ALL"]), required: false }, Member { name: "excludeTag", kind: Kind::Array(&Kind::String), required: false }],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "getOrder",
@@ -13249,6 +15325,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[FileOp { accept: "application/pdf", extension: "pdf", selector: None }],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "deleteOrder",
@@ -13269,6 +15346,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "updateOrder",
@@ -13289,6 +15367,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "getOrderNeighbors",
@@ -13309,6 +15388,7 @@ pub static OPS: &[Op] = &[
         query: &[Member { name: "status", kind: Kind::Array(&Kind::Enum(&["APPROVED", "CANCELED", "INVOICED", "SHARED", "ORDERED", "DELIVERED", "VALIDATED", "WAITING_FOR_DELIVERY"])), required: false }, Member { name: "companyId", kind: Kind::Array(&Kind::String), required: false }, Member { name: "issueDateFrom", kind: Kind::String, required: false }, Member { name: "issueDateTo", kind: Kind::String, required: false }, Member { name: "deliveryDateFrom", kind: Kind::String, required: false }, Member { name: "deliveryDateTo", kind: Kind::String, required: false }, Member { name: "preparerId", kind: Kind::Array(&Kind::String), required: false }, Member { name: "delivererId", kind: Kind::Array(&Kind::String), required: false }, Member { name: "q", kind: Kind::String, required: false }, Member { name: "updatedAfter", kind: Kind::String, required: false }, Member { name: "tag", kind: Kind::Array(&Kind::String), required: false }, Member { name: "tagMode", kind: Kind::Enum(&["ANY", "ALL"]), required: false }, Member { name: "excludeTag", kind: Kind::Array(&Kind::String), required: false }, Member { name: "sort", kind: Kind::Enum(&["-number", "number", "-createdAt", "createdAt", "updatedAt", "-updatedAt", "-issueDate", "issueDate"]), required: false }],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "editOrder",
@@ -13329,6 +15409,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "getOrderEditability",
@@ -13349,6 +15430,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "shareOrder",
@@ -13369,6 +15451,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "approveOrder",
@@ -13389,6 +15472,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "markOrderWaitingForDelivery",
@@ -13409,6 +15493,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "cancelOrder",
@@ -13429,6 +15514,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "batchShareOrders",
@@ -13449,6 +15535,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "batchApproveOrders",
@@ -13469,6 +15556,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "getOrderStockAvailability",
@@ -13489,6 +15577,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "deliverOrder",
@@ -13509,6 +15598,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "invoiceOrder",
@@ -13529,6 +15619,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "sendOrder",
@@ -13549,6 +15640,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "listOrderStatusHistory",
@@ -13569,6 +15661,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "listDeliveryNotes",
@@ -13589,6 +15682,7 @@ pub static OPS: &[Op] = &[
         query: &[Member { name: "status", kind: Kind::Array(&Kind::Enum(&["WAITING_FOR_INVOICING", "INVOICED", "BILLED_WITH_ORDER"])), required: false }, Member { name: "companyId", kind: Kind::Array(&Kind::String), required: false }, Member { name: "deliveryDateFrom", kind: Kind::String, required: false }, Member { name: "deliveryDateTo", kind: Kind::String, required: false }, Member { name: "createdAtFrom", kind: Kind::String, required: false }, Member { name: "createdAtTo", kind: Kind::String, required: false }, Member { name: "q", kind: Kind::String, required: false }, Member { name: "updatedAfter", kind: Kind::String, required: false }, Member { name: "tag", kind: Kind::Array(&Kind::String), required: false }, Member { name: "tagMode", kind: Kind::Enum(&["ANY", "ALL"]), required: false }, Member { name: "excludeTag", kind: Kind::Array(&Kind::String), required: false }, Member { name: "sort", kind: Kind::Enum(&["-number", "number", "-createdAt", "createdAt", "updatedAt", "-updatedAt", "-deliveryDate", "deliveryDate"]), required: false }, Member { name: "limit", kind: Kind::Integer, required: false }, Member { name: "cursor", kind: Kind::String, required: false }, Member { name: "includeTotal", kind: Kind::Boolean, required: false }],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "createDeliveryNote",
@@ -13609,6 +15703,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "listDeliveryNoteTags",
@@ -13629,6 +15724,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "batchInvoiceDeliveryNotes",
@@ -13649,6 +15745,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "getDeliveryNote",
@@ -13669,6 +15766,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[FileOp { accept: "application/pdf", extension: "pdf", selector: None }],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "deleteDeliveryNote",
@@ -13689,6 +15787,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "updateDeliveryNote",
@@ -13709,6 +15808,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "getDeliveryNoteNeighbors",
@@ -13729,6 +15829,7 @@ pub static OPS: &[Op] = &[
         query: &[Member { name: "status", kind: Kind::Array(&Kind::Enum(&["WAITING_FOR_INVOICING", "INVOICED", "BILLED_WITH_ORDER"])), required: false }, Member { name: "companyId", kind: Kind::Array(&Kind::String), required: false }, Member { name: "deliveryDateFrom", kind: Kind::String, required: false }, Member { name: "deliveryDateTo", kind: Kind::String, required: false }, Member { name: "createdAtFrom", kind: Kind::String, required: false }, Member { name: "createdAtTo", kind: Kind::String, required: false }, Member { name: "q", kind: Kind::String, required: false }, Member { name: "updatedAfter", kind: Kind::String, required: false }, Member { name: "tag", kind: Kind::Array(&Kind::String), required: false }, Member { name: "tagMode", kind: Kind::Enum(&["ANY", "ALL"]), required: false }, Member { name: "excludeTag", kind: Kind::Array(&Kind::String), required: false }, Member { name: "sort", kind: Kind::Enum(&["-number", "number", "-createdAt", "createdAt", "updatedAt", "-updatedAt", "-deliveryDate", "deliveryDate"]), required: false }],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "editDeliveryNote",
@@ -13749,6 +15850,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "getDeliveryNoteEditability",
@@ -13769,6 +15871,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "invoiceDeliveryNote",
@@ -13789,6 +15892,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "sendDeliveryNote",
@@ -13809,6 +15913,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "listDeliveryNoteStatusHistory",
@@ -13829,6 +15934,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "listDeliveryModes",
@@ -13849,6 +15955,7 @@ pub static OPS: &[Op] = &[
         query: &[Member { name: "includeInactive", kind: Kind::Boolean, required: false }],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "getDeliveryMode",
@@ -13869,6 +15976,889 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
+    },
+    Op {
+        id: "listExpensePaidWithOptions",
+        resource: "expenses",
+        verb: "list-paid-with-options",
+        method: "GET",
+        path: "/organizations/{id}/expenses/paid-with-options",
+        organization: true,
+        summary: "List the cards an expense can be paid with",
+        list: Some(false),
+        idempotent: false,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: None,
+        query: &[],
+        files: &[],
+        files_only: false,
+        upload: None,
+    },
+    Op {
+        id: "listExpenses",
+        resource: "expenses",
+        verb: "list",
+        method: "GET",
+        path: "/organizations/{id}/expenses",
+        organization: true,
+        summary: "List the expenses",
+        list: Some(true),
+        idempotent: false,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: None,
+        query: &[Member { name: "status", kind: Kind::Array(&Kind::Enum(&["DRAFT", "REVIEW", "APPROVED", "REFUSED"])), required: false }, Member { name: "q", kind: Kind::String, required: false }, Member { name: "supplierName", kind: Kind::String, required: false }, Member { name: "invoiceNumber", kind: Kind::String, required: false }, Member { name: "invoiceDateFrom", kind: Kind::String, required: false }, Member { name: "invoiceDateTo", kind: Kind::String, required: false }, Member { name: "dueDateFrom", kind: Kind::String, required: false }, Member { name: "dueDateTo", kind: Kind::String, required: false }, Member { name: "createdAtFrom", kind: Kind::String, required: false }, Member { name: "createdAtTo", kind: Kind::String, required: false }, Member { name: "createdBy", kind: Kind::String, required: false }, Member { name: "importId", kind: Kind::String, required: false }, Member { name: "sort", kind: Kind::Enum(&["-createdAt", "createdAt", "-invoiceDate", "invoiceDate", "-dueDate", "dueDate", "-total", "total", "-supplierName", "supplierName"]), required: false }, Member { name: "limit", kind: Kind::Integer, required: false }, Member { name: "cursor", kind: Kind::String, required: false }, Member { name: "includeTotal", kind: Kind::Boolean, required: false }],
+        files: &[],
+        files_only: false,
+        upload: None,
+    },
+    Op {
+        id: "createExpense",
+        resource: "expenses",
+        verb: "create",
+        method: "POST",
+        path: "/organizations/{id}/expenses",
+        organization: true,
+        summary: "Create an expense",
+        list: None,
+        idempotent: true,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: Some(M_CREATE_EXPENSE),
+        query: &[],
+        files: &[],
+        files_only: false,
+        upload: None,
+    },
+    Op {
+        id: "importExpenses",
+        resource: "expenses",
+        verb: "import",
+        method: "POST",
+        path: "/organizations/{id}/expenses/import",
+        organization: true,
+        summary: "Make expenses from a document",
+        list: None,
+        idempotent: true,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: None,
+        query: &[],
+        files: &[],
+        files_only: false,
+        upload: Some(UploadOp { file_field: "file", file_required: true, fields: &[Member { name: "filename", kind: Kind::String, required: false }, Member { name: "importId", kind: Kind::String, required: false }] }),
+    },
+    Op {
+        id: "listExpenseSupplierSuggestions",
+        resource: "expenses",
+        verb: "list-supplier-suggestions",
+        method: "GET",
+        path: "/organizations/{id}/expenses/supplier-suggestions",
+        organization: true,
+        summary: "List the supplier suggestions of the expense form",
+        list: Some(false),
+        idempotent: false,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: None,
+        query: &[Member { name: "q", kind: Kind::String, required: false }],
+        files: &[],
+        files_only: false,
+        upload: None,
+    },
+    Op {
+        id: "getExpense",
+        resource: "expenses",
+        verb: "retrieve",
+        method: "GET",
+        path: "/organizations/{id}/expenses/{expenseId}",
+        organization: true,
+        summary: "Get an expense",
+        list: None,
+        idempotent: false,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: None,
+        query: &[],
+        files: &[],
+        files_only: false,
+        upload: None,
+    },
+    Op {
+        id: "deleteExpense",
+        resource: "expenses",
+        verb: "delete",
+        method: "DELETE",
+        path: "/organizations/{id}/expenses/{expenseId}",
+        organization: true,
+        summary: "Delete an expense",
+        list: None,
+        idempotent: false,
+        if_match: true,
+        authenticated: true,
+        destructive: true,
+        merge_patch: false,
+        session_only: false,
+        body: None,
+        query: &[],
+        files: &[],
+        files_only: false,
+        upload: None,
+    },
+    Op {
+        id: "updateExpense",
+        resource: "expenses",
+        verb: "update",
+        method: "PATCH",
+        path: "/organizations/{id}/expenses/{expenseId}",
+        organization: true,
+        summary: "Correct an expense",
+        list: None,
+        idempotent: false,
+        if_match: true,
+        authenticated: true,
+        destructive: false,
+        merge_patch: true,
+        session_only: false,
+        body: Some(M_UPDATE_EXPENSE),
+        query: &[],
+        files: &[],
+        files_only: false,
+        upload: None,
+    },
+    Op {
+        id: "getExpenseNeighbors",
+        resource: "expenses",
+        verb: "get-neighbors",
+        method: "GET",
+        path: "/organizations/{id}/expenses/{expenseId}/neighbors",
+        organization: true,
+        summary: "Get an expense's neighbors in the list",
+        list: None,
+        idempotent: false,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: None,
+        query: &[Member { name: "status", kind: Kind::Array(&Kind::Enum(&["DRAFT", "REVIEW", "APPROVED", "REFUSED"])), required: false }, Member { name: "q", kind: Kind::String, required: false }, Member { name: "supplierName", kind: Kind::String, required: false }, Member { name: "invoiceNumber", kind: Kind::String, required: false }, Member { name: "invoiceDateFrom", kind: Kind::String, required: false }, Member { name: "invoiceDateTo", kind: Kind::String, required: false }, Member { name: "dueDateFrom", kind: Kind::String, required: false }, Member { name: "dueDateTo", kind: Kind::String, required: false }, Member { name: "createdAtFrom", kind: Kind::String, required: false }, Member { name: "createdAtTo", kind: Kind::String, required: false }, Member { name: "createdBy", kind: Kind::String, required: false }, Member { name: "importId", kind: Kind::String, required: false }, Member { name: "sort", kind: Kind::Enum(&["-createdAt", "createdAt", "-invoiceDate", "invoiceDate", "-dueDate", "dueDate", "-total", "total", "-supplierName", "supplierName"]), required: false }],
+        files: &[],
+        files_only: false,
+        upload: None,
+    },
+    Op {
+        id: "submitExpense",
+        resource: "expenses",
+        verb: "submit",
+        method: "POST",
+        path: "/organizations/{id}/expenses/{expenseId}/submit",
+        organization: true,
+        summary: "Submit an expense for review",
+        list: None,
+        idempotent: true,
+        if_match: true,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: None,
+        query: &[],
+        files: &[],
+        files_only: false,
+        upload: None,
+    },
+    Op {
+        id: "approveExpense",
+        resource: "expenses",
+        verb: "approve",
+        method: "POST",
+        path: "/organizations/{id}/expenses/{expenseId}/approve",
+        organization: true,
+        summary: "Approve an expense: book it to the ledger",
+        list: None,
+        idempotent: true,
+        if_match: true,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: Some(M_APPROVE_EXPENSE),
+        query: &[],
+        files: &[],
+        files_only: false,
+        upload: None,
+    },
+    Op {
+        id: "refuseExpense",
+        resource: "expenses",
+        verb: "refuse",
+        method: "POST",
+        path: "/organizations/{id}/expenses/{expenseId}/refuse",
+        organization: true,
+        summary: "Refuse an expense",
+        list: None,
+        idempotent: true,
+        if_match: true,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: Some(M_REFUSE_EXPENSE),
+        query: &[],
+        files: &[],
+        files_only: false,
+        upload: None,
+    },
+    Op {
+        id: "reextractExpense",
+        resource: "expenses",
+        verb: "reextract",
+        method: "POST",
+        path: "/organizations/{id}/expenses/{expenseId}/reextract",
+        organization: true,
+        summary: "Read an expense's document again",
+        list: None,
+        idempotent: true,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: None,
+        query: &[],
+        files: &[],
+        files_only: false,
+        upload: None,
+    },
+    Op {
+        id: "getExpenseDocument",
+        resource: "expenses",
+        verb: "get-document",
+        method: "GET",
+        path: "/organizations/{id}/expenses/{expenseId}/document",
+        organization: true,
+        summary: "Download an expense's document",
+        list: None,
+        idempotent: false,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: None,
+        query: &[Member { name: "width", kind: Kind::Integer, required: false }],
+        files: &[FileOp { accept: "application/octet-stream", extension: "file", selector: None }],
+        files_only: true,
+        upload: None,
+    },
+    Op {
+        id: "rotateExpenseDocument",
+        resource: "expenses",
+        verb: "rotate-document",
+        method: "POST",
+        path: "/organizations/{id}/expenses/{expenseId}/document/rotate",
+        organization: true,
+        summary: "Rotate the photo of a receipt",
+        list: None,
+        idempotent: true,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: Some(M_ROTATE_EXPENSE_DOCUMENT),
+        query: &[],
+        files: &[],
+        files_only: false,
+        upload: None,
+    },
+    Op {
+        id: "listExpenseClaimants",
+        resource: "expense-claimants",
+        verb: "list",
+        method: "GET",
+        path: "/organizations/{id}/expenses/claimants",
+        organization: true,
+        summary: "List the people who claim expenses",
+        list: Some(false),
+        idempotent: false,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: None,
+        query: &[],
+        files: &[],
+        files_only: false,
+        upload: None,
+    },
+    Op {
+        id: "getExpenseClaimant",
+        resource: "expense-claimants",
+        verb: "retrieve",
+        method: "GET",
+        path: "/organizations/{id}/expenses/claimants/{userId}",
+        organization: true,
+        summary: "Get a claimant",
+        list: None,
+        idempotent: false,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: None,
+        query: &[],
+        files: &[],
+        files_only: false,
+        upload: None,
+    },
+    Op {
+        id: "updateExpenseClaimant",
+        resource: "expense-claimants",
+        verb: "update",
+        method: "PATCH",
+        path: "/organizations/{id}/expenses/claimants/{userId}",
+        organization: true,
+        summary: "Set a claimant up",
+        list: None,
+        idempotent: false,
+        if_match: true,
+        authenticated: true,
+        destructive: false,
+        merge_patch: true,
+        session_only: false,
+        body: Some(M_UPDATE_EXPENSE_CLAIMANT),
+        query: &[],
+        files: &[],
+        files_only: false,
+        upload: None,
+    },
+    Op {
+        id: "getExpenseClaimantSummary",
+        resource: "expense-claimants",
+        verb: "get-summary",
+        method: "GET",
+        path: "/organizations/{id}/expenses/claimants/{userId}/summary",
+        organization: true,
+        summary: "Download a person's monthly summary",
+        list: None,
+        idempotent: false,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: None,
+        query: &[Member { name: "month", kind: Kind::String, required: true }],
+        files: &[FileOp { accept: "application/pdf", extension: "pdf", selector: None }],
+        files_only: true,
+        upload: None,
+    },
+    Op {
+        id: "previewExpenseReimbursements",
+        resource: "expense-reimbursements",
+        verb: "preview",
+        method: "POST",
+        path: "/organizations/{id}/expenses/reimbursements/preview",
+        organization: true,
+        summary: "Preview a reimbursement",
+        list: None,
+        idempotent: true,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: Some(M_EXPENSE_REIMBURSEMENT_REQUEST),
+        query: &[],
+        files: &[],
+        files_only: false,
+        upload: None,
+    },
+    Op {
+        id: "listExpenseReimbursements",
+        resource: "expense-reimbursements",
+        verb: "list",
+        method: "GET",
+        path: "/organizations/{id}/expenses/reimbursements",
+        organization: true,
+        summary: "List the reimbursements",
+        list: Some(true),
+        idempotent: false,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: None,
+        query: &[Member { name: "userId", kind: Kind::String, required: false }, Member { name: "cancelled", kind: Kind::Boolean, required: false }, Member { name: "paidOnFrom", kind: Kind::String, required: false }, Member { name: "paidOnTo", kind: Kind::String, required: false }, Member { name: "limit", kind: Kind::Integer, required: false }, Member { name: "cursor", kind: Kind::String, required: false }],
+        files: &[],
+        files_only: false,
+        upload: None,
+    },
+    Op {
+        id: "createExpenseReimbursements",
+        resource: "expense-reimbursements",
+        verb: "create",
+        method: "POST",
+        path: "/organizations/{id}/expenses/reimbursements",
+        organization: true,
+        summary: "Reimburse expenses",
+        list: None,
+        idempotent: true,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: Some(M_EXPENSE_REIMBURSEMENT_REQUEST),
+        query: &[],
+        files: &[],
+        files_only: false,
+        upload: None,
+    },
+    Op {
+        id: "getExpenseReimbursement",
+        resource: "expense-reimbursements",
+        verb: "retrieve",
+        method: "GET",
+        path: "/organizations/{id}/expenses/reimbursements/{expenseReimbursementId}",
+        organization: true,
+        summary: "Get a reimbursement",
+        list: None,
+        idempotent: false,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: None,
+        query: &[],
+        files: &[],
+        files_only: false,
+        upload: None,
+    },
+    Op {
+        id: "cancelExpenseReimbursement",
+        resource: "expense-reimbursements",
+        verb: "cancel",
+        method: "POST",
+        path: "/organizations/{id}/expenses/reimbursements/{expenseReimbursementId}/cancel",
+        organization: true,
+        summary: "Cancel a reimbursement",
+        list: None,
+        idempotent: true,
+        if_match: true,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: None,
+        query: &[],
+        files: &[],
+        files_only: false,
+        upload: None,
+    },
+    Op {
+        id: "getMileageSummary",
+        resource: "mileage",
+        verb: "get-summary",
+        method: "GET",
+        path: "/organizations/{id}/mileage/summary",
+        organization: true,
+        summary: "Get a person's year of allowances",
+        list: None,
+        idempotent: false,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: None,
+        query: &[Member { name: "year", kind: Kind::Integer, required: false }, Member { name: "userId", kind: Kind::String, required: false }],
+        files: &[],
+        files_only: false,
+        upload: None,
+    },
+    Op {
+        id: "createMileageClaim",
+        resource: "mileage",
+        verb: "create-claim",
+        method: "POST",
+        path: "/organizations/{id}/mileage/claims",
+        organization: true,
+        summary: "Claim a month's allowance",
+        list: None,
+        idempotent: true,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: Some(M_CREATE_MILEAGE_CLAIM),
+        query: &[],
+        files: &[],
+        files_only: false,
+        upload: None,
+    },
+    Op {
+        id: "createMileageRegularization",
+        resource: "mileage",
+        verb: "create-regularization",
+        method: "POST",
+        path: "/organizations/{id}/mileage/regularizations",
+        organization: true,
+        summary: "Regularize a year's allowances",
+        list: None,
+        idempotent: true,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: Some(M_CREATE_MILEAGE_REGULARIZATION),
+        query: &[],
+        files: &[],
+        files_only: false,
+        upload: None,
+    },
+    Op {
+        id: "listMileageVehicles",
+        resource: "mileage-vehicles",
+        verb: "list",
+        method: "GET",
+        path: "/organizations/{id}/mileage/vehicles",
+        organization: true,
+        summary: "List the vehicles",
+        list: Some(false),
+        idempotent: false,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: None,
+        query: &[Member { name: "userId", kind: Kind::String, required: false }],
+        files: &[],
+        files_only: false,
+        upload: None,
+    },
+    Op {
+        id: "createMileageVehicle",
+        resource: "mileage-vehicles",
+        verb: "create",
+        method: "POST",
+        path: "/organizations/{id}/mileage/vehicles",
+        organization: true,
+        summary: "Register a vehicle",
+        list: None,
+        idempotent: true,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: Some(M_CREATE_MILEAGE_VEHICLE),
+        query: &[],
+        files: &[],
+        files_only: false,
+        upload: None,
+    },
+    Op {
+        id: "getMileageVehicle",
+        resource: "mileage-vehicles",
+        verb: "retrieve",
+        method: "GET",
+        path: "/organizations/{id}/mileage/vehicles/{mileageVehicleId}",
+        organization: true,
+        summary: "Get a vehicle",
+        list: None,
+        idempotent: false,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: None,
+        query: &[],
+        files: &[],
+        files_only: false,
+        upload: None,
+    },
+    Op {
+        id: "updateMileageVehicle",
+        resource: "mileage-vehicles",
+        verb: "update",
+        method: "PATCH",
+        path: "/organizations/{id}/mileage/vehicles/{mileageVehicleId}",
+        organization: true,
+        summary: "Change a vehicle",
+        list: None,
+        idempotent: false,
+        if_match: true,
+        authenticated: true,
+        destructive: false,
+        merge_patch: true,
+        session_only: false,
+        body: Some(M_UPDATE_MILEAGE_VEHICLE),
+        query: &[],
+        files: &[],
+        files_only: false,
+        upload: None,
+    },
+    Op {
+        id: "listMileageTrips",
+        resource: "mileage-trips",
+        verb: "list",
+        method: "GET",
+        path: "/organizations/{id}/mileage/trips",
+        organization: true,
+        summary: "List the trips",
+        list: Some(false),
+        idempotent: false,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: None,
+        query: &[Member { name: "year", kind: Kind::Integer, required: false }, Member { name: "month", kind: Kind::Integer, required: false }, Member { name: "userId", kind: Kind::String, required: false }],
+        files: &[],
+        files_only: false,
+        upload: None,
+    },
+    Op {
+        id: "createMileageTrip",
+        resource: "mileage-trips",
+        verb: "create",
+        method: "POST",
+        path: "/organizations/{id}/mileage/trips",
+        organization: true,
+        summary: "Record a trip",
+        list: None,
+        idempotent: true,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: Some(M_CREATE_MILEAGE_TRIP),
+        query: &[],
+        files: &[],
+        files_only: false,
+        upload: None,
+    },
+    Op {
+        id: "getMileageTrip",
+        resource: "mileage-trips",
+        verb: "retrieve",
+        method: "GET",
+        path: "/organizations/{id}/mileage/trips/{mileageTripId}",
+        organization: true,
+        summary: "Get a trip",
+        list: None,
+        idempotent: false,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: None,
+        query: &[],
+        files: &[],
+        files_only: false,
+        upload: None,
+    },
+    Op {
+        id: "deleteMileageTrip",
+        resource: "mileage-trips",
+        verb: "delete",
+        method: "DELETE",
+        path: "/organizations/{id}/mileage/trips/{mileageTripId}",
+        organization: true,
+        summary: "Delete a trip",
+        list: None,
+        idempotent: false,
+        if_match: true,
+        authenticated: true,
+        destructive: true,
+        merge_patch: false,
+        session_only: false,
+        body: None,
+        query: &[],
+        files: &[],
+        files_only: false,
+        upload: None,
+    },
+    Op {
+        id: "updateMileageTrip",
+        resource: "mileage-trips",
+        verb: "update",
+        method: "PATCH",
+        path: "/organizations/{id}/mileage/trips/{mileageTripId}",
+        organization: true,
+        summary: "Correct a trip",
+        list: None,
+        idempotent: false,
+        if_match: true,
+        authenticated: true,
+        destructive: false,
+        merge_patch: true,
+        session_only: false,
+        body: Some(M_UPDATE_MILEAGE_TRIP),
+        query: &[],
+        files: &[],
+        files_only: false,
+        upload: None,
+    },
+    Op {
+        id: "getInboundMail",
+        resource: "inbound-mail",
+        verb: "retrieve",
+        method: "GET",
+        path: "/organizations/{id}/inbound-mail",
+        organization: true,
+        summary: "Get the deposit mailbox",
+        list: None,
+        idempotent: false,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: None,
+        query: &[],
+        files: &[],
+        files_only: false,
+        upload: None,
+    },
+    Op {
+        id: "regenerateInboundMailAddress",
+        resource: "inbound-mail",
+        verb: "regenerate-address",
+        method: "POST",
+        path: "/organizations/{id}/inbound-mail/regenerate",
+        organization: true,
+        summary: "Make or replace the deposit address",
+        list: None,
+        idempotent: true,
+        if_match: true,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: None,
+        query: &[],
+        files: &[],
+        files_only: false,
+        upload: None,
+    },
+    Op {
+        id: "listInboundMailMessages",
+        resource: "inbound-mail",
+        verb: "list-messages",
+        method: "GET",
+        path: "/organizations/{id}/inbound-mail/messages",
+        organization: true,
+        summary: "List the messages received",
+        list: Some(false),
+        idempotent: false,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: None,
+        query: &[Member { name: "limit", kind: Kind::Integer, required: false }],
+        files: &[],
+        files_only: false,
+        upload: None,
+    },
+    Op {
+        id: "listInboundMailSenders",
+        resource: "inbound-mail-senders",
+        verb: "list",
+        method: "GET",
+        path: "/organizations/{id}/inbound-mail/senders",
+        organization: true,
+        summary: "List the trusted senders",
+        list: Some(false),
+        idempotent: false,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: None,
+        query: &[],
+        files: &[],
+        files_only: false,
+        upload: None,
+    },
+    Op {
+        id: "createInboundMailSender",
+        resource: "inbound-mail-senders",
+        verb: "create",
+        method: "POST",
+        path: "/organizations/{id}/inbound-mail/senders",
+        organization: true,
+        summary: "Trust a sender",
+        list: None,
+        idempotent: true,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: Some(M_CREATE_INBOUND_MAIL_SENDER),
+        query: &[],
+        files: &[],
+        files_only: false,
+        upload: None,
+    },
+    Op {
+        id: "deleteInboundMailSender",
+        resource: "inbound-mail-senders",
+        verb: "delete",
+        method: "DELETE",
+        path: "/organizations/{id}/inbound-mail/senders/{inboundMailSenderId}",
+        organization: true,
+        summary: "Forget a sender",
+        list: None,
+        idempotent: false,
+        if_match: false,
+        authenticated: true,
+        destructive: true,
+        merge_patch: false,
+        session_only: false,
+        body: None,
+        query: &[],
+        files: &[],
+        files_only: false,
+        upload: None,
     },
     Op {
         id: "listJournalNotes",
@@ -13889,6 +16879,7 @@ pub static OPS: &[Op] = &[
         query: &[Member { name: "tag", kind: Kind::String, required: false }, Member { name: "mentioned", kind: Kind::Boolean, required: false }, Member { name: "q", kind: Kind::String, required: false }, Member { name: "from", kind: Kind::String, required: false }, Member { name: "to", kind: Kind::String, required: false }, Member { name: "limit", kind: Kind::Integer, required: false }, Member { name: "cursor", kind: Kind::String, required: false }],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "createJournalNote",
@@ -13909,6 +16900,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "listPinnedJournalNotes",
@@ -13929,6 +16921,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "listJournalNoteTags",
@@ -13949,6 +16942,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "listJournalNoteActivity",
@@ -13969,6 +16963,7 @@ pub static OPS: &[Op] = &[
         query: &[Member { name: "from", kind: Kind::String, required: false }, Member { name: "to", kind: Kind::String, required: false }, Member { name: "tag", kind: Kind::String, required: false }, Member { name: "q", kind: Kind::String, required: false }],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "listJournalReadReceipts",
@@ -13989,6 +16984,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "markJournalRead",
@@ -14009,6 +17005,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "getJournalNote",
@@ -14029,6 +17026,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "deleteJournalNote",
@@ -14049,6 +17047,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "updateJournalNote",
@@ -14069,6 +17068,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "pinJournalNote",
@@ -14089,6 +17089,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "unpinJournalNote",
@@ -14109,6 +17110,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "listJournalNoteRevisions",
@@ -14129,6 +17131,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "addJournalNoteReaction",
@@ -14149,6 +17152,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "removeJournalNoteReaction",
@@ -14169,6 +17173,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "getEinvoicing",
@@ -14189,6 +17194,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "connectEinvoicing",
@@ -14209,6 +17215,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "disconnectEinvoicing",
@@ -14229,6 +17236,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "syncEinvoicing",
@@ -14249,6 +17257,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "getEinvoicingAddress",
@@ -14269,6 +17278,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "replaceEinvoicingAddress",
@@ -14289,6 +17299,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "listOutgoingEinvoiceFailures",
@@ -14309,6 +17320,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "listIncomingEinvoices",
@@ -14329,6 +17341,7 @@ pub static OPS: &[Op] = &[
         query: &[Member { name: "status", kind: Kind::Array(&Kind::Enum(&["PENDING_SUBMISSION", "SUBMISSION_FAILED", "SUBMITTED", "ISSUED", "RECEIVED", "MADE_AVAILABLE", "IN_HAND", "APPROVED", "PARTIALLY_APPROVED", "DISPUTED", "SUSPENDED", "COMPLETED", "REFUSED", "PAYMENT_SENT", "PAYMENT_RECEIVED", "REJECTED"])), required: false }, Member { name: "invoiceDateFrom", kind: Kind::String, required: false }, Member { name: "invoiceDateTo", kind: Kind::String, required: false }, Member { name: "limit", kind: Kind::Integer, required: false }, Member { name: "cursor", kind: Kind::String, required: false }],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "getIncomingEinvoice",
@@ -14349,6 +17362,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[FileOp { accept: "application/pdf", extension: "pdf", selector: None }, FileOp { accept: "application/xml", extension: "xml", selector: None }],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "acceptIncomingEinvoice",
@@ -14369,6 +17383,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "refuseIncomingEinvoice",
@@ -14389,6 +17404,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "disputeIncomingEinvoice",
@@ -14409,6 +17425,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "acceptIncomingEinvoicePartially",
@@ -14429,6 +17446,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "markIncomingEinvoicePaid",
@@ -14449,6 +17467,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "getPaymentsAccount",
@@ -14469,6 +17488,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "startPaymentsAccountOnboarding",
@@ -14489,6 +17509,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "createPaymentsAccountDashboardLink",
@@ -14509,6 +17530,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "getOnlinePaymentSetting",
@@ -14529,6 +17551,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "replaceOnlinePaymentSetting",
@@ -14549,6 +17572,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "listSepaFees",
@@ -14569,6 +17593,7 @@ pub static OPS: &[Op] = &[
         query: &[Member { name: "limit", kind: Kind::Integer, required: false }, Member { name: "cursor", kind: Kind::String, required: false }],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "getSepaQuota",
@@ -14589,6 +17614,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "listChartAccounts",
@@ -14609,6 +17635,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "listChartAccountMappings",
@@ -14629,6 +17656,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "listJournalEntries",
@@ -14649,6 +17677,7 @@ pub static OPS: &[Op] = &[
         query: &[Member { name: "journal", kind: Kind::Array(&Kind::Enum(&["VE", "AC", "BQ", "CA", "OD"])), required: false }, Member { name: "fiscalYearId", kind: Kind::String, required: false }, Member { name: "entryDateFrom", kind: Kind::String, required: false }, Member { name: "entryDateTo", kind: Kind::String, required: false }, Member { name: "accountNumber", kind: Kind::String, required: false }, Member { name: "sourceId", kind: Kind::Array(&Kind::String), required: false }, Member { name: "postedAfter", kind: Kind::String, required: false }, Member { name: "q", kind: Kind::String, required: false }, Member { name: "sort", kind: Kind::Enum(&["entryDate", "-entryDate", "postedAt", "-postedAt"]), required: false }, Member { name: "limit", kind: Kind::Integer, required: false }, Member { name: "cursor", kind: Kind::String, required: false }, Member { name: "includeTotal", kind: Kind::Boolean, required: false }],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "getJournalEntry",
@@ -14669,6 +17698,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "listJournalLines",
@@ -14689,6 +17719,7 @@ pub static OPS: &[Op] = &[
         query: &[Member { name: "journal", kind: Kind::Array(&Kind::Enum(&["VE", "AC", "BQ", "CA", "OD"])), required: false }, Member { name: "fiscalYearId", kind: Kind::String, required: false }, Member { name: "entryDateFrom", kind: Kind::String, required: false }, Member { name: "entryDateTo", kind: Kind::String, required: false }, Member { name: "accountNumber", kind: Kind::String, required: false }, Member { name: "sourceId", kind: Kind::Array(&Kind::String), required: false }, Member { name: "postedAfter", kind: Kind::String, required: false }, Member { name: "q", kind: Kind::String, required: false }, Member { name: "isLettered", kind: Kind::Boolean, required: false }, Member { name: "sort", kind: Kind::Enum(&["entryDate", "-entryDate"]), required: false }, Member { name: "limit", kind: Kind::Integer, required: false }, Member { name: "cursor", kind: Kind::String, required: false }, Member { name: "includeTotal", kind: Kind::Boolean, required: false }],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "listFiscalYears",
@@ -14709,6 +17740,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "getFiscalYear",
@@ -14729,6 +17761,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "getTrialBalance",
@@ -14749,6 +17782,7 @@ pub static OPS: &[Op] = &[
         query: &[Member { name: "fiscalYearId", kind: Kind::String, required: false }, Member { name: "entryDateFrom", kind: Kind::String, required: false }, Member { name: "entryDateTo", kind: Kind::String, required: false }],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "getGeneralLedger",
@@ -14769,6 +17803,7 @@ pub static OPS: &[Op] = &[
         query: &[Member { name: "accountNumber", kind: Kind::String, required: true }, Member { name: "fiscalYearId", kind: Kind::String, required: false }, Member { name: "entryDateFrom", kind: Kind::String, required: false }, Member { name: "entryDateTo", kind: Kind::String, required: false }],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "getFinancialStatements",
@@ -14789,6 +17824,7 @@ pub static OPS: &[Op] = &[
         query: &[Member { name: "fiscalYearId", kind: Kind::String, required: false }, Member { name: "entryDateFrom", kind: Kind::String, required: false }, Member { name: "entryDateTo", kind: Kind::String, required: false }, Member { name: "sector", kind: Kind::Enum(&["AGRICOLE", "BTP", "COMMERCE", "INDUSTRIE", "TRANSPORT", "HOTELLERIE_RESTAURATION", "SERVICES", "GENERAL"]), required: false }, Member { name: "allowIncomplete", kind: Kind::Boolean, required: false }],
         files: &[FileOp { accept: "application/pdf", extension: "pdf", selector: None }],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "getVatReturn",
@@ -14809,6 +17845,7 @@ pub static OPS: &[Op] = &[
         query: &[Member { name: "fiscalYearId", kind: Kind::String, required: false }, Member { name: "entryDateFrom", kind: Kind::String, required: false }, Member { name: "entryDateTo", kind: Kind::String, required: false }],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "getFec",
@@ -14829,6 +17866,7 @@ pub static OPS: &[Op] = &[
         query: &[Member { name: "fiscalYearId", kind: Kind::String, required: false }, Member { name: "entryDateFrom", kind: Kind::String, required: false }, Member { name: "entryDateTo", kind: Kind::String, required: false }, Member { name: "allowIncomplete", kind: Kind::Boolean, required: false }],
         files: &[FileOp { accept: "text/plain", extension: "plain", selector: None }],
         files_only: true,
+        upload: None,
     },
     Op {
         id: "getLedgerIntegrity",
@@ -14849,6 +17887,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "getInvoiceAccountingExport",
@@ -14869,6 +17908,7 @@ pub static OPS: &[Op] = &[
         query: &[Member { name: "exportFormat", kind: Kind::Enum(&["CEGID", "ISACOMPTA", "FEC", "PENNYLANE", "EBP", "FULLL", "SAGE", "CIEL"]), required: true }, Member { name: "issueDateFrom", kind: Kind::String, required: true }, Member { name: "issueDateTo", kind: Kind::String, required: true }],
         files: &[FileOp { accept: "text/plain", extension: "plain", selector: None }],
         files_only: true,
+        upload: None,
     },
     Op {
         id: "listVatDeclarations",
@@ -14889,6 +17929,7 @@ pub static OPS: &[Op] = &[
         query: &[Member { name: "year", kind: Kind::Integer, required: false }],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "getVatDeclaration",
@@ -14909,6 +17950,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "getVatDeclarationBoxSources",
@@ -14929,6 +17971,28 @@ pub static OPS: &[Op] = &[
         query: &[Member { name: "boxId", kind: Kind::String, required: true }],
         files: &[],
         files_only: false,
+        upload: None,
+    },
+    Op {
+        id: "uploadJournalAttachment",
+        resource: "journal-attachments",
+        verb: "upload",
+        method: "POST",
+        path: "/organizations/{id}/journal-attachments",
+        organization: true,
+        summary: "Upload a file to the logbook",
+        list: None,
+        idempotent: true,
+        if_match: false,
+        authenticated: true,
+        destructive: false,
+        merge_patch: false,
+        session_only: false,
+        body: None,
+        query: &[],
+        files: &[],
+        files_only: false,
+        upload: Some(UploadOp { file_field: "file", file_required: true, fields: &[Member { name: "filename", kind: Kind::String, required: false }, Member { name: "ttlSeconds", kind: Kind::Integer, required: false }] }),
     },
     Op {
         id: "deleteJournalAttachment",
@@ -14949,6 +18013,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "getJournalAttachmentTranscript",
@@ -14969,6 +18034,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "requestJournalAttachmentTranscript",
@@ -14989,6 +18055,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "rotateJournalAttachment",
@@ -15009,6 +18076,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "listChatChannels",
@@ -15029,6 +18097,7 @@ pub static OPS: &[Op] = &[
         query: &[Member { name: "archived", kind: Kind::Boolean, required: false }],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "createChatChannel",
@@ -15049,6 +18118,7 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "listChatDocumentReferences",
@@ -15069,6 +18139,7 @@ pub static OPS: &[Op] = &[
         query: &[Member { name: "q", kind: Kind::String, required: true }, Member { name: "limit", kind: Kind::Integer, required: false }],
         files: &[],
         files_only: false,
+        upload: None,
     },
     Op {
         id: "getOrganizationPresence",
@@ -15089,11 +18160,12 @@ pub static OPS: &[Op] = &[
         query: &[],
         files: &[],
         files_only: false,
+        upload: None,
     },
 ];
 
 /// The `--format` values naming a file some command answers (`--format pdf -o invoice.pdf`).
-pub static FILE_FORMATS: &[&str] = &["pdf", "facturx", "xml", "plain"];
+pub static FILE_FORMATS: &[&str] = &["pdf", "facturx", "file", "xml", "plain"];
 
 const M_CREATE_USER_API_KEY: &[Member] = &[
     Member { name: "name", kind: Kind::String, required: true },
@@ -15576,6 +18648,132 @@ const M_EDIT_DELIVERY_NOTE: &[Member] = &[
 
 const M_SEND_DELIVERY_NOTE: &[Member] = &[
     Member { name: "to", kind: Kind::Array(&Kind::String), required: true },
+];
+
+const M_EXPENSE_VAT_LINE_INPUT: &[Member] = &[
+    Member { name: "rate", kind: Kind::String, required: true },
+    Member { name: "base", kind: Kind::Object(M_MONEY), required: false },
+    Member { name: "amount", kind: Kind::Object(M_MONEY), required: true },
+];
+
+const M_CREATE_EXPENSE: &[Member] = &[
+    Member { name: "supplierName", kind: Kind::String, required: false },
+    Member { name: "supplierSiren", kind: Kind::String, required: false },
+    Member { name: "supplierSiret", kind: Kind::String, required: false },
+    Member { name: "supplierVatNumber", kind: Kind::String, required: false },
+    Member { name: "invoiceNumber", kind: Kind::String, required: false },
+    Member { name: "invoiceDate", kind: Kind::String, required: false },
+    Member { name: "dueDate", kind: Kind::String, required: false },
+    Member { name: "currency", kind: Kind::String, required: false },
+    Member { name: "subtotal", kind: Kind::Object(M_MONEY), required: false },
+    Member { name: "total", kind: Kind::Object(M_MONEY), required: false },
+    Member { name: "vatLines", kind: Kind::Array(&Kind::Object(M_EXPENSE_VAT_LINE_INPUT)), required: false },
+    Member { name: "euroTotal", kind: Kind::Object(M_MONEY), required: false },
+    Member { name: "accountNumber", kind: Kind::String, required: false },
+    Member { name: "vatDeductible", kind: Kind::Boolean, required: false },
+    Member { name: "reverseCharge", kind: Kind::Boolean, required: false },
+    Member { name: "reverseChargeRate", kind: Kind::String, required: false },
+    Member { name: "paymentMethod", kind: Kind::String, required: false },
+    Member { name: "paidAt", kind: Kind::String, required: false },
+    Member { name: "bankCardId", kind: Kind::String, required: false },
+    Member { name: "description", kind: Kind::String, required: false },
+];
+
+const M_UPDATE_EXPENSE: &[Member] = &[
+    Member { name: "supplierName", kind: Kind::String, required: false },
+    Member { name: "supplierSiren", kind: Kind::String, required: false },
+    Member { name: "supplierSiret", kind: Kind::String, required: false },
+    Member { name: "supplierVatNumber", kind: Kind::String, required: false },
+    Member { name: "invoiceNumber", kind: Kind::String, required: false },
+    Member { name: "invoiceDate", kind: Kind::String, required: false },
+    Member { name: "dueDate", kind: Kind::String, required: false },
+    Member { name: "currency", kind: Kind::String, required: false },
+    Member { name: "subtotal", kind: Kind::Object(M_MONEY), required: false },
+    Member { name: "total", kind: Kind::Object(M_MONEY), required: false },
+    Member { name: "vatLines", kind: Kind::Array(&Kind::Object(M_EXPENSE_VAT_LINE_INPUT)), required: false },
+    Member { name: "euroTotal", kind: Kind::Object(M_MONEY), required: false },
+    Member { name: "accountNumber", kind: Kind::String, required: false },
+    Member { name: "vatDeductible", kind: Kind::Boolean, required: false },
+    Member { name: "reverseCharge", kind: Kind::Boolean, required: false },
+    Member { name: "reverseChargeRate", kind: Kind::String, required: false },
+    Member { name: "paymentMethod", kind: Kind::String, required: false },
+    Member { name: "paidAt", kind: Kind::String, required: false },
+    Member { name: "bankCardId", kind: Kind::String, required: false },
+    Member { name: "description", kind: Kind::String, required: false },
+];
+
+const M_APPROVE_EXPENSE: &[Member] = &[
+    Member { name: "force", kind: Kind::Boolean, required: false },
+];
+
+const M_REFUSE_EXPENSE: &[Member] = &[
+    Member { name: "reason", kind: Kind::String, required: false },
+];
+
+const M_ROTATE_EXPENSE_DOCUMENT: &[Member] = &[
+    Member { name: "quarterTurns", kind: Kind::Integer, required: true },
+];
+
+const M_UPDATE_EXPENSE_CLAIMANT: &[Member] = &[
+    Member { name: "payableKind", kind: Kind::String, required: false },
+    Member { name: "iban", kind: Kind::String, required: false },
+    Member { name: "bic", kind: Kind::String, required: false },
+];
+
+const M_EXPENSE_REIMBURSEMENT_REQUEST: &[Member] = &[
+    Member { name: "expenseIds", kind: Kind::Array(&Kind::String), required: true },
+    Member { name: "method", kind: Kind::String, required: false },
+    Member { name: "executionDate", kind: Kind::String, required: false },
+    Member { name: "bankAccountId", kind: Kind::String, required: false },
+];
+
+const M_CREATE_MILEAGE_CLAIM: &[Member] = &[
+    Member { name: "vehicleId", kind: Kind::String, required: true },
+    Member { name: "month", kind: Kind::String, required: true },
+    Member { name: "submit", kind: Kind::Boolean, required: false },
+];
+
+const M_CREATE_MILEAGE_REGULARIZATION: &[Member] = &[
+    Member { name: "vehicleId", kind: Kind::String, required: true },
+    Member { name: "year", kind: Kind::Integer, required: true },
+];
+
+const M_CREATE_MILEAGE_VEHICLE: &[Member] = &[
+    Member { name: "name", kind: Kind::String, required: true },
+    Member { name: "fiscalPower", kind: Kind::Integer, required: true },
+    Member { name: "electric", kind: Kind::Boolean, required: false },
+    Member { name: "userId", kind: Kind::String, required: false },
+];
+
+const M_UPDATE_MILEAGE_VEHICLE: &[Member] = &[
+    Member { name: "name", kind: Kind::String, required: false },
+    Member { name: "fiscalPower", kind: Kind::Integer, required: false },
+    Member { name: "electric", kind: Kind::Boolean, required: false },
+    Member { name: "archived", kind: Kind::Boolean, required: false },
+];
+
+const M_CREATE_MILEAGE_TRIP: &[Member] = &[
+    Member { name: "vehicleId", kind: Kind::String, required: true },
+    Member { name: "date", kind: Kind::String, required: false },
+    Member { name: "origin", kind: Kind::String, required: true },
+    Member { name: "destination", kind: Kind::String, required: true },
+    Member { name: "distanceKm", kind: Kind::String, required: true },
+    Member { name: "roundTrip", kind: Kind::Boolean, required: false },
+    Member { name: "purpose", kind: Kind::String, required: true },
+];
+
+const M_UPDATE_MILEAGE_TRIP: &[Member] = &[
+    Member { name: "vehicleId", kind: Kind::String, required: false },
+    Member { name: "date", kind: Kind::String, required: false },
+    Member { name: "origin", kind: Kind::String, required: false },
+    Member { name: "destination", kind: Kind::String, required: false },
+    Member { name: "distanceKm", kind: Kind::String, required: false },
+    Member { name: "roundTrip", kind: Kind::Boolean, required: false },
+    Member { name: "purpose", kind: Kind::String, required: false },
+];
+
+const M_CREATE_INBOUND_MAIL_SENDER: &[Member] = &[
+    Member { name: "email", kind: Kind::String, required: true },
 ];
 
 const M_CREATE_JOURNAL_NOTE: &[Member] = &[

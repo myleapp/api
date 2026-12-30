@@ -175,6 +175,46 @@ crate::transport::string_enum! {
 }
 
 crate::transport::string_enum! {
+    /// The values of `ExpenseSort`.
+    ExpenseSort {
+        /// `-createdAt`
+        CreatedAtDesc = "-createdAt",
+        /// `createdAt`
+        CreatedAt = "createdAt",
+        /// `-invoiceDate`
+        InvoiceDateDesc = "-invoiceDate",
+        /// `invoiceDate`
+        InvoiceDate = "invoiceDate",
+        /// `-dueDate`
+        DueDateDesc = "-dueDate",
+        /// `dueDate`
+        DueDate = "dueDate",
+        /// `-total`
+        TotalDesc = "-total",
+        /// `total`
+        Total = "total",
+        /// `-supplierName`
+        SupplierNameDesc = "-supplierName",
+        /// `supplierName`
+        SupplierName = "supplierName",
+    }
+}
+
+crate::transport::string_enum! {
+    /// The values of `ExpenseStatus`.
+    ExpenseStatus {
+        /// `DRAFT`
+        Draft = "DRAFT",
+        /// `REVIEW`
+        Review = "REVIEW",
+        /// `APPROVED`
+        Approved = "APPROVED",
+        /// `REFUSED`
+        Refused = "REFUSED",
+    }
+}
+
+crate::transport::string_enum! {
     /// The values of `IncomingEinvoiceStatus`.
     IncomingEinvoiceStatus {
         /// `PENDING_SUBMISSION`
@@ -3099,6 +3139,698 @@ pub struct EstablishmentWarning {
     pub extra: serde_json::Map<String, serde_json::Value>,
 }
 
+/// An expense: a supplier invoice or a receipt the organization records, reviews and books to its ledger.
+/// subtotal, vat, total and the VAT lines are money in `currency`; euroTotal, what is booked, in EUR. vat is the
+/// sum of vatLines; journalEntryId is set while the expense is APPROVED
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct Expense {
+    /// The expense's id (expense_&lt;uuid&gt;)
+    pub id: String,
+    /// Always "expense"
+    pub object: String,
+    /// The organization's id (organization_&lt;uuid&gt;)
+    #[serde(rename = "organizationId")]
+    pub organization_id: String,
+    /// DRAFT (being entered), REVIEW (submitted), APPROVED (booked to the ledger) or REFUSED
+    pub status: String,
+    /// The supplier's name, or null
+    #[serde(rename = "supplierName", default)]
+    pub supplier_name: Option<String>,
+    /// The supplier's SIREN (9 digits), or null
+    #[serde(rename = "supplierSiren", default)]
+    pub supplier_siren: Option<String>,
+    /// The supplier's SIRET (14 digits), or null
+    #[serde(rename = "supplierSiret", default)]
+    pub supplier_siret: Option<String>,
+    /// The supplier's intra-EU VAT number, or null
+    #[serde(rename = "supplierVatNumber", default)]
+    pub supplier_vat_number: Option<String>,
+    /// The invoice's number, or null
+    #[serde(rename = "invoiceNumber", default)]
+    pub invoice_number: Option<String>,
+    /// The invoice's date (YYYY-MM-DD), or null
+    #[serde(rename = "invoiceDate", default)]
+    pub invoice_date: Option<String>,
+    /// The invoice's due date (YYYY-MM-DD), or null
+    #[serde(rename = "dueDate", default)]
+    pub due_date: Option<String>,
+    /// The ISO 4217 currency of the document's amounts (EUR unless a foreign supplier invoiced otherwise)
+    pub currency: String,
+    /// An amount of money: a decimal string and its ISO 4217 currency
+    #[serde(default)]
+    pub subtotal: Option<Money>,
+    /// An amount of money: a decimal string and its ISO 4217 currency
+    #[serde(default)]
+    pub vat: Option<Money>,
+    /// An amount of money: a decimal string and its ISO 4217 currency
+    #[serde(default)]
+    pub total: Option<Money>,
+    /// The VAT by rate, as read from the invoice
+    #[serde(rename = "vatLines")]
+    pub vat_lines: Vec<ExpenseVatLine>,
+    /// An amount of money: a decimal string and its ISO 4217 currency
+    #[serde(rename = "euroTotal", default)]
+    pub euro_total: Option<Money>,
+    /// The date of the ECB rate euroTotal was converted at, or null (typed, or a euro expense)
+    #[serde(rename = "exchangeRateDate", default)]
+    pub exchange_rate_date: Option<String>,
+    /// The chart account (its number: 606100) the charge is booked to, or null for the default
+    #[serde(rename = "accountNumber", default)]
+    pub account_number: Option<String>,
+    /// Is the VAT reclaimed (deducted) when the expense is booked
+    #[serde(rename = "vatDeductible")]
+    pub vat_deductible: bool,
+    /// Reverse charge: the supplier invoiced no VAT, the organization assesses and deducts it itself
+    #[serde(rename = "reverseCharge")]
+    pub reverse_charge: bool,
+    /// The VAT rate of a reverse charge, a decimal string in percent (20 when none was set)
+    #[serde(rename = "reverseChargeRate")]
+    pub reverse_charge_rate: String,
+    /// CARD (a company card), BANK (a transfer or a debit), CASH (the company's) or PERSONAL (out of the author's
+    /// pocket: a reimbursable expense), or null
+    #[serde(rename = "paymentMethod", default)]
+    pub payment_method: Option<String>,
+    /// The day it was paid or reimbursed (YYYY-MM-DD), or null
+    #[serde(rename = "paidAt", default)]
+    pub paid_at: Option<String>,
+    /// The company card it was paid with (bankCard_&lt;uuid&gt;), or null
+    #[serde(rename = "bankCardId", default)]
+    pub bank_card_id: Option<String>,
+    /// The card's label (« CB Thomas ••0423 »), or null
+    #[serde(rename = "bankCardLabel", default)]
+    pub bank_card_label: Option<String>,
+    /// Was the card chosen by Myle from the last digits read on the receipt rather than by a person
+    #[serde(rename = "paymentSuggested")]
+    pub payment_suggested: bool,
+    /// The motif: the business context (guests, purpose) that backs the deduction, or null
+    #[serde(default)]
+    pub description: Option<String>,
+    /// Why a validator refused it, or null
+    #[serde(rename = "refusalReason", default)]
+    pub refusal_reason: Option<String>,
+    /// The document an expense was made from (a PDF, a photo, a scan), served by GET …/document
+    #[serde(default)]
+    pub document: Option<ExpenseDocument>,
+    /// How the fields of an expense were read from its document
+    pub extraction: ExpenseExtraction,
+    /// The import it was cut from (expenseImport_&lt;uuid&gt;): the invoices of one multi-invoice file, or of the
+    /// files sent together; or null
+    #[serde(rename = "importId", default)]
+    pub import_id: Option<String>,
+    /// The reimbursement that settled it (expenseReimbursement_&lt;uuid&gt;), or null
+    #[serde(rename = "reimbursementId", default)]
+    pub reimbursement_id: Option<String>,
+    /// For a mileage allowance, the vehicle (mileageVehicle_&lt;uuid&gt;), or null
+    #[serde(rename = "mileageVehicleId", default)]
+    pub mileage_vehicle_id: Option<String>,
+    /// For a mileage allowance, its period (2026-03, or 2026-REGUL), or null
+    #[serde(rename = "mileagePeriod", default)]
+    pub mileage_period: Option<String>,
+    /// The ledger entry that books it (journalEntry_&lt;uuid&gt;) while it is APPROVED, or null
+    #[serde(rename = "journalEntryId", default)]
+    pub journal_entry_id: Option<String>,
+    /// Who did something: a person (USER) or the robot account of an organization API key (ROBOT), which acts in
+    /// the key's name
+    #[serde(rename = "createdBy", default)]
+    pub created_by: Option<Author>,
+    /// When it was made (RFC 3339, UTC)
+    #[serde(rename = "createdAt")]
+    pub created_at: String,
+    /// Who did something: a person (USER) or the robot account of an organization API key (ROBOT), which acts in
+    /// the key's name
+    #[serde(rename = "reviewedBy", default)]
+    pub reviewed_by: Option<Author>,
+    /// When it was approved or refused (RFC 3339, UTC), or null
+    #[serde(rename = "reviewedAt", default)]
+    pub reviewed_at: Option<String>,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// A person who claims expenses back and how they are paid: the account kind (EMPLOYEE: 421, PARTNER: 455, an
+/// associate's current account), the IBAN and BIC of their transfers (the IBAN is never shown, only its last four
+/// characters), and what is still owed to them (approved expenses paid out of their pocket, not reimbursed yet:
+/// pendingCount, and pendingTotal in EUR)
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct ExpenseClaimant {
+    /// Always "expenseClaimant"
+    pub object: String,
+    /// The person (user_&lt;uuid&gt;)
+    #[serde(rename = "userId")]
+    pub user_id: String,
+    /// The organization's id (organization_&lt;uuid&gt;)
+    #[serde(rename = "organizationId")]
+    pub organization_id: String,
+    /// The person's name, or null
+    #[serde(default)]
+    pub name: Option<String>,
+    /// EMPLOYEE (account 421) or PARTNER (455); an employee until set otherwise
+    #[serde(rename = "payableKind")]
+    pub payable_kind: String,
+    /// The ledger account their expenses are owed on: 421000 or 455000
+    #[serde(rename = "payableAccount")]
+    pub payable_account: String,
+    /// The last four characters of their IBAN, or null without one
+    #[serde(rename = "ibanLastFour", default)]
+    pub iban_last_four: Option<String>,
+    /// Their BIC, or null
+    #[serde(default)]
+    pub bic: Option<String>,
+    /// How many approved expenses of theirs wait to be reimbursed
+    #[serde(rename = "pendingCount")]
+    pub pending_count: i32,
+    /// An amount of money: a decimal string and its ISO 4217 currency
+    #[serde(rename = "pendingTotal")]
+    pub pending_total: Money,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// The document an expense was made from (a PDF, a photo, a scan), served by GET …/document
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct ExpenseDocument {
+    /// Its file name as sent, or null
+    #[serde(default)]
+    pub filename: Option<String>,
+    /// Its type, as detected from its content
+    #[serde(rename = "contentType", default)]
+    pub content_type: Option<String>,
+    /// Its size in bytes, or null
+    #[serde(default)]
+    pub size: Option<i64>,
+    /// Changes whenever the document is replaced (a rotation): a cache key for clients
+    pub version: String,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// The detail of this error
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct ExpenseExpenseAmountMismatchContext {
+    /// The subtotal (excluding VAT), or null
+    #[serde(default)]
+    pub subtotal: Option<Money>,
+    /// The sum of the VAT lines
+    #[serde(default)]
+    pub vat: Option<Money>,
+    /// The total (including VAT), or null
+    #[serde(default)]
+    pub total: Option<Money>,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// The detail of this error
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct ExpenseExpenseDuplicateContext {
+    /// The expenses already holding these invoices (expense_&lt;uuid&gt;), possibly none known
+    #[serde(rename = "expenseIds")]
+    pub expense_ids: Vec<String>,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// The detail of this error
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct ExpenseExpenseDuplicateEinvoiceContext {
+    /// The e-invoice received (incomingEinvoice_&lt;uuid&gt;)
+    #[serde(rename = "incomingEinvoiceId")]
+    pub incoming_einvoice_id: String,
+    /// Its sender, or null
+    #[serde(rename = "senderName")]
+    pub sender_name: String,
+    /// Its number, or null
+    #[serde(rename = "invoiceNumber")]
+    pub invoice_number: String,
+    /// Its total, or null
+    #[serde(default)]
+    pub total: Option<Money>,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// The detail of this error
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct ExpenseExpenseNoDocumentContext {
+    /// The expense (expense_&lt;uuid&gt;)
+    #[serde(rename = "expenseId")]
+    pub expense_id: String,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// The detail of this error
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct ExpenseExpenseNotRotatableContext {
+    /// The type of the document, or null
+    #[serde(rename = "contentType")]
+    pub content_type: String,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// The detail of this error
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct ExpenseExpenseRetainedContext {
+    /// BOOKED (an entry cites it) or BANK_MATCHED (a bank transaction is matched to it)
+    pub reason: String,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// The detail of this error
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct ExpenseExpenseTypeNotAllowedContext {
+    /// The type the file was sent with
+    #[serde(rename = "contentType")]
+    pub content_type: String,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// The detail of this error
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct ExpenseExpenseVatJustificationMissingContext {
+    /// What is missing: supplierTaxId, vatLines, invoiceNumber
+    pub missing: Vec<String>,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// How the fields of an expense were read from its document
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct ExpenseExtraction {
+    /// MANUAL (typed), FACTURX (the invoice's own data), TEXT_LAYER, OCR or NONE: an open list
+    pub source: String,
+    /// NONE, DONE or FAILED (the photo analysis was available and read nothing: ask again with …/reextract);
+    /// PENDING is legacy
+    pub status: String,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// What a document imported: the expenses it made, and the invoices it held that were captured already
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct ExpenseImport {
+    /// The import's id (expenseImport_&lt;uuid&gt;): shared by the expenses of a multi-invoice document, or of
+    /// the files sent with the same importId; null for a lone invoice
+    #[serde(default)]
+    pub id: Option<String>,
+    /// Always "expenseImport"
+    pub object: String,
+    /// The expenses made, DRAFT, in the order of the document's pages
+    pub expenses: Vec<Expense>,
+    /// The invoices of a multi-invoice document that were captured before: no expense was made for them
+    #[serde(rename = "skippedDuplicates")]
+    pub skipped_duplicates: Vec<ExpenseSkippedDuplicate>,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// An expense's place in the list: previous, the expense right before it, and next, the one right after it; each
+/// null at an end of the list, both null when the filters leave the expense out of it
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct ExpenseNeighbors {
+    /// An expense, in short: enough to name it and to fetch it
+    #[serde(default)]
+    pub previous: Option<ExpenseSummary>,
+    /// An expense, in short: enough to name it and to fetch it
+    #[serde(default)]
+    pub next: Option<ExpenseSummary>,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// A company card the « paid with » of an expense can name
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct ExpensePaidWithOption {
+    /// Always "expensePaidWithOption"
+    pub object: String,
+    /// The card (bankCard_&lt;uuid&gt;), what an expense's bankCardId takes
+    #[serde(rename = "bankCardId")]
+    pub bank_card_id: String,
+    /// What the selector shows: « CB Thomas ••0423 »
+    pub label: String,
+    /// The card's name
+    pub name: String,
+    /// Its last four digits
+    pub last4: String,
+    /// The member who holds it (user_&lt;uuid&gt;), or null
+    #[serde(rename = "holderId", default)]
+    pub holder_id: Option<String>,
+    /// The holder's name, or null
+    #[serde(rename = "holderName", default)]
+    pub holder_name: Option<String>,
+    /// Is it held by the caller
+    pub mine: bool,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// A reimbursement: what one transfer pays one person back for the expenses it settles. It books a ledger entry
+/// (the person's account 421 or 455 against the bank) dated paidOn; cancelling it reverses the entry and the
+/// expenses are owed again. amount is what was paid, in EUR
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct ExpenseReimbursement {
+    /// The reimbursement's id (expenseReimbursement_&lt;uuid&gt;)
+    pub id: String,
+    /// Always "expenseReimbursement"
+    pub object: String,
+    /// The organization's id (organization_&lt;uuid&gt;)
+    #[serde(rename = "organizationId")]
+    pub organization_id: String,
+    /// The person paid back (user_&lt;uuid&gt;)
+    #[serde(rename = "userId")]
+    pub user_id: String,
+    /// Their name, or null
+    #[serde(rename = "userName", default)]
+    pub user_name: Option<String>,
+    /// An amount of money: a decimal string and its ISO 4217 currency
+    pub amount: Money,
+    /// How many expenses it settles
+    #[serde(rename = "expenseCount")]
+    pub expense_count: i32,
+    /// The expenses it settles (expense_&lt;uuid&gt;); none once it is cancelled
+    #[serde(rename = "expenseIds")]
+    pub expense_ids: Vec<String>,
+    /// TRANSFER (a pain.001 file for the bank) or RECORDED (a payment made already)
+    pub method: String,
+    /// The day of the payment (YYYY-MM-DD): the entry's date
+    #[serde(rename = "paidOn")]
+    pub paid_on: String,
+    /// The bank account that pays (bankAccount_&lt;uuid&gt;), or null
+    #[serde(rename = "bankAccountId", default)]
+    pub bank_account_id: Option<String>,
+    /// The ledger account of the person: 421000 or 455000
+    #[serde(rename = "payableAccount")]
+    pub payable_account: String,
+    /// The message id of the transfer file (a TRANSFER), or null
+    #[serde(rename = "transferMessageId", default)]
+    pub transfer_message_id: Option<String>,
+    /// PAID, or CANCELLED
+    pub status: String,
+    /// Is a debit of the bank statement matched to it: then it cannot be cancelled
+    #[serde(rename = "bankMatched")]
+    pub bank_matched: bool,
+    /// When it was made (RFC 3339, UTC)
+    #[serde(rename = "createdAt")]
+    pub created_at: String,
+    /// When it was cancelled (RFC 3339, UTC), or null
+    #[serde(rename = "cancelledAt", default)]
+    pub cancelled_at: Option<String>,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// The detail of this error
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct ExpenseReimbursementClaimantAccountContext {
+    /// The person (user_&lt;uuid&gt;)
+    #[serde(rename = "userId")]
+    pub user_id: String,
+    /// IBAN_MISSING, IBAN_INVALID, IBAN_NOT_SEPA or BIC_INVALID
+    pub problem: String,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// A payment the plan cannot make: what is wrong with a person's account or with an expense
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct ExpenseReimbursementExclusion {
+    /// The expense left out (expense_&lt;uuid&gt;)
+    #[serde(rename = "expenseId")]
+    pub expense_id: String,
+    /// Why: NOT_FOUND, NOT_PERSONAL (paid with the company's money), NOT_APPROVED, ALREADY_REIMBURSED,
+    /// ALREADY_PAID (settled by a bank match or marked paid) or NO_AMOUNT: an open list
+    pub reason: String,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// The organization's own side of a transfer: its name, the last four characters of its IBAN, what is missing
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct ExpenseReimbursementPayer {
+    /// The name the transfer file carries as the debtor
+    pub name: String,
+    /// The last four characters of the organization's IBAN, or null without one
+    #[serde(rename = "ibanLastFour", default)]
+    pub iban_last_four: Option<String>,
+    /// For a TRANSFER, what stops it: IBAN_MISSING, IBAN_INVALID or BIC_INVALID; else null
+    #[serde(default)]
+    pub problem: Option<String>,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// The detail of this error
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct ExpenseReimbursementPayerAccountContext {
+    /// IBAN_MISSING, IBAN_INVALID or BIC_INVALID
+    pub problem: String,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// The detail of this error
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct ExpenseReimbursementPlanChangedContext {
+    /// The expenses that no longer qualify (expense_&lt;uuid&gt;)
+    #[serde(rename = "expenseIds")]
+    pub expense_ids: Vec<String>,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// What a reimbursement of the expenses asked would do, as the creation would do it: nothing is written (the
+/// totals are money in EUR)
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct ExpenseReimbursementPreview {
+    /// Always "expenseReimbursementPreview"
+    pub object: String,
+    /// TRANSFER or RECORDED
+    pub method: String,
+    /// The day of the payment (YYYY-MM-DD): the execution date of a transfer (a business day, today at the
+    /// earliest), or the day of a payment made already
+    #[serde(rename = "executionDate")]
+    pub execution_date: String,
+    /// The bank account that pays (bankAccount_&lt;uuid&gt;): the one asked for, else the only active one, else
+    /// the oldest; or null
+    #[serde(rename = "bankAccountId", default)]
+    pub bank_account_id: Option<String>,
+    /// The organization's own side of a transfer: its name, the last four characters of its IBAN, what is missing
+    pub payer: ExpenseReimbursementPayer,
+    /// One group per person to pay
+    pub groups: Vec<ExpenseReimbursementPreviewGroup>,
+    /// The expenses asked that would not be reimbursed, and why
+    pub excluded: Vec<ExpenseReimbursementExclusion>,
+    /// How many expenses would be reimbursed
+    pub count: i32,
+    /// An amount of money: a decimal string and its ISO 4217 currency
+    pub total: Money,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// What a reimbursement would pay one person: their expenses (the oldest invoice first), the total, what stops a
+/// transfer
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct ExpenseReimbursementPreviewGroup {
+    /// The person (user_&lt;uuid&gt;)
+    #[serde(rename = "userId")]
+    pub user_id: String,
+    /// Their name
+    pub name: String,
+    /// The last four characters of their IBAN, or null
+    #[serde(rename = "ibanLastFour", default)]
+    pub iban_last_four: Option<String>,
+    /// How many expenses
+    pub count: i32,
+    /// An amount of money: a decimal string and its ISO 4217 currency
+    pub total: Money,
+    /// The expenses (expense_&lt;uuid&gt;)
+    #[serde(rename = "expenseIds")]
+    pub expense_ids: Vec<String>,
+    /// For a TRANSFER, what stops it: IBAN_MISSING, IBAN_INVALID, IBAN_NOT_SEPA or BIC_INVALID; else null
+    #[serde(default)]
+    pub problem: Option<String>,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// What making reimbursements answers: one reimbursement per person, and the transfer file of a TRANSFER
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct ExpenseReimbursementSettlement {
+    /// Always "expenseReimbursementSettlement"
+    pub object: String,
+    /// `reimbursements`.
+    pub reimbursements: Vec<ExpenseReimbursement>,
+    /// The pain.001 file of a TRANSFER; null for a RECORDED payment
+    #[serde(rename = "transferFile", default)]
+    pub transfer_file: Option<ExpenseReimbursementTransferFile>,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// The pain.001 file of a TRANSFER; null for a RECORDED payment
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct ExpenseReimbursementTransferFile {
+    /// The file's name
+    pub filename: String,
+    /// application/xml
+    #[serde(rename = "contentType")]
+    pub content_type: String,
+    /// The file itself: an ISO 20022 pain.001.001.03 credit transfer initiation, as text
+    pub content: String,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// An invoice of a document that an expense held already, so that none was made for it
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct ExpenseSkippedDuplicate {
+    /// The invoice's number, or null
+    #[serde(rename = "invoiceNumber", default)]
+    pub invoice_number: Option<String>,
+    /// The expense that holds it (expense_&lt;uuid&gt;)
+    #[serde(rename = "expenseId")]
+    pub expense_id: String,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// An expense, in short: enough to name it and to fetch it
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct ExpenseSummary {
+    /// The expense's id (expense_&lt;uuid&gt;)
+    pub id: String,
+    /// Always "expense"
+    pub object: String,
+    /// Its status (see the expense's)
+    pub status: String,
+    /// The supplier's name, or null
+    #[serde(rename = "supplierName", default)]
+    pub supplier_name: Option<String>,
+    /// The invoice's number, or null
+    #[serde(rename = "invoiceNumber", default)]
+    pub invoice_number: Option<String>,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// What a supplier field of the expense form suggests: a supplier already typed, learned or received
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct ExpenseSupplierSuggestion {
+    /// Always "expenseSupplierSuggestion"
+    pub object: String,
+    /// The supplier's name, or null
+    #[serde(default)]
+    pub name: Option<String>,
+    /// Its SIREN, or null
+    #[serde(default)]
+    pub siren: Option<String>,
+    /// Its intra-EU VAT number, or null
+    #[serde(rename = "vatNumber", default)]
+    pub vat_number: Option<String>,
+    /// The chart account (its number) its expenses were booked to last, or null
+    #[serde(rename = "defaultAccountNumber", default)]
+    pub default_account_number: Option<String>,
+    /// Was the VAT of its last expenses reclaimed, or null
+    #[serde(rename = "defaultVatDeductible", default)]
+    pub default_vat_deductible: Option<bool>,
+    /// How its last expenses were paid, or null
+    #[serde(rename = "defaultPaymentMethod", default)]
+    pub default_payment_method: Option<String>,
+    /// How many expenses name it (always 0 for a caller who sees only their own expenses)
+    #[serde(rename = "timesUsed")]
+    pub times_used: i32,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// One VAT rate present on the invoice: the rate, the taxable base and the VAT
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct ExpenseVatLine {
+    /// The VAT rate in percent, a decimal string: 20, 10, 5.5, 2.1 or 0
+    pub rate: String,
+    /// An amount of money: a decimal string and its ISO 4217 currency
+    #[serde(default)]
+    pub base: Option<Money>,
+    /// An amount of money: a decimal string and its ISO 4217 currency
+    pub amount: Money,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// A VAT line of an invoice: base (optional) and amount are money in the expense's currency
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+pub struct ExpenseVatLineInput {
+    /// The VAT rate in percent: 20, 10, 5.5, 2.1 or 0
+    pub rate: String,
+    /// An amount of money: a decimal string and its ISO 4217 currency
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub base: Option<Money>,
+    /// An amount of money: a decimal string and its ISO 4217 currency
+    pub amount: Money,
+}
+
 /// The financial statements of a period, computed from the ledger
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
@@ -3288,6 +4020,155 @@ pub struct HostedLink {
     pub object: String,
     /// The page's address, at Stripe
     pub url: String,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// What became of one attachment of a message
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct InboundMailAttachment {
+    /// Its file name
+    pub filename: String,
+    /// Its type
+    #[serde(rename = "contentType")]
+    pub content_type: String,
+    /// Its size in bytes
+    pub size: i64,
+    /// CREATED (an expense was made), SKIPPED, DUPLICATE (captured before) or FAILED
+    pub outcome: String,
+    /// Why nothing was made, when nothing was: NO_INVOICE, ANNEX, TOO_LARGE, UNSUPPORTED_TYPE…: an open list;
+    /// else null
+    #[serde(default)]
+    pub reason: Option<String>,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// An expense a message made, with where it stands against the bank statement
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct InboundMailExpense {
+    /// The expense (expense_&lt;uuid&gt;)
+    #[serde(rename = "expenseId")]
+    pub expense_id: String,
+    /// DRAFT, REVIEW, APPROVED or REFUSED
+    pub status: String,
+    /// The supplier's name, or null
+    #[serde(rename = "supplierName", default)]
+    pub supplier_name: Option<String>,
+    /// An amount of money: a decimal string and its ISO 4217 currency
+    #[serde(default)]
+    pub total: Option<Money>,
+    /// MATCHED (a bank movement is matched), PAYMENT_FOUND (a debit of the same amount waits to be validated),
+    /// TO_REVIEW or REFUSED
+    pub reconciliation: String,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// A message received at the deposit address, and what it gave. The expenses are the ones the caller can see
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct InboundMailMessage {
+    /// The message's id (inboundMailMessage_&lt;uuid&gt;)
+    pub id: String,
+    /// Always "inboundMailMessage"
+    pub object: String,
+    /// The organization's id (organization_&lt;uuid&gt;)
+    #[serde(rename = "organizationId")]
+    pub organization_id: String,
+    /// The sender's address, or null
+    #[serde(rename = "fromAddress", default)]
+    pub from_address: Option<String>,
+    /// The sender's display name, or null
+    #[serde(rename = "fromName", default)]
+    pub from_name: Option<String>,
+    /// The subject, or null
+    #[serde(default)]
+    pub subject: Option<String>,
+    /// When it was received (RFC 3339, UTC)
+    #[serde(rename = "receivedAt")]
+    pub received_at: String,
+    /// How many attachments it carried
+    #[serde(rename = "attachmentCount")]
+    pub attachment_count: i32,
+    /// Was the sender trusted when it arrived (or trusted since)
+    #[serde(rename = "knownSender")]
+    pub known_sender: bool,
+    /// Did the mail provider authenticate the sender (DKIM/SPF aligned): false means the From cannot be believed;
+    /// null for the oldest messages
+    #[serde(rename = "senderAuthenticated", default)]
+    pub sender_authenticated: Option<bool>,
+    /// PROCESSING (its attachments are being read), CREATED (at least one expense was made), IGNORED or FAILED
+    pub status: String,
+    /// Why nothing was made, when nothing was: NO_INVOICE, DUPLICATE, SPAM, RATE_LIMITED… an open list; else null
+    #[serde(default)]
+    pub reason: Option<String>,
+    /// `attachments`.
+    pub attachments: Vec<InboundMailAttachment>,
+    /// `expenses`.
+    pub expenses: Vec<InboundMailExpense>,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// A sender the deposit mailbox trusts: what it sends is not « to check »
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct InboundMailSender {
+    /// The sender's id (inboundMailSender_&lt;uuid&gt;)
+    pub id: String,
+    /// Always "inboundMailSender"
+    pub object: String,
+    /// The organization's id (organization_&lt;uuid&gt;)
+    #[serde(rename = "organizationId")]
+    pub organization_id: String,
+    /// Its e-mail address, lower case
+    pub email: String,
+    /// MANUAL (someone trusted it) or AUTO (learned from what the organization accepted)
+    pub source: String,
+    /// When it was trusted (RFC 3339, UTC)
+    #[serde(rename = "createdAt")]
+    pub created_at: String,
+    /// When it last wrote (RFC 3339, UTC), or null
+    #[serde(rename = "lastSeenAt", default)]
+    pub last_seen_at: Option<String>,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// The organization's deposit mailbox: the address documents are e-mailed to. address is null until the first
+/// POST …/regenerate (a read never makes it). It is a SECRET: anyone who knows it can post documents to the
+/// organization
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct InboundMailbox {
+    /// Always "inboundMail"
+    pub object: String,
+    /// The organization's id (organization_&lt;uuid&gt;)
+    #[serde(rename = "organizationId")]
+    pub organization_id: String,
+    /// The address to send documents to (&lt;name&gt;-&lt;token&gt;@&lt;domain&gt;), or null while none was made.
+    /// A secret
+    #[serde(default)]
+    pub address: Option<String>,
+    /// The deposit domain of this environment
+    pub domain: String,
+    /// When the address was made (RFC 3339, UTC), or null
+    #[serde(rename = "createdAt", default)]
+    pub created_at: Option<String>,
+    /// When the last message that made an expense was received (RFC 3339, UTC), or null
+    #[serde(rename = "lastInvoiceReceivedAt", default)]
+    pub last_invoice_received_at: Option<String>,
+    /// How many senders are trusted
+    #[serde(rename = "knownSenderCount")]
+    pub known_sender_count: i32,
     /// The members this SDK does not know yet, as received.
     #[serde(flatten)]
     pub extra: serde_json::Map<String, serde_json::Value>,
@@ -4557,6 +5438,184 @@ pub struct LocalizedText {
     pub fr: String,
     /// In English
     pub en: String,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// The scale a year's allowances are computed with: the official scale of the year, or the last known one while
+/// it is awaited
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct MileageScale {
+    /// The year of the scale applied
+    pub year: i32,
+    /// Where it comes from (the decree or the BOFiP page it was read from)
+    pub source: String,
+    /// true: the scale of the year is not published yet, the last known one applies, to be regularized later
+    pub provisional: bool,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// A person's year of mileage allowances, computed from their trips and claims at the scale of the year:
+/// totalDue, the allowance of the year, and totalClaimed, what was claimed, in EUR
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct MileageSummary {
+    /// Always "mileageSummary"
+    pub object: String,
+    /// The year
+    pub year: i32,
+    /// Whose year (user_&lt;uuid&gt;)
+    #[serde(rename = "userId")]
+    pub user_id: String,
+    /// The scale a year's allowances are computed with: the official scale of the year, or the last known one
+    /// while it is awaited
+    pub scale: MileageScale,
+    /// All their vehicles' km, a decimal string
+    #[serde(rename = "totalDistanceKm")]
+    pub total_distance_km: String,
+    /// An amount of money: a decimal string and its ISO 4217 currency
+    #[serde(rename = "totalDue")]
+    pub total_due: Money,
+    /// An amount of money: a decimal string and its ISO 4217 currency
+    #[serde(rename = "totalClaimed")]
+    pub total_claimed: Money,
+    /// `vehicles`.
+    pub vehicles: Vec<MileageSummaryVehicle>,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// A month of the summary: the km driven, the trips and how many are not claimed yet, what was claimed (claimed,
+/// money in EUR, refused claims excluded)
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct MileageSummaryMonth {
+    /// The month (YYYY-MM)
+    pub month: String,
+    /// The km driven, a decimal string
+    #[serde(rename = "distanceKm")]
+    pub distance_km: String,
+    /// How many trips
+    pub trips: i32,
+    /// How many of them no claim holds yet
+    #[serde(rename = "unclaimedTrips")]
+    pub unclaimed_trips: i32,
+    /// An amount of money: a decimal string and its ISO 4217 currency
+    pub claimed: Money,
+    /// The claims (expense_&lt;uuid&gt;)
+    #[serde(rename = "expenseIds")]
+    pub expense_ids: Vec<String>,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// A vehicle of the summary: the km of the year, the allowance due at the scale, what was claimed, what remains
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct MileageSummaryVehicle {
+    /// The vehicle (mileageVehicle_&lt;uuid&gt;)
+    #[serde(rename = "vehicleId")]
+    pub vehicle_id: String,
+    /// `name`.
+    pub name: String,
+    /// `fiscalPower`.
+    #[serde(rename = "fiscalPower")]
+    pub fiscal_power: i32,
+    /// `electric`.
+    pub electric: bool,
+    /// The km of the year, a decimal string
+    #[serde(rename = "distanceKm")]
+    pub distance_km: String,
+    /// An amount of money: a decimal string and its ISO 4217 currency
+    pub due: Money,
+    /// An amount of money: a decimal string and its ISO 4217 currency
+    pub claimed: Money,
+    /// An amount of money: a decimal string and its ISO 4217 currency
+    #[serde(rename = "toClaim")]
+    pub to_claim: Money,
+    /// The band of the scale the year's distance falls in: UP_TO_5000, FROM_5001_TO_20000 or OVER_20000
+    pub band: String,
+    /// The months that have trips or claims
+    pub months: Vec<MileageSummaryMonth>,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// A business trip. distanceKm is one way, totalKm counts the way back when roundTrip; a trip a claim holds
+/// (claimed) is no longer changed nor deleted
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct MileageTrip {
+    /// The trip's id (mileageTrip_&lt;uuid&gt;)
+    pub id: String,
+    /// Always "mileageTrip"
+    pub object: String,
+    /// The organization's id (organization_&lt;uuid&gt;)
+    #[serde(rename = "organizationId")]
+    pub organization_id: String,
+    /// Who drove (user_&lt;uuid&gt;): the person of the vehicle
+    #[serde(rename = "userId")]
+    pub user_id: String,
+    /// The vehicle (mileageVehicle_&lt;uuid&gt;)
+    #[serde(rename = "vehicleId")]
+    pub vehicle_id: String,
+    /// The day (YYYY-MM-DD)
+    pub date: String,
+    /// Where it started
+    pub origin: String,
+    /// Where it ended
+    pub destination: String,
+    /// The distance one way, in km: a decimal string with one decimal ("120.5")
+    #[serde(rename = "distanceKm")]
+    pub distance_km: String,
+    /// Was the way back driven too
+    #[serde(rename = "roundTrip")]
+    pub round_trip: bool,
+    /// The distance counted, in km: distanceKm, twice for a round trip
+    #[serde(rename = "totalKm")]
+    pub total_km: String,
+    /// The business reason, required
+    pub purpose: String,
+    /// The claim that asks for it (expense_&lt;uuid&gt;), or null
+    #[serde(rename = "expenseId", default)]
+    pub expense_id: Option<String>,
+    /// Does a claim hold it (an expense that is neither refused nor deleted): it is then read only
+    pub claimed: bool,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// A person's vehicle for the mileage allowances: its fiscal power decides the scale
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct MileageVehicle {
+    /// The vehicle's id (mileageVehicle_&lt;uuid&gt;)
+    pub id: String,
+    /// Always "mileageVehicle"
+    pub object: String,
+    /// The organization's id (organization_&lt;uuid&gt;)
+    #[serde(rename = "organizationId")]
+    pub organization_id: String,
+    /// Whose vehicle it is (user_&lt;uuid&gt;)
+    #[serde(rename = "userId")]
+    pub user_id: String,
+    /// Its name (« Clio de Thomas »)
+    pub name: String,
+    /// Its fiscal power in CV (1 to 99), from the registration certificate
+    #[serde(rename = "fiscalPower")]
+    pub fiscal_power: i32,
+    /// A 100 % electric vehicle: its allowance is raised by 20 %
+    pub electric: bool,
+    /// Archived: it no longer takes trips, and shows in the yearly summary only if it has some
+    pub archived: bool,
     /// The members this SDK does not know yet, as received.
     #[serde(flatten)]
     pub extra: serde_json::Map<String, serde_json::Value>,

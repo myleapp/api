@@ -5,7 +5,7 @@ serde models, a builder per call, one `Error` variant per error code, auto-pagin
 idempotent retries, `ETag` / `If-Match`. Generated from the API's OpenAPI document by `sdk/generator`
 (Apache-2.0). The `myle` command-line tool is built on it (`../cli`).
 
-SDK version `0.4.0`, built against `Myle-API-Version: 2026-11-21`. Rust ≥ 1.89 (edition 2024), Tokio.
+SDK version `0.5.0`, built against `Myle-API-Version: 2026-11-21`. Rust ≥ 1.89 (edition 2024), Tokio.
 
 ```sh
 cargo add myle
@@ -209,6 +209,33 @@ match org.articles().create().number("A0012").name("Foin").vat_rate("5.5").send(
 | `delivery-notes.delivery-note.deposit-draft-pending` | 409 | `Error::DeliveryNoteDeliveryNoteDepositDraftPending` |
 | `delivery-notes.delivery-note.recipient-unsubscribed` | — | `Error::DeliveryNoteDeliveryNoteRecipientUnsubscribed` |
 | `delivery-notes.delivery-note.lot-blocked` | 409 | `Error::DeliveryNoteDeliveryNoteLotBlocked` |
+| `expenses.expense.already-booked` | 409 | `Error::ExpenseExpenseAlreadyBooked` |
+| `expenses.expense.refused` | 409 | `Error::ExpenseExpenseRefused` |
+| `expenses.expense.changed` | 409 | `Error::ExpenseExpenseChanged` |
+| `expenses.expense.amount-mismatch` | 422 | `Error::ExpenseExpenseAmountMismatch` |
+| `expenses.expense.missing-total` | 422 | `Error::ExpenseExpenseMissingTotal` |
+| `expenses.expense.missing-euro-total` | 422 | `Error::ExpenseExpenseMissingEuroTotal` |
+| `expenses.expense.reverse-charge-with-vat` | 422 | `Error::ExpenseExpenseReverseChargeWithVat` |
+| `expenses.expense.vat-justification-missing` | 422 | `Error::ExpenseExpenseVatJustificationMissing` |
+| `expenses.expense.duplicate-einvoice` | 409 | `Error::ExpenseExpenseDuplicateEinvoice` |
+| `expenses.expense.not-bookable` | 422 | `Error::ExpenseExpenseNotBookable` |
+| `expenses.expense.reimbursed` | 409 | `Error::ExpenseExpenseReimbursed` |
+| `expenses.expense.retained` | 409 | `Error::ExpenseExpenseRetained` |
+| `expenses.expense.duplicate` | 409 | `Error::ExpenseExpenseDuplicate` |
+| `expenses.expense.type-not-allowed` | 415 | `Error::ExpenseExpenseTypeNotAllowed` |
+| `expenses.expense.no-document` | 404 | `Error::ExpenseExpenseNoDocument` |
+| `expenses.expense.not-rotatable` | 415 | `Error::ExpenseExpenseNotRotatable` |
+| `expenses.expense.image-too-large` | 413 | `Error::ExpenseExpenseImageTooLarge` |
+| `expenses.expense.shared-demo-asset` | 409 | `Error::ExpenseExpenseSharedDemoAsset` |
+| `expenses.reimbursement.plan-changed` | 409 | `Error::ExpenseReimbursementPlanChanged` |
+| `expenses.reimbursement.claimant-account` | 422 | `Error::ExpenseReimbursementClaimantAccount` |
+| `expenses.reimbursement.payer-account` | 422 | `Error::ExpenseReimbursementPayerAccount` |
+| `expenses.reimbursement.bank-matched` | 409 | `Error::ExpenseReimbursementBankMatched` |
+| `expenses.mileage.trip-claimed` | 409 | `Error::ExpenseMileageTripClaimed` |
+| `expenses.mileage.nothing-to-claim` | 409 | `Error::ExpenseMileageNothingToClaim` |
+| `expenses.mileage.nothing-to-regularize` | 409 | `Error::ExpenseMileageNothingToRegularize` |
+| `expenses.mileage.changed` | 409 | `Error::ExpenseMileageChanged` |
+| `expenses.inbound-mail.disabled` | 404 | `Error::ExpenseInboundMailDisabled` |
 | `journal.journal-note.not-author` | 403 | `Error::JournalJournalNoteNotAuthor` |
 | `journal.journal-note.empty` | 422 | `Error::JournalJournalNoteEmpty` |
 | `journal.journal-note.source-deleted` | 409 | `Error::JournalJournalNoteSourceDeleted` |
@@ -706,6 +733,88 @@ RUSTDOCFLAGS=-Dwarnings cargo doc --no-deps -p myle
 |---|---|---|
 | `list()` | `GET /organizations/{id}/delivery-modes` | List the delivery modes |
 | `get(delivery_mode_id)` | `GET /organizations/{id}/delivery-modes/{deliveryModeId}` | Get a delivery mode |
+
+### `myle.organization("organization_…").expenses()`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `list_paid_with_options()` | `GET /organizations/{id}/expenses/paid-with-options` | List the cards an expense can be paid with |
+| `list()` | `GET /organizations/{id}/expenses` | List the expenses |
+| `create()` | `POST /organizations/{id}/expenses` | Create an expense |
+| `import()` | `POST /organizations/{id}/expenses/import` | Make expenses from a document |
+| `list_supplier_suggestions()` | `GET /organizations/{id}/expenses/supplier-suggestions` | List the supplier suggestions of the expense form |
+| `get(expense_id)` | `GET /organizations/{id}/expenses/{expenseId}` | Get an expense |
+| `delete(expense_id)` | `DELETE /organizations/{id}/expenses/{expenseId}` | Delete an expense |
+| `update(expense_id)` | `PATCH /organizations/{id}/expenses/{expenseId}` | Correct an expense |
+| `get_neighbors(expense_id)` | `GET /organizations/{id}/expenses/{expenseId}/neighbors` | Get an expense's neighbors in the list |
+| `submit(expense_id)` | `POST /organizations/{id}/expenses/{expenseId}/submit` | Submit an expense for review |
+| `approve(expense_id)` | `POST /organizations/{id}/expenses/{expenseId}/approve` | Approve an expense: book it to the ledger |
+| `refuse(expense_id)` | `POST /organizations/{id}/expenses/{expenseId}/refuse` | Refuse an expense |
+| `reextract(expense_id)` | `POST /organizations/{id}/expenses/{expenseId}/reextract` | Read an expense's document again |
+| `get_document(expense_id)` | `GET /organizations/{id}/expenses/{expenseId}/document` | Download an expense's document |
+| `rotate_document(expense_id)` | `POST /organizations/{id}/expenses/{expenseId}/document/rotate` | Rotate the photo of a receipt |
+
+### `myle.organization("organization_…").expenses().claimants()`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `list()` | `GET /organizations/{id}/expenses/claimants` | List the people who claim expenses |
+| `get(user_id)` | `GET /organizations/{id}/expenses/claimants/{userId}` | Get a claimant |
+| `update(user_id)` | `PATCH /organizations/{id}/expenses/claimants/{userId}` | Set a claimant up |
+| `get_summary(user_id)` | `GET /organizations/{id}/expenses/claimants/{userId}/summary` | Download a person's monthly summary |
+
+### `myle.organization("organization_…").expenses().reimbursements()`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `preview()` | `POST /organizations/{id}/expenses/reimbursements/preview` | Preview a reimbursement |
+| `list()` | `GET /organizations/{id}/expenses/reimbursements` | List the reimbursements |
+| `create()` | `POST /organizations/{id}/expenses/reimbursements` | Reimburse expenses |
+| `get(expense_reimbursement_id)` | `GET /organizations/{id}/expenses/reimbursements/{expenseReimbursementId}` | Get a reimbursement |
+| `cancel(expense_reimbursement_id)` | `POST /organizations/{id}/expenses/reimbursements/{expenseReimbursementId}/cancel` | Cancel a reimbursement |
+
+### `myle.organization("organization_…").mileage()`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `get_summary()` | `GET /organizations/{id}/mileage/summary` | Get a person's year of allowances |
+| `create_claim()` | `POST /organizations/{id}/mileage/claims` | Claim a month's allowance |
+| `create_regularization()` | `POST /organizations/{id}/mileage/regularizations` | Regularize a year's allowances |
+
+### `myle.organization("organization_…").mileage().vehicles()`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `list()` | `GET /organizations/{id}/mileage/vehicles` | List the vehicles |
+| `create()` | `POST /organizations/{id}/mileage/vehicles` | Register a vehicle |
+| `get(mileage_vehicle_id)` | `GET /organizations/{id}/mileage/vehicles/{mileageVehicleId}` | Get a vehicle |
+| `update(mileage_vehicle_id)` | `PATCH /organizations/{id}/mileage/vehicles/{mileageVehicleId}` | Change a vehicle |
+
+### `myle.organization("organization_…").mileage().trips()`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `list()` | `GET /organizations/{id}/mileage/trips` | List the trips |
+| `create()` | `POST /organizations/{id}/mileage/trips` | Record a trip |
+| `get(mileage_trip_id)` | `GET /organizations/{id}/mileage/trips/{mileageTripId}` | Get a trip |
+| `delete(mileage_trip_id)` | `DELETE /organizations/{id}/mileage/trips/{mileageTripId}` | Delete a trip |
+| `update(mileage_trip_id)` | `PATCH /organizations/{id}/mileage/trips/{mileageTripId}` | Correct a trip |
+
+### `myle.organization("organization_…").inbound_mail()`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `get()` | `GET /organizations/{id}/inbound-mail` | Get the deposit mailbox |
+| `regenerate_address()` | `POST /organizations/{id}/inbound-mail/regenerate` | Make or replace the deposit address |
+| `list_messages()` | `GET /organizations/{id}/inbound-mail/messages` | List the messages received |
+
+### `myle.organization("organization_…").inbound_mail().senders()`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `list()` | `GET /organizations/{id}/inbound-mail/senders` | List the trusted senders |
+| `create()` | `POST /organizations/{id}/inbound-mail/senders` | Trust a sender |
+| `delete(inbound_mail_sender_id)` | `DELETE /organizations/{id}/inbound-mail/senders/{inboundMailSenderId}` | Forget a sender |
 
 ### `myle.organization("organization_…").journal_notes()`
 

@@ -5,18 +5,18 @@ exception class per error code, auto-pagination, idempotent retries, `ETag` / `I
 `java.net.http`, Jackson as the only dependency. Generated from the API's OpenAPI document by `sdk/generator`
 (Apache-2.0).
 
-SDK version `0.4.0`, built against `Myle-API-Version: 2026-11-21`.
+SDK version `0.5.0`, built against `Myle-API-Version: 2026-11-21`.
 
 ```xml
 <dependency>
     <groupId>fr.myleapp</groupId>
     <artifactId>myle</artifactId>
-    <version>0.4.0</version>
+    <version>0.5.0</version>
 </dependency>
 ```
 
 ```kotlin
-implementation("fr.myleapp:myle:0.4.0") // Gradle
+implementation("fr.myleapp:myle:0.5.0") // Gradle
 ```
 
 ## Quick start
@@ -233,6 +233,33 @@ network failure is a `MyleConnectionException` (`MyleTimeoutException` for a tim
 | `delivery-notes.delivery-note.deposit-draft-pending` | 409 | `DeliveryNoteDeliveryNoteDepositDraftPendingException` |
 | `delivery-notes.delivery-note.recipient-unsubscribed` | — | `DeliveryNoteDeliveryNoteRecipientUnsubscribedException` |
 | `delivery-notes.delivery-note.lot-blocked` | 409 | `DeliveryNoteDeliveryNoteLotBlockedException` |
+| `expenses.expense.already-booked` | 409 | `ExpenseExpenseAlreadyBookedException` |
+| `expenses.expense.refused` | 409 | `ExpenseExpenseRefusedException` |
+| `expenses.expense.changed` | 409 | `ExpenseExpenseChangedException` |
+| `expenses.expense.amount-mismatch` | 422 | `ExpenseExpenseAmountMismatchException` |
+| `expenses.expense.missing-total` | 422 | `ExpenseExpenseMissingTotalException` |
+| `expenses.expense.missing-euro-total` | 422 | `ExpenseExpenseMissingEuroTotalException` |
+| `expenses.expense.reverse-charge-with-vat` | 422 | `ExpenseExpenseReverseChargeWithVatException` |
+| `expenses.expense.vat-justification-missing` | 422 | `ExpenseExpenseVatJustificationMissingException` |
+| `expenses.expense.duplicate-einvoice` | 409 | `ExpenseExpenseDuplicateEinvoiceException` |
+| `expenses.expense.not-bookable` | 422 | `ExpenseExpenseNotBookableException` |
+| `expenses.expense.reimbursed` | 409 | `ExpenseExpenseReimbursedException` |
+| `expenses.expense.retained` | 409 | `ExpenseExpenseRetainedException` |
+| `expenses.expense.duplicate` | 409 | `ExpenseExpenseDuplicateException` |
+| `expenses.expense.type-not-allowed` | 415 | `ExpenseExpenseTypeNotAllowedException` |
+| `expenses.expense.no-document` | 404 | `ExpenseExpenseNoDocumentException` |
+| `expenses.expense.not-rotatable` | 415 | `ExpenseExpenseNotRotatableException` |
+| `expenses.expense.image-too-large` | 413 | `ExpenseExpenseImageTooLargeException` |
+| `expenses.expense.shared-demo-asset` | 409 | `ExpenseExpenseSharedDemoAssetException` |
+| `expenses.reimbursement.plan-changed` | 409 | `ExpenseReimbursementPlanChangedException` |
+| `expenses.reimbursement.claimant-account` | 422 | `ExpenseReimbursementClaimantAccountException` |
+| `expenses.reimbursement.payer-account` | 422 | `ExpenseReimbursementPayerAccountException` |
+| `expenses.reimbursement.bank-matched` | 409 | `ExpenseReimbursementBankMatchedException` |
+| `expenses.mileage.trip-claimed` | 409 | `ExpenseMileageTripClaimedException` |
+| `expenses.mileage.nothing-to-claim` | 409 | `ExpenseMileageNothingToClaimException` |
+| `expenses.mileage.nothing-to-regularize` | 409 | `ExpenseMileageNothingToRegularizeException` |
+| `expenses.mileage.changed` | 409 | `ExpenseMileageChangedException` |
+| `expenses.inbound-mail.disabled` | 404 | `ExpenseInboundMailDisabledException` |
 | `journal.journal-note.not-author` | 403 | `JournalJournalNoteNotAuthorException` |
 | `journal.journal-note.empty` | 422 | `JournalJournalNoteEmptyException` |
 | `journal.journal-note.source-deleted` | 409 | `JournalJournalNoteSourceDeletedException` |
@@ -722,6 +749,88 @@ operation (a warning through `System.Logger` `fr.myleapp.myle` by default). `Myl
 |---|---|---|
 | `list(DeliveryModeListParams)` | `GET /organizations/{id}/delivery-modes` | List the delivery modes |
 | `get(deliveryModeId)` | `GET /organizations/{id}/delivery-modes/{deliveryModeId}` | Get a delivery mode |
+
+### `client.organization("organization_…").expenses()`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `listPaidWithOptions()` | `GET /organizations/{id}/expenses/paid-with-options` | List the cards an expense can be paid with |
+| `list(ExpenseListParams)` | `GET /organizations/{id}/expenses` | List the expenses |
+| `create(ExpenseCreateParams)` | `POST /organizations/{id}/expenses` | Create an expense |
+| `import_(ExpenseImportParams)` | `POST /organizations/{id}/expenses/import` | Make expenses from a document |
+| `listSupplierSuggestions(ExpenseListSupplierSuggestionsParams)` | `GET /organizations/{id}/expenses/supplier-suggestions` | List the supplier suggestions of the expense form |
+| `get(expenseId)` | `GET /organizations/{id}/expenses/{expenseId}` | Get an expense |
+| `delete(expenseId)` | `DELETE /organizations/{id}/expenses/{expenseId}` | Delete an expense |
+| `update(expenseId, ExpenseUpdateParams)` | `PATCH /organizations/{id}/expenses/{expenseId}` | Correct an expense |
+| `getNeighbors(expenseId, ExpenseGetNeighborsParams)` | `GET /organizations/{id}/expenses/{expenseId}/neighbors` | Get an expense's neighbors in the list |
+| `submit(expenseId)` | `POST /organizations/{id}/expenses/{expenseId}/submit` | Submit an expense for review |
+| `approve(expenseId, ExpenseApproveParams)` | `POST /organizations/{id}/expenses/{expenseId}/approve` | Approve an expense: book it to the ledger |
+| `refuse(expenseId, ExpenseRefuseParams)` | `POST /organizations/{id}/expenses/{expenseId}/refuse` | Refuse an expense |
+| `reextract(expenseId)` | `POST /organizations/{id}/expenses/{expenseId}/reextract` | Read an expense's document again |
+| `getDocument(expenseId, GetExpenseDocumentParams)` | `GET /organizations/{id}/expenses/{expenseId}/document` (`Accept: application/octet-stream`) | Download an expense's document |
+| `rotateDocument(expenseId, ExpenseRotateDocumentParams)` | `POST /organizations/{id}/expenses/{expenseId}/document/rotate` | Rotate the photo of a receipt |
+
+### `client.organization("organization_…").expenses().claimants()`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `list()` | `GET /organizations/{id}/expenses/claimants` | List the people who claim expenses |
+| `get(userId)` | `GET /organizations/{id}/expenses/claimants/{userId}` | Get a claimant |
+| `update(userId, ExpenseClaimantUpdateParams)` | `PATCH /organizations/{id}/expenses/claimants/{userId}` | Set a claimant up |
+| `getSummary(userId, GetExpenseClaimantSummaryParams)` | `GET /organizations/{id}/expenses/claimants/{userId}/summary` (`Accept: application/pdf`) | Download a person's monthly summary |
+
+### `client.organization("organization_…").expenses().reimbursements()`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `preview(ExpenseReimbursementPreviewParams)` | `POST /organizations/{id}/expenses/reimbursements/preview` | Preview a reimbursement |
+| `list(ExpenseReimbursementListParams)` | `GET /organizations/{id}/expenses/reimbursements` | List the reimbursements |
+| `create(ExpenseReimbursementCreateParams)` | `POST /organizations/{id}/expenses/reimbursements` | Reimburse expenses |
+| `get(expenseReimbursementId)` | `GET /organizations/{id}/expenses/reimbursements/{expenseReimbursementId}` | Get a reimbursement |
+| `cancel(expenseReimbursementId)` | `POST /organizations/{id}/expenses/reimbursements/{expenseReimbursementId}/cancel` | Cancel a reimbursement |
+
+### `client.organization("organization_…").mileage()`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `getSummary(MileageGetSummaryParams)` | `GET /organizations/{id}/mileage/summary` | Get a person's year of allowances |
+| `createClaim(MileageCreateClaimParams)` | `POST /organizations/{id}/mileage/claims` | Claim a month's allowance |
+| `createRegularization(MileageCreateRegularizationParams)` | `POST /organizations/{id}/mileage/regularizations` | Regularize a year's allowances |
+
+### `client.organization("organization_…").mileage().vehicles()`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `list(MileageVehicleListParams)` | `GET /organizations/{id}/mileage/vehicles` | List the vehicles |
+| `create(MileageVehicleCreateParams)` | `POST /organizations/{id}/mileage/vehicles` | Register a vehicle |
+| `get(mileageVehicleId)` | `GET /organizations/{id}/mileage/vehicles/{mileageVehicleId}` | Get a vehicle |
+| `update(mileageVehicleId, MileageVehicleUpdateParams)` | `PATCH /organizations/{id}/mileage/vehicles/{mileageVehicleId}` | Change a vehicle |
+
+### `client.organization("organization_…").mileage().trips()`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `list(MileageTripListParams)` | `GET /organizations/{id}/mileage/trips` | List the trips |
+| `create(MileageTripCreateParams)` | `POST /organizations/{id}/mileage/trips` | Record a trip |
+| `get(mileageTripId)` | `GET /organizations/{id}/mileage/trips/{mileageTripId}` | Get a trip |
+| `delete(mileageTripId)` | `DELETE /organizations/{id}/mileage/trips/{mileageTripId}` | Delete a trip |
+| `update(mileageTripId, MileageTripUpdateParams)` | `PATCH /organizations/{id}/mileage/trips/{mileageTripId}` | Correct a trip |
+
+### `client.organization("organization_…").inboundMail()`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `get()` | `GET /organizations/{id}/inbound-mail` | Get the deposit mailbox |
+| `regenerateAddress()` | `POST /organizations/{id}/inbound-mail/regenerate` | Make or replace the deposit address |
+| `listMessages(InboundMailListMessagesParams)` | `GET /organizations/{id}/inbound-mail/messages` | List the messages received |
+
+### `client.organization("organization_…").inboundMail().senders()`
+
+| Method | HTTP | Summary |
+|---|---|---|
+| `list()` | `GET /organizations/{id}/inbound-mail/senders` | List the trusted senders |
+| `create(InboundMailSenderCreateParams)` | `POST /organizations/{id}/inbound-mail/senders` | Trust a sender |
+| `delete(inboundMailSenderId)` | `DELETE /organizations/{id}/inbound-mail/senders/{inboundMailSenderId}` | Forget a sender |
 
 ### `client.organization("organization_…").journalNotes()`
 

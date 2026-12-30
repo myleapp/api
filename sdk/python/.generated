@@ -29,7 +29,12 @@ src/myle/resources/delivery_note_status_history.py
 src/myle/resources/delivery_notes.py
 src/myle/resources/einvoices.py
 src/myle/resources/einvoicing_resource.py
+src/myle/resources/expense_claimants.py
+src/myle/resources/expense_reimbursements.py
+src/myle/resources/expenses.py
 src/myle/resources/fiscal_years.py
+src/myle/resources/inbound_mail.py
+src/myle/resources/inbound_mail_senders.py
 src/myle/resources/incoming_einvoices.py
 src/myle/resources/invoice_correctable_invoices.py
 src/myle/resources/invoice_credit_notes.py
@@ -43,6 +48,9 @@ src/myle/resources/journal_note_reactions.py
 src/myle/resources/journal_note_revisions.py
 src/myle/resources/journal_notes.py
 src/myle/resources/me.py
+src/myle/resources/mileage.py
+src/myle/resources/mileage_trips.py
+src/myle/resources/mileage_vehicles.py
 src/myle/resources/my_api_keys.py
 src/myle/resources/my_chat.py
 src/myle/resources/my_chat_blocked_users.py

@@ -66,6 +66,17 @@ import fr.myleapp.myle.models.{
   EinvoicingEinvoiceNotRetryableContext,
   EinvoicingIncomingEinvoiceNotAcceptedContext,
   EinvoicingRoutingAddressNotPublishedContext,
+  ExpenseExpenseAmountMismatchContext,
+  ExpenseExpenseDuplicateContext,
+  ExpenseExpenseDuplicateEinvoiceContext,
+  ExpenseExpenseNoDocumentContext,
+  ExpenseExpenseNotRotatableContext,
+  ExpenseExpenseRetainedContext,
+  ExpenseExpenseTypeNotAllowedContext,
+  ExpenseExpenseVatJustificationMissingContext,
+  ExpenseReimbursementClaimantAccountContext,
+  ExpenseReimbursementPayerAccountContext,
+  ExpenseReimbursementPlanChangedContext,
   JournalAttachmentFileTooLargeContext,
   JournalAttachmentNoTranscriptContext,
   JournalAttachmentNotAudioContext,
@@ -1597,6 +1608,417 @@ object DeliveryNoteDeliveryNoteLotBlockedError {
   val Status: Option[Int] = Some(409)
 }
 
+/** `409 expenses.expense.already-booked`: The expense is approved: it was booked to the ledger and is no longer
+  * corrected, submitted again or re-read. Refuse it first (the entry is reversed), then correct it. Nothing was
+  * written.
+  */
+final class ExpenseExpenseAlreadyBookedError private[myle] (d: ErrorDetails) extends ConflictError(d) {
+  override def context: Json = d.rawContext
+}
+
+object ExpenseExpenseAlreadyBookedError {
+
+  /** The error code of this class. */
+  final val Code = "expenses.expense.already-booked"
+
+  /** The HTTP status the API answers it with, when the document says. */
+  val Status: Option[Int] = Some(409)
+}
+
+/** `409 expenses.expense.refused`: The expense is refused: only a member who reviews the accounting reopens it (POST
+  * …/submit) before it is corrected, submitted or approved. Nothing was written.
+  */
+final class ExpenseExpenseRefusedError private[myle] (d: ErrorDetails) extends ConflictError(d) {
+  override def context: Json = d.rawContext
+}
+
+object ExpenseExpenseRefusedError {
+
+  /** The error code of this class. */
+  final val Code = "expenses.expense.refused"
+
+  /** The HTTP status the API answers it with, when the document says. */
+  val Status: Option[Int] = Some(409)
+}
+
+/** `409 expenses.expense.changed`: The expense was approved, refused or rewritten by someone else while this write ran:
+  * read it again and retry. Nothing was written.
+  */
+final class ExpenseExpenseChangedError private[myle] (d: ErrorDetails) extends ConflictError(d) {
+  override def context: Json = d.rawContext
+}
+
+object ExpenseExpenseChangedError {
+
+  /** The error code of this class. */
+  final val Code = "expenses.expense.changed"
+
+  /** The HTTP status the API answers it with, when the document says. */
+  val Status: Option[Int] = Some(409)
+}
+
+/** `422 expenses.expense.amount-mismatch`: The subtotal plus the VAT lines does not give the total (a rounding of two
+  * cents is accepted): one of the three was misread or mistyped. Correct it first (PATCH). Nothing was written.
+  */
+final class ExpenseExpenseAmountMismatchError private[myle] (d: ErrorDetails, override val context: ExpenseExpenseAmountMismatchContext) extends UnprocessableEntityError(d)
+
+object ExpenseExpenseAmountMismatchError {
+
+  /** The error code of this class. */
+  final val Code = "expenses.expense.amount-mismatch"
+
+  /** The HTTP status the API answers it with, when the document says. */
+  val Status: Option[Int] = Some(422)
+}
+
+/** `422 expenses.expense.missing-total`: The expense has no total (including VAT): it cannot be booked. Nothing was
+  * written.
+  */
+final class ExpenseExpenseMissingTotalError private[myle] (d: ErrorDetails) extends UnprocessableEntityError(d) {
+  override def context: Json = d.rawContext
+}
+
+object ExpenseExpenseMissingTotalError {
+
+  /** The error code of this class. */
+  final val Code = "expenses.expense.missing-total"
+
+  /** The HTTP status the API answers it with, when the document says. */
+  val Status: Option[Int] = Some(422)
+}
+
+/** `422 expenses.expense.missing-euro-total`: The expense is in a foreign currency and has no total in euros (the
+  * reference rate of its invoice date could not be read): send euroTotal, the amount the bank debited. Nothing was
+  * written.
+  */
+final class ExpenseExpenseMissingEuroTotalError private[myle] (d: ErrorDetails) extends UnprocessableEntityError(d) {
+  override def context: Json = d.rawContext
+}
+
+object ExpenseExpenseMissingEuroTotalError {
+
+  /** The error code of this class. */
+  final val Code = "expenses.expense.missing-euro-total"
+
+  /** The HTTP status the API answers it with, when the document says. */
+  val Status: Option[Int] = Some(422)
+}
+
+/** `422 expenses.expense.reverse-charge-with-vat`: Under reverse charge the supplier invoiced no VAT, but the expense
+  * carries VAT lines: booking both would deduct the VAT and assess it again. Remove the lines or the reverse charge.
+  * Nothing was written.
+  */
+final class ExpenseExpenseReverseChargeWithVatError private[myle] (d: ErrorDetails) extends UnprocessableEntityError(d) {
+  override def context: Json = d.rawContext
+}
+
+object ExpenseExpenseReverseChargeWithVatError {
+
+  /** The error code of this class. */
+  final val Code = "expenses.expense.reverse-charge-with-vat"
+
+  /** The HTTP status the API answers it with, when the document says. */
+  val Status: Option[Int] = Some(422)
+}
+
+/** `422 expenses.expense.vat-justification-missing`: VAT is only deductible on an invoice that names the supplier's tax
+  * identity, details the VAT by rate and has a number (CGI art. 271): complete those, or send vatDeductible false.
+  * Nothing was written.
+  */
+final class ExpenseExpenseVatJustificationMissingError private[myle] (d: ErrorDetails, override val context: ExpenseExpenseVatJustificationMissingContext) extends UnprocessableEntityError(d)
+
+object ExpenseExpenseVatJustificationMissingError {
+
+  /** The error code of this class. */
+  final val Code = "expenses.expense.vat-justification-missing"
+
+  /** The HTTP status the API answers it with, when the document says. */
+  val Status: Option[Int] = Some(422)
+}
+
+/** `409 expenses.expense.duplicate-einvoice`: The same supplier invoice was already received as an e-invoice: booking
+  * this expense too would deduct its VAT twice. Send force true to book it anyway. Nothing was written.
+  */
+final class ExpenseExpenseDuplicateEinvoiceError private[myle] (d: ErrorDetails, override val context: ExpenseExpenseDuplicateEinvoiceContext) extends ConflictError(d)
+
+object ExpenseExpenseDuplicateEinvoiceError {
+
+  /** The error code of this class. */
+  final val Code = "expenses.expense.duplicate-einvoice"
+
+  /** The HTTP status the API answers it with, when the document says. */
+  val Status: Option[Int] = Some(409)
+}
+
+/** `422 expenses.expense.not-bookable`: No ledger entry can be made from this expense as it stands. Nothing was
+  * written.
+  */
+final class ExpenseExpenseNotBookableError private[myle] (d: ErrorDetails) extends UnprocessableEntityError(d) {
+  override def context: Json = d.rawContext
+}
+
+object ExpenseExpenseNotBookableError {
+
+  /** The error code of this class. */
+  final val Code = "expenses.expense.not-bookable"
+
+  /** The HTTP status the API answers it with, when the document says. */
+  val Status: Option[Int] = Some(422)
+}
+
+/** `409 expenses.expense.reimbursed`: The expense was reimbursed to its author: refusing it would leave the
+  * reimbursement's entry without its counterpart. Cancel the reimbursement first. Nothing was changed.
+  */
+final class ExpenseExpenseReimbursedError private[myle] (d: ErrorDetails) extends ConflictError(d) {
+  override def context: Json = d.rawContext
+}
+
+object ExpenseExpenseReimbursedError {
+
+  /** The error code of this class. */
+  final val Code = "expenses.expense.reimbursed"
+
+  /** The HTTP status the API answers it with, when the document says. */
+  val Status: Option[Int] = Some(409)
+}
+
+/** `409 expenses.expense.retained`: The expense was booked to the ledger at some point, or a bank transaction is
+  * matched to it: it and its document back the books and are kept 10 years (L. 102 B LPF), so it is neither deleted nor
+  * is its document rotated. Nothing was changed.
+  */
+final class ExpenseExpenseRetainedError private[myle] (d: ErrorDetails, override val context: ExpenseExpenseRetainedContext) extends ConflictError(d)
+
+object ExpenseExpenseRetainedError {
+
+  /** The error code of this class. */
+  final val Code = "expenses.expense.retained"
+
+  /** The HTTP status the API answers it with, when the document says. */
+  val Status: Option[Int] = Some(409)
+}
+
+/** `409 expenses.expense.duplicate`: This supplier invoice was captured already (the same supplier and invoice number):
+  * for a document holding several invoices, every one was. Nothing was created.
+  */
+final class ExpenseExpenseDuplicateError private[myle] (d: ErrorDetails, override val context: ExpenseExpenseDuplicateContext) extends ConflictError(d)
+
+object ExpenseExpenseDuplicateError {
+
+  /** The error code of this class. */
+  final val Code = "expenses.expense.duplicate"
+
+  /** The HTTP status the API answers it with, when the document says. */
+  val Status: Option[Int] = Some(409)
+}
+
+/** `415 expenses.expense.type-not-allowed`: Only a PDF or an image (a photo or a scan, not an SVG) is kept as a
+  * receipt. Nothing was stored.
+  */
+final class ExpenseExpenseTypeNotAllowedError private[myle] (d: ErrorDetails, override val context: ExpenseExpenseTypeNotAllowedContext) extends UnsupportedMediaTypeError(d)
+
+object ExpenseExpenseTypeNotAllowedError {
+
+  /** The error code of this class. */
+  final val Code = "expenses.expense.type-not-allowed"
+
+  /** The HTTP status the API answers it with, when the document says. */
+  val Status: Option[Int] = Some(415)
+}
+
+/** `404 expenses.expense.no-document`: The expense has no document (it was entered by hand). */
+final class ExpenseExpenseNoDocumentError private[myle] (d: ErrorDetails, override val context: ExpenseExpenseNoDocumentContext) extends NotFoundError(d)
+
+object ExpenseExpenseNoDocumentError {
+
+  /** The error code of this class. */
+  final val Code = "expenses.expense.no-document"
+
+  /** The HTTP status the API answers it with, when the document says. */
+  val Status: Option[Int] = Some(404)
+}
+
+/** `415 expenses.expense.not-rotatable`: Only a JPEG, PNG or WebP image can be rotated. Nothing was changed. */
+final class ExpenseExpenseNotRotatableError private[myle] (d: ErrorDetails, override val context: ExpenseExpenseNotRotatableContext) extends UnsupportedMediaTypeError(d)
+
+object ExpenseExpenseNotRotatableError {
+
+  /** The error code of this class. */
+  final val Code = "expenses.expense.not-rotatable"
+
+  /** The HTTP status the API answers it with, when the document says. */
+  val Status: Option[Int] = Some(415)
+}
+
+/** `413 expenses.expense.image-too-large`: The image is too large to be rotated (its decoded size is bounded). Nothing
+  * was changed.
+  */
+final class ExpenseExpenseImageTooLargeError private[myle] (d: ErrorDetails) extends PayloadTooLargeError(d) {
+  override def context: Json = d.rawContext
+}
+
+object ExpenseExpenseImageTooLargeError {
+
+  /** The error code of this class. */
+  final val Code = "expenses.expense.image-too-large"
+
+  /** The HTTP status the API answers it with, when the document says. */
+  val Status: Option[Int] = Some(413)
+}
+
+/** `409 expenses.expense.shared-demo-asset`: This receipt is shared by every demo organization: it is never rewritten.
+  * Nothing was changed.
+  */
+final class ExpenseExpenseSharedDemoAssetError private[myle] (d: ErrorDetails) extends ConflictError(d) {
+  override def context: Json = d.rawContext
+}
+
+object ExpenseExpenseSharedDemoAssetError {
+
+  /** The error code of this class. */
+  final val Code = "expenses.expense.shared-demo-asset"
+
+  /** The HTTP status the API answers it with, when the document says. */
+  val Status: Option[Int] = Some(409)
+}
+
+/** `409 expenses.reimbursement.plan-changed`: One or more of the expenses asked can no longer be reimbursed (not
+  * approved, not paid out of the author's pocket, reimbursed or paid already, with no amount, or unknown): a
+  * reimbursement is all or nothing. Read POST …/reimbursements/preview for the reason of each. Nothing was written.
+  */
+final class ExpenseReimbursementPlanChangedError private[myle] (d: ErrorDetails, override val context: ExpenseReimbursementPlanChangedContext) extends ConflictError(d)
+
+object ExpenseReimbursementPlanChangedError {
+
+  /** The error code of this class. */
+  final val Code = "expenses.reimbursement.plan-changed"
+
+  /** The HTTP status the API answers it with, when the document says. */
+  val Status: Option[Int] = Some(409)
+}
+
+/** `422 expenses.reimbursement.claimant-account`: A transfer needs the person's IBAN, valid and in the SEPA area, and a
+  * well-formed BIC if there is one: set them with PATCH …/expenses/claimants/{userId} (or send method RECORDED if the
+  * payment was made already). Nothing was written.
+  */
+final class ExpenseReimbursementClaimantAccountError private[myle] (d: ErrorDetails, override val context: ExpenseReimbursementClaimantAccountContext) extends UnprocessableEntityError(d)
+
+object ExpenseReimbursementClaimantAccountError {
+
+  /** The error code of this class. */
+  final val Code = "expenses.reimbursement.claimant-account"
+
+  /** The HTTP status the API answers it with, when the document says. */
+  val Status: Option[Int] = Some(422)
+}
+
+/** `422 expenses.reimbursement.payer-account`: A transfer file needs the organization's own IBAN, valid, and a
+  * well-formed BIC if there is one: they are set in the organization's settings. Nothing was written.
+  */
+final class ExpenseReimbursementPayerAccountError private[myle] (d: ErrorDetails, override val context: ExpenseReimbursementPayerAccountContext) extends UnprocessableEntityError(d)
+
+object ExpenseReimbursementPayerAccountError {
+
+  /** The error code of this class. */
+  final val Code = "expenses.reimbursement.payer-account"
+
+  /** The HTTP status the API answers it with, when the document says. */
+  val Status: Option[Int] = Some(422)
+}
+
+/** `409 expenses.reimbursement.bank-matched`: A debit of the bank statement is matched to this reimbursement: undo that
+  * match first. Nothing was changed.
+  */
+final class ExpenseReimbursementBankMatchedError private[myle] (d: ErrorDetails) extends ConflictError(d) {
+  override def context: Json = d.rawContext
+}
+
+object ExpenseReimbursementBankMatchedError {
+
+  /** The error code of this class. */
+  final val Code = "expenses.reimbursement.bank-matched"
+
+  /** The HTTP status the API answers it with, when the document says. */
+  val Status: Option[Int] = Some(409)
+}
+
+/** `409 expenses.mileage.trip-claimed`: A claim (an expense that is not refused) holds this trip: it is no longer
+  * changed nor deleted. Refuse or delete the claim first. Nothing was changed.
+  */
+final class ExpenseMileageTripClaimedError private[myle] (d: ErrorDetails) extends ConflictError(d) {
+  override def context: Json = d.rawContext
+}
+
+object ExpenseMileageTripClaimedError {
+
+  /** The error code of this class. */
+  final val Code = "expenses.mileage.trip-claimed"
+
+  /** The HTTP status the API answers it with, when the document says. */
+  val Status: Option[Int] = Some(409)
+}
+
+/** `409 expenses.mileage.nothing-to-claim`: No trip of the year up to that month is left to claim, or nothing more is
+  * due at the cumulated distance (regularize the year if trips changed). Nothing was written.
+  */
+final class ExpenseMileageNothingToClaimError private[myle] (d: ErrorDetails) extends ConflictError(d) {
+  override def context: Json = d.rawContext
+}
+
+object ExpenseMileageNothingToClaimError {
+
+  /** The error code of this class. */
+  final val Code = "expenses.mileage.nothing-to-claim"
+
+  /** The HTTP status the API answers it with, when the document says. */
+  val Status: Option[Int] = Some(409)
+}
+
+/** `409 expenses.mileage.nothing-to-regularize`: The year's claims already match the scale. Nothing was written. */
+final class ExpenseMileageNothingToRegularizeError private[myle] (d: ErrorDetails) extends ConflictError(d) {
+  override def context: Json = d.rawContext
+}
+
+object ExpenseMileageNothingToRegularizeError {
+
+  /** The error code of this class. */
+  final val Code = "expenses.mileage.nothing-to-regularize"
+
+  /** The HTTP status the API answers it with, when the document says. */
+  val Status: Option[Int] = Some(409)
+}
+
+/** `409 expenses.mileage.changed`: The trip was moved to another vehicle or deleted by someone else while this write
+  * ran: read it again and retry. Nothing was written.
+  */
+final class ExpenseMileageChangedError private[myle] (d: ErrorDetails) extends ConflictError(d) {
+  override def context: Json = d.rawContext
+}
+
+object ExpenseMileageChangedError {
+
+  /** The error code of this class. */
+  final val Code = "expenses.mileage.changed"
+
+  /** The HTTP status the API answers it with, when the document says. */
+  val Status: Option[Int] = Some(409)
+}
+
+/** `404 expenses.inbound-mail.disabled`: This environment has no deposit domain: there is no deposit mailbox to read or
+  * change.
+  */
+final class ExpenseInboundMailDisabledError private[myle] (d: ErrorDetails) extends NotFoundError(d) {
+  override def context: Json = d.rawContext
+}
+
+object ExpenseInboundMailDisabledError {
+
+  /** The error code of this class. */
+  final val Code = "expenses.inbound-mail.disabled"
+
+  /** The HTTP status the API answers it with, when the document says. */
+  val Status: Option[Int] = Some(404)
+}
+
 /** `403 journal.journal-note.not-author`: A journal note is edited and deleted by its author, by the member who
   * consigned it, and, for a deletion, by a member who manages the organization's roles. Nothing was written.
   */
@@ -2798,6 +3220,33 @@ private[myle] object ErrorCodes {
     case "delivery-notes.delivery-note.deposit-draft-pending" => Some(new DeliveryNoteDeliveryNoteDepositDraftPendingError(d))
     case "delivery-notes.delivery-note.recipient-unsubscribed" => d.rawContext.as[DeliveryNoteDeliveryNoteRecipientUnsubscribedContext].toOption.map(new DeliveryNoteDeliveryNoteRecipientUnsubscribedError(d, _))
     case "delivery-notes.delivery-note.lot-blocked" => d.rawContext.as[DeliveryNoteDeliveryNoteLotBlockedContext].toOption.map(new DeliveryNoteDeliveryNoteLotBlockedError(d, _))
+    case "expenses.expense.already-booked" => Some(new ExpenseExpenseAlreadyBookedError(d))
+    case "expenses.expense.refused" => Some(new ExpenseExpenseRefusedError(d))
+    case "expenses.expense.changed" => Some(new ExpenseExpenseChangedError(d))
+    case "expenses.expense.amount-mismatch" => d.rawContext.as[ExpenseExpenseAmountMismatchContext].toOption.map(new ExpenseExpenseAmountMismatchError(d, _))
+    case "expenses.expense.missing-total" => Some(new ExpenseExpenseMissingTotalError(d))
+    case "expenses.expense.missing-euro-total" => Some(new ExpenseExpenseMissingEuroTotalError(d))
+    case "expenses.expense.reverse-charge-with-vat" => Some(new ExpenseExpenseReverseChargeWithVatError(d))
+    case "expenses.expense.vat-justification-missing" => d.rawContext.as[ExpenseExpenseVatJustificationMissingContext].toOption.map(new ExpenseExpenseVatJustificationMissingError(d, _))
+    case "expenses.expense.duplicate-einvoice" => d.rawContext.as[ExpenseExpenseDuplicateEinvoiceContext].toOption.map(new ExpenseExpenseDuplicateEinvoiceError(d, _))
+    case "expenses.expense.not-bookable" => Some(new ExpenseExpenseNotBookableError(d))
+    case "expenses.expense.reimbursed" => Some(new ExpenseExpenseReimbursedError(d))
+    case "expenses.expense.retained" => d.rawContext.as[ExpenseExpenseRetainedContext].toOption.map(new ExpenseExpenseRetainedError(d, _))
+    case "expenses.expense.duplicate" => d.rawContext.as[ExpenseExpenseDuplicateContext].toOption.map(new ExpenseExpenseDuplicateError(d, _))
+    case "expenses.expense.type-not-allowed" => d.rawContext.as[ExpenseExpenseTypeNotAllowedContext].toOption.map(new ExpenseExpenseTypeNotAllowedError(d, _))
+    case "expenses.expense.no-document" => d.rawContext.as[ExpenseExpenseNoDocumentContext].toOption.map(new ExpenseExpenseNoDocumentError(d, _))
+    case "expenses.expense.not-rotatable" => d.rawContext.as[ExpenseExpenseNotRotatableContext].toOption.map(new ExpenseExpenseNotRotatableError(d, _))
+    case "expenses.expense.image-too-large" => Some(new ExpenseExpenseImageTooLargeError(d))
+    case "expenses.expense.shared-demo-asset" => Some(new ExpenseExpenseSharedDemoAssetError(d))
+    case "expenses.reimbursement.plan-changed" => d.rawContext.as[ExpenseReimbursementPlanChangedContext].toOption.map(new ExpenseReimbursementPlanChangedError(d, _))
+    case "expenses.reimbursement.claimant-account" => d.rawContext.as[ExpenseReimbursementClaimantAccountContext].toOption.map(new ExpenseReimbursementClaimantAccountError(d, _))
+    case "expenses.reimbursement.payer-account" => d.rawContext.as[ExpenseReimbursementPayerAccountContext].toOption.map(new ExpenseReimbursementPayerAccountError(d, _))
+    case "expenses.reimbursement.bank-matched" => Some(new ExpenseReimbursementBankMatchedError(d))
+    case "expenses.mileage.trip-claimed" => Some(new ExpenseMileageTripClaimedError(d))
+    case "expenses.mileage.nothing-to-claim" => Some(new ExpenseMileageNothingToClaimError(d))
+    case "expenses.mileage.nothing-to-regularize" => Some(new ExpenseMileageNothingToRegularizeError(d))
+    case "expenses.mileage.changed" => Some(new ExpenseMileageChangedError(d))
+    case "expenses.inbound-mail.disabled" => Some(new ExpenseInboundMailDisabledError(d))
     case "journal.journal-note.not-author" => Some(new JournalJournalNoteNotAuthorError(d))
     case "journal.journal-note.empty" => Some(new JournalJournalNoteEmptyError(d))
     case "journal.journal-note.source-deleted" => d.rawContext.as[JournalJournalNoteSourceDeletedContext].toOption.map(new JournalJournalNoteSourceDeletedError(d, _))
@@ -2967,6 +3416,33 @@ private[myle] object ErrorCodes {
     "delivery-notes.delivery-note.deposit-draft-pending" -> "DeliveryNoteDeliveryNoteDepositDraftPendingError",
     "delivery-notes.delivery-note.recipient-unsubscribed" -> "DeliveryNoteDeliveryNoteRecipientUnsubscribedError",
     "delivery-notes.delivery-note.lot-blocked" -> "DeliveryNoteDeliveryNoteLotBlockedError",
+    "expenses.expense.already-booked" -> "ExpenseExpenseAlreadyBookedError",
+    "expenses.expense.refused" -> "ExpenseExpenseRefusedError",
+    "expenses.expense.changed" -> "ExpenseExpenseChangedError",
+    "expenses.expense.amount-mismatch" -> "ExpenseExpenseAmountMismatchError",
+    "expenses.expense.missing-total" -> "ExpenseExpenseMissingTotalError",
+    "expenses.expense.missing-euro-total" -> "ExpenseExpenseMissingEuroTotalError",
+    "expenses.expense.reverse-charge-with-vat" -> "ExpenseExpenseReverseChargeWithVatError",
+    "expenses.expense.vat-justification-missing" -> "ExpenseExpenseVatJustificationMissingError",
+    "expenses.expense.duplicate-einvoice" -> "ExpenseExpenseDuplicateEinvoiceError",
+    "expenses.expense.not-bookable" -> "ExpenseExpenseNotBookableError",
+    "expenses.expense.reimbursed" -> "ExpenseExpenseReimbursedError",
+    "expenses.expense.retained" -> "ExpenseExpenseRetainedError",
+    "expenses.expense.duplicate" -> "ExpenseExpenseDuplicateError",
+    "expenses.expense.type-not-allowed" -> "ExpenseExpenseTypeNotAllowedError",
+    "expenses.expense.no-document" -> "ExpenseExpenseNoDocumentError",
+    "expenses.expense.not-rotatable" -> "ExpenseExpenseNotRotatableError",
+    "expenses.expense.image-too-large" -> "ExpenseExpenseImageTooLargeError",
+    "expenses.expense.shared-demo-asset" -> "ExpenseExpenseSharedDemoAssetError",
+    "expenses.reimbursement.plan-changed" -> "ExpenseReimbursementPlanChangedError",
+    "expenses.reimbursement.claimant-account" -> "ExpenseReimbursementClaimantAccountError",
+    "expenses.reimbursement.payer-account" -> "ExpenseReimbursementPayerAccountError",
+    "expenses.reimbursement.bank-matched" -> "ExpenseReimbursementBankMatchedError",
+    "expenses.mileage.trip-claimed" -> "ExpenseMileageTripClaimedError",
+    "expenses.mileage.nothing-to-claim" -> "ExpenseMileageNothingToClaimError",
+    "expenses.mileage.nothing-to-regularize" -> "ExpenseMileageNothingToRegularizeError",
+    "expenses.mileage.changed" -> "ExpenseMileageChangedError",
+    "expenses.inbound-mail.disabled" -> "ExpenseInboundMailDisabledError",
     "journal.journal-note.not-author" -> "JournalJournalNoteNotAuthorError",
     "journal.journal-note.empty" -> "JournalJournalNoteEmptyError",
     "journal.journal-note.source-deleted" -> "JournalJournalNoteSourceDeletedError",

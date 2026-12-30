@@ -10,6 +10,7 @@ mod config;
 mod credentials;
 mod data;
 mod invoke;
+mod multipart;
 mod output;
 
 use std::io::{BufRead, IsTerminal, Write};

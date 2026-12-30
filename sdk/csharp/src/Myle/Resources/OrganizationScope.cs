@@ -32,6 +32,9 @@ public sealed class OrganizationScope
         Orders = new Orders(http, organizationId);
         DeliveryNotes = new DeliveryNotes(http, organizationId);
         DeliveryModes = new DeliveryModes(http, organizationId);
+        Expenses = new Expenses(http, organizationId);
+        Mileage = new Mileage(http, organizationId);
+        InboundMail = new InboundMail(http, organizationId);
         JournalNotes = new JournalNotes(http, organizationId);
         Einvoicing = new EinvoicingResource(http, organizationId);
         Einvoices = new Einvoices(http, organizationId);
@@ -100,6 +103,27 @@ public sealed class OrganizationScope
     /// <c>/organizations/{id}/delivery-modes</c>.
     /// </summary>
     public DeliveryModes DeliveryModes { get; }
+
+    /// <summary>
+    /// Paying the members back for the expenses they advanced: who claims what and how they are paid, a reimbursement
+    /// previewed, made (one transfer per person, its pain.001 file) and cancelled, the monthly summary of a person, the
+    /// company cards to choose « paid with ». <c>/organizations/{id}/expenses</c>.
+    /// </summary>
+    public Expenses Expenses { get; }
+
+    /// <summary>
+    /// The mileage allowances (indemnités kilométriques): a person's vehicles and business trips, the yearly scale
+    /// applied to them, the month's claim and the year-end regularization, which end as expenses.
+    /// <c>/organizations/{id}/mileage</c>.
+    /// </summary>
+    public Mileage Mileage { get; }
+
+    /// <summary>
+    /// The deposit mailbox: the e-mail address suppliers send their invoices to (a secret: anyone who knows it can post
+    /// documents), the messages it received and what they gave, the senders it trusts.
+    /// <c>/organizations/{id}/inbound-mail</c>.
+    /// </summary>
+    public InboundMail InboundMail { get; }
 
     /// <summary>
     /// The organization's shared logbook: dated notes written or consigned from a chat message, their tags, reactions,

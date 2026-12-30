@@ -2,7 +2,7 @@
 
 The Myle API from a terminal, with the [Stripe CLI](https://docs.stripe.com/cli)'s commands and habits: if you
 know `stripe`, you know `myle`. Built on the Rust SDK (`../rust`), generated from the API's OpenAPI document by
-`sdk/generator` (Apache-2.0). Version `0.4.0`, `Myle-API-Version: 2026-11-21`. Guide:
+`sdk/generator` (Apache-2.0). Version `0.5.0`, `Myle-API-Version: 2026-11-21`. Guide:
 <https://developers.myleapp.fr/en/guides/cli>.
 
 ```sh
@@ -17,6 +17,7 @@ myle get /organizations/organization_…/articles --limit 3
 myle post /organizations/organization_…/articles -d @article.json
 myle articles list --all --format jsonl | jq -r .name
 myle invoices retrieve invoice_… --format facturx -o invoice.pdf
+myle my-chat-channel-attachments upload-chat chatChannel_… --file ./attachment.pdf
 etag=$(myle articles retrieve article_… -i --format json | jq -r '.headers.etag')
 ```
 
@@ -147,6 +148,7 @@ a create needs (its `id` and `myle-idempotent-replayed`).
 | `myle my-chat-channel-messages mark-chat-thread-read <chatChannelId> <chatMessageId>` | `POST /me/chat-channels/{chatChannelId}/messages/{chatMessageId}/mark-thread-read` | Mark a thread read |
 | `myle my-chat-channel-message-reactions add-chat-message <chatChannelId> <chatMessageId> <reactionId>` | `PUT /me/chat-channels/{chatChannelId}/messages/{chatMessageId}/reactions/{reactionId}` | React to a message |
 | `myle my-chat-channel-message-reactions remove-chat-message <chatChannelId> <chatMessageId> <reactionId>` | `DELETE /me/chat-channels/{chatChannelId}/messages/{chatMessageId}/reactions/{reactionId}` | Take back a reaction to a message |
+| `myle my-chat-channel-attachments upload-chat <chatChannelId>` | `POST /me/chat-channels/{chatChannelId}/attachments` | Upload a file to a channel |
 | `myle my-chat-channel-attachments delete-chat <chatChannelId> <chatAttachmentId>` | `DELETE /me/chat-channels/{chatChannelId}/attachments/{chatAttachmentId}` | Cancel an upload |
 | `myle my-chat-channel-attachments get-chat-transcript <chatChannelId> <chatAttachmentId>` | `GET /me/chat-channels/{chatChannelId}/attachments/{chatAttachmentId}/transcript` | Read the transcript of a voice note |
 | `myle my-chat-channel-attachments request-chat-transcript <chatChannelId> <chatAttachmentId>` | `POST /me/chat-channels/{chatChannelId}/attachments/{chatAttachmentId}/transcript` | Transcribe a voice note |
@@ -283,6 +285,48 @@ a create needs (its `id` and `myle-idempotent-replayed`).
 | `myle delivery-note-status-history list <deliveryNoteId>` | `GET /organizations/{id}/delivery-notes/{deliveryNoteId}/status-history` | List a delivery note's status history |
 | `myle delivery-modes list` | `GET /organizations/{id}/delivery-modes` | List the delivery modes |
 | `myle delivery-modes retrieve <deliveryModeId>` | `GET /organizations/{id}/delivery-modes/{deliveryModeId}` | Get a delivery mode |
+| `myle expenses list-paid-with-options` | `GET /organizations/{id}/expenses/paid-with-options` | List the cards an expense can be paid with |
+| `myle expenses list` | `GET /organizations/{id}/expenses` | List the expenses |
+| `myle expenses create` | `POST /organizations/{id}/expenses` | Create an expense |
+| `myle expenses import` | `POST /organizations/{id}/expenses/import` | Make expenses from a document |
+| `myle expenses list-supplier-suggestions` | `GET /organizations/{id}/expenses/supplier-suggestions` | List the supplier suggestions of the expense form |
+| `myle expenses retrieve <expenseId>` | `GET /organizations/{id}/expenses/{expenseId}` | Get an expense |
+| `myle expenses delete <expenseId>` | `DELETE /organizations/{id}/expenses/{expenseId}` | Delete an expense |
+| `myle expenses update <expenseId>` | `PATCH /organizations/{id}/expenses/{expenseId}` | Correct an expense |
+| `myle expenses get-neighbors <expenseId>` | `GET /organizations/{id}/expenses/{expenseId}/neighbors` | Get an expense's neighbors in the list |
+| `myle expenses submit <expenseId>` | `POST /organizations/{id}/expenses/{expenseId}/submit` | Submit an expense for review |
+| `myle expenses approve <expenseId>` | `POST /organizations/{id}/expenses/{expenseId}/approve` | Approve an expense: book it to the ledger |
+| `myle expenses refuse <expenseId>` | `POST /organizations/{id}/expenses/{expenseId}/refuse` | Refuse an expense |
+| `myle expenses reextract <expenseId>` | `POST /organizations/{id}/expenses/{expenseId}/reextract` | Read an expense's document again |
+| `myle expenses get-document <expenseId>` | `GET /organizations/{id}/expenses/{expenseId}/document` | Download an expense's document |
+| `myle expenses rotate-document <expenseId>` | `POST /organizations/{id}/expenses/{expenseId}/document/rotate` | Rotate the photo of a receipt |
+| `myle expense-claimants list` | `GET /organizations/{id}/expenses/claimants` | List the people who claim expenses |
+| `myle expense-claimants retrieve <userId>` | `GET /organizations/{id}/expenses/claimants/{userId}` | Get a claimant |
+| `myle expense-claimants update <userId>` | `PATCH /organizations/{id}/expenses/claimants/{userId}` | Set a claimant up |
+| `myle expense-claimants get-summary <userId>` | `GET /organizations/{id}/expenses/claimants/{userId}/summary` | Download a person's monthly summary |
+| `myle expense-reimbursements preview` | `POST /organizations/{id}/expenses/reimbursements/preview` | Preview a reimbursement |
+| `myle expense-reimbursements list` | `GET /organizations/{id}/expenses/reimbursements` | List the reimbursements |
+| `myle expense-reimbursements create` | `POST /organizations/{id}/expenses/reimbursements` | Reimburse expenses |
+| `myle expense-reimbursements retrieve <expenseReimbursementId>` | `GET /organizations/{id}/expenses/reimbursements/{expenseReimbursementId}` | Get a reimbursement |
+| `myle expense-reimbursements cancel <expenseReimbursementId>` | `POST /organizations/{id}/expenses/reimbursements/{expenseReimbursementId}/cancel` | Cancel a reimbursement |
+| `myle mileage get-summary` | `GET /organizations/{id}/mileage/summary` | Get a person's year of allowances |
+| `myle mileage create-claim` | `POST /organizations/{id}/mileage/claims` | Claim a month's allowance |
+| `myle mileage create-regularization` | `POST /organizations/{id}/mileage/regularizations` | Regularize a year's allowances |
+| `myle mileage-vehicles list` | `GET /organizations/{id}/mileage/vehicles` | List the vehicles |
+| `myle mileage-vehicles create` | `POST /organizations/{id}/mileage/vehicles` | Register a vehicle |
+| `myle mileage-vehicles retrieve <mileageVehicleId>` | `GET /organizations/{id}/mileage/vehicles/{mileageVehicleId}` | Get a vehicle |
+| `myle mileage-vehicles update <mileageVehicleId>` | `PATCH /organizations/{id}/mileage/vehicles/{mileageVehicleId}` | Change a vehicle |
+| `myle mileage-trips list` | `GET /organizations/{id}/mileage/trips` | List the trips |
+| `myle mileage-trips create` | `POST /organizations/{id}/mileage/trips` | Record a trip |
+| `myle mileage-trips retrieve <mileageTripId>` | `GET /organizations/{id}/mileage/trips/{mileageTripId}` | Get a trip |
+| `myle mileage-trips delete <mileageTripId>` | `DELETE /organizations/{id}/mileage/trips/{mileageTripId}` | Delete a trip |
+| `myle mileage-trips update <mileageTripId>` | `PATCH /organizations/{id}/mileage/trips/{mileageTripId}` | Correct a trip |
+| `myle inbound-mail retrieve` | `GET /organizations/{id}/inbound-mail` | Get the deposit mailbox |
+| `myle inbound-mail regenerate-address` | `POST /organizations/{id}/inbound-mail/regenerate` | Make or replace the deposit address |
+| `myle inbound-mail list-messages` | `GET /organizations/{id}/inbound-mail/messages` | List the messages received |
+| `myle inbound-mail-senders list` | `GET /organizations/{id}/inbound-mail/senders` | List the trusted senders |
+| `myle inbound-mail-senders create` | `POST /organizations/{id}/inbound-mail/senders` | Trust a sender |
+| `myle inbound-mail-senders delete <inboundMailSenderId>` | `DELETE /organizations/{id}/inbound-mail/senders/{inboundMailSenderId}` | Forget a sender |
 | `myle journal-notes list` | `GET /organizations/{id}/journal-notes` | List the journal's notes |
 | `myle journal-notes create` | `POST /organizations/{id}/journal-notes` | File a note in the journal |
 | `myle journal-notes list-pinned` | `GET /organizations/{id}/journal-notes/pinned` | List the pinned notes |
@@ -336,6 +380,7 @@ a create needs (its `id` and `myle-idempotent-replayed`).
 | `myle vat-declarations list` | `GET /organizations/{id}/vat-declarations` | List a year's VAT declarations |
 | `myle vat-declarations retrieve <vatDeclarationId>` | `GET /organizations/{id}/vat-declarations/{vatDeclarationId}` | Get a VAT declaration |
 | `myle vat-declarations get-box-sources <vatDeclarationId>` | `GET /organizations/{id}/vat-declarations/{vatDeclarationId}/box-sources` | Get the lines behind a box of a VAT declaration |
+| `myle journal-attachments upload` | `POST /organizations/{id}/journal-attachments` | Upload a file to the logbook |
 | `myle journal-attachments delete <journalAttachmentId>` | `DELETE /organizations/{id}/journal-attachments/{journalAttachmentId}` | Cancel an upload |
 | `myle journal-attachments get-transcript <journalAttachmentId>` | `GET /organizations/{id}/journal-attachments/{journalAttachmentId}/transcript` | Read the transcript of a voice note |
 | `myle journal-attachments request-transcript <journalAttachmentId>` | `POST /organizations/{id}/journal-attachments/{journalAttachmentId}/transcript` | Transcribe a voice note |

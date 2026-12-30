@@ -8693,6 +8693,2129 @@ export const TOOLS: ToolDefinition[] = [
     call: (myle, a, signal) => single(myle.organization(id(a, 'organizationId')).deliveryModes.get(id(a, 'deliveryModeId'), { signal })),
   },
   {
+    name: "list_expense_paid_with_options",
+    title: "List the cards an expense can be paid with",
+    description: "List the cards an expense can be paid with. Returns the organization's active company cards, the choices of an expense's « paid with » (its bankCardId, with paymentMethod CARD); mine tells the ones the caller holds. All at once: nextCursor is never present. (GET /organizations/{id}/expenses/paid-with-options · requires one of EXPENSES_SUBMIT, ACCOUNTING_VIEW, ACCOUNTING_MANAGE) Answers {data}: the whole list. Errors to act on: core.module-required (402), auth.right.missing (403), core.not-found (404).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "organizationId": {
+          "type": "string",
+          "description": "The organization's id (organization_<uuid>)"
+        }
+      },
+      "required": [
+        "organizationId"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    operationId: "listExpensePaidWithOptions",
+    method: "GET",
+    path: "/organizations/{id}/expenses/paid-with-options",
+    write: false,
+    call: (myle, a, signal) => page(myle.organization(id(a, 'organizationId')).expenses.listPaidWithOptions({ signal })),
+  },
+  {
+    name: "list_expense_claimants",
+    title: "List the people who claim expenses",
+    description: "List the people who claim expenses. Returns the people who have approved expenses to be reimbursed, and those already set up (account kind, IBAN), by name: who is owed what, and whether a transfer to them can be made. Requires ACCOUNTING_VIEW or ACCOUNTING_MANAGE. All at once: nextCursor is never present. (GET /organizations/{id}/expenses/claimants · requires one of ACCOUNTING_VIEW, ACCOUNTING_MANAGE) Answers {data}: the whole list. Errors to act on: core.module-required (402), auth.right.missing (403), core.not-found (404).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "organizationId": {
+          "type": "string",
+          "description": "The organization's id (organization_<uuid>)"
+        }
+      },
+      "required": [
+        "organizationId"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    operationId: "listExpenseClaimants",
+    method: "GET",
+    path: "/organizations/{id}/expenses/claimants",
+    write: false,
+    call: (myle, a, signal) => page(myle.organization(id(a, 'organizationId')).expenses.claimants.list({ signal })),
+  },
+  {
+    name: "get_expense_claimant",
+    title: "Get a claimant",
+    description: "Get a claimant. Returns a member who claims expenses (or any person with expenses to reimburse), with its ETag. Requires ACCOUNTING_VIEW or ACCOUNTING_MANAGE; a person who is none of the organization's is a 404. (GET /organizations/{id}/expenses/claimants/{userId} · requires one of ACCOUNTING_VIEW, ACCOUNTING_MANAGE) Answers {etag, data}; pass etag as ifMatch to update or delete it. Errors to act on: core.module-required (402), auth.right.missing (403), core.not-found (404).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "organizationId": {
+          "type": "string",
+          "description": "The organization's id (organization_<uuid>)"
+        },
+        "userId": {
+          "type": "string",
+          "description": "The user's id (user_<uuid>)"
+        }
+      },
+      "required": [
+        "organizationId",
+        "userId"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    operationId: "getExpenseClaimant",
+    method: "GET",
+    path: "/organizations/{id}/expenses/claimants/{userId}",
+    write: false,
+    call: (myle, a, signal) => single(myle.organization(id(a, 'organizationId')).expenses.claimants.get(id(a, 'userId'), { signal })),
+  },
+  {
+    name: "update_expense_claimant",
+    title: "Set a claimant up",
+    description: "Set a claimant up. Changes the account kind, the IBAN and the BIC of a person's reimbursement transfers (a JSON merge patch). The IBAN is checked (key, SEPA area), normalized, never shown back (only its last four characters) and masked in the audit trail. A patch that changes nothing writes nothing, its ETag stays. Requires ACCOUNTING_MANAGE. With If-Match, refused (412) if the claimant changed since it was read. (PATCH /organizations/{id}/expenses/claimants/{userId} · requires ACCOUNTING_MANAGE) Answers {etag, data}; pass etag as ifMatch to update or delete it. Errors to act on: core.module-required (402), core.subscription-required (402), auth.right.missing (403), core.not-found (404), core.precondition-failed (412), core.validation-failed (422).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "organizationId": {
+          "type": "string",
+          "description": "The organization's id (organization_<uuid>)"
+        },
+        "userId": {
+          "type": "string",
+          "description": "The user's id (user_<uuid>)"
+        },
+        "payableKind": {
+          "description": "EMPLOYEE (their expenses are owed on account 421) or PARTNER (455, an associate's current account)",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "iban": {
+          "description": "The IBAN of their reimbursement transfers: spaces and case are ignored, the key is checked",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "bic": {
+          "description": "The BIC of their bank, optional",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "ifMatch": {
+          "type": "string",
+          "description": "The etag of the version you read (from a get): the call fails with 412 if it changed since"
+        }
+      },
+      "required": [
+        "organizationId",
+        "userId"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    operationId: "updateExpenseClaimant",
+    method: "PATCH",
+    path: "/organizations/{id}/expenses/claimants/{userId}",
+    write: true,
+    call: (myle, a, signal) => single(myle.organization(id(a, 'organizationId')).expenses.claimants.update(id(a, 'userId'), params(a, ["payableKind", "iban", "bic"]), { signal, ifMatch: optional(a, 'ifMatch') })),
+  },
+  {
+    name: "preview_expense_reimbursements",
+    title: "Preview a reimbursement",
+    description: "Preview a reimbursement. Says what reimbursing these expenses would do, exactly as the creation would decide it, and writes nothing: the people to pay (one transfer each, the expenses of each, the total, what stops a transfer: a missing IBAN), the expenses that would be left out and why, the day of the payment and the bank account that pays. Requires ACCOUNTING_MANAGE. Send an Idempotency-Key to retry safely. (POST /organizations/{id}/expenses/reimbursements/preview · requires ACCOUNTING_MANAGE) Answers {etag, data}. Errors to act on: core.module-required (402), core.subscription-required (402), auth.right.missing (403), core.not-found (404), core.validation-failed (422), core.idempotency-key-reused (422).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "organizationId": {
+          "type": "string",
+          "description": "The organization's id (organization_<uuid>)"
+        },
+        "expenseIds": {
+          "description": "The expenses to reimburse (expense_<uuid>), 1 to 500: approved, paid out of the author's pocket, not reimbursed nor paid yet",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "method": {
+          "description": "TRANSFER (default: the answer carries the pain.001 file to submit to the bank) or RECORDED (a payment made already)",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "executionDate": {
+          "description": "The day of the payment (YYYY-MM-DD). TRANSFER: a business day, not in the past, within a year (a weekend or a holiday moves to the next business day); RECORDED: not in the future. Today by default",
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date"
+        },
+        "bankAccountId": {
+          "description": "The bank account that pays (bankAccount_<uuid>); by default the only active one, else the oldest",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "idempotencyKey": {
+          "type": "string",
+          "description": "An Idempotency-Key, to make a retry of this exact call safe (one is generated otherwise)"
+        }
+      },
+      "required": [
+        "organizationId",
+        "expenseIds"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+    operationId: "previewExpenseReimbursements",
+    method: "POST",
+    path: "/organizations/{id}/expenses/reimbursements/preview",
+    write: true,
+    call: (myle, a, signal) => single(myle.organization(id(a, 'organizationId')).expenses.reimbursements.preview(params(a, ["expenseIds", "method", "executionDate", "bankAccountId"]), { signal, idempotencyKey: optional(a, 'idempotencyKey') })),
+  },
+  {
+    name: "list_expense_reimbursements",
+    title: "List the reimbursements",
+    description: "List the reimbursements. Returns the organization's reimbursements, the latest first (day of payment, then creation), one page at a time. ACCOUNTING_VIEW and ACCOUNTING_MANAGE see all of them; a member holding EXPENSES_SUBMIT alone sees their own. (GET /organizations/{id}/expenses/reimbursements · requires one of EXPENSES_SUBMIT, ACCOUNTING_VIEW, ACCOUNTING_MANAGE) Answers one page {data, nextCursor}; pass nextCursor as cursor for the next. Errors to act on: core.module-required (402), auth.right.missing (403), core.not-found (404), core.validation-failed (422).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "organizationId": {
+          "type": "string",
+          "description": "The organization's id (organization_<uuid>)"
+        },
+        "userId": {
+          "description": "The reimbursements of this person (user_<uuid>); a caller who sees only their own gets nothing for another",
+          "type": "string"
+        },
+        "cancelled": {
+          "description": "true: only the cancelled ones; false: only those still paid; absent: both",
+          "type": "boolean"
+        },
+        "paidOnFrom": {
+          "description": "Paid on or after this day (YYYY-MM-DD)",
+          "type": "string",
+          "format": "date"
+        },
+        "paidOnTo": {
+          "description": "Paid on or before this day (YYYY-MM-DD)",
+          "type": "string",
+          "format": "date"
+        },
+        "limit": {
+          "description": "The page size, 50 by default, 200 at most",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200
+        },
+        "cursor": {
+          "description": "The nextCursor of the previous page",
+          "type": "string"
+        }
+      },
+      "required": [
+        "organizationId"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    operationId: "listExpenseReimbursements",
+    method: "GET",
+    path: "/organizations/{id}/expenses/reimbursements",
+    write: false,
+    call: (myle, a, signal) => page(myle.organization(id(a, 'organizationId')).expenses.reimbursements.list(params(a, ["userId", "cancelled", "paidOnFrom", "paidOnTo", "limit", "cursor"]), { signal })),
+  },
+  {
+    name: "create_expense_reimbursements",
+    title: "Reimburse expenses",
+    description: "Reimburse expenses. Pays back approved expenses paid out of their authors' pockets, one reimbursement per person, all or nothing and in one transaction: each expense is settled (reimbursementId, paidAt), the entry is booked (the person's account 421 or 455 against the bank, dated the day of the payment) and lettered, and a TRANSFER answers the pain.001 file to submit to the bank (Myle sends no transfer itself). If one expense no longer qualifies the answer is 409 and nothing is written (preview first). Two reimbursements of the same expense at the same time settle it once. The file is only in this answer: a client that lost it retries with the same Idempotency-Key, which answers it again for 24 hours (then cancel and make the reimbursement anew). Requires ACCOUNTING_MANAGE. Send an Idempotency-Key to retry safely. (POST /organizations/{id}/expenses/reimbursements · requires ACCOUNTING_MANAGE) Answers {etag, data}. Errors to act on: core.module-required (402), core.subscription-required (402), auth.right.missing (403), core.not-found (404), expenses.reimbursement.plan-changed (409), core.validation-failed (422), core.idempotency-key-reused (422), expenses.reimbursement.claimant-account (422), expenses.reimbursement.payer-account (422).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "organizationId": {
+          "type": "string",
+          "description": "The organization's id (organization_<uuid>)"
+        },
+        "expenseIds": {
+          "description": "The expenses to reimburse (expense_<uuid>), 1 to 500: approved, paid out of the author's pocket, not reimbursed nor paid yet",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "method": {
+          "description": "TRANSFER (default: the answer carries the pain.001 file to submit to the bank) or RECORDED (a payment made already)",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "executionDate": {
+          "description": "The day of the payment (YYYY-MM-DD). TRANSFER: a business day, not in the past, within a year (a weekend or a holiday moves to the next business day); RECORDED: not in the future. Today by default",
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date"
+        },
+        "bankAccountId": {
+          "description": "The bank account that pays (bankAccount_<uuid>); by default the only active one, else the oldest",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "idempotencyKey": {
+          "type": "string",
+          "description": "An Idempotency-Key, to make a retry of this exact call safe (one is generated otherwise)"
+        }
+      },
+      "required": [
+        "organizationId",
+        "expenseIds"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+    operationId: "createExpenseReimbursements",
+    method: "POST",
+    path: "/organizations/{id}/expenses/reimbursements",
+    write: true,
+    call: (myle, a, signal) => single(myle.organization(id(a, 'organizationId')).expenses.reimbursements.create(params(a, ["expenseIds", "method", "executionDate", "bankAccountId"]), { signal, idempotencyKey: optional(a, 'idempotencyKey') })),
+  },
+  {
+    name: "get_expense_reimbursement",
+    title: "Get a reimbursement",
+    description: "Get a reimbursement. Returns a reimbursement the caller can see, with its ETag; another member's (for a caller who sees only their own), unknown or another organization's is a 404. (GET /organizations/{id}/expenses/reimbursements/{expenseReimbursementId} · requires one of EXPENSES_SUBMIT, ACCOUNTING_VIEW, ACCOUNTING_MANAGE) Answers {etag, data}; pass etag as ifMatch to update or delete it. Errors to act on: core.module-required (402), auth.right.missing (403), core.not-found (404).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "organizationId": {
+          "type": "string",
+          "description": "The organization's id (organization_<uuid>)"
+        },
+        "expenseReimbursementId": {
+          "type": "string",
+          "description": "The expenseReimbursement's id (expenseReimbursement_<uuid>)"
+        }
+      },
+      "required": [
+        "organizationId",
+        "expenseReimbursementId"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    operationId: "getExpenseReimbursement",
+    method: "GET",
+    path: "/organizations/{id}/expenses/reimbursements/{expenseReimbursementId}",
+    write: false,
+    call: (myle, a, signal) => single(myle.organization(id(a, 'organizationId')).expenses.reimbursements.get(id(a, 'expenseReimbursementId'), { signal })),
+  },
+  {
+    name: "cancel_expense_reimbursement",
+    title: "Cancel a reimbursement",
+    description: "Cancel a reimbursement. Cancels a reimbursement the bank statement has not matched: its ledger entry is reversed (nothing is erased), its expenses are owed again and can be reimbursed anew. A cancelled reimbursement answered as it is, writing nothing. Never one a bank debit is matched to (409): undo the match first. Requires ACCOUNTING_MANAGE. With If-Match, refused (412) if the reimbursement changed since it was read. Send an Idempotency-Key to retry safely. (POST /organizations/{id}/expenses/reimbursements/{expenseReimbursementId}/cancel · requires ACCOUNTING_MANAGE) Answers {etag, data}; pass etag as ifMatch to update or delete it. Errors to act on: core.module-required (402), core.subscription-required (402), auth.right.missing (403), core.not-found (404), expenses.reimbursement.bank-matched (409), core.precondition-failed (412), core.idempotency-key-reused (422).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "organizationId": {
+          "type": "string",
+          "description": "The organization's id (organization_<uuid>)"
+        },
+        "expenseReimbursementId": {
+          "type": "string",
+          "description": "The expenseReimbursement's id (expenseReimbursement_<uuid>)"
+        },
+        "ifMatch": {
+          "type": "string",
+          "description": "The etag of the version you read (from a get): the call fails with 412 if it changed since"
+        },
+        "idempotencyKey": {
+          "type": "string",
+          "description": "An Idempotency-Key, to make a retry of this exact call safe (one is generated otherwise)"
+        }
+      },
+      "required": [
+        "organizationId",
+        "expenseReimbursementId"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+    operationId: "cancelExpenseReimbursement",
+    method: "POST",
+    path: "/organizations/{id}/expenses/reimbursements/{expenseReimbursementId}/cancel",
+    write: true,
+    call: (myle, a, signal) => single(myle.organization(id(a, 'organizationId')).expenses.reimbursements.cancel(id(a, 'expenseReimbursementId'), { signal, idempotencyKey: optional(a, 'idempotencyKey'), ifMatch: optional(a, 'ifMatch') })),
+  },
+  {
+    name: "list_expenses",
+    title: "List the expenses",
+    description: "List the expenses. Returns the organization's expenses the caller can see, filtered and sorted, one page at a time. A member holding EXPENSES_SUBMIT alone sees the expenses they made; ACCOUNTING_VIEW and ACCOUNTING_MANAGE see all of them. The counters of a screen's chips are this list with status and includeTotal=true. (GET /organizations/{id}/expenses · requires one of EXPENSES_SUBMIT, ACCOUNTING_VIEW, ACCOUNTING_MANAGE) Answers one page {data, nextCursor}; pass nextCursor as cursor for the next. Errors to act on: core.module-required (402), auth.right.missing (403), core.not-found (404), core.validation-failed (422).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "organizationId": {
+          "type": "string",
+          "description": "The organization's id (organization_<uuid>)"
+        },
+        "status": {
+          "description": "Expenses of one of these statuses (repeat it for several): DRAFT, REVIEW, APPROVED, REFUSED",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "DRAFT",
+              "REVIEW",
+              "APPROVED",
+              "REFUSED"
+            ]
+          }
+        },
+        "q": {
+          "description": "Text searched in the supplier, the invoice number, the motif, the file name, the author's name and the total (accents and case ignored)",
+          "type": "string"
+        },
+        "supplierName": {
+          "description": "Expenses whose supplier's name contains this (accents and case ignored)",
+          "type": "string"
+        },
+        "invoiceNumber": {
+          "description": "Expenses whose invoice number contains this",
+          "type": "string"
+        },
+        "invoiceDateFrom": {
+          "description": "Invoices dated on or after this day (YYYY-MM-DD)",
+          "type": "string",
+          "format": "date"
+        },
+        "invoiceDateTo": {
+          "description": "Invoices dated on or before this day (YYYY-MM-DD)",
+          "type": "string",
+          "format": "date"
+        },
+        "dueDateFrom": {
+          "description": "Invoices due on or after this day (YYYY-MM-DD)",
+          "type": "string",
+          "format": "date"
+        },
+        "dueDateTo": {
+          "description": "Invoices due on or before this day (YYYY-MM-DD)",
+          "type": "string",
+          "format": "date"
+        },
+        "createdAtFrom": {
+          "description": "Expenses made on or after this day (YYYY-MM-DD, UTC)",
+          "type": "string",
+          "format": "date"
+        },
+        "createdAtTo": {
+          "description": "Expenses made on or before this day (YYYY-MM-DD, UTC)",
+          "type": "string",
+          "format": "date"
+        },
+        "createdBy": {
+          "description": "Expenses made by this person or robot (user_<uuid>, robot_<uuid>)",
+          "type": "string"
+        },
+        "importId": {
+          "description": "The expenses of one import (expenseImport_<uuid>); with sort=createdAt, in the order of the documents sent and of their pages",
+          "type": "string"
+        },
+        "sort": {
+          "description": "-createdAt (the default, the newest first), createdAt, invoiceDate, dueDate, total or supplierName; with a leading - for descending. An expense without the value comes last in both directions; ties are broken by the expense's id",
+          "type": "string",
+          "enum": [
+            "-createdAt",
+            "createdAt",
+            "-invoiceDate",
+            "invoiceDate",
+            "-dueDate",
+            "dueDate",
+            "-total",
+            "total",
+            "-supplierName",
+            "supplierName"
+          ]
+        },
+        "limit": {
+          "description": "The page size, 50 by default, 200 at most",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200
+        },
+        "cursor": {
+          "description": "The nextCursor of the previous page",
+          "type": "string"
+        },
+        "includeTotal": {
+          "description": "true: the answer gives totalCount, the number of expenses of the whole list with these filters (one more count on the server); absent or false: it does not",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "organizationId"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    operationId: "listExpenses",
+    method: "GET",
+    path: "/organizations/{id}/expenses",
+    write: false,
+    call: (myle, a, signal) => page(myle.organization(id(a, 'organizationId')).expenses.list(params(a, ["status", "q", "supplierName", "invoiceNumber", "invoiceDateFrom", "invoiceDateTo", "dueDateFrom", "dueDateTo", "createdAtFrom", "createdAtTo", "createdBy", "importId", "sort", "limit", "cursor", "includeTotal"]), { signal })),
+  },
+  {
+    name: "create_expense",
+    title: "Create an expense",
+    description: "Create an expense. Records an expense typed by hand (a lost receipt, a purchase without a document), as a DRAFT made of the fields sent, all optional. SIREN, SIRET and VAT number are checked, VAT rates must be French legal rates, the account an account of the organization, the card one of its cards; the euro total of a foreign-currency expense is read from the ECB reference rate of the invoice date unless sent. Submit it with POST …/submit when it is complete. A supplier invoice number captured before for the same supplier is a 409. Send an Idempotency-Key to retry safely. (POST /organizations/{id}/expenses · requires one of EXPENSES_SUBMIT, ACCOUNTING_MANAGE) Answers {etag, data}; pass etag as ifMatch to update or delete it. Errors to act on: core.module-required (402), core.subscription-required (402), auth.right.missing (403), core.not-found (404), expenses.expense.duplicate (409), core.validation-failed (422), core.idempotency-key-reused (422).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "organizationId": {
+          "type": "string",
+          "description": "The organization's id (organization_<uuid>)"
+        },
+        "supplierName": {
+          "description": "The supplier's name",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "supplierSiren": {
+          "description": "The supplier's SIREN (9 digits; a SIRET's first nine are taken)",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "supplierSiret": {
+          "description": "The supplier's SIRET (14 digits)",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "supplierVatNumber": {
+          "description": "The supplier's intra-EU VAT number (key-checked for a French one)",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "invoiceNumber": {
+          "description": "The invoice's number",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "invoiceDate": {
+          "description": "The invoice's date (YYYY-MM-DD)",
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date"
+        },
+        "dueDate": {
+          "description": "The due date (YYYY-MM-DD)",
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date"
+        },
+        "currency": {
+          "description": "The ISO 4217 currency of the amounts, EUR by default; the amounts below must be in it",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "subtotal": {
+          "description": "An amount of money: a decimal string and its ISO 4217 currency",
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "amount": {
+              "description": "A decimal string, never a number: \"1250.00\"",
+              "type": "string"
+            },
+            "currency": {
+              "description": "The ISO 4217 currency code: EUR",
+              "type": "string"
+            }
+          },
+          "required": [
+            "amount",
+            "currency"
+          ]
+        },
+        "total": {
+          "description": "An amount of money: a decimal string and its ISO 4217 currency",
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "amount": {
+              "description": "A decimal string, never a number: \"1250.00\"",
+              "type": "string"
+            },
+            "currency": {
+              "description": "The ISO 4217 currency code: EUR",
+              "type": "string"
+            }
+          },
+          "required": [
+            "amount",
+            "currency"
+          ]
+        },
+        "vatLines": {
+          "description": "The VAT by rate; the French legal rates only (20, 10, 5.5, 2.1, 0)",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "description": "A VAT line of an invoice: base (optional) and amount are money in the expense's currency",
+            "type": "object",
+            "properties": {
+              "rate": {
+                "description": "The VAT rate in percent: 20, 10, 5.5, 2.1 or 0",
+                "type": "string"
+              },
+              "base": {
+                "description": "An amount of money: a decimal string and its ISO 4217 currency",
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "amount": {
+                    "description": "A decimal string, never a number: \"1250.00\"",
+                    "type": "string"
+                  },
+                  "currency": {
+                    "description": "The ISO 4217 currency code: EUR",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "amount",
+                  "currency"
+                ]
+              },
+              "amount": {
+                "description": "An amount of money: a decimal string and its ISO 4217 currency",
+                "type": "object",
+                "properties": {
+                  "amount": {
+                    "description": "A decimal string, never a number: \"1250.00\"",
+                    "type": "string"
+                  },
+                  "currency": {
+                    "description": "The ISO 4217 currency code: EUR",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "amount",
+                  "currency"
+                ]
+              }
+            },
+            "required": [
+              "rate",
+              "amount"
+            ]
+          }
+        },
+        "euroTotal": {
+          "description": "An amount of money: a decimal string and its ISO 4217 currency",
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "amount": {
+              "description": "A decimal string, never a number: \"1250.00\"",
+              "type": "string"
+            },
+            "currency": {
+              "description": "The ISO 4217 currency code: EUR",
+              "type": "string"
+            }
+          },
+          "required": [
+            "amount",
+            "currency"
+          ]
+        },
+        "accountNumber": {
+          "description": "The chart account (its number) the charge is booked to; it must be an account of the organization",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "vatDeductible": {
+          "description": "Is the VAT reclaimed when it is booked: true by default (an invoice that names the supplier, details the VAT and has a number)",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "reverseCharge": {
+          "description": "Reverse charge: the supplier invoiced no VAT",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "reverseChargeRate": {
+          "description": "The reverse charge's VAT rate in percent, a legal non-zero rate (20 by default)",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "paymentMethod": {
+          "description": "CARD, BANK, CASH or PERSONAL",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "paidAt": {
+          "description": "The day it was paid (YYYY-MM-DD)",
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date"
+        },
+        "bankCardId": {
+          "description": "The company card it was paid with (bankCard_<uuid>), for paymentMethod CARD",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "description": {
+          "description": "The motif: the business context that backs the deduction, 2000 characters at most",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "idempotencyKey": {
+          "type": "string",
+          "description": "An Idempotency-Key, to make a retry of this exact call safe (one is generated otherwise)"
+        }
+      },
+      "required": [
+        "organizationId"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+    operationId: "createExpense",
+    method: "POST",
+    path: "/organizations/{id}/expenses",
+    write: true,
+    call: (myle, a, signal) => single(myle.organization(id(a, 'organizationId')).expenses.create(params(a, ["supplierName", "supplierSiren", "supplierSiret", "supplierVatNumber", "invoiceNumber", "invoiceDate", "dueDate", "currency", "subtotal", "total", "vatLines", "euroTotal", "accountNumber", "vatDeductible", "reverseCharge", "reverseChargeRate", "paymentMethod", "paidAt", "bankCardId", "description"]), { signal, idempotencyKey: optional(a, 'idempotencyKey') })),
+  },
+  {
+    name: "list_expense_supplier_suggestions",
+    title: "List the supplier suggestions of the expense form",
+    description: "List the supplier suggestions of the expense form. Returns the suppliers a form can suggest: the registry learned from approved expenses merged with every supplier typed on an expense, most used first, at most 50, narrowed by q (accents and case ignored). Visible as the list is: a caller who sees only their own expenses gets the suppliers of those, without defaults nor counts. All at once: nextCursor is never present. (GET /organizations/{id}/expenses/supplier-suggestions · requires one of EXPENSES_SUBMIT, ACCOUNTING_VIEW, ACCOUNTING_MANAGE) Answers {data}: the whole list. Errors to act on: core.module-required (402), auth.right.missing (403), core.not-found (404).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "organizationId": {
+          "type": "string",
+          "description": "The organization's id (organization_<uuid>)"
+        },
+        "q": {
+          "description": "Text searched in the suppliers' names, SIREN and VAT numbers",
+          "type": "string"
+        }
+      },
+      "required": [
+        "organizationId"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    operationId: "listExpenseSupplierSuggestions",
+    method: "GET",
+    path: "/organizations/{id}/expenses/supplier-suggestions",
+    write: false,
+    call: (myle, a, signal) => page(myle.organization(id(a, 'organizationId')).expenses.listSupplierSuggestions(params(a, ["q"]), { signal })),
+  },
+  {
+    name: "get_expense",
+    title: "Get an expense",
+    description: "Get an expense. Returns an expense the caller can see; another member's (for a caller who sees only their own), unknown or another organization's is a 404. (GET /organizations/{id}/expenses/{expenseId} · requires one of EXPENSES_SUBMIT, ACCOUNTING_VIEW, ACCOUNTING_MANAGE) Answers {etag, data}; pass etag as ifMatch to update or delete it. Errors to act on: core.module-required (402), auth.right.missing (403), core.not-found (404).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "organizationId": {
+          "type": "string",
+          "description": "The organization's id (organization_<uuid>)"
+        },
+        "expenseId": {
+          "type": "string",
+          "description": "The expense's id (expense_<uuid>)"
+        }
+      },
+      "required": [
+        "organizationId",
+        "expenseId"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    operationId: "getExpense",
+    method: "GET",
+    path: "/organizations/{id}/expenses/{expenseId}",
+    write: false,
+    call: (myle, a, signal) => single(myle.organization(id(a, 'organizationId')).expenses.get(id(a, 'expenseId'), { signal })),
+  },
+  {
+    name: "delete_expense",
+    title: "Delete an expense",
+    description: "Delete an expense. Deletes an expense that was never booked and its stored document, by the member who made it or by one who reviews the accounting: never one that was booked to the ledger at some point (even if it was refused since: its entries cite it) nor one a bank transaction is matched to, which are kept 10 years (409 expenses.expense.retained). With If-Match, refused (412) if the expense changed since it was read. (DELETE /organizations/{id}/expenses/{expenseId} · requires one of EXPENSES_SUBMIT, ACCOUNTING_MANAGE) Errors to act on: core.module-required (402), core.subscription-required (402), auth.right.missing (403), core.not-found (404), expenses.expense.retained (409), core.precondition-failed (412).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "organizationId": {
+          "type": "string",
+          "description": "The organization's id (organization_<uuid>)"
+        },
+        "expenseId": {
+          "type": "string",
+          "description": "The expense's id (expense_<uuid>)"
+        },
+        "ifMatch": {
+          "type": "string",
+          "description": "The etag of the version you read (from a get): the call fails with 412 if it changed since"
+        }
+      },
+      "required": [
+        "organizationId",
+        "expenseId"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
+    operationId: "deleteExpense",
+    method: "DELETE",
+    path: "/organizations/{id}/expenses/{expenseId}",
+    write: true,
+    call: (myle, a, signal) => done(myle.organization(id(a, 'organizationId')).expenses.delete(id(a, 'expenseId'), { signal, ifMatch: optional(a, 'ifMatch') })),
+  },
+  {
+    name: "update_expense",
+    title: "Correct an expense",
+    description: "Correct an expense. Changes the members sent (a JSON merge patch) of an expense that is not approved, by the member who made it or by one who reviews the accounting (a refused expense is corrected by the latter only). The same checks as the creation. A patch that changes nothing writes nothing, its ETag stays. The status moves through POST …/submit, …/approve and …/refuse. With If-Match, refused (412) if the expense changed since it was read. (PATCH /organizations/{id}/expenses/{expenseId} · requires one of EXPENSES_SUBMIT, ACCOUNTING_MANAGE) Answers {etag, data}; pass etag as ifMatch to update or delete it. Errors to act on: core.module-required (402), core.subscription-required (402), auth.right.missing (403), core.not-found (404), expenses.expense.already-booked (409), expenses.expense.refused (409), expenses.expense.changed (409), expenses.expense.duplicate (409), core.precondition-failed (412), core.validation-failed (422).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "organizationId": {
+          "type": "string",
+          "description": "The organization's id (organization_<uuid>)"
+        },
+        "expenseId": {
+          "type": "string",
+          "description": "The expense's id (expense_<uuid>)"
+        },
+        "supplierName": {
+          "description": "The supplier's name",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "supplierSiren": {
+          "description": "The supplier's SIREN (9 digits; a SIRET's first nine are taken)",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "supplierSiret": {
+          "description": "The supplier's SIRET (14 digits)",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "supplierVatNumber": {
+          "description": "The supplier's intra-EU VAT number",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "invoiceNumber": {
+          "description": "The invoice's number",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "invoiceDate": {
+          "description": "The invoice's date (YYYY-MM-DD)",
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date"
+        },
+        "dueDate": {
+          "description": "The due date (YYYY-MM-DD)",
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date"
+        },
+        "currency": {
+          "description": "The ISO 4217 currency of the amounts; changing it changes the euro total too",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "subtotal": {
+          "description": "An amount of money: a decimal string and its ISO 4217 currency",
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "amount": {
+              "description": "A decimal string, never a number: \"1250.00\"",
+              "type": "string"
+            },
+            "currency": {
+              "description": "The ISO 4217 currency code: EUR",
+              "type": "string"
+            }
+          },
+          "required": [
+            "amount",
+            "currency"
+          ]
+        },
+        "total": {
+          "description": "An amount of money: a decimal string and its ISO 4217 currency",
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "amount": {
+              "description": "A decimal string, never a number: \"1250.00\"",
+              "type": "string"
+            },
+            "currency": {
+              "description": "The ISO 4217 currency code: EUR",
+              "type": "string"
+            }
+          },
+          "required": [
+            "amount",
+            "currency"
+          ]
+        },
+        "vatLines": {
+          "description": "The VAT by rate, all of them; null for none",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "description": "A VAT line of an invoice: base (optional) and amount are money in the expense's currency",
+            "type": "object",
+            "properties": {
+              "rate": {
+                "description": "The VAT rate in percent: 20, 10, 5.5, 2.1 or 0",
+                "type": "string"
+              },
+              "base": {
+                "description": "An amount of money: a decimal string and its ISO 4217 currency",
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "amount": {
+                    "description": "A decimal string, never a number: \"1250.00\"",
+                    "type": "string"
+                  },
+                  "currency": {
+                    "description": "The ISO 4217 currency code: EUR",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "amount",
+                  "currency"
+                ]
+              },
+              "amount": {
+                "description": "An amount of money: a decimal string and its ISO 4217 currency",
+                "type": "object",
+                "properties": {
+                  "amount": {
+                    "description": "A decimal string, never a number: \"1250.00\"",
+                    "type": "string"
+                  },
+                  "currency": {
+                    "description": "The ISO 4217 currency code: EUR",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "amount",
+                  "currency"
+                ]
+              }
+            },
+            "required": [
+              "rate",
+              "amount"
+            ]
+          }
+        },
+        "euroTotal": {
+          "description": "An amount of money: a decimal string and its ISO 4217 currency",
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "amount": {
+              "description": "A decimal string, never a number: \"1250.00\"",
+              "type": "string"
+            },
+            "currency": {
+              "description": "The ISO 4217 currency code: EUR",
+              "type": "string"
+            }
+          },
+          "required": [
+            "amount",
+            "currency"
+          ]
+        },
+        "accountNumber": {
+          "description": "The chart account (its number) the charge is booked to",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "vatDeductible": {
+          "description": "Is the VAT reclaimed when it is booked",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "reverseCharge": {
+          "description": "Reverse charge: the supplier invoiced no VAT",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "reverseChargeRate": {
+          "description": "The reverse charge's VAT rate in percent; null goes back to 20",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "paymentMethod": {
+          "description": "CARD, BANK, CASH or PERSONAL; anything but CARD clears the card",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "paidAt": {
+          "description": "The day it was paid (YYYY-MM-DD)",
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date"
+        },
+        "bankCardId": {
+          "description": "The company card (bankCard_<uuid>), for paymentMethod CARD",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "description": {
+          "description": "The motif, 2000 characters at most",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "ifMatch": {
+          "type": "string",
+          "description": "The etag of the version you read (from a get): the call fails with 412 if it changed since"
+        }
+      },
+      "required": [
+        "organizationId",
+        "expenseId"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    operationId: "updateExpense",
+    method: "PATCH",
+    path: "/organizations/{id}/expenses/{expenseId}",
+    write: true,
+    call: (myle, a, signal) => single(myle.organization(id(a, 'organizationId')).expenses.update(id(a, 'expenseId'), params(a, ["supplierName", "supplierSiren", "supplierSiret", "supplierVatNumber", "invoiceNumber", "invoiceDate", "dueDate", "currency", "subtotal", "total", "vatLines", "euroTotal", "accountNumber", "vatDeductible", "reverseCharge", "reverseChargeRate", "paymentMethod", "paidAt", "bankCardId", "description"]), { signal, ifMatch: optional(a, 'ifMatch') })),
+  },
+  {
+    name: "get_expense_neighbors",
+    title: "Get an expense's neighbors in the list",
+    description: "Get an expense's neighbors in the list. Returns the expenses right before and right after this one in the list read with the same filters and sort (the list's query parameters, without limit, cursor and includeTotal): next is the first expense of the page that follows a page ending on this one, previous the one before it in that order. Each is null at an end of the list, and both are null when the filters leave the expense out of it. The expense must be one the caller can see (404 otherwise). (GET /organizations/{id}/expenses/{expenseId}/neighbors · requires one of EXPENSES_SUBMIT, ACCOUNTING_VIEW, ACCOUNTING_MANAGE) Answers {etag, data}. Errors to act on: core.module-required (402), auth.right.missing (403), core.not-found (404), core.validation-failed (422).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "organizationId": {
+          "type": "string",
+          "description": "The organization's id (organization_<uuid>)"
+        },
+        "expenseId": {
+          "type": "string",
+          "description": "The expense's id (expense_<uuid>)"
+        },
+        "status": {
+          "description": "Expenses of one of these statuses (repeat it for several): DRAFT, REVIEW, APPROVED, REFUSED",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "DRAFT",
+              "REVIEW",
+              "APPROVED",
+              "REFUSED"
+            ]
+          }
+        },
+        "q": {
+          "description": "Text searched in the supplier, the invoice number, the motif, the file name, the author's name and the total (accents and case ignored)",
+          "type": "string"
+        },
+        "supplierName": {
+          "description": "Expenses whose supplier's name contains this (accents and case ignored)",
+          "type": "string"
+        },
+        "invoiceNumber": {
+          "description": "Expenses whose invoice number contains this",
+          "type": "string"
+        },
+        "invoiceDateFrom": {
+          "description": "Invoices dated on or after this day (YYYY-MM-DD)",
+          "type": "string",
+          "format": "date"
+        },
+        "invoiceDateTo": {
+          "description": "Invoices dated on or before this day (YYYY-MM-DD)",
+          "type": "string",
+          "format": "date"
+        },
+        "dueDateFrom": {
+          "description": "Invoices due on or after this day (YYYY-MM-DD)",
+          "type": "string",
+          "format": "date"
+        },
+        "dueDateTo": {
+          "description": "Invoices due on or before this day (YYYY-MM-DD)",
+          "type": "string",
+          "format": "date"
+        },
+        "createdAtFrom": {
+          "description": "Expenses made on or after this day (YYYY-MM-DD, UTC)",
+          "type": "string",
+          "format": "date"
+        },
+        "createdAtTo": {
+          "description": "Expenses made on or before this day (YYYY-MM-DD, UTC)",
+          "type": "string",
+          "format": "date"
+        },
+        "createdBy": {
+          "description": "Expenses made by this person or robot (user_<uuid>, robot_<uuid>)",
+          "type": "string"
+        },
+        "importId": {
+          "description": "The expenses of one import (expenseImport_<uuid>); with sort=createdAt, in the order of the documents sent and of their pages",
+          "type": "string"
+        },
+        "sort": {
+          "description": "-createdAt (the default, the newest first), createdAt, invoiceDate, dueDate, total or supplierName; with a leading - for descending. An expense without the value comes last in both directions; ties are broken by the expense's id",
+          "type": "string",
+          "enum": [
+            "-createdAt",
+            "createdAt",
+            "-invoiceDate",
+            "invoiceDate",
+            "-dueDate",
+            "dueDate",
+            "-total",
+            "total",
+            "-supplierName",
+            "supplierName"
+          ]
+        }
+      },
+      "required": [
+        "organizationId",
+        "expenseId"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    operationId: "getExpenseNeighbors",
+    method: "GET",
+    path: "/organizations/{id}/expenses/{expenseId}/neighbors",
+    write: false,
+    call: (myle, a, signal) => single(myle.organization(id(a, 'organizationId')).expenses.getNeighbors(id(a, 'expenseId'), params(a, ["status", "q", "supplierName", "invoiceNumber", "invoiceDateFrom", "invoiceDateTo", "dueDateFrom", "dueDateTo", "createdAtFrom", "createdAtTo", "createdBy", "importId", "sort"]), { signal })),
+  },
+  {
+    name: "submit_expense",
+    title: "Submit an expense for review",
+    description: "Submit an expense for review. Moves a DRAFT to REVIEW, for the validators: the amounts are checked first (the subtotal plus the VAT lines must give the total, a rounding of two cents accepted: 422 expenses.expense.amount-mismatch). A member who reviews the accounting also reopens a REFUSED expense this way (its refusal reason is cleared); the author of a refused one cannot (409). Submitting what is in REVIEW already writes nothing. With If-Match, refused (412) if the expense changed since it was read. Send an Idempotency-Key to retry safely. (POST /organizations/{id}/expenses/{expenseId}/submit · requires one of EXPENSES_SUBMIT, ACCOUNTING_MANAGE) Answers {etag, data}; pass etag as ifMatch to update or delete it. Errors to act on: core.module-required (402), core.subscription-required (402), auth.right.missing (403), core.not-found (404), expenses.expense.already-booked (409), expenses.expense.refused (409), expenses.expense.changed (409), core.precondition-failed (412), core.idempotency-key-reused (422), expenses.expense.amount-mismatch (422).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "organizationId": {
+          "type": "string",
+          "description": "The organization's id (organization_<uuid>)"
+        },
+        "expenseId": {
+          "type": "string",
+          "description": "The expense's id (expense_<uuid>)"
+        },
+        "ifMatch": {
+          "type": "string",
+          "description": "The etag of the version you read (from a get): the call fails with 412 if it changed since"
+        },
+        "idempotencyKey": {
+          "type": "string",
+          "description": "An Idempotency-Key, to make a retry of this exact call safe (one is generated otherwise)"
+        }
+      },
+      "required": [
+        "organizationId",
+        "expenseId"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+    operationId: "submitExpense",
+    method: "POST",
+    path: "/organizations/{id}/expenses/{expenseId}/submit",
+    write: true,
+    call: (myle, a, signal) => single(myle.organization(id(a, 'organizationId')).expenses.submit(id(a, 'expenseId'), { signal, idempotencyKey: optional(a, 'idempotencyKey'), ifMatch: optional(a, 'ifMatch') })),
+  },
+  {
+    name: "approve_expense",
+    title: "Approve an expense: book it to the ledger",
+    description: "Approve an expense: book it to the ledger. Books the expense to the purchases journal (the charge, the deductible VAT per rate, the supplier's or the employee's account), then marks it APPROVED, in one transaction: the supplier's defaults are learned, its file is found or made, and the payment leg of a bank transaction matched to it before is booked and lettered. Two approvals at the same time book once (the second is 409 expenses.expense.already-booked). Refused when it cannot be booked as it stands (a total missing, amounts that do not add up, VAT lines under a reverse charge, a deduction that lacks its justification, the same invoice already received as an e-invoice unless force is true). Requires ACCOUNTING_MANAGE. With If-Match, refused (412) if the expense changed since it was read. Send an Idempotency-Key to retry safely. (POST /organizations/{id}/expenses/{expenseId}/approve · requires ACCOUNTING_MANAGE) Answers {etag, data}; pass etag as ifMatch to update or delete it. Errors to act on: core.module-required (402), core.subscription-required (402), auth.right.missing (403), core.not-found (404), expenses.expense.already-booked (409), expenses.expense.refused (409), expenses.expense.duplicate-einvoice (409), core.precondition-failed (412), core.validation-failed (422), core.idempotency-key-reused (422), expenses.expense.missing-total (422), expenses.expense.missing-euro-total (422), expenses.expense.reverse-charge-with-vat (422), expenses.expense.amount-mismatch (422), expenses.expense.vat-justification-missing (422), expenses.expense.not-bookable (422).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "organizationId": {
+          "type": "string",
+          "description": "The organization's id (organization_<uuid>)"
+        },
+        "expenseId": {
+          "type": "string",
+          "description": "The expense's id (expense_<uuid>)"
+        },
+        "force": {
+          "description": "true: book it although the same supplier invoice was already received as an e-invoice (the VAT is then deducted once, by this expense: cancel the e-invoice's)",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "ifMatch": {
+          "type": "string",
+          "description": "The etag of the version you read (from a get): the call fails with 412 if it changed since"
+        },
+        "idempotencyKey": {
+          "type": "string",
+          "description": "An Idempotency-Key, to make a retry of this exact call safe (one is generated otherwise)"
+        }
+      },
+      "required": [
+        "organizationId",
+        "expenseId"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+    operationId: "approveExpense",
+    method: "POST",
+    path: "/organizations/{id}/expenses/{expenseId}/approve",
+    write: true,
+    call: (myle, a, signal) => single(myle.organization(id(a, 'organizationId')).expenses.approve(id(a, 'expenseId'), params(a, ["force"]), { signal, idempotencyKey: optional(a, 'idempotencyKey'), ifMatch: optional(a, 'ifMatch') })),
+  },
+  {
+    name: "refuse_expense",
+    title: "Refuse an expense",
+    description: "Refuse an expense. Marks the expense REFUSED, with the reason its author reads back. An approved expense is reversed in the ledger (an entry that cancels the booking: nothing is erased) in the same transaction. Refusing a refused expense answers it as it is and writes nothing. Not an expense that was reimbursed (409): cancel the reimbursement first. Requires ACCOUNTING_MANAGE. With If-Match, refused (412) if the expense changed since it was read. Send an Idempotency-Key to retry safely. (POST /organizations/{id}/expenses/{expenseId}/refuse · requires ACCOUNTING_MANAGE) Answers {etag, data}; pass etag as ifMatch to update or delete it. Errors to act on: core.module-required (402), core.subscription-required (402), auth.right.missing (403), core.not-found (404), expenses.expense.reimbursed (409), core.precondition-failed (412), core.validation-failed (422), core.idempotency-key-reused (422).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "organizationId": {
+          "type": "string",
+          "description": "The organization's id (organization_<uuid>)"
+        },
+        "expenseId": {
+          "type": "string",
+          "description": "The expense's id (expense_<uuid>)"
+        },
+        "reason": {
+          "description": "Why: the only thing its author gets back, 2000 characters at most",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "ifMatch": {
+          "type": "string",
+          "description": "The etag of the version you read (from a get): the call fails with 412 if it changed since"
+        },
+        "idempotencyKey": {
+          "type": "string",
+          "description": "An Idempotency-Key, to make a retry of this exact call safe (one is generated otherwise)"
+        }
+      },
+      "required": [
+        "organizationId",
+        "expenseId"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+    operationId: "refuseExpense",
+    method: "POST",
+    path: "/organizations/{id}/expenses/{expenseId}/refuse",
+    write: true,
+    call: (myle, a, signal) => single(myle.organization(id(a, 'organizationId')).expenses.refuse(id(a, 'expenseId'), params(a, ["reason"]), { signal, idempotencyKey: optional(a, 'idempotencyKey'), ifMatch: optional(a, 'ifMatch') })),
+  },
+  {
+    name: "reextract_expense",
+    title: "Read an expense's document again",
+    description: "Read an expense's document again. Runs the extraction chain again on the stored document (the invoice's own data, its text layer, OCR for a photo) and rewrites the fields it reads, the euro total of a foreign-currency expense included: what was typed since is overwritten. Not an approved expense (409). A photo the analysis could not read leaves extraction.status FAILED. Requires ACCOUNTING_MANAGE. Send an Idempotency-Key to retry safely. (POST /organizations/{id}/expenses/{expenseId}/reextract · requires ACCOUNTING_MANAGE) Answers {etag, data}; pass etag as ifMatch to update or delete it. Errors to act on: core.module-required (402), core.subscription-required (402), auth.right.missing (403), core.not-found (404), expenses.expense.no-document (404), expenses.expense.already-booked (409), expenses.expense.changed (409), core.idempotency-key-reused (422), core.bad-gateway (502).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "organizationId": {
+          "type": "string",
+          "description": "The organization's id (organization_<uuid>)"
+        },
+        "expenseId": {
+          "type": "string",
+          "description": "The expense's id (expense_<uuid>)"
+        },
+        "idempotencyKey": {
+          "type": "string",
+          "description": "An Idempotency-Key, to make a retry of this exact call safe (one is generated otherwise)"
+        }
+      },
+      "required": [
+        "organizationId",
+        "expenseId"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+    operationId: "reextractExpense",
+    method: "POST",
+    path: "/organizations/{id}/expenses/{expenseId}/reextract",
+    write: true,
+    call: (myle, a, signal) => single(myle.organization(id(a, 'organizationId')).expenses.reextract(id(a, 'expenseId'), { signal, idempotencyKey: optional(a, 'idempotencyKey') })),
+  },
+  {
+    name: "rotate_expense_document",
+    title: "Rotate the photo of a receipt",
+    description: "Rotate the photo of a receipt. Rotates the photo (a JPEG, PNG or WebP image) of an expense clockwise by 1 to 3 quarter turns: the rewritten image replaces the original under a new version (document.version changes), the old file is deleted. By the member who made the expense or one who reviews the accounting; never on an accounting piece: an approved expense, one that was booked at some point or matched to a bank transaction keeps its receipt as it was received (409 expenses.expense.retained). With If-Match, refused (412) if the expense changed since it was read. Send an Idempotency-Key to retry safely. (POST /organizations/{id}/expenses/{expenseId}/document/rotate · requires one of EXPENSES_SUBMIT, ACCOUNTING_MANAGE) Answers {etag, data}; pass etag as ifMatch to update or delete it. Errors to act on: core.module-required (402), core.subscription-required (402), auth.right.missing (403), core.not-found (404), expenses.expense.no-document (404), expenses.expense.retained (409), expenses.expense.refused (409), expenses.expense.shared-demo-asset (409), expenses.expense.changed (409), core.validation-failed (422), core.idempotency-key-reused (422), core.bad-gateway (502), core.unavailable (503).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "organizationId": {
+          "type": "string",
+          "description": "The organization's id (organization_<uuid>)"
+        },
+        "expenseId": {
+          "type": "string",
+          "description": "The expense's id (expense_<uuid>)"
+        },
+        "quarterTurns": {
+          "description": "How many quarter turns clockwise: 1 (90°), 2 (180°) or 3 (270°)",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3
+        },
+        "idempotencyKey": {
+          "type": "string",
+          "description": "An Idempotency-Key, to make a retry of this exact call safe (one is generated otherwise)"
+        }
+      },
+      "required": [
+        "organizationId",
+        "expenseId",
+        "quarterTurns"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+    operationId: "rotateExpenseDocument",
+    method: "POST",
+    path: "/organizations/{id}/expenses/{expenseId}/document/rotate",
+    write: true,
+    call: (myle, a, signal) => single(myle.organization(id(a, 'organizationId')).expenses.rotateDocument(id(a, 'expenseId'), params(a, ["quarterTurns"]), { signal, idempotencyKey: optional(a, 'idempotencyKey') })),
+  },
+  {
+    name: "list_mileage_vehicles",
+    title: "List the vehicles",
+    description: "List the vehicles. Returns a person's vehicles, the active ones first: the caller's by default, another person's with userId for ACCOUNTING_VIEW or ACCOUNTING_MANAGE (without them the list is empty). All at once: nextCursor is never present. (GET /organizations/{id}/mileage/vehicles · requires one of EXPENSES_SUBMIT, ACCOUNTING_VIEW, ACCOUNTING_MANAGE) Answers {data}: the whole list. Errors to act on: core.module-required (402), auth.right.missing (403), core.not-found (404), core.validation-failed (422).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "organizationId": {
+          "type": "string",
+          "description": "The organization's id (organization_<uuid>)"
+        },
+        "userId": {
+          "description": "Whose (user_<uuid>); the caller by default. Another person's needs ACCOUNTING_VIEW or ACCOUNTING_MANAGE: without them the answer is empty, never someone else's",
+          "type": "string"
+        }
+      },
+      "required": [
+        "organizationId"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    operationId: "listMileageVehicles",
+    method: "GET",
+    path: "/organizations/{id}/mileage/vehicles",
+    write: false,
+    call: (myle, a, signal) => page(myle.organization(id(a, 'organizationId')).mileage.vehicles.list(params(a, ["userId"]), { signal })),
+  },
+  {
+    name: "create_mileage_vehicle",
+    title: "Register a vehicle",
+    description: "Register a vehicle. Registers a vehicle for the caller, or for another member with ACCOUNTING_MANAGE (userId). Its fiscal power decides the scale its trips are paid at. Send an Idempotency-Key to retry safely. (POST /organizations/{id}/mileage/vehicles · requires one of EXPENSES_SUBMIT, ACCOUNTING_MANAGE) Answers {etag, data}; pass etag as ifMatch to update or delete it. Errors to act on: core.module-required (402), core.subscription-required (402), auth.right.missing (403), core.not-found (404), core.validation-failed (422), core.idempotency-key-reused (422).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "organizationId": {
+          "type": "string",
+          "description": "The organization's id (organization_<uuid>)"
+        },
+        "name": {
+          "description": "Its name, 200 characters at most",
+          "type": "string"
+        },
+        "fiscalPower": {
+          "description": "Its fiscal power in CV, 1 to 99",
+          "type": "integer"
+        },
+        "electric": {
+          "description": "A 100 % electric vehicle: false by default",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "userId": {
+          "description": "Whose vehicle (user_<uuid>); the caller by default. Another person's needs ACCOUNTING_MANAGE",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "idempotencyKey": {
+          "type": "string",
+          "description": "An Idempotency-Key, to make a retry of this exact call safe (one is generated otherwise)"
+        }
+      },
+      "required": [
+        "organizationId",
+        "name",
+        "fiscalPower"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+    operationId: "createMileageVehicle",
+    method: "POST",
+    path: "/organizations/{id}/mileage/vehicles",
+    write: true,
+    call: (myle, a, signal) => single(myle.organization(id(a, 'organizationId')).mileage.vehicles.create(params(a, ["name", "fiscalPower", "electric", "userId"]), { signal, idempotencyKey: optional(a, 'idempotencyKey') })),
+  },
+  {
+    name: "get_mileage_vehicle",
+    title: "Get a vehicle",
+    description: "Get a vehicle. Returns a vehicle the caller can see (their own, or anyone's with ACCOUNTING_VIEW or ACCOUNTING_MANAGE), with its ETag; another person's, unknown or another organization's is a 404. (GET /organizations/{id}/mileage/vehicles/{mileageVehicleId} · requires one of EXPENSES_SUBMIT, ACCOUNTING_VIEW, ACCOUNTING_MANAGE) Answers {etag, data}; pass etag as ifMatch to update or delete it. Errors to act on: core.module-required (402), auth.right.missing (403), core.not-found (404).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "organizationId": {
+          "type": "string",
+          "description": "The organization's id (organization_<uuid>)"
+        },
+        "mileageVehicleId": {
+          "type": "string",
+          "description": "The mileageVehicle's id (mileageVehicle_<uuid>)"
+        }
+      },
+      "required": [
+        "organizationId",
+        "mileageVehicleId"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    operationId: "getMileageVehicle",
+    method: "GET",
+    path: "/organizations/{id}/mileage/vehicles/{mileageVehicleId}",
+    write: false,
+    call: (myle, a, signal) => single(myle.organization(id(a, 'organizationId')).mileage.vehicles.get(id(a, 'mileageVehicleId'), { signal })),
+  },
+  {
+    name: "update_mileage_vehicle",
+    title: "Change a vehicle",
+    description: "Change a vehicle. Changes the members sent (a JSON merge patch) of the caller's vehicle, or anyone's with ACCOUNTING_MANAGE. archived true archives it, false brings it back. A patch that changes nothing writes nothing, its ETag stays. Trips already claimed keep their allowance as it was claimed: a changed fiscal power shows in the next regularization. With If-Match, refused (412) if the vehicle changed since it was read. (PATCH /organizations/{id}/mileage/vehicles/{mileageVehicleId} · requires one of EXPENSES_SUBMIT, ACCOUNTING_MANAGE) Answers {etag, data}; pass etag as ifMatch to update or delete it. Errors to act on: core.module-required (402), core.subscription-required (402), auth.right.missing (403), core.not-found (404), core.precondition-failed (412), core.validation-failed (422).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "organizationId": {
+          "type": "string",
+          "description": "The organization's id (organization_<uuid>)"
+        },
+        "mileageVehicleId": {
+          "type": "string",
+          "description": "The mileageVehicle's id (mileageVehicle_<uuid>)"
+        },
+        "name": {
+          "description": "Its name, 200 characters at most",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "fiscalPower": {
+          "description": "Its fiscal power in CV, 1 to 99",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "electric": {
+          "description": "A 100 % electric vehicle",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "archived": {
+          "description": "true archives it (it takes no new trip), false brings it back",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "ifMatch": {
+          "type": "string",
+          "description": "The etag of the version you read (from a get): the call fails with 412 if it changed since"
+        }
+      },
+      "required": [
+        "organizationId",
+        "mileageVehicleId"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    operationId: "updateMileageVehicle",
+    method: "PATCH",
+    path: "/organizations/{id}/mileage/vehicles/{mileageVehicleId}",
+    write: true,
+    call: (myle, a, signal) => single(myle.organization(id(a, 'organizationId')).mileage.vehicles.update(id(a, 'mileageVehicleId'), params(a, ["name", "fiscalPower", "electric", "archived"]), { signal, ifMatch: optional(a, 'ifMatch') })),
+  },
+  {
+    name: "list_mileage_trips",
+    title: "List the trips",
+    description: "List the trips. Returns a person's trips of a year or of one month of it, by date: the caller's by default, another person's with userId for ACCOUNTING_VIEW or ACCOUNTING_MANAGE (without them the list is empty). All at once: nextCursor is never present. (GET /organizations/{id}/mileage/trips · requires one of EXPENSES_SUBMIT, ACCOUNTING_VIEW, ACCOUNTING_MANAGE) Answers {data}: the whole list. Errors to act on: core.module-required (402), auth.right.missing (403), core.not-found (404), core.validation-failed (422).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "organizationId": {
+          "type": "string",
+          "description": "The organization's id (organization_<uuid>)"
+        },
+        "year": {
+          "description": "The year; the current one by default",
+          "type": "integer"
+        },
+        "month": {
+          "description": "A month of the year (1 to 12); absent: the whole year",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 12
+        },
+        "userId": {
+          "description": "Whose (user_<uuid>); the caller by default. Another person's needs ACCOUNTING_VIEW or ACCOUNTING_MANAGE: without them the answer is empty, never someone else's",
+          "type": "string"
+        }
+      },
+      "required": [
+        "organizationId"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    operationId: "listMileageTrips",
+    method: "GET",
+    path: "/organizations/{id}/mileage/trips",
+    write: false,
+    call: (myle, a, signal) => page(myle.organization(id(a, 'organizationId')).mileage.trips.list(params(a, ["year", "month", "userId"]), { signal })),
+  },
+  {
+    name: "create_mileage_trip",
+    title: "Record a trip",
+    description: "Record a trip. Records a business trip of the person of the vehicle: the caller's own, or anyone's with ACCOUNTING_MANAGE. The places and the business reason are required, the distance (one way) is above 0 and under 10 000 km, the day is not in the future, the vehicle is not archived. Send an Idempotency-Key to retry safely. (POST /organizations/{id}/mileage/trips · requires one of EXPENSES_SUBMIT, ACCOUNTING_MANAGE) Answers {etag, data}; pass etag as ifMatch to update or delete it. Errors to act on: core.module-required (402), core.subscription-required (402), auth.right.missing (403), core.not-found (404), core.validation-failed (422), core.idempotency-key-reused (422).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "organizationId": {
+          "type": "string",
+          "description": "The organization's id (organization_<uuid>)"
+        },
+        "vehicleId": {
+          "description": "The vehicle (mileageVehicle_<uuid>): the caller's own, or anyone's for ACCOUNTING_MANAGE; not archived",
+          "type": "string"
+        },
+        "date": {
+          "description": "The day (YYYY-MM-DD), not in the future; today by default",
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date"
+        },
+        "origin": {
+          "description": "Where it started",
+          "type": "string"
+        },
+        "destination": {
+          "description": "Where it ended",
+          "type": "string"
+        },
+        "distanceKm": {
+          "description": "The distance one way, in km: a decimal string, above 0 and under 10 000 (one decimal is kept)",
+          "type": "string"
+        },
+        "roundTrip": {
+          "description": "Was the way back driven too: false by default",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "purpose": {
+          "description": "The business reason: required, it backs the deduction",
+          "type": "string"
+        },
+        "idempotencyKey": {
+          "type": "string",
+          "description": "An Idempotency-Key, to make a retry of this exact call safe (one is generated otherwise)"
+        }
+      },
+      "required": [
+        "organizationId",
+        "vehicleId",
+        "origin",
+        "destination",
+        "distanceKm",
+        "purpose"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+    operationId: "createMileageTrip",
+    method: "POST",
+    path: "/organizations/{id}/mileage/trips",
+    write: true,
+    call: (myle, a, signal) => single(myle.organization(id(a, 'organizationId')).mileage.trips.create(params(a, ["vehicleId", "date", "origin", "destination", "distanceKm", "roundTrip", "purpose"]), { signal, idempotencyKey: optional(a, 'idempotencyKey') })),
+  },
+  {
+    name: "get_mileage_trip",
+    title: "Get a trip",
+    description: "Get a trip. Returns a trip the caller can see (their own, or anyone's with ACCOUNTING_VIEW or ACCOUNTING_MANAGE), with its ETag; another person's, unknown or another organization's is a 404. (GET /organizations/{id}/mileage/trips/{mileageTripId} · requires one of EXPENSES_SUBMIT, ACCOUNTING_VIEW, ACCOUNTING_MANAGE) Answers {etag, data}; pass etag as ifMatch to update or delete it. Errors to act on: core.module-required (402), auth.right.missing (403), core.not-found (404).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "organizationId": {
+          "type": "string",
+          "description": "The organization's id (organization_<uuid>)"
+        },
+        "mileageTripId": {
+          "type": "string",
+          "description": "The mileageTrip's id (mileageTrip_<uuid>)"
+        }
+      },
+      "required": [
+        "organizationId",
+        "mileageTripId"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    operationId: "getMileageTrip",
+    method: "GET",
+    path: "/organizations/{id}/mileage/trips/{mileageTripId}",
+    write: false,
+    call: (myle, a, signal) => single(myle.organization(id(a, 'organizationId')).mileage.trips.get(id(a, 'mileageTripId'), { signal })),
+  },
+  {
+    name: "delete_mileage_trip",
+    title: "Delete a trip",
+    description: "Delete a trip. Deletes a trip no claim holds (409 expenses.mileage.trip-claimed otherwise). With If-Match, refused (412) if the trip changed since it was read. (DELETE /organizations/{id}/mileage/trips/{mileageTripId} · requires one of EXPENSES_SUBMIT, ACCOUNTING_MANAGE) Errors to act on: core.module-required (402), core.subscription-required (402), auth.right.missing (403), core.not-found (404), expenses.mileage.trip-claimed (409), expenses.mileage.changed (409), core.precondition-failed (412).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "organizationId": {
+          "type": "string",
+          "description": "The organization's id (organization_<uuid>)"
+        },
+        "mileageTripId": {
+          "type": "string",
+          "description": "The mileageTrip's id (mileageTrip_<uuid>)"
+        },
+        "ifMatch": {
+          "type": "string",
+          "description": "The etag of the version you read (from a get): the call fails with 412 if it changed since"
+        }
+      },
+      "required": [
+        "organizationId",
+        "mileageTripId"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
+    operationId: "deleteMileageTrip",
+    method: "DELETE",
+    path: "/organizations/{id}/mileage/trips/{mileageTripId}",
+    write: true,
+    call: (myle, a, signal) => done(myle.organization(id(a, 'organizationId')).mileage.trips.delete(id(a, 'mileageTripId'), { signal, ifMatch: optional(a, 'ifMatch') })),
+  },
+  {
+    name: "update_mileage_trip",
+    title: "Correct a trip",
+    description: "Correct a trip. Changes the members sent (a JSON merge patch) of a trip no claim holds (409 expenses.mileage.trip-claimed: refuse or delete the claim first), with the same checks as the creation. A patch that changes nothing writes nothing, its ETag stays. With If-Match, refused (412) if the trip changed since it was read. (PATCH /organizations/{id}/mileage/trips/{mileageTripId} · requires one of EXPENSES_SUBMIT, ACCOUNTING_MANAGE) Answers {etag, data}; pass etag as ifMatch to update or delete it. Errors to act on: core.module-required (402), core.subscription-required (402), auth.right.missing (403), core.not-found (404), expenses.mileage.trip-claimed (409), expenses.mileage.changed (409), core.precondition-failed (412), core.validation-failed (422).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "organizationId": {
+          "type": "string",
+          "description": "The organization's id (organization_<uuid>)"
+        },
+        "mileageTripId": {
+          "type": "string",
+          "description": "The mileageTrip's id (mileageTrip_<uuid>)"
+        },
+        "vehicleId": {
+          "description": "The vehicle (mileageVehicle_<uuid>): one of the same person's, not archived",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "date": {
+          "description": "The day (YYYY-MM-DD), not in the future",
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date"
+        },
+        "origin": {
+          "description": "Where it started",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "destination": {
+          "description": "Where it ended",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "distanceKm": {
+          "description": "The distance one way, in km: a decimal string, above 0 and under 10 000",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "roundTrip": {
+          "description": "Was the way back driven too",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "purpose": {
+          "description": "The business reason",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "ifMatch": {
+          "type": "string",
+          "description": "The etag of the version you read (from a get): the call fails with 412 if it changed since"
+        }
+      },
+      "required": [
+        "organizationId",
+        "mileageTripId"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    operationId: "updateMileageTrip",
+    method: "PATCH",
+    path: "/organizations/{id}/mileage/trips/{mileageTripId}",
+    write: true,
+    call: (myle, a, signal) => single(myle.organization(id(a, 'organizationId')).mileage.trips.update(id(a, 'mileageTripId'), params(a, ["vehicleId", "date", "origin", "destination", "distanceKm", "roundTrip", "purpose"]), { signal, ifMatch: optional(a, 'ifMatch') })),
+  },
+  {
+    name: "get_mileage_summary",
+    title: "Get a person's year of allowances",
+    description: "Get a person's year of allowances. Computes a person's year: the scale applied (the official one of the year, or the last known while it is awaited: provisional), per vehicle the km, the allowance due at the cumulated distance (the band is read on the year's total, never a trip's or a month's), what was claimed and what remains, per month. The caller's by default; another person's with userId needs ACCOUNTING_VIEW or ACCOUNTING_MANAGE (404 otherwise). (GET /organizations/{id}/mileage/summary · requires one of EXPENSES_SUBMIT, ACCOUNTING_VIEW, ACCOUNTING_MANAGE) Answers {etag, data}. Errors to act on: core.module-required (402), auth.right.missing (403), core.not-found (404), core.validation-failed (422).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "organizationId": {
+          "type": "string",
+          "description": "The organization's id (organization_<uuid>)"
+        },
+        "year": {
+          "description": "The year; the current one by default",
+          "type": "integer"
+        },
+        "userId": {
+          "description": "Whose (user_<uuid>); the caller by default. Another person's needs ACCOUNTING_VIEW or ACCOUNTING_MANAGE: without them the answer is empty, never someone else's",
+          "type": "string"
+        }
+      },
+      "required": [
+        "organizationId"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    operationId: "getMileageSummary",
+    method: "GET",
+    path: "/organizations/{id}/mileage/summary",
+    write: false,
+    call: (myle, a, signal) => single(myle.organization(id(a, 'organizationId')).mileage.getSummary(params(a, ["year", "userId"]), { signal })),
+  },
+  {
+    name: "create_mileage_claim",
+    title: "Claim a month's allowance",
+    description: "Claim a month's allowance. Makes the expense of a month for a vehicle: the trips of the year up to the end of the month that no claim holds yet, claimed at « allowance due at the cumulated km − already claimed this year » (so a month's note carries the change of band on its own). The expense (supplier « Indemnités kilométriques », personal money, account 625100, no VAT, no document: the trip sheet) is a draft, or in review with submit; the trips are held by it until it is refused or deleted. Two claims at the same time never share a trip. 409 expenses.mileage.nothing-to-claim when nothing is left. Send an Idempotency-Key to retry safely. (POST /organizations/{id}/mileage/claims · requires one of EXPENSES_SUBMIT, ACCOUNTING_MANAGE) Answers {etag, data}; pass etag as ifMatch to update or delete it. Errors to act on: core.module-required (402), core.subscription-required (402), auth.right.missing (403), core.not-found (404), expenses.mileage.nothing-to-claim (409), core.validation-failed (422), core.idempotency-key-reused (422).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "organizationId": {
+          "type": "string",
+          "description": "The organization's id (organization_<uuid>)"
+        },
+        "vehicleId": {
+          "description": "The vehicle (mileageVehicle_<uuid>): the caller's own, or anyone's for ACCOUNTING_MANAGE",
+          "type": "string"
+        },
+        "month": {
+          "description": "The month (YYYY-MM), not after the current one",
+          "type": "string"
+        },
+        "submit": {
+          "description": "true: the expense is submitted for review at once; false (default): it stays a draft",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "idempotencyKey": {
+          "type": "string",
+          "description": "An Idempotency-Key, to make a retry of this exact call safe (one is generated otherwise)"
+        }
+      },
+      "required": [
+        "organizationId",
+        "vehicleId",
+        "month"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+    operationId: "createMileageClaim",
+    method: "POST",
+    path: "/organizations/{id}/mileage/claims",
+    write: true,
+    call: (myle, a, signal) => single(myle.organization(id(a, 'organizationId')).mileage.createClaim(params(a, ["vehicleId", "month", "submit"]), { signal, idempotencyKey: optional(a, 'idempotencyKey') })),
+  },
+  {
+    name: "create_mileage_regularization",
+    title: "Regularize a year's allowances",
+    description: "Regularize a year's allowances. Makes the year-end adjustment for a vehicle: the allowance of the whole year as it is now (trips, fiscal power and the scale as they stand) minus everything claimed. Positive, a complement is owed; negative, a refund to take back. The expense is submitted for review at once, and counts as claimed. 409 expenses.mileage.nothing-to-regularize when the year's claims already match the scale. Send an Idempotency-Key to retry safely. (POST /organizations/{id}/mileage/regularizations · requires one of EXPENSES_SUBMIT, ACCOUNTING_MANAGE) Answers {etag, data}; pass etag as ifMatch to update or delete it. Errors to act on: core.module-required (402), core.subscription-required (402), auth.right.missing (403), core.not-found (404), expenses.mileage.nothing-to-regularize (409), core.validation-failed (422), core.idempotency-key-reused (422).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "organizationId": {
+          "type": "string",
+          "description": "The organization's id (organization_<uuid>)"
+        },
+        "vehicleId": {
+          "description": "The vehicle (mileageVehicle_<uuid>): the caller's own, or anyone's for ACCOUNTING_MANAGE",
+          "type": "string"
+        },
+        "year": {
+          "description": "The year, not after the current one",
+          "type": "integer"
+        },
+        "idempotencyKey": {
+          "type": "string",
+          "description": "An Idempotency-Key, to make a retry of this exact call safe (one is generated otherwise)"
+        }
+      },
+      "required": [
+        "organizationId",
+        "vehicleId",
+        "year"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+    operationId: "createMileageRegularization",
+    method: "POST",
+    path: "/organizations/{id}/mileage/regularizations",
+    write: true,
+    call: (myle, a, signal) => single(myle.organization(id(a, 'organizationId')).mileage.createRegularization(params(a, ["vehicleId", "year"]), { signal, idempotencyKey: optional(a, 'idempotencyKey') })),
+  },
+  {
+    name: "get_inbound_mail",
+    title: "Get the deposit mailbox",
+    description: "Get the deposit mailbox. Returns the deposit address: the address the organization's suppliers and members e-mail their invoices to, an expense being made of each attachment. address is null until POST …/regenerate made it: a read never creates it. The address is a secret (anyone who knows it can post documents): it is shown to EXPENSES_SUBMIT and ACCOUNTING_MANAGE only, and never logged. 404 expenses.inbound-mail.disabled where the environment has no deposit domain. (GET /organizations/{id}/inbound-mail · requires one of EXPENSES_SUBMIT, ACCOUNTING_MANAGE) Answers {etag, data}; pass etag as ifMatch to update or delete it. Errors to act on: core.module-required (402), auth.right.missing (403), core.not-found (404), expenses.inbound-mail.disabled (404).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "organizationId": {
+          "type": "string",
+          "description": "The organization's id (organization_<uuid>)"
+        }
+      },
+      "required": [
+        "organizationId"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    operationId: "getInboundMail",
+    method: "GET",
+    path: "/organizations/{id}/inbound-mail",
+    write: false,
+    call: (myle, a, signal) => single(myle.organization(id(a, 'organizationId')).inboundMail.get({ signal })),
+  },
+  {
+    name: "regenerate_inbound_mail_address",
+    title: "Make or replace the deposit address",
+    description: "Make or replace the deposit address. Makes the deposit address the first time, and replaces it afterwards: THE OLD ADDRESS STOPS BEING ACCEPTED AT ONCE (mail sent to it is refused), so every supplier that has it must be told the new one. Do it when the address leaked. Two replacements at the same time follow each other. With If-Match, refused (412) if the active address is no longer the one that was read. Send an Idempotency-Key to retry safely. (POST /organizations/{id}/inbound-mail/regenerate · requires one of EXPENSES_SUBMIT, ACCOUNTING_MANAGE) Answers {etag, data}; pass etag as ifMatch to update or delete it. Errors to act on: core.module-required (402), core.subscription-required (402), auth.right.missing (403), core.not-found (404), expenses.inbound-mail.disabled (404), core.precondition-failed (412), core.idempotency-key-reused (422).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "organizationId": {
+          "type": "string",
+          "description": "The organization's id (organization_<uuid>)"
+        },
+        "ifMatch": {
+          "type": "string",
+          "description": "The etag of the version you read (from a get): the call fails with 412 if it changed since"
+        },
+        "idempotencyKey": {
+          "type": "string",
+          "description": "An Idempotency-Key, to make a retry of this exact call safe (one is generated otherwise)"
+        }
+      },
+      "required": [
+        "organizationId"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+    operationId: "regenerateInboundMailAddress",
+    method: "POST",
+    path: "/organizations/{id}/inbound-mail/regenerate",
+    write: true,
+    call: (myle, a, signal) => single(myle.organization(id(a, 'organizationId')).inboundMail.regenerateAddress({ signal, idempotencyKey: optional(a, 'idempotencyKey'), ifMatch: optional(a, 'ifMatch') })),
+  },
+  {
+    name: "list_inbound_mail_messages",
+    title: "List the messages received",
+    description: "List the messages received. Returns the latest messages received at the deposit address, the newest first, and what each gave. A member who sees only the expenses they made sees only those among what a message gave. At most limit messages, no cursor: nextCursor is never present. (GET /organizations/{id}/inbound-mail/messages · requires one of EXPENSES_SUBMIT, ACCOUNTING_MANAGE) Answers {data}: the whole list. Errors to act on: core.module-required (402), auth.right.missing (403), core.not-found (404), expenses.inbound-mail.disabled (404), core.validation-failed (422).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "organizationId": {
+          "type": "string",
+          "description": "The organization's id (organization_<uuid>)"
+        },
+        "limit": {
+          "description": "How many messages, 30 by default, 100 at most",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        }
+      },
+      "required": [
+        "organizationId"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    operationId: "listInboundMailMessages",
+    method: "GET",
+    path: "/organizations/{id}/inbound-mail/messages",
+    write: false,
+    call: (myle, a, signal) => page(myle.organization(id(a, 'organizationId')).inboundMail.listMessages(params(a, ["limit"]), { signal })),
+  },
+  {
+    name: "list_inbound_mail_senders",
+    title: "List the trusted senders",
+    description: "List the trusted senders. Returns the senders whose mail the deposit mailbox trusts, the last to have written first. All at once: nextCursor is never present. (GET /organizations/{id}/inbound-mail/senders · requires one of EXPENSES_SUBMIT, ACCOUNTING_MANAGE) Answers {data}: the whole list. Errors to act on: core.module-required (402), auth.right.missing (403), core.not-found (404), expenses.inbound-mail.disabled (404).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "organizationId": {
+          "type": "string",
+          "description": "The organization's id (organization_<uuid>)"
+        }
+      },
+      "required": [
+        "organizationId"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    operationId: "listInboundMailSenders",
+    method: "GET",
+    path: "/organizations/{id}/inbound-mail/senders",
+    write: false,
+    call: (myle, a, signal) => page(myle.organization(id(a, 'organizationId')).inboundMail.senders.list({ signal })),
+  },
+  {
+    name: "create_inbound_mail_sender",
+    title: "Trust a sender",
+    description: "Trust a sender. Trusts a sender (what it sent that was « to check » because it was unknown stops being so, and the note Myle wrote on its expenses goes). Trusting a sender that is already trusted answers it again and writes nothing for the sender. Send an Idempotency-Key to retry safely. (POST /organizations/{id}/inbound-mail/senders · requires one of EXPENSES_SUBMIT, ACCOUNTING_MANAGE) Answers {etag, data}. Errors to act on: core.module-required (402), core.subscription-required (402), auth.right.missing (403), core.not-found (404), expenses.inbound-mail.disabled (404), core.validation-failed (422), core.idempotency-key-reused (422).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "organizationId": {
+          "type": "string",
+          "description": "The organization's id (organization_<uuid>)"
+        },
+        "email": {
+          "description": "Its e-mail address: a bare address or « Name <address> » (320 characters at most)",
+          "type": "string"
+        },
+        "idempotencyKey": {
+          "type": "string",
+          "description": "An Idempotency-Key, to make a retry of this exact call safe (one is generated otherwise)"
+        }
+      },
+      "required": [
+        "organizationId",
+        "email"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+    operationId: "createInboundMailSender",
+    method: "POST",
+    path: "/organizations/{id}/inbound-mail/senders",
+    write: true,
+    call: (myle, a, signal) => single(myle.organization(id(a, 'organizationId')).inboundMail.senders.create(params(a, ["email"]), { signal, idempotencyKey: optional(a, 'idempotencyKey') })),
+  },
+  {
+    name: "delete_inbound_mail_sender",
+    title: "Forget a sender",
+    description: "Forget a sender. Stops trusting a sender: what it sends from now on is « to check » again. (DELETE /organizations/{id}/inbound-mail/senders/{inboundMailSenderId} · requires one of EXPENSES_SUBMIT, ACCOUNTING_MANAGE) Errors to act on: core.module-required (402), core.subscription-required (402), auth.right.missing (403), core.not-found (404), expenses.inbound-mail.disabled (404).",
+    inputSchema: {
+      "type": "object",
+      "properties": {
+        "organizationId": {
+          "type": "string",
+          "description": "The organization's id (organization_<uuid>)"
+        },
+        "inboundMailSenderId": {
+          "type": "string",
+          "description": "The inboundMailSender's id (inboundMailSender_<uuid>)"
+        }
+      },
+      "required": [
+        "organizationId",
+        "inboundMailSenderId"
+      ],
+      "additionalProperties": false
+    },
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
+    operationId: "deleteInboundMailSender",
+    method: "DELETE",
+    path: "/organizations/{id}/inbound-mail/senders/{inboundMailSenderId}",
+    write: true,
+    call: (myle, a, signal) => done(myle.organization(id(a, 'organizationId')).inboundMail.senders.delete(id(a, 'inboundMailSenderId'), { signal })),
+  },
+  {
     name: "list_journal_notes",
     title: "List the journal's notes",
     description: "List the journal's notes. Returns the organization's journal notes, newest day first and, within a day, by descending id (a total order: a cursor never skips nor repeats a note), one page at a time; deleted ones never. Filters: tag, mentioned (the notes that name the caller), q (text search) and a window of days (from, to). Without q the pages are the feed; the day grouping is the client's. (GET /organizations/{id}/journal-notes · requires JOURNAL_ACCESS) Answers one page {data, nextCursor}; pass nextCursor as cursor for the next. Errors to act on: auth.right.missing (403), core.not-found (404), core.validation-failed (422).",

@@ -20,6 +20,9 @@ from .quotations import AsyncQuotations, Quotations
 from .orders import AsyncOrders, Orders
 from .delivery_notes import AsyncDeliveryNotes, DeliveryNotes
 from .delivery_modes import AsyncDeliveryModes, DeliveryModes
+from .expenses import AsyncExpenses, Expenses
+from .mileage import AsyncMileage, Mileage
+from .inbound_mail import AsyncInboundMail, InboundMail
 from .journal_notes import AsyncJournalNotes, JournalNotes
 from .einvoicing_resource import AsyncEinvoicingResource, EinvoicingResource
 from .einvoices import AsyncEinvoices, Einvoices
@@ -81,6 +84,21 @@ class OrganizationScope:
         self.delivery_modes = DeliveryModes(client, organization_id)
         """The organization's delivery notes: the goods handed to a customer, with the lots they left from.
         ``/organizations/{id}/delivery-modes``.
+        """
+        self.expenses = Expenses(client, organization_id)
+        """Paying the members back for the expenses they advanced: who claims what and how they are paid, a
+        reimbursement previewed, made (one transfer per person, its pain.001 file) and cancelled, the monthly
+        summary of a person, the company cards to choose « paid with ». ``/organizations/{id}/expenses``.
+        """
+        self.mileage = Mileage(client, organization_id)
+        """The mileage allowances (indemnités kilométriques): a person's vehicles and business trips, the yearly
+        scale applied to them, the month's claim and the year-end regularization, which end as expenses.
+        ``/organizations/{id}/mileage``.
+        """
+        self.inbound_mail = InboundMail(client, organization_id)
+        """The deposit mailbox: the e-mail address suppliers send their invoices to (a secret: anyone who knows it
+        can post documents), the messages it received and what they gave, the senders it trusts.
+        ``/organizations/{id}/inbound-mail``.
         """
         self.journal_notes = JournalNotes(client, organization_id)
         """The organization's shared logbook: dated notes written or consigned from a chat message, their tags,
@@ -239,6 +257,21 @@ class AsyncOrganizationScope:
         self.delivery_modes = AsyncDeliveryModes(client, organization_id)
         """The organization's delivery notes: the goods handed to a customer, with the lots they left from.
         ``/organizations/{id}/delivery-modes``.
+        """
+        self.expenses = AsyncExpenses(client, organization_id)
+        """Paying the members back for the expenses they advanced: who claims what and how they are paid, a
+        reimbursement previewed, made (one transfer per person, its pain.001 file) and cancelled, the monthly
+        summary of a person, the company cards to choose « paid with ». ``/organizations/{id}/expenses``.
+        """
+        self.mileage = AsyncMileage(client, organization_id)
+        """The mileage allowances (indemnités kilométriques): a person's vehicles and business trips, the yearly
+        scale applied to them, the month's claim and the year-end regularization, which end as expenses.
+        ``/organizations/{id}/mileage``.
+        """
+        self.inbound_mail = AsyncInboundMail(client, organization_id)
+        """The deposit mailbox: the e-mail address suppliers send their invoices to (a secret: anyone who knows it
+        can post documents), the messages it received and what they gave, the senders it trusts.
+        ``/organizations/{id}/inbound-mail``.
         """
         self.journal_notes = AsyncJournalNotes(client, organization_id)
         """The organization's shared logbook: dated notes written or consigned from a chat message, their tags,

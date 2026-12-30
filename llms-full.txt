@@ -4544,6 +4544,1427 @@ Errors:
 - 429: `core.rate-limited`
 - 500: `core.internal-error`
 
+### Reimbursements
+
+Paying the members back for the expenses they advanced: who claims what and how they are paid, a reimbursement previewed, made (one transfer per person, its pain.001 file) and cancelled, the monthly summary of a person, the company cards to choose « paid with ».
+
+#### List the cards an expense can be paid with
+
+`GET /organizations/{id}/expenses/paid-with-options` · operationId `listExpensePaidWithOptions`
+
+Returns the organization's active company cards, the choices of an expense's « paid with » (its bankCardId, with paymentMethod CARD); mine tells the ones the caller holds. All at once: nextCursor is never present.
+
+Access: requires one of EXPENSES_SUBMIT, ACCOUNTING_VIEW, ACCOUNTING_MANAGE.
+
+Parameters:
+
+- `id` (path, required): the organization's id (`organization_<uuid>`)
+
+Answer: `200` `{data: ExpensePaidWithOption[], nextCursor?}`, the whole list: The cards.
+
+Errors:
+
+- 401: `auth.credential.missing`, `auth.credential.invalid`, `auth.credential.expired`, `auth.credential.revoked`
+- 402: `core.module-required`
+- 403: `auth.email.unconfirmed`, `auth.session.refused`, `auth.api-key.organization-not-allowed`, `auth.right.missing`
+- 404: `core.not-found`
+- 405: `core.method-not-allowed`
+- 406: `core.not-acceptable`
+- 429: `core.rate-limited`
+- 500: `core.internal-error`
+
+#### List the people who claim expenses
+
+`GET /organizations/{id}/expenses/claimants` · operationId `listExpenseClaimants`
+
+Returns the people who have approved expenses to be reimbursed, and those already set up (account kind, IBAN), by name: who is owed what, and whether a transfer to them can be made. Requires ACCOUNTING_VIEW or ACCOUNTING_MANAGE. All at once: nextCursor is never present.
+
+Access: requires one of ACCOUNTING_VIEW, ACCOUNTING_MANAGE.
+
+Parameters:
+
+- `id` (path, required): the organization's id (`organization_<uuid>`)
+
+Answer: `200` `{data: ExpenseClaimant[], nextCursor?}`, the whole list: The claimants.
+
+Errors:
+
+- 401: `auth.credential.missing`, `auth.credential.invalid`, `auth.credential.expired`, `auth.credential.revoked`
+- 402: `core.module-required`
+- 403: `auth.email.unconfirmed`, `auth.session.refused`, `auth.api-key.organization-not-allowed`, `auth.right.missing`
+- 404: `core.not-found`
+- 405: `core.method-not-allowed`
+- 406: `core.not-acceptable`
+- 429: `core.rate-limited`
+- 500: `core.internal-error`
+
+#### Get a claimant
+
+`GET /organizations/{id}/expenses/claimants/{userId}` · operationId `getExpenseClaimant`
+
+Returns a member who claims expenses (or any person with expenses to reimburse), with its ETag. Requires ACCOUNTING_VIEW or ACCOUNTING_MANAGE; a person who is none of the organization's is a 404.
+
+Access: requires one of ACCOUNTING_VIEW, ACCOUNTING_MANAGE.
+
+Parameters:
+
+- `id` (path, required): the organization's id (`organization_<uuid>`)
+- `userId` (path, required): The user's id (user_<uuid>)
+
+Answer: `200` `ExpenseClaimant` with an `ETag`: The claimant.
+
+Errors:
+
+- 401: `auth.credential.missing`, `auth.credential.invalid`, `auth.credential.expired`, `auth.credential.revoked`
+- 402: `core.module-required`
+- 403: `auth.email.unconfirmed`, `auth.session.refused`, `auth.api-key.organization-not-allowed`, `auth.right.missing`
+- 404: `core.not-found`
+- 405: `core.method-not-allowed`
+- 406: `core.not-acceptable`
+- 429: `core.rate-limited`
+- 500: `core.internal-error`
+
+#### Set a claimant up
+
+`PATCH /organizations/{id}/expenses/claimants/{userId}` · operationId `updateExpenseClaimant`
+
+Changes the account kind, the IBAN and the BIC of a person's reimbursement transfers (a JSON merge patch). The IBAN is checked (key, SEPA area), normalized, never shown back (only its last four characters) and masked in the audit trail. A patch that changes nothing writes nothing, its ETag stays. Requires ACCOUNTING_MANAGE. With If-Match, refused (412) if the claimant changed since it was read.
+
+Access: requires ACCOUNTING_MANAGE.
+
+Parameters:
+
+- `id` (path, required): the organization's id (`organization_<uuid>`)
+- `userId` (path, required): The user's id (user_<uuid>)
+- `If-Match` (header, optional): the `ETag` you read; 412 if the resource changed since
+
+Body (merge patch (`application/merge-patch+json`: absent = unchanged, null = cleared)):
+
+- `payableKind` (string | null, optional): EMPLOYEE (their expenses are owed on account 421) or PARTNER (455, an associate's current account)
+- `iban` (string | null, optional): The IBAN of their reimbursement transfers: spaces and case are ignored, the key is checked
+- `bic` (string | null, optional): The BIC of their bank, optional
+
+Answer: `200` `ExpenseClaimant` with an `ETag`: The claimant, set up.
+
+Errors:
+
+- 400: `core.bad-request`
+- 401: `auth.credential.missing`, `auth.credential.invalid`, `auth.credential.expired`, `auth.credential.revoked`
+- 402: `core.module-required`, `core.subscription-required`
+- 403: `auth.email.unconfirmed`, `auth.session.refused`, `auth.api-key.organization-not-allowed`, `auth.right.missing`
+- 404: `core.not-found`
+- 405: `core.method-not-allowed`
+- 406: `core.not-acceptable`
+- 412: `core.precondition-failed`
+- 413: `core.payload-too-large`
+- 415: `core.unsupported-media-type`
+- 422: `core.validation-failed`
+- 429: `core.rate-limited`
+- 500: `core.internal-error`
+
+#### Download a person's monthly summary
+
+`GET /organizations/{id}/expenses/claimants/{userId}/summary` · operationId `getExpenseClaimantSummary`
+
+Returns a PDF: what the person advanced in the month (their expenses paid out of their pocket, mileage allowances included), where each one stands, what was reimbursed and what is still due: the page one signs or attaches to the payroll. A member without ACCOUNTING_VIEW or ACCOUNTING_MANAGE reads their own only: another person's is a 404.
+
+Access: requires one of EXPENSES_SUBMIT, ACCOUNTING_VIEW, ACCOUNTING_MANAGE.
+
+Parameters:
+
+- `id` (path, required): the organization's id (`organization_<uuid>`)
+- `userId` (path, required): The user's id (user_<uuid>)
+- `month` (query, string, required): The month, YYYY-MM
+
+Answer: `200`, a file: The month's summary of the person's expenses, as a PDF.
+
+File: with `Accept: application/pdf`, the PDF file (its name in `Content-Disposition`). SDK method `getSummary` (TypeScript), `get_summary` (Python, Rust).
+
+Errors:
+
+- 400: `core.bad-request`
+- 401: `auth.credential.missing`, `auth.credential.invalid`, `auth.credential.expired`, `auth.credential.revoked`
+- 402: `core.module-required`
+- 403: `auth.email.unconfirmed`, `auth.session.refused`, `auth.api-key.organization-not-allowed`, `auth.right.missing`
+- 404: `core.not-found`
+- 405: `core.method-not-allowed`
+- 406: `core.not-acceptable`
+- 422: `core.validation-failed`
+- 429: `core.rate-limited`
+- 500: `core.internal-error`
+
+#### Preview a reimbursement
+
+`POST /organizations/{id}/expenses/reimbursements/preview` · operationId `previewExpenseReimbursements`
+
+Says what reimbursing these expenses would do, exactly as the creation would decide it, and writes nothing: the people to pay (one transfer each, the expenses of each, the total, what stops a transfer: a missing IBAN), the expenses that would be left out and why, the day of the payment and the bank account that pays. Requires ACCOUNTING_MANAGE. Send an Idempotency-Key to retry safely.
+
+Access: requires ACCOUNTING_MANAGE.
+
+Parameters:
+
+- `id` (path, required): the organization's id (`organization_<uuid>`)
+- `Idempotency-Key` (header, optional): a unique string; the same key and body replay the first answer
+
+Body (JSON):
+
+- `expenseIds` (string[], required): The expenses to reimburse (expense_<uuid>), 1 to 500: approved, paid out of the author's pocket, not reimbursed nor paid yet
+- `method` (string | null, optional): TRANSFER (default: the answer carries the pain.001 file to submit to the bank) or RECORDED (a payment made already)
+- `executionDate` (string (date) | null, optional): The day of the payment (YYYY-MM-DD). TRANSFER: a business day, not in the past, within a year (a weekend or a holiday moves to the next business day); RECORDED: not in the future. Today by default
+- `bankAccountId` (string | null, optional): The bank account that pays (bankAccount_<uuid>); by default the only active one, else the oldest
+
+Answer: `200` `ExpenseReimbursementPreview`: What the reimbursement would do.
+
+Errors:
+
+- 400: `core.bad-request`
+- 401: `auth.credential.missing`, `auth.credential.invalid`, `auth.credential.expired`, `auth.credential.revoked`
+- 402: `core.module-required`, `core.subscription-required`
+- 403: `auth.email.unconfirmed`, `auth.session.refused`, `auth.api-key.organization-not-allowed`, `auth.right.missing`
+- 404: `core.not-found`
+- 405: `core.method-not-allowed`
+- 406: `core.not-acceptable`
+- 409: `core.idempotency-key-in-use`
+- 413: `core.payload-too-large`
+- 415: `core.unsupported-media-type`
+- 422: `core.validation-failed`, `core.idempotency-key-reused`
+- 429: `core.rate-limited`
+- 500: `core.internal-error`
+
+#### List the reimbursements
+
+`GET /organizations/{id}/expenses/reimbursements` · operationId `listExpenseReimbursements`
+
+Returns the organization's reimbursements, the latest first (day of payment, then creation), one page at a time. ACCOUNTING_VIEW and ACCOUNTING_MANAGE see all of them; a member holding EXPENSES_SUBMIT alone sees their own.
+
+Access: requires one of EXPENSES_SUBMIT, ACCOUNTING_VIEW, ACCOUNTING_MANAGE.
+
+Parameters:
+
+- `id` (path, required): the organization's id (`organization_<uuid>`)
+- `userId` (query, string, optional): The reimbursements of this person (user_<uuid>); a caller who sees only their own gets nothing for another
+- `cancelled` (query, boolean, optional): true: only the cancelled ones; false: only those still paid; absent: both
+- `paidOnFrom` (query, string (date), optional): Paid on or after this day (YYYY-MM-DD)
+- `paidOnTo` (query, string (date), optional): Paid on or before this day (YYYY-MM-DD)
+- `limit` (query, integer (int32), optional): The page size, 50 by default, 200 at most
+- `cursor` (query, string, optional): The nextCursor of the previous page
+
+Answer: `200` `{data: ExpenseReimbursement[], nextCursor?}`, paginated with `cursor`: A page of reimbursements.
+
+Errors:
+
+- 400: `core.bad-request`
+- 401: `auth.credential.missing`, `auth.credential.invalid`, `auth.credential.expired`, `auth.credential.revoked`
+- 402: `core.module-required`
+- 403: `auth.email.unconfirmed`, `auth.session.refused`, `auth.api-key.organization-not-allowed`, `auth.right.missing`
+- 404: `core.not-found`
+- 405: `core.method-not-allowed`
+- 406: `core.not-acceptable`
+- 422: `core.validation-failed`
+- 429: `core.rate-limited`
+- 500: `core.internal-error`
+
+#### Reimburse expenses
+
+`POST /organizations/{id}/expenses/reimbursements` · operationId `createExpenseReimbursements`
+
+Pays back approved expenses paid out of their authors' pockets, one reimbursement per person, all or nothing and in one transaction: each expense is settled (reimbursementId, paidAt), the entry is booked (the person's account 421 or 455 against the bank, dated the day of the payment) and lettered, and a TRANSFER answers the pain.001 file to submit to the bank (Myle sends no transfer itself). If one expense no longer qualifies the answer is 409 and nothing is written (preview first). Two reimbursements of the same expense at the same time settle it once. The file is only in this answer: a client that lost it retries with the same Idempotency-Key, which answers it again for 24 hours (then cancel and make the reimbursement anew). Requires ACCOUNTING_MANAGE. Send an Idempotency-Key to retry safely.
+
+Access: requires ACCOUNTING_MANAGE.
+
+Parameters:
+
+- `id` (path, required): the organization's id (`organization_<uuid>`)
+- `Idempotency-Key` (header, optional): a unique string; the same key and body replay the first answer
+
+Body (JSON):
+
+- `expenseIds` (string[], required): The expenses to reimburse (expense_<uuid>), 1 to 500: approved, paid out of the author's pocket, not reimbursed nor paid yet
+- `method` (string | null, optional): TRANSFER (default: the answer carries the pain.001 file to submit to the bank) or RECORDED (a payment made already)
+- `executionDate` (string (date) | null, optional): The day of the payment (YYYY-MM-DD). TRANSFER: a business day, not in the past, within a year (a weekend or a holiday moves to the next business day); RECORDED: not in the future. Today by default
+- `bankAccountId` (string | null, optional): The bank account that pays (bankAccount_<uuid>); by default the only active one, else the oldest
+
+Answer: `201` `ExpenseReimbursementSettlement`: The reimbursements made, and the transfer file.
+
+Errors:
+
+- 400: `core.bad-request`
+- 401: `auth.credential.missing`, `auth.credential.invalid`, `auth.credential.expired`, `auth.credential.revoked`
+- 402: `core.module-required`, `core.subscription-required`
+- 403: `auth.email.unconfirmed`, `auth.session.refused`, `auth.api-key.organization-not-allowed`, `auth.right.missing`
+- 404: `core.not-found`
+- 405: `core.method-not-allowed`
+- 406: `core.not-acceptable`
+- 409: `core.idempotency-key-in-use`, `expenses.reimbursement.plan-changed`
+- 413: `core.payload-too-large`
+- 415: `core.unsupported-media-type`
+- 422: `core.validation-failed`, `core.idempotency-key-reused`, `expenses.reimbursement.claimant-account`, `expenses.reimbursement.payer-account`
+- 429: `core.rate-limited`
+- 500: `core.internal-error`
+
+#### Get a reimbursement
+
+`GET /organizations/{id}/expenses/reimbursements/{expenseReimbursementId}` · operationId `getExpenseReimbursement`
+
+Returns a reimbursement the caller can see, with its ETag; another member's (for a caller who sees only their own), unknown or another organization's is a 404.
+
+Access: requires one of EXPENSES_SUBMIT, ACCOUNTING_VIEW, ACCOUNTING_MANAGE.
+
+Parameters:
+
+- `id` (path, required): the organization's id (`organization_<uuid>`)
+- `expenseReimbursementId` (path, required): The expenseReimbursement's id (expenseReimbursement_<uuid>)
+
+Answer: `200` `ExpenseReimbursement` with an `ETag`: The reimbursement.
+
+Errors:
+
+- 401: `auth.credential.missing`, `auth.credential.invalid`, `auth.credential.expired`, `auth.credential.revoked`
+- 402: `core.module-required`
+- 403: `auth.email.unconfirmed`, `auth.session.refused`, `auth.api-key.organization-not-allowed`, `auth.right.missing`
+- 404: `core.not-found`
+- 405: `core.method-not-allowed`
+- 406: `core.not-acceptable`
+- 429: `core.rate-limited`
+- 500: `core.internal-error`
+
+#### Cancel a reimbursement
+
+`POST /organizations/{id}/expenses/reimbursements/{expenseReimbursementId}/cancel` · operationId `cancelExpenseReimbursement`
+
+Cancels a reimbursement the bank statement has not matched: its ledger entry is reversed (nothing is erased), its expenses are owed again and can be reimbursed anew. A cancelled reimbursement answered as it is, writing nothing. Never one a bank debit is matched to (409): undo the match first. Requires ACCOUNTING_MANAGE. With If-Match, refused (412) if the reimbursement changed since it was read. Send an Idempotency-Key to retry safely.
+
+Access: requires ACCOUNTING_MANAGE.
+
+Parameters:
+
+- `id` (path, required): the organization's id (`organization_<uuid>`)
+- `expenseReimbursementId` (path, required): The expenseReimbursement's id (expenseReimbursement_<uuid>)
+- `Idempotency-Key` (header, optional): a unique string; the same key and body replay the first answer
+- `If-Match` (header, optional): the `ETag` you read; 412 if the resource changed since
+
+Answer: `200` `ExpenseReimbursement` with an `ETag`: The reimbursement, cancelled.
+
+Errors:
+
+- 400: `core.bad-request`
+- 401: `auth.credential.missing`, `auth.credential.invalid`, `auth.credential.expired`, `auth.credential.revoked`
+- 402: `core.module-required`, `core.subscription-required`
+- 403: `auth.email.unconfirmed`, `auth.session.refused`, `auth.api-key.organization-not-allowed`, `auth.right.missing`
+- 404: `core.not-found`
+- 405: `core.method-not-allowed`
+- 406: `core.not-acceptable`
+- 409: `core.idempotency-key-in-use`, `expenses.reimbursement.bank-matched`
+- 412: `core.precondition-failed`
+- 422: `core.idempotency-key-reused`
+- 429: `core.rate-limited`
+- 500: `core.internal-error`
+
+### Expenses
+
+The organization's expenses: supplier invoices and receipts, captured by hand or from a document, submitted, approved (booked to the ledger) or refused, with their documents.
+
+#### List the expenses
+
+`GET /organizations/{id}/expenses` · operationId `listExpenses`
+
+Returns the organization's expenses the caller can see, filtered and sorted, one page at a time. A member holding EXPENSES_SUBMIT alone sees the expenses they made; ACCOUNTING_VIEW and ACCOUNTING_MANAGE see all of them. The counters of a screen's chips are this list with status and includeTotal=true.
+
+Access: requires one of EXPENSES_SUBMIT, ACCOUNTING_VIEW, ACCOUNTING_MANAGE.
+
+Parameters:
+
+- `id` (path, required): the organization's id (`organization_<uuid>`)
+- `status` (query, ("DRAFT" | "REVIEW" | "APPROVED" | "REFUSED")[], optional): Expenses of one of these statuses (repeat it for several): DRAFT, REVIEW, APPROVED, REFUSED
+- `q` (query, string, optional): Text searched in the supplier, the invoice number, the motif, the file name, the author's name and the total (accents and case ignored)
+- `supplierName` (query, string, optional): Expenses whose supplier's name contains this (accents and case ignored)
+- `invoiceNumber` (query, string, optional): Expenses whose invoice number contains this
+- `invoiceDateFrom` (query, string (date), optional): Invoices dated on or after this day (YYYY-MM-DD)
+- `invoiceDateTo` (query, string (date), optional): Invoices dated on or before this day (YYYY-MM-DD)
+- `dueDateFrom` (query, string (date), optional): Invoices due on or after this day (YYYY-MM-DD)
+- `dueDateTo` (query, string (date), optional): Invoices due on or before this day (YYYY-MM-DD)
+- `createdAtFrom` (query, string (date), optional): Expenses made on or after this day (YYYY-MM-DD, UTC)
+- `createdAtTo` (query, string (date), optional): Expenses made on or before this day (YYYY-MM-DD, UTC)
+- `createdBy` (query, string, optional): Expenses made by this person or robot (user_<uuid>, robot_<uuid>)
+- `importId` (query, string, optional): The expenses of one import (expenseImport_<uuid>); with sort=createdAt, in the order of the documents sent and of their pages
+- `sort` (query, "-createdAt" | "createdAt" | "-invoiceDate" | "invoiceDate" | "-dueDate" | "dueDate" | "-total" | "total" | "-supplierName" | "supplierName", optional): -createdAt (the default, the newest first), createdAt, invoiceDate, dueDate, total or supplierName; with a leading - for descending. An expense without the value comes last in both directions; ties are broken by the expense's id
+- `limit` (query, integer (int32), optional): The page size, 50 by default, 200 at most
+- `cursor` (query, string, optional): The nextCursor of the previous page
+- `includeTotal` (query, boolean, optional): true: the answer gives totalCount, the number of expenses of the whole list with these filters (one more count on the server); absent or false: it does not
+
+Answer: `200` `{data: Expense[], nextCursor?}`, paginated with `cursor`: A page of expenses.
+
+Errors:
+
+- 400: `core.bad-request`
+- 401: `auth.credential.missing`, `auth.credential.invalid`, `auth.credential.expired`, `auth.credential.revoked`
+- 402: `core.module-required`
+- 403: `auth.email.unconfirmed`, `auth.session.refused`, `auth.api-key.organization-not-allowed`, `auth.right.missing`
+- 404: `core.not-found`
+- 405: `core.method-not-allowed`
+- 406: `core.not-acceptable`
+- 422: `core.validation-failed`
+- 429: `core.rate-limited`
+- 500: `core.internal-error`
+
+#### Create an expense
+
+`POST /organizations/{id}/expenses` · operationId `createExpense`
+
+Records an expense typed by hand (a lost receipt, a purchase without a document), as a DRAFT made of the fields sent, all optional. SIREN, SIRET and VAT number are checked, VAT rates must be French legal rates, the account an account of the organization, the card one of its cards; the euro total of a foreign-currency expense is read from the ECB reference rate of the invoice date unless sent. Submit it with POST …/submit when it is complete. A supplier invoice number captured before for the same supplier is a 409. Send an Idempotency-Key to retry safely.
+
+Access: requires one of EXPENSES_SUBMIT, ACCOUNTING_MANAGE.
+
+Parameters:
+
+- `id` (path, required): the organization's id (`organization_<uuid>`)
+- `Idempotency-Key` (header, optional): a unique string; the same key and body replay the first answer
+
+Body (JSON):
+
+- `supplierName` (string | null, optional): The supplier's name
+- `supplierSiren` (string | null, optional): The supplier's SIREN (9 digits; a SIRET's first nine are taken)
+- `supplierSiret` (string | null, optional): The supplier's SIRET (14 digits)
+- `supplierVatNumber` (string | null, optional): The supplier's intra-EU VAT number (key-checked for a French one)
+- `invoiceNumber` (string | null, optional): The invoice's number
+- `invoiceDate` (string (date) | null, optional): The invoice's date (YYYY-MM-DD)
+- `dueDate` (string (date) | null, optional): The due date (YYYY-MM-DD)
+- `currency` (string | null, optional): The ISO 4217 currency of the amounts, EUR by default; the amounts below must be in it
+- `subtotal` (Money | null, optional): An amount of money: a decimal string and its ISO 4217 currency
+- `total` (Money | null, optional): An amount of money: a decimal string and its ISO 4217 currency
+- `vatLines` (ExpenseVatLineInput[] | null, optional): The VAT by rate; the French legal rates only (20, 10, 5.5, 2.1, 0)
+- `euroTotal` (Money | null, optional): An amount of money: a decimal string and its ISO 4217 currency
+- `accountNumber` (string | null, optional): The chart account (its number) the charge is booked to; it must be an account of the organization
+- `vatDeductible` (boolean | null, optional): Is the VAT reclaimed when it is booked: true by default (an invoice that names the supplier, details the VAT and has a number)
+- `reverseCharge` (boolean | null, optional): Reverse charge: the supplier invoiced no VAT
+- `reverseChargeRate` (string | null, optional): The reverse charge's VAT rate in percent, a legal non-zero rate (20 by default)
+- `paymentMethod` (string | null, optional): CARD, BANK, CASH or PERSONAL
+- `paidAt` (string (date) | null, optional): The day it was paid (YYYY-MM-DD)
+- `bankCardId` (string | null, optional): The company card it was paid with (bankCard_<uuid>), for paymentMethod CARD
+- `description` (string | null, optional): The motif: the business context that backs the deduction, 2000 characters at most
+
+Answer: `201` `Expense` with an `ETag`: The new expense.
+
+Errors:
+
+- 400: `core.bad-request`
+- 401: `auth.credential.missing`, `auth.credential.invalid`, `auth.credential.expired`, `auth.credential.revoked`
+- 402: `core.module-required`, `core.subscription-required`
+- 403: `auth.email.unconfirmed`, `auth.session.refused`, `auth.api-key.organization-not-allowed`, `auth.right.missing`
+- 404: `core.not-found`
+- 405: `core.method-not-allowed`
+- 406: `core.not-acceptable`
+- 409: `core.idempotency-key-in-use`, `expenses.expense.duplicate`
+- 413: `core.payload-too-large`
+- 415: `core.unsupported-media-type`
+- 422: `core.validation-failed`, `core.idempotency-key-reused`
+- 429: `core.rate-limited`
+- 500: `core.internal-error`
+
+#### Make expenses from a document
+
+`POST /organizations/{id}/expenses/import` · operationId `importExpenses`
+
+Sends a supplier invoice or a receipt as multipart/form-data (`file`, and optionally `filename` and `importId`): the document is stored privately, read (the invoice's own data when it is a Factur-X, else its text layer, else OCR for a photo) and a DRAFT made around it, its supplier's learned defaults applied. A PDF that holds several invoices (a marketplace's recap, one per seller) makes one expense per invoice, each with its own pages as its document, all of one import, in the order of the pages; an invoice captured before is not made again and is listed in skippedDuplicates, and when every one was, the answer is 409 expenses.expense.duplicate. Only a PDF or an image (not an SVG), 15 MB at most. Send an Idempotency-Key to retry safely: the same file under the same key makes its expenses once.
+
+Access: requires one of EXPENSES_SUBMIT, ACCOUNTING_MANAGE.
+
+Parameters:
+
+- `id` (path, required): the organization's id (`organization_<uuid>`)
+- `Idempotency-Key` (header, optional): a unique string; the same key and body replay the first answer
+
+Body (a file upload, `multipart/form-data`: the file is one part, the other members are text parts):
+
+- `file` (file, required): The document: a PDF, or an image (a photo or a scan, not an SVG). Its type is checked against its content
+- `filename` (string | null, optional): The name to keep, as the client knows it. A client that percent-escapes the name of a part (React Native) sends the real one here; absent, the part's own file name is used
+- `importId` (string | null, optional): Ties several files into ONE import: an id the client made (expenseImport_<uuid>), sent with each of them; every expense made takes it. Absent, a multi-invoice document makes its own
+
+Answer: `201` `ExpenseImport`: The import: the expenses made and the invoices skipped.
+
+Errors:
+
+- 400: `core.bad-request`
+- 401: `auth.credential.missing`, `auth.credential.invalid`, `auth.credential.expired`, `auth.credential.revoked`
+- 402: `core.module-required`, `core.subscription-required`
+- 403: `auth.email.unconfirmed`, `auth.session.refused`, `auth.api-key.organization-not-allowed`, `auth.right.missing`
+- 404: `core.not-found`
+- 405: `core.method-not-allowed`
+- 406: `core.not-acceptable`
+- 409: `core.idempotency-key-in-use`, `expenses.expense.duplicate`
+- 413: `core.payload-too-large`
+- 415: `core.unsupported-media-type`, `expenses.expense.type-not-allowed`
+- 422: `core.validation-failed`, `core.idempotency-key-reused`
+- 429: `core.rate-limited`
+- 500: `core.internal-error`
+- 502: `core.bad-gateway`
+
+#### List the supplier suggestions of the expense form
+
+`GET /organizations/{id}/expenses/supplier-suggestions` · operationId `listExpenseSupplierSuggestions`
+
+Returns the suppliers a form can suggest: the registry learned from approved expenses merged with every supplier typed on an expense, most used first, at most 50, narrowed by q (accents and case ignored). Visible as the list is: a caller who sees only their own expenses gets the suppliers of those, without defaults nor counts. All at once: nextCursor is never present.
+
+Access: requires one of EXPENSES_SUBMIT, ACCOUNTING_VIEW, ACCOUNTING_MANAGE.
+
+Parameters:
+
+- `id` (path, required): the organization's id (`organization_<uuid>`)
+- `q` (query, string, optional): Text searched in the suppliers' names, SIREN and VAT numbers
+
+Answer: `200` `{data: ExpenseSupplierSuggestion[], nextCursor?}`, the whole list: The suggestions.
+
+Errors:
+
+- 400: `core.bad-request`
+- 401: `auth.credential.missing`, `auth.credential.invalid`, `auth.credential.expired`, `auth.credential.revoked`
+- 402: `core.module-required`
+- 403: `auth.email.unconfirmed`, `auth.session.refused`, `auth.api-key.organization-not-allowed`, `auth.right.missing`
+- 404: `core.not-found`
+- 405: `core.method-not-allowed`
+- 406: `core.not-acceptable`
+- 429: `core.rate-limited`
+- 500: `core.internal-error`
+
+#### Get an expense
+
+`GET /organizations/{id}/expenses/{expenseId}` · operationId `getExpense`
+
+Returns an expense the caller can see; another member's (for a caller who sees only their own), unknown or another organization's is a 404.
+
+Access: requires one of EXPENSES_SUBMIT, ACCOUNTING_VIEW, ACCOUNTING_MANAGE.
+
+Parameters:
+
+- `id` (path, required): the organization's id (`organization_<uuid>`)
+- `expenseId` (path, required): The expense's id (expense_<uuid>)
+
+Answer: `200` `Expense` with an `ETag`: The expense.
+
+Errors:
+
+- 401: `auth.credential.missing`, `auth.credential.invalid`, `auth.credential.expired`, `auth.credential.revoked`
+- 402: `core.module-required`
+- 403: `auth.email.unconfirmed`, `auth.session.refused`, `auth.api-key.organization-not-allowed`, `auth.right.missing`
+- 404: `core.not-found`
+- 405: `core.method-not-allowed`
+- 406: `core.not-acceptable`
+- 429: `core.rate-limited`
+- 500: `core.internal-error`
+
+#### Delete an expense
+
+`DELETE /organizations/{id}/expenses/{expenseId}` · operationId `deleteExpense`
+
+Deletes an expense that was never booked and its stored document, by the member who made it or by one who reviews the accounting: never one that was booked to the ledger at some point (even if it was refused since: its entries cite it) nor one a bank transaction is matched to, which are kept 10 years (409 expenses.expense.retained). With If-Match, refused (412) if the expense changed since it was read.
+
+Access: requires one of EXPENSES_SUBMIT, ACCOUNTING_MANAGE.
+
+Parameters:
+
+- `id` (path, required): the organization's id (`organization_<uuid>`)
+- `expenseId` (path, required): The expense's id (expense_<uuid>)
+- `If-Match` (header, optional): the `ETag` you read; 412 if the resource changed since
+
+Answer: `204`, no body: The expense is deleted.
+
+Errors:
+
+- 400: `core.bad-request`
+- 401: `auth.credential.missing`, `auth.credential.invalid`, `auth.credential.expired`, `auth.credential.revoked`
+- 402: `core.module-required`, `core.subscription-required`
+- 403: `auth.email.unconfirmed`, `auth.session.refused`, `auth.api-key.organization-not-allowed`, `auth.right.missing`
+- 404: `core.not-found`
+- 405: `core.method-not-allowed`
+- 409: `expenses.expense.retained`
+- 412: `core.precondition-failed`
+- 429: `core.rate-limited`
+- 500: `core.internal-error`
+
+#### Correct an expense
+
+`PATCH /organizations/{id}/expenses/{expenseId}` · operationId `updateExpense`
+
+Changes the members sent (a JSON merge patch) of an expense that is not approved, by the member who made it or by one who reviews the accounting (a refused expense is corrected by the latter only). The same checks as the creation. A patch that changes nothing writes nothing, its ETag stays. The status moves through POST …/submit, …/approve and …/refuse. With If-Match, refused (412) if the expense changed since it was read.
+
+Access: requires one of EXPENSES_SUBMIT, ACCOUNTING_MANAGE.
+
+Parameters:
+
+- `id` (path, required): the organization's id (`organization_<uuid>`)
+- `expenseId` (path, required): The expense's id (expense_<uuid>)
+- `If-Match` (header, optional): the `ETag` you read; 412 if the resource changed since
+
+Body (merge patch (`application/merge-patch+json`: absent = unchanged, null = cleared)):
+
+- `supplierName` (string | null, optional): The supplier's name
+- `supplierSiren` (string | null, optional): The supplier's SIREN (9 digits; a SIRET's first nine are taken)
+- `supplierSiret` (string | null, optional): The supplier's SIRET (14 digits)
+- `supplierVatNumber` (string | null, optional): The supplier's intra-EU VAT number
+- `invoiceNumber` (string | null, optional): The invoice's number
+- `invoiceDate` (string (date) | null, optional): The invoice's date (YYYY-MM-DD)
+- `dueDate` (string (date) | null, optional): The due date (YYYY-MM-DD)
+- `currency` (string | null, optional): The ISO 4217 currency of the amounts; changing it changes the euro total too
+- `subtotal` (Money | null, optional): An amount of money: a decimal string and its ISO 4217 currency
+- `total` (Money | null, optional): An amount of money: a decimal string and its ISO 4217 currency
+- `vatLines` (ExpenseVatLineInput[] | null, optional): The VAT by rate, all of them; null for none
+- `euroTotal` (Money | null, optional): An amount of money: a decimal string and its ISO 4217 currency
+- `accountNumber` (string | null, optional): The chart account (its number) the charge is booked to
+- `vatDeductible` (boolean | null, optional): Is the VAT reclaimed when it is booked
+- `reverseCharge` (boolean | null, optional): Reverse charge: the supplier invoiced no VAT
+- `reverseChargeRate` (string | null, optional): The reverse charge's VAT rate in percent; null goes back to 20
+- `paymentMethod` (string | null, optional): CARD, BANK, CASH or PERSONAL; anything but CARD clears the card
+- `paidAt` (string (date) | null, optional): The day it was paid (YYYY-MM-DD)
+- `bankCardId` (string | null, optional): The company card (bankCard_<uuid>), for paymentMethod CARD
+- `description` (string | null, optional): The motif, 2000 characters at most
+
+Answer: `200` `Expense` with an `ETag`: The expense, corrected.
+
+Errors:
+
+- 400: `core.bad-request`
+- 401: `auth.credential.missing`, `auth.credential.invalid`, `auth.credential.expired`, `auth.credential.revoked`
+- 402: `core.module-required`, `core.subscription-required`
+- 403: `auth.email.unconfirmed`, `auth.session.refused`, `auth.api-key.organization-not-allowed`, `auth.right.missing`
+- 404: `core.not-found`
+- 405: `core.method-not-allowed`
+- 406: `core.not-acceptable`
+- 409: `expenses.expense.already-booked`, `expenses.expense.refused`, `expenses.expense.changed`, `expenses.expense.duplicate`
+- 412: `core.precondition-failed`
+- 413: `core.payload-too-large`
+- 415: `core.unsupported-media-type`
+- 422: `core.validation-failed`
+- 429: `core.rate-limited`
+- 500: `core.internal-error`
+
+#### Get an expense's neighbors in the list
+
+`GET /organizations/{id}/expenses/{expenseId}/neighbors` · operationId `getExpenseNeighbors`
+
+Returns the expenses right before and right after this one in the list read with the same filters and sort (the list's query parameters, without limit, cursor and includeTotal): next is the first expense of the page that follows a page ending on this one, previous the one before it in that order. Each is null at an end of the list, and both are null when the filters leave the expense out of it. The expense must be one the caller can see (404 otherwise).
+
+Access: requires one of EXPENSES_SUBMIT, ACCOUNTING_VIEW, ACCOUNTING_MANAGE.
+
+Parameters:
+
+- `id` (path, required): the organization's id (`organization_<uuid>`)
+- `expenseId` (path, required): The expense's id (expense_<uuid>)
+- `status` (query, ("DRAFT" | "REVIEW" | "APPROVED" | "REFUSED")[], optional): Expenses of one of these statuses (repeat it for several): DRAFT, REVIEW, APPROVED, REFUSED
+- `q` (query, string, optional): Text searched in the supplier, the invoice number, the motif, the file name, the author's name and the total (accents and case ignored)
+- `supplierName` (query, string, optional): Expenses whose supplier's name contains this (accents and case ignored)
+- `invoiceNumber` (query, string, optional): Expenses whose invoice number contains this
+- `invoiceDateFrom` (query, string (date), optional): Invoices dated on or after this day (YYYY-MM-DD)
+- `invoiceDateTo` (query, string (date), optional): Invoices dated on or before this day (YYYY-MM-DD)
+- `dueDateFrom` (query, string (date), optional): Invoices due on or after this day (YYYY-MM-DD)
+- `dueDateTo` (query, string (date), optional): Invoices due on or before this day (YYYY-MM-DD)
+- `createdAtFrom` (query, string (date), optional): Expenses made on or after this day (YYYY-MM-DD, UTC)
+- `createdAtTo` (query, string (date), optional): Expenses made on or before this day (YYYY-MM-DD, UTC)
+- `createdBy` (query, string, optional): Expenses made by this person or robot (user_<uuid>, robot_<uuid>)
+- `importId` (query, string, optional): The expenses of one import (expenseImport_<uuid>); with sort=createdAt, in the order of the documents sent and of their pages
+- `sort` (query, "-createdAt" | "createdAt" | "-invoiceDate" | "invoiceDate" | "-dueDate" | "dueDate" | "-total" | "total" | "-supplierName" | "supplierName", optional): -createdAt (the default, the newest first), createdAt, invoiceDate, dueDate, total or supplierName; with a leading - for descending. An expense without the value comes last in both directions; ties are broken by the expense's id
+
+Answer: `200` `ExpenseNeighbors`: The expense's neighbors.
+
+Errors:
+
+- 400: `core.bad-request`
+- 401: `auth.credential.missing`, `auth.credential.invalid`, `auth.credential.expired`, `auth.credential.revoked`
+- 402: `core.module-required`
+- 403: `auth.email.unconfirmed`, `auth.session.refused`, `auth.api-key.organization-not-allowed`, `auth.right.missing`
+- 404: `core.not-found`
+- 405: `core.method-not-allowed`
+- 406: `core.not-acceptable`
+- 422: `core.validation-failed`
+- 429: `core.rate-limited`
+- 500: `core.internal-error`
+
+#### Submit an expense for review
+
+`POST /organizations/{id}/expenses/{expenseId}/submit` · operationId `submitExpense`
+
+Moves a DRAFT to REVIEW, for the validators: the amounts are checked first (the subtotal plus the VAT lines must give the total, a rounding of two cents accepted: 422 expenses.expense.amount-mismatch). A member who reviews the accounting also reopens a REFUSED expense this way (its refusal reason is cleared); the author of a refused one cannot (409). Submitting what is in REVIEW already writes nothing. With If-Match, refused (412) if the expense changed since it was read. Send an Idempotency-Key to retry safely.
+
+Access: requires one of EXPENSES_SUBMIT, ACCOUNTING_MANAGE.
+
+Parameters:
+
+- `id` (path, required): the organization's id (`organization_<uuid>`)
+- `expenseId` (path, required): The expense's id (expense_<uuid>)
+- `Idempotency-Key` (header, optional): a unique string; the same key and body replay the first answer
+- `If-Match` (header, optional): the `ETag` you read; 412 if the resource changed since
+
+Answer: `200` `Expense` with an `ETag`: The expense, in review.
+
+Errors:
+
+- 400: `core.bad-request`
+- 401: `auth.credential.missing`, `auth.credential.invalid`, `auth.credential.expired`, `auth.credential.revoked`
+- 402: `core.module-required`, `core.subscription-required`
+- 403: `auth.email.unconfirmed`, `auth.session.refused`, `auth.api-key.organization-not-allowed`, `auth.right.missing`
+- 404: `core.not-found`
+- 405: `core.method-not-allowed`
+- 406: `core.not-acceptable`
+- 409: `core.idempotency-key-in-use`, `expenses.expense.already-booked`, `expenses.expense.refused`, `expenses.expense.changed`
+- 412: `core.precondition-failed`
+- 422: `core.idempotency-key-reused`, `expenses.expense.amount-mismatch`
+- 429: `core.rate-limited`
+- 500: `core.internal-error`
+
+#### Approve an expense: book it to the ledger
+
+`POST /organizations/{id}/expenses/{expenseId}/approve` · operationId `approveExpense`
+
+Books the expense to the purchases journal (the charge, the deductible VAT per rate, the supplier's or the employee's account), then marks it APPROVED, in one transaction: the supplier's defaults are learned, its file is found or made, and the payment leg of a bank transaction matched to it before is booked and lettered. Two approvals at the same time book once (the second is 409 expenses.expense.already-booked). Refused when it cannot be booked as it stands (a total missing, amounts that do not add up, VAT lines under a reverse charge, a deduction that lacks its justification, the same invoice already received as an e-invoice unless force is true). Requires ACCOUNTING_MANAGE. With If-Match, refused (412) if the expense changed since it was read. Send an Idempotency-Key to retry safely.
+
+Access: requires ACCOUNTING_MANAGE.
+
+Parameters:
+
+- `id` (path, required): the organization's id (`organization_<uuid>`)
+- `expenseId` (path, required): The expense's id (expense_<uuid>)
+- `Idempotency-Key` (header, optional): a unique string; the same key and body replay the first answer
+- `If-Match` (header, optional): the `ETag` you read; 412 if the resource changed since
+
+Body (JSON):
+
+- `force` (boolean | null, optional): true: book it although the same supplier invoice was already received as an e-invoice (the VAT is then deducted once, by this expense: cancel the e-invoice's)
+
+Answer: `200` `Expense` with an `ETag`: The expense, approved, with journalEntryId.
+
+Errors:
+
+- 400: `core.bad-request`
+- 401: `auth.credential.missing`, `auth.credential.invalid`, `auth.credential.expired`, `auth.credential.revoked`
+- 402: `core.module-required`, `core.subscription-required`
+- 403: `auth.email.unconfirmed`, `auth.session.refused`, `auth.api-key.organization-not-allowed`, `auth.right.missing`
+- 404: `core.not-found`
+- 405: `core.method-not-allowed`
+- 406: `core.not-acceptable`
+- 409: `core.idempotency-key-in-use`, `expenses.expense.already-booked`, `expenses.expense.refused`, `expenses.expense.duplicate-einvoice`
+- 412: `core.precondition-failed`
+- 413: `core.payload-too-large`
+- 415: `core.unsupported-media-type`
+- 422: `core.validation-failed`, `core.idempotency-key-reused`, `expenses.expense.missing-total`, `expenses.expense.missing-euro-total`, `expenses.expense.reverse-charge-with-vat`, `expenses.expense.amount-mismatch`, `expenses.expense.vat-justification-missing`, `expenses.expense.not-bookable`
+- 429: `core.rate-limited`
+- 500: `core.internal-error`
+
+#### Refuse an expense
+
+`POST /organizations/{id}/expenses/{expenseId}/refuse` · operationId `refuseExpense`
+
+Marks the expense REFUSED, with the reason its author reads back. An approved expense is reversed in the ledger (an entry that cancels the booking: nothing is erased) in the same transaction. Refusing a refused expense answers it as it is and writes nothing. Not an expense that was reimbursed (409): cancel the reimbursement first. Requires ACCOUNTING_MANAGE. With If-Match, refused (412) if the expense changed since it was read. Send an Idempotency-Key to retry safely.
+
+Access: requires ACCOUNTING_MANAGE.
+
+Parameters:
+
+- `id` (path, required): the organization's id (`organization_<uuid>`)
+- `expenseId` (path, required): The expense's id (expense_<uuid>)
+- `Idempotency-Key` (header, optional): a unique string; the same key and body replay the first answer
+- `If-Match` (header, optional): the `ETag` you read; 412 if the resource changed since
+
+Body (JSON):
+
+- `reason` (string | null, optional): Why: the only thing its author gets back, 2000 characters at most
+
+Answer: `200` `Expense` with an `ETag`: The expense, refused.
+
+Errors:
+
+- 400: `core.bad-request`
+- 401: `auth.credential.missing`, `auth.credential.invalid`, `auth.credential.expired`, `auth.credential.revoked`
+- 402: `core.module-required`, `core.subscription-required`
+- 403: `auth.email.unconfirmed`, `auth.session.refused`, `auth.api-key.organization-not-allowed`, `auth.right.missing`
+- 404: `core.not-found`
+- 405: `core.method-not-allowed`
+- 406: `core.not-acceptable`
+- 409: `core.idempotency-key-in-use`, `expenses.expense.reimbursed`
+- 412: `core.precondition-failed`
+- 413: `core.payload-too-large`
+- 415: `core.unsupported-media-type`
+- 422: `core.validation-failed`, `core.idempotency-key-reused`
+- 429: `core.rate-limited`
+- 500: `core.internal-error`
+
+#### Read an expense's document again
+
+`POST /organizations/{id}/expenses/{expenseId}/reextract` · operationId `reextractExpense`
+
+Runs the extraction chain again on the stored document (the invoice's own data, its text layer, OCR for a photo) and rewrites the fields it reads, the euro total of a foreign-currency expense included: what was typed since is overwritten. Not an approved expense (409). A photo the analysis could not read leaves extraction.status FAILED. Requires ACCOUNTING_MANAGE. Send an Idempotency-Key to retry safely.
+
+Access: requires ACCOUNTING_MANAGE.
+
+Parameters:
+
+- `id` (path, required): the organization's id (`organization_<uuid>`)
+- `expenseId` (path, required): The expense's id (expense_<uuid>)
+- `Idempotency-Key` (header, optional): a unique string; the same key and body replay the first answer
+
+Answer: `200` `Expense` with an `ETag`: The expense, read again.
+
+Errors:
+
+- 400: `core.bad-request`
+- 401: `auth.credential.missing`, `auth.credential.invalid`, `auth.credential.expired`, `auth.credential.revoked`
+- 402: `core.module-required`, `core.subscription-required`
+- 403: `auth.email.unconfirmed`, `auth.session.refused`, `auth.api-key.organization-not-allowed`, `auth.right.missing`
+- 404: `core.not-found`, `expenses.expense.no-document`
+- 405: `core.method-not-allowed`
+- 406: `core.not-acceptable`
+- 409: `core.idempotency-key-in-use`, `expenses.expense.already-booked`, `expenses.expense.changed`
+- 422: `core.idempotency-key-reused`
+- 429: `core.rate-limited`
+- 500: `core.internal-error`
+- 502: `core.bad-gateway`
+
+#### Download an expense's document
+
+`GET /organizations/{id}/expenses/{expenseId}/document` · operationId `getExpenseDocument`
+
+Returns the stored document (a PDF, a photo or a scan) of an expense the caller can see. The bucket is private: the bytes only leave through this operation, with the headers that keep them safe (a type that could run in a browser is served as application/octet-stream, always nosniff, a sandbox, the file name sanitized). With width, an image is served as a JPEG at most that wide (clamped to 64..2048 pixels), for a thumbnail. 404 expenses.expense.no-document for an expense typed by hand.
+
+Access: requires one of EXPENSES_SUBMIT, ACCOUNTING_VIEW, ACCOUNTING_MANAGE.
+
+Parameters:
+
+- `id` (path, required): the organization's id (`organization_<uuid>`)
+- `expenseId` (path, required): The expense's id (expense_<uuid>)
+- `width` (query, integer (int32), optional): An image only: serve a JPEG at most this wide, in pixels
+
+Answer: `200`, a file: The document's bytes, as stored: the Content-Type header says what they are.
+
+File: with `Accept: application/octet-stream`, the FILE file (its name in `Content-Disposition`). SDK method `getDocument` (TypeScript), `get_document` (Python, Rust).
+
+Errors:
+
+- 400: `core.bad-request`
+- 401: `auth.credential.missing`, `auth.credential.invalid`, `auth.credential.expired`, `auth.credential.revoked`
+- 402: `core.module-required`
+- 403: `auth.email.unconfirmed`, `auth.session.refused`, `auth.api-key.organization-not-allowed`, `auth.right.missing`
+- 404: `core.not-found`, `expenses.expense.no-document`
+- 405: `core.method-not-allowed`
+- 406: `core.not-acceptable`
+- 429: `core.rate-limited`
+- 500: `core.internal-error`
+- 502: `core.bad-gateway`
+
+#### Rotate the photo of a receipt
+
+`POST /organizations/{id}/expenses/{expenseId}/document/rotate` · operationId `rotateExpenseDocument`
+
+Rotates the photo (a JPEG, PNG or WebP image) of an expense clockwise by 1 to 3 quarter turns: the rewritten image replaces the original under a new version (document.version changes), the old file is deleted. By the member who made the expense or one who reviews the accounting; never on an accounting piece: an approved expense, one that was booked at some point or matched to a bank transaction keeps its receipt as it was received (409 expenses.expense.retained). With If-Match, refused (412) if the expense changed since it was read. Send an Idempotency-Key to retry safely.
+
+Access: requires one of EXPENSES_SUBMIT, ACCOUNTING_MANAGE.
+
+Parameters:
+
+- `id` (path, required): the organization's id (`organization_<uuid>`)
+- `expenseId` (path, required): The expense's id (expense_<uuid>)
+- `Idempotency-Key` (header, optional): a unique string; the same key and body replay the first answer
+
+Body (JSON):
+
+- `quarterTurns` (integer (int32), required): How many quarter turns clockwise: 1 (90°), 2 (180°) or 3 (270°)
+
+Answer: `200` `Expense` with an `ETag`: The expense, its document rotated.
+
+Errors:
+
+- 400: `core.bad-request`
+- 401: `auth.credential.missing`, `auth.credential.invalid`, `auth.credential.expired`, `auth.credential.revoked`
+- 402: `core.module-required`, `core.subscription-required`
+- 403: `auth.email.unconfirmed`, `auth.session.refused`, `auth.api-key.organization-not-allowed`, `auth.right.missing`
+- 404: `core.not-found`, `expenses.expense.no-document`
+- 405: `core.method-not-allowed`
+- 406: `core.not-acceptable`
+- 409: `core.idempotency-key-in-use`, `expenses.expense.retained`, `expenses.expense.refused`, `expenses.expense.shared-demo-asset`, `expenses.expense.changed`
+- 413: `core.payload-too-large`, `expenses.expense.image-too-large`
+- 415: `core.unsupported-media-type`, `expenses.expense.not-rotatable`
+- 422: `core.validation-failed`, `core.idempotency-key-reused`
+- 429: `core.rate-limited`
+- 500: `core.internal-error`
+- 502: `core.bad-gateway`
+- 503: `core.unavailable`
+
+### Mileage
+
+The mileage allowances (indemnités kilométriques): a person's vehicles and business trips, the yearly scale applied to them, the month's claim and the year-end regularization, which end as expenses.
+
+#### List the vehicles
+
+`GET /organizations/{id}/mileage/vehicles` · operationId `listMileageVehicles`
+
+Returns a person's vehicles, the active ones first: the caller's by default, another person's with userId for ACCOUNTING_VIEW or ACCOUNTING_MANAGE (without them the list is empty). All at once: nextCursor is never present.
+
+Access: requires one of EXPENSES_SUBMIT, ACCOUNTING_VIEW, ACCOUNTING_MANAGE.
+
+Parameters:
+
+- `id` (path, required): the organization's id (`organization_<uuid>`)
+- `userId` (query, string, optional): Whose (user_<uuid>); the caller by default. Another person's needs ACCOUNTING_VIEW or ACCOUNTING_MANAGE: without them the answer is empty, never someone else's
+
+Answer: `200` `{data: MileageVehicle[], nextCursor?}`, the whole list: The vehicles.
+
+Errors:
+
+- 400: `core.bad-request`
+- 401: `auth.credential.missing`, `auth.credential.invalid`, `auth.credential.expired`, `auth.credential.revoked`
+- 402: `core.module-required`
+- 403: `auth.email.unconfirmed`, `auth.session.refused`, `auth.api-key.organization-not-allowed`, `auth.right.missing`
+- 404: `core.not-found`
+- 405: `core.method-not-allowed`
+- 406: `core.not-acceptable`
+- 422: `core.validation-failed`
+- 429: `core.rate-limited`
+- 500: `core.internal-error`
+
+#### Register a vehicle
+
+`POST /organizations/{id}/mileage/vehicles` · operationId `createMileageVehicle`
+
+Registers a vehicle for the caller, or for another member with ACCOUNTING_MANAGE (userId). Its fiscal power decides the scale its trips are paid at. Send an Idempotency-Key to retry safely.
+
+Access: requires one of EXPENSES_SUBMIT, ACCOUNTING_MANAGE.
+
+Parameters:
+
+- `id` (path, required): the organization's id (`organization_<uuid>`)
+- `Idempotency-Key` (header, optional): a unique string; the same key and body replay the first answer
+
+Body (JSON):
+
+- `name` (string, required): Its name, 200 characters at most
+- `fiscalPower` (integer (int32), required): Its fiscal power in CV, 1 to 99
+- `electric` (boolean | null, optional): A 100 % electric vehicle: false by default
+- `userId` (string | null, optional): Whose vehicle (user_<uuid>); the caller by default. Another person's needs ACCOUNTING_MANAGE
+
+Answer: `201` `MileageVehicle` with an `ETag`: The new vehicle.
+
+Errors:
+
+- 400: `core.bad-request`
+- 401: `auth.credential.missing`, `auth.credential.invalid`, `auth.credential.expired`, `auth.credential.revoked`
+- 402: `core.module-required`, `core.subscription-required`
+- 403: `auth.email.unconfirmed`, `auth.session.refused`, `auth.api-key.organization-not-allowed`, `auth.right.missing`
+- 404: `core.not-found`
+- 405: `core.method-not-allowed`
+- 406: `core.not-acceptable`
+- 409: `core.idempotency-key-in-use`
+- 413: `core.payload-too-large`
+- 415: `core.unsupported-media-type`
+- 422: `core.validation-failed`, `core.idempotency-key-reused`
+- 429: `core.rate-limited`
+- 500: `core.internal-error`
+
+#### Get a vehicle
+
+`GET /organizations/{id}/mileage/vehicles/{mileageVehicleId}` · operationId `getMileageVehicle`
+
+Returns a vehicle the caller can see (their own, or anyone's with ACCOUNTING_VIEW or ACCOUNTING_MANAGE), with its ETag; another person's, unknown or another organization's is a 404.
+
+Access: requires one of EXPENSES_SUBMIT, ACCOUNTING_VIEW, ACCOUNTING_MANAGE.
+
+Parameters:
+
+- `id` (path, required): the organization's id (`organization_<uuid>`)
+- `mileageVehicleId` (path, required): The mileageVehicle's id (mileageVehicle_<uuid>)
+
+Answer: `200` `MileageVehicle` with an `ETag`: The vehicle.
+
+Errors:
+
+- 401: `auth.credential.missing`, `auth.credential.invalid`, `auth.credential.expired`, `auth.credential.revoked`
+- 402: `core.module-required`
+- 403: `auth.email.unconfirmed`, `auth.session.refused`, `auth.api-key.organization-not-allowed`, `auth.right.missing`
+- 404: `core.not-found`
+- 405: `core.method-not-allowed`
+- 406: `core.not-acceptable`
+- 429: `core.rate-limited`
+- 500: `core.internal-error`
+
+#### Change a vehicle
+
+`PATCH /organizations/{id}/mileage/vehicles/{mileageVehicleId}` · operationId `updateMileageVehicle`
+
+Changes the members sent (a JSON merge patch) of the caller's vehicle, or anyone's with ACCOUNTING_MANAGE. archived true archives it, false brings it back. A patch that changes nothing writes nothing, its ETag stays. Trips already claimed keep their allowance as it was claimed: a changed fiscal power shows in the next regularization. With If-Match, refused (412) if the vehicle changed since it was read.
+
+Access: requires one of EXPENSES_SUBMIT, ACCOUNTING_MANAGE.
+
+Parameters:
+
+- `id` (path, required): the organization's id (`organization_<uuid>`)
+- `mileageVehicleId` (path, required): The mileageVehicle's id (mileageVehicle_<uuid>)
+- `If-Match` (header, optional): the `ETag` you read; 412 if the resource changed since
+
+Body (merge patch (`application/merge-patch+json`: absent = unchanged, null = cleared)):
+
+- `name` (string | null, optional): Its name, 200 characters at most
+- `fiscalPower` (integer (int32) | null, optional): Its fiscal power in CV, 1 to 99
+- `electric` (boolean | null, optional): A 100 % electric vehicle
+- `archived` (boolean | null, optional): true archives it (it takes no new trip), false brings it back
+
+Answer: `200` `MileageVehicle` with an `ETag`: The vehicle, changed.
+
+Errors:
+
+- 400: `core.bad-request`
+- 401: `auth.credential.missing`, `auth.credential.invalid`, `auth.credential.expired`, `auth.credential.revoked`
+- 402: `core.module-required`, `core.subscription-required`
+- 403: `auth.email.unconfirmed`, `auth.session.refused`, `auth.api-key.organization-not-allowed`, `auth.right.missing`
+- 404: `core.not-found`
+- 405: `core.method-not-allowed`
+- 406: `core.not-acceptable`
+- 412: `core.precondition-failed`
+- 413: `core.payload-too-large`
+- 415: `core.unsupported-media-type`
+- 422: `core.validation-failed`
+- 429: `core.rate-limited`
+- 500: `core.internal-error`
+
+#### List the trips
+
+`GET /organizations/{id}/mileage/trips` · operationId `listMileageTrips`
+
+Returns a person's trips of a year or of one month of it, by date: the caller's by default, another person's with userId for ACCOUNTING_VIEW or ACCOUNTING_MANAGE (without them the list is empty). All at once: nextCursor is never present.
+
+Access: requires one of EXPENSES_SUBMIT, ACCOUNTING_VIEW, ACCOUNTING_MANAGE.
+
+Parameters:
+
+- `id` (path, required): the organization's id (`organization_<uuid>`)
+- `year` (query, integer (int32), optional): The year; the current one by default
+- `month` (query, integer (int32), optional): A month of the year (1 to 12); absent: the whole year
+- `userId` (query, string, optional): Whose (user_<uuid>); the caller by default. Another person's needs ACCOUNTING_VIEW or ACCOUNTING_MANAGE: without them the answer is empty, never someone else's
+
+Answer: `200` `{data: MileageTrip[], nextCursor?}`, the whole list: The trips.
+
+Errors:
+
+- 400: `core.bad-request`
+- 401: `auth.credential.missing`, `auth.credential.invalid`, `auth.credential.expired`, `auth.credential.revoked`
+- 402: `core.module-required`
+- 403: `auth.email.unconfirmed`, `auth.session.refused`, `auth.api-key.organization-not-allowed`, `auth.right.missing`
+- 404: `core.not-found`
+- 405: `core.method-not-allowed`
+- 406: `core.not-acceptable`
+- 422: `core.validation-failed`
+- 429: `core.rate-limited`
+- 500: `core.internal-error`
+
+#### Record a trip
+
+`POST /organizations/{id}/mileage/trips` · operationId `createMileageTrip`
+
+Records a business trip of the person of the vehicle: the caller's own, or anyone's with ACCOUNTING_MANAGE. The places and the business reason are required, the distance (one way) is above 0 and under 10 000 km, the day is not in the future, the vehicle is not archived. Send an Idempotency-Key to retry safely.
+
+Access: requires one of EXPENSES_SUBMIT, ACCOUNTING_MANAGE.
+
+Parameters:
+
+- `id` (path, required): the organization's id (`organization_<uuid>`)
+- `Idempotency-Key` (header, optional): a unique string; the same key and body replay the first answer
+
+Body (JSON):
+
+- `vehicleId` (string, required): The vehicle (mileageVehicle_<uuid>): the caller's own, or anyone's for ACCOUNTING_MANAGE; not archived
+- `date` (string (date) | null, optional): The day (YYYY-MM-DD), not in the future; today by default
+- `origin` (string, required): Where it started
+- `destination` (string, required): Where it ended
+- `distanceKm` (string, required): The distance one way, in km: a decimal string, above 0 and under 10 000 (one decimal is kept)
+- `roundTrip` (boolean | null, optional): Was the way back driven too: false by default
+- `purpose` (string, required): The business reason: required, it backs the deduction
+
+Answer: `201` `MileageTrip` with an `ETag`: The new trip.
+
+Errors:
+
+- 400: `core.bad-request`
+- 401: `auth.credential.missing`, `auth.credential.invalid`, `auth.credential.expired`, `auth.credential.revoked`
+- 402: `core.module-required`, `core.subscription-required`
+- 403: `auth.email.unconfirmed`, `auth.session.refused`, `auth.api-key.organization-not-allowed`, `auth.right.missing`
+- 404: `core.not-found`
+- 405: `core.method-not-allowed`
+- 406: `core.not-acceptable`
+- 409: `core.idempotency-key-in-use`
+- 413: `core.payload-too-large`
+- 415: `core.unsupported-media-type`
+- 422: `core.validation-failed`, `core.idempotency-key-reused`
+- 429: `core.rate-limited`
+- 500: `core.internal-error`
+
+#### Get a trip
+
+`GET /organizations/{id}/mileage/trips/{mileageTripId}` · operationId `getMileageTrip`
+
+Returns a trip the caller can see (their own, or anyone's with ACCOUNTING_VIEW or ACCOUNTING_MANAGE), with its ETag; another person's, unknown or another organization's is a 404.
+
+Access: requires one of EXPENSES_SUBMIT, ACCOUNTING_VIEW, ACCOUNTING_MANAGE.
+
+Parameters:
+
+- `id` (path, required): the organization's id (`organization_<uuid>`)
+- `mileageTripId` (path, required): The mileageTrip's id (mileageTrip_<uuid>)
+
+Answer: `200` `MileageTrip` with an `ETag`: The trip.
+
+Errors:
+
+- 401: `auth.credential.missing`, `auth.credential.invalid`, `auth.credential.expired`, `auth.credential.revoked`
+- 402: `core.module-required`
+- 403: `auth.email.unconfirmed`, `auth.session.refused`, `auth.api-key.organization-not-allowed`, `auth.right.missing`
+- 404: `core.not-found`
+- 405: `core.method-not-allowed`
+- 406: `core.not-acceptable`
+- 429: `core.rate-limited`
+- 500: `core.internal-error`
+
+#### Delete a trip
+
+`DELETE /organizations/{id}/mileage/trips/{mileageTripId}` · operationId `deleteMileageTrip`
+
+Deletes a trip no claim holds (409 expenses.mileage.trip-claimed otherwise). With If-Match, refused (412) if the trip changed since it was read.
+
+Access: requires one of EXPENSES_SUBMIT, ACCOUNTING_MANAGE.
+
+Parameters:
+
+- `id` (path, required): the organization's id (`organization_<uuid>`)
+- `mileageTripId` (path, required): The mileageTrip's id (mileageTrip_<uuid>)
+- `If-Match` (header, optional): the `ETag` you read; 412 if the resource changed since
+
+Answer: `204`, no body: The trip is deleted.
+
+Errors:
+
+- 400: `core.bad-request`
+- 401: `auth.credential.missing`, `auth.credential.invalid`, `auth.credential.expired`, `auth.credential.revoked`
+- 402: `core.module-required`, `core.subscription-required`
+- 403: `auth.email.unconfirmed`, `auth.session.refused`, `auth.api-key.organization-not-allowed`, `auth.right.missing`
+- 404: `core.not-found`
+- 405: `core.method-not-allowed`
+- 409: `expenses.mileage.trip-claimed`, `expenses.mileage.changed`
+- 412: `core.precondition-failed`
+- 429: `core.rate-limited`
+- 500: `core.internal-error`
+
+#### Correct a trip
+
+`PATCH /organizations/{id}/mileage/trips/{mileageTripId}` · operationId `updateMileageTrip`
+
+Changes the members sent (a JSON merge patch) of a trip no claim holds (409 expenses.mileage.trip-claimed: refuse or delete the claim first), with the same checks as the creation. A patch that changes nothing writes nothing, its ETag stays. With If-Match, refused (412) if the trip changed since it was read.
+
+Access: requires one of EXPENSES_SUBMIT, ACCOUNTING_MANAGE.
+
+Parameters:
+
+- `id` (path, required): the organization's id (`organization_<uuid>`)
+- `mileageTripId` (path, required): The mileageTrip's id (mileageTrip_<uuid>)
+- `If-Match` (header, optional): the `ETag` you read; 412 if the resource changed since
+
+Body (merge patch (`application/merge-patch+json`: absent = unchanged, null = cleared)):
+
+- `vehicleId` (string | null, optional): The vehicle (mileageVehicle_<uuid>): one of the same person's, not archived
+- `date` (string (date) | null, optional): The day (YYYY-MM-DD), not in the future
+- `origin` (string | null, optional): Where it started
+- `destination` (string | null, optional): Where it ended
+- `distanceKm` (string | null, optional): The distance one way, in km: a decimal string, above 0 and under 10 000
+- `roundTrip` (boolean | null, optional): Was the way back driven too
+- `purpose` (string | null, optional): The business reason
+
+Answer: `200` `MileageTrip` with an `ETag`: The trip, corrected.
+
+Errors:
+
+- 400: `core.bad-request`
+- 401: `auth.credential.missing`, `auth.credential.invalid`, `auth.credential.expired`, `auth.credential.revoked`
+- 402: `core.module-required`, `core.subscription-required`
+- 403: `auth.email.unconfirmed`, `auth.session.refused`, `auth.api-key.organization-not-allowed`, `auth.right.missing`
+- 404: `core.not-found`
+- 405: `core.method-not-allowed`
+- 406: `core.not-acceptable`
+- 409: `expenses.mileage.trip-claimed`, `expenses.mileage.changed`
+- 412: `core.precondition-failed`
+- 413: `core.payload-too-large`
+- 415: `core.unsupported-media-type`
+- 422: `core.validation-failed`
+- 429: `core.rate-limited`
+- 500: `core.internal-error`
+
+#### Get a person's year of allowances
+
+`GET /organizations/{id}/mileage/summary` · operationId `getMileageSummary`
+
+Computes a person's year: the scale applied (the official one of the year, or the last known while it is awaited: provisional), per vehicle the km, the allowance due at the cumulated distance (the band is read on the year's total, never a trip's or a month's), what was claimed and what remains, per month. The caller's by default; another person's with userId needs ACCOUNTING_VIEW or ACCOUNTING_MANAGE (404 otherwise).
+
+Access: requires one of EXPENSES_SUBMIT, ACCOUNTING_VIEW, ACCOUNTING_MANAGE.
+
+Parameters:
+
+- `id` (path, required): the organization's id (`organization_<uuid>`)
+- `year` (query, integer (int32), optional): The year; the current one by default
+- `userId` (query, string, optional): Whose (user_<uuid>); the caller by default. Another person's needs ACCOUNTING_VIEW or ACCOUNTING_MANAGE: without them the answer is empty, never someone else's
+
+Answer: `200` `MileageSummary`: The year.
+
+Errors:
+
+- 400: `core.bad-request`
+- 401: `auth.credential.missing`, `auth.credential.invalid`, `auth.credential.expired`, `auth.credential.revoked`
+- 402: `core.module-required`
+- 403: `auth.email.unconfirmed`, `auth.session.refused`, `auth.api-key.organization-not-allowed`, `auth.right.missing`
+- 404: `core.not-found`
+- 405: `core.method-not-allowed`
+- 406: `core.not-acceptable`
+- 422: `core.validation-failed`
+- 429: `core.rate-limited`
+- 500: `core.internal-error`
+
+#### Claim a month's allowance
+
+`POST /organizations/{id}/mileage/claims` · operationId `createMileageClaim`
+
+Makes the expense of a month for a vehicle: the trips of the year up to the end of the month that no claim holds yet, claimed at « allowance due at the cumulated km − already claimed this year » (so a month's note carries the change of band on its own). The expense (supplier « Indemnités kilométriques », personal money, account 625100, no VAT, no document: the trip sheet) is a draft, or in review with submit; the trips are held by it until it is refused or deleted. Two claims at the same time never share a trip. 409 expenses.mileage.nothing-to-claim when nothing is left. Send an Idempotency-Key to retry safely.
+
+Access: requires one of EXPENSES_SUBMIT, ACCOUNTING_MANAGE.
+
+Parameters:
+
+- `id` (path, required): the organization's id (`organization_<uuid>`)
+- `Idempotency-Key` (header, optional): a unique string; the same key and body replay the first answer
+
+Body (JSON):
+
+- `vehicleId` (string, required): The vehicle (mileageVehicle_<uuid>): the caller's own, or anyone's for ACCOUNTING_MANAGE
+- `month` (string, required): The month (YYYY-MM), not after the current one
+- `submit` (boolean | null, optional): true: the expense is submitted for review at once; false (default): it stays a draft
+
+Answer: `201` `Expense` with an `ETag`: The expense that claims the month.
+
+Errors:
+
+- 400: `core.bad-request`
+- 401: `auth.credential.missing`, `auth.credential.invalid`, `auth.credential.expired`, `auth.credential.revoked`
+- 402: `core.module-required`, `core.subscription-required`
+- 403: `auth.email.unconfirmed`, `auth.session.refused`, `auth.api-key.organization-not-allowed`, `auth.right.missing`
+- 404: `core.not-found`
+- 405: `core.method-not-allowed`
+- 406: `core.not-acceptable`
+- 409: `core.idempotency-key-in-use`, `expenses.mileage.nothing-to-claim`
+- 413: `core.payload-too-large`
+- 415: `core.unsupported-media-type`
+- 422: `core.validation-failed`, `core.idempotency-key-reused`
+- 429: `core.rate-limited`
+- 500: `core.internal-error`
+
+#### Regularize a year's allowances
+
+`POST /organizations/{id}/mileage/regularizations` · operationId `createMileageRegularization`
+
+Makes the year-end adjustment for a vehicle: the allowance of the whole year as it is now (trips, fiscal power and the scale as they stand) minus everything claimed. Positive, a complement is owed; negative, a refund to take back. The expense is submitted for review at once, and counts as claimed. 409 expenses.mileage.nothing-to-regularize when the year's claims already match the scale. Send an Idempotency-Key to retry safely.
+
+Access: requires one of EXPENSES_SUBMIT, ACCOUNTING_MANAGE.
+
+Parameters:
+
+- `id` (path, required): the organization's id (`organization_<uuid>`)
+- `Idempotency-Key` (header, optional): a unique string; the same key and body replay the first answer
+
+Body (JSON):
+
+- `vehicleId` (string, required): The vehicle (mileageVehicle_<uuid>): the caller's own, or anyone's for ACCOUNTING_MANAGE
+- `year` (integer (int32), required): The year, not after the current one
+
+Answer: `201` `Expense` with an `ETag`: The expense that regularizes the year.
+
+Errors:
+
+- 400: `core.bad-request`
+- 401: `auth.credential.missing`, `auth.credential.invalid`, `auth.credential.expired`, `auth.credential.revoked`
+- 402: `core.module-required`, `core.subscription-required`
+- 403: `auth.email.unconfirmed`, `auth.session.refused`, `auth.api-key.organization-not-allowed`, `auth.right.missing`
+- 404: `core.not-found`
+- 405: `core.method-not-allowed`
+- 406: `core.not-acceptable`
+- 409: `core.idempotency-key-in-use`, `expenses.mileage.nothing-to-regularize`
+- 413: `core.payload-too-large`
+- 415: `core.unsupported-media-type`
+- 422: `core.validation-failed`, `core.idempotency-key-reused`
+- 429: `core.rate-limited`
+- 500: `core.internal-error`
+
+### Inbound mail
+
+The deposit mailbox: the e-mail address suppliers send their invoices to (a secret: anyone who knows it can post documents), the messages it received and what they gave, the senders it trusts.
+
+#### Get the deposit mailbox
+
+`GET /organizations/{id}/inbound-mail` · operationId `getInboundMail`
+
+Returns the deposit address: the address the organization's suppliers and members e-mail their invoices to, an expense being made of each attachment. address is null until POST …/regenerate made it: a read never creates it. The address is a secret (anyone who knows it can post documents): it is shown to EXPENSES_SUBMIT and ACCOUNTING_MANAGE only, and never logged. 404 expenses.inbound-mail.disabled where the environment has no deposit domain.
+
+Access: requires one of EXPENSES_SUBMIT, ACCOUNTING_MANAGE.
+
+Parameters:
+
+- `id` (path, required): the organization's id (`organization_<uuid>`)
+
+Answer: `200` `InboundMailbox` with an `ETag`: The deposit mailbox.
+
+Errors:
+
+- 401: `auth.credential.missing`, `auth.credential.invalid`, `auth.credential.expired`, `auth.credential.revoked`
+- 402: `core.module-required`
+- 403: `auth.email.unconfirmed`, `auth.session.refused`, `auth.api-key.organization-not-allowed`, `auth.right.missing`
+- 404: `core.not-found`, `expenses.inbound-mail.disabled`
+- 405: `core.method-not-allowed`
+- 406: `core.not-acceptable`
+- 429: `core.rate-limited`
+- 500: `core.internal-error`
+
+#### Make or replace the deposit address
+
+`POST /organizations/{id}/inbound-mail/regenerate` · operationId `regenerateInboundMailAddress`
+
+Makes the deposit address the first time, and replaces it afterwards: THE OLD ADDRESS STOPS BEING ACCEPTED AT ONCE (mail sent to it is refused), so every supplier that has it must be told the new one. Do it when the address leaked. Two replacements at the same time follow each other. With If-Match, refused (412) if the active address is no longer the one that was read. Send an Idempotency-Key to retry safely.
+
+Access: requires one of EXPENSES_SUBMIT, ACCOUNTING_MANAGE.
+
+Parameters:
+
+- `id` (path, required): the organization's id (`organization_<uuid>`)
+- `Idempotency-Key` (header, optional): a unique string; the same key and body replay the first answer
+- `If-Match` (header, optional): the `ETag` you read; 412 if the resource changed since
+
+Answer: `200` `InboundMailbox` with an `ETag`: The deposit mailbox, with its new address.
+
+Errors:
+
+- 400: `core.bad-request`
+- 401: `auth.credential.missing`, `auth.credential.invalid`, `auth.credential.expired`, `auth.credential.revoked`
+- 402: `core.module-required`, `core.subscription-required`
+- 403: `auth.email.unconfirmed`, `auth.session.refused`, `auth.api-key.organization-not-allowed`, `auth.right.missing`
+- 404: `core.not-found`, `expenses.inbound-mail.disabled`
+- 405: `core.method-not-allowed`
+- 406: `core.not-acceptable`
+- 409: `core.idempotency-key-in-use`
+- 412: `core.precondition-failed`
+- 422: `core.idempotency-key-reused`
+- 429: `core.rate-limited`
+- 500: `core.internal-error`
+
+#### List the messages received
+
+`GET /organizations/{id}/inbound-mail/messages` · operationId `listInboundMailMessages`
+
+Returns the latest messages received at the deposit address, the newest first, and what each gave. A member who sees only the expenses they made sees only those among what a message gave. At most limit messages, no cursor: nextCursor is never present.
+
+Access: requires one of EXPENSES_SUBMIT, ACCOUNTING_MANAGE.
+
+Parameters:
+
+- `id` (path, required): the organization's id (`organization_<uuid>`)
+- `limit` (query, integer (int32), optional): How many messages, 30 by default, 100 at most
+
+Answer: `200` `{data: InboundMailMessage[], nextCursor?}`, the whole list: The messages.
+
+Errors:
+
+- 400: `core.bad-request`
+- 401: `auth.credential.missing`, `auth.credential.invalid`, `auth.credential.expired`, `auth.credential.revoked`
+- 402: `core.module-required`
+- 403: `auth.email.unconfirmed`, `auth.session.refused`, `auth.api-key.organization-not-allowed`, `auth.right.missing`
+- 404: `core.not-found`, `expenses.inbound-mail.disabled`
+- 405: `core.method-not-allowed`
+- 406: `core.not-acceptable`
+- 422: `core.validation-failed`
+- 429: `core.rate-limited`
+- 500: `core.internal-error`
+
+#### List the trusted senders
+
+`GET /organizations/{id}/inbound-mail/senders` · operationId `listInboundMailSenders`
+
+Returns the senders whose mail the deposit mailbox trusts, the last to have written first. All at once: nextCursor is never present.
+
+Access: requires one of EXPENSES_SUBMIT, ACCOUNTING_MANAGE.
+
+Parameters:
+
+- `id` (path, required): the organization's id (`organization_<uuid>`)
+
+Answer: `200` `{data: InboundMailSender[], nextCursor?}`, the whole list: The senders.
+
+Errors:
+
+- 401: `auth.credential.missing`, `auth.credential.invalid`, `auth.credential.expired`, `auth.credential.revoked`
+- 402: `core.module-required`
+- 403: `auth.email.unconfirmed`, `auth.session.refused`, `auth.api-key.organization-not-allowed`, `auth.right.missing`
+- 404: `core.not-found`, `expenses.inbound-mail.disabled`
+- 405: `core.method-not-allowed`
+- 406: `core.not-acceptable`
+- 429: `core.rate-limited`
+- 500: `core.internal-error`
+
+#### Trust a sender
+
+`POST /organizations/{id}/inbound-mail/senders` · operationId `createInboundMailSender`
+
+Trusts a sender (what it sent that was « to check » because it was unknown stops being so, and the note Myle wrote on its expenses goes). Trusting a sender that is already trusted answers it again and writes nothing for the sender. Send an Idempotency-Key to retry safely.
+
+Access: requires one of EXPENSES_SUBMIT, ACCOUNTING_MANAGE.
+
+Parameters:
+
+- `id` (path, required): the organization's id (`organization_<uuid>`)
+- `Idempotency-Key` (header, optional): a unique string; the same key and body replay the first answer
+
+Body (JSON):
+
+- `email` (string, required): Its e-mail address: a bare address or « Name <address> » (320 characters at most)
+
+Answer: `201` `InboundMailSender`: The sender.
+
+Errors:
+
+- 400: `core.bad-request`
+- 401: `auth.credential.missing`, `auth.credential.invalid`, `auth.credential.expired`, `auth.credential.revoked`
+- 402: `core.module-required`, `core.subscription-required`
+- 403: `auth.email.unconfirmed`, `auth.session.refused`, `auth.api-key.organization-not-allowed`, `auth.right.missing`
+- 404: `core.not-found`, `expenses.inbound-mail.disabled`
+- 405: `core.method-not-allowed`
+- 406: `core.not-acceptable`
+- 409: `core.idempotency-key-in-use`
+- 413: `core.payload-too-large`
+- 415: `core.unsupported-media-type`
+- 422: `core.validation-failed`, `core.idempotency-key-reused`
+- 429: `core.rate-limited`
+- 500: `core.internal-error`
+
+#### Forget a sender
+
+`DELETE /organizations/{id}/inbound-mail/senders/{inboundMailSenderId}` · operationId `deleteInboundMailSender`
+
+Stops trusting a sender: what it sends from now on is « to check » again.
+
+Access: requires one of EXPENSES_SUBMIT, ACCOUNTING_MANAGE.
+
+Parameters:
+
+- `id` (path, required): the organization's id (`organization_<uuid>`)
+- `inboundMailSenderId` (path, required): The inboundMailSender's id (inboundMailSender_<uuid>)
+
+Answer: `204`, no body: The sender is forgotten.
+
+Errors:
+
+- 401: `auth.credential.missing`, `auth.credential.invalid`, `auth.credential.expired`, `auth.credential.revoked`
+- 402: `core.module-required`, `core.subscription-required`
+- 403: `auth.email.unconfirmed`, `auth.session.refused`, `auth.api-key.organization-not-allowed`, `auth.right.missing`
+- 404: `core.not-found`, `expenses.inbound-mail.disabled`
+- 405: `core.method-not-allowed`
+- 429: `core.rate-limited`
+- 500: `core.internal-error`
+
 ### Journal
 
 The organization's shared logbook: dated notes written or consigned from a chat message, their tags, reactions, pins, revisions, and who has read the journal.
@@ -8551,6 +9972,196 @@ Context:
 - `lots` (string[]): Every lot refused
 - `stockIds` (string[]): Their stocks (stock_<uuid>), in the order of lots
 
+### `expenses.expense.already-booked` (409)
+
+The expense is approved: it was booked to the ledger and is no longer corrected, submitted again or re-read. Refuse it first (the entry is reversed), then correct it. Nothing was written.
+
+Context: `{}`.
+
+### `expenses.expense.refused` (409)
+
+The expense is refused: only a member who reviews the accounting reopens it (POST …/submit) before it is corrected, submitted or approved. Nothing was written.
+
+Context: `{}`.
+
+### `expenses.expense.changed` (409)
+
+The expense was approved, refused or rewritten by someone else while this write ran: read it again and retry. Nothing was written.
+
+Context: `{}`.
+
+### `expenses.expense.amount-mismatch` (422)
+
+The subtotal plus the VAT lines does not give the total (a rounding of two cents is accepted): one of the three was misread or mistyped. Correct it first (PATCH). Nothing was written.
+
+Context:
+
+- `subtotal` (Money | null): The subtotal (excluding VAT), or null
+- `vat` (Money | null): The sum of the VAT lines
+- `total` (Money | null): The total (including VAT), or null
+
+### `expenses.expense.missing-total` (422)
+
+The expense has no total (including VAT): it cannot be booked. Nothing was written.
+
+Context: `{}`.
+
+### `expenses.expense.missing-euro-total` (422)
+
+The expense is in a foreign currency and has no total in euros (the reference rate of its invoice date could not be read): send euroTotal, the amount the bank debited. Nothing was written.
+
+Context: `{}`.
+
+### `expenses.expense.reverse-charge-with-vat` (422)
+
+Under reverse charge the supplier invoiced no VAT, but the expense carries VAT lines: booking both would deduct the VAT and assess it again. Remove the lines or the reverse charge. Nothing was written.
+
+Context: `{}`.
+
+### `expenses.expense.vat-justification-missing` (422)
+
+VAT is only deductible on an invoice that names the supplier's tax identity, details the VAT by rate and has a number (CGI art. 271): complete those, or send vatDeductible false. Nothing was written.
+
+Context:
+
+- `missing` (string[]): What is missing: supplierTaxId, vatLines, invoiceNumber
+
+### `expenses.expense.duplicate-einvoice` (409)
+
+The same supplier invoice was already received as an e-invoice: booking this expense too would deduct its VAT twice. Send force true to book it anyway. Nothing was written.
+
+Context:
+
+- `incomingEinvoiceId` (string): The e-invoice received (incomingEinvoice_<uuid>)
+- `senderName` (string): Its sender, or null
+- `invoiceNumber` (string): Its number, or null
+- `total` (Money | null): Its total, or null
+
+### `expenses.expense.not-bookable` (422)
+
+No ledger entry can be made from this expense as it stands. Nothing was written.
+
+Context: `{}`.
+
+### `expenses.expense.reimbursed` (409)
+
+The expense was reimbursed to its author: refusing it would leave the reimbursement's entry without its counterpart. Cancel the reimbursement first. Nothing was changed.
+
+Context: `{}`.
+
+### `expenses.expense.retained` (409)
+
+The expense was booked to the ledger at some point, or a bank transaction is matched to it: it and its document back the books and are kept 10 years (L. 102 B LPF), so it is neither deleted nor is its document rotated. Nothing was changed.
+
+Context:
+
+- `reason` (string): BOOKED (an entry cites it) or BANK_MATCHED (a bank transaction is matched to it)
+
+### `expenses.expense.duplicate` (409)
+
+This supplier invoice was captured already (the same supplier and invoice number): for a document holding several invoices, every one was. Nothing was created.
+
+Context:
+
+- `expenseIds` (string[]): The expenses already holding these invoices (expense_<uuid>), possibly none known
+
+### `expenses.expense.type-not-allowed` (415)
+
+Only a PDF or an image (a photo or a scan, not an SVG) is kept as a receipt. Nothing was stored.
+
+Context:
+
+- `contentType` (string): The type the file was sent with
+
+### `expenses.expense.no-document` (404)
+
+The expense has no document (it was entered by hand).
+
+Context:
+
+- `expenseId` (string): The expense (expense_<uuid>)
+
+### `expenses.expense.not-rotatable` (415)
+
+Only a JPEG, PNG or WebP image can be rotated. Nothing was changed.
+
+Context:
+
+- `contentType` (string): The type of the document, or null
+
+### `expenses.expense.image-too-large` (413)
+
+The image is too large to be rotated (its decoded size is bounded). Nothing was changed.
+
+Context: `{}`.
+
+### `expenses.expense.shared-demo-asset` (409)
+
+This receipt is shared by every demo organization: it is never rewritten. Nothing was changed.
+
+Context: `{}`.
+
+### `expenses.reimbursement.plan-changed` (409)
+
+One or more of the expenses asked can no longer be reimbursed (not approved, not paid out of the author's pocket, reimbursed or paid already, with no amount, or unknown): a reimbursement is all or nothing. Read POST …/reimbursements/preview for the reason of each. Nothing was written.
+
+Context:
+
+- `expenseIds` (string[]): The expenses that no longer qualify (expense_<uuid>)
+
+### `expenses.reimbursement.claimant-account` (422)
+
+A transfer needs the person's IBAN, valid and in the SEPA area, and a well-formed BIC if there is one: set them with PATCH …/expenses/claimants/{userId} (or send method RECORDED if the payment was made already). Nothing was written.
+
+Context:
+
+- `userId` (string): The person (user_<uuid>)
+- `problem` (string): IBAN_MISSING, IBAN_INVALID, IBAN_NOT_SEPA or BIC_INVALID
+
+### `expenses.reimbursement.payer-account` (422)
+
+A transfer file needs the organization's own IBAN, valid, and a well-formed BIC if there is one: they are set in the organization's settings. Nothing was written.
+
+Context:
+
+- `problem` (string): IBAN_MISSING, IBAN_INVALID or BIC_INVALID
+
+### `expenses.reimbursement.bank-matched` (409)
+
+A debit of the bank statement is matched to this reimbursement: undo that match first. Nothing was changed.
+
+Context: `{}`.
+
+### `expenses.mileage.trip-claimed` (409)
+
+A claim (an expense that is not refused) holds this trip: it is no longer changed nor deleted. Refuse or delete the claim first. Nothing was changed.
+
+Context: `{}`.
+
+### `expenses.mileage.nothing-to-claim` (409)
+
+No trip of the year up to that month is left to claim, or nothing more is due at the cumulated distance (regularize the year if trips changed). Nothing was written.
+
+Context: `{}`.
+
+### `expenses.mileage.nothing-to-regularize` (409)
+
+The year's claims already match the scale. Nothing was written.
+
+Context: `{}`.
+
+### `expenses.mileage.changed` (409)
+
+The trip was moved to another vehicle or deleted by someone else while this write ran: read it again and retry. Nothing was written.
+
+Context: `{}`.
+
+### `expenses.inbound-mail.disabled` (404)
+
+This environment has no deposit domain: there is no deposit mailbox to read or change.
+
+Context: `{}`.
+
 ### `journal.journal-note.not-author` (403)
 
 A journal note is edited and deleted by its author, by the member who consigned it, and, for a deletion, by a member who manages the organization's roles. Nothing was written.
@@ -9103,6 +10714,12 @@ The members of the resources the operations answer and of the objects their bodi
 - `replacedById` (string | null, required): The key that replaced this one by a rotation, or null
 - `createdAt` (string (date-time), required): When the key was created (RFC 3339, UTC)
 - `token` (string | null, optional): The full token, to send as Authorization: Bearer <token>. Only in the 201 answer of a creation or a rotation: Myle never shows it again
+
+### ApproveExpense
+
+`ApproveExpense`: What approving an expense asks: nothing, but whether to book it although it was received as an e-invoice
+
+- `force` (boolean | null, optional): true: book it although the same supplier invoice was already received as an e-invoice (the VAT is then deducted once, by this expense: cancel the e-invoice's)
 
 ### Article
 
@@ -9671,6 +11288,37 @@ The members of the resources the operations answer and of the objects their bodi
 - `lines` (DeliveryNoteLineInput[], required): Its lines, at least one, in order
 - `tags` (string[] | null, optional): Its own tags
 
+### CreateExpense
+
+`CreateExpense`: The fields of an expense to record, all optional: a draft is made of what is known. subtotal, total and the VAT lines' base and amount are money ({amount, currency}) in `currency` (EUR when absent); euroTotal is in EUR, what the bank debited
+
+- `supplierName` (string | null, optional): The supplier's name
+- `supplierSiren` (string | null, optional): The supplier's SIREN (9 digits; a SIRET's first nine are taken)
+- `supplierSiret` (string | null, optional): The supplier's SIRET (14 digits)
+- `supplierVatNumber` (string | null, optional): The supplier's intra-EU VAT number (key-checked for a French one)
+- `invoiceNumber` (string | null, optional): The invoice's number
+- `invoiceDate` (string (date) | null, optional): The invoice's date (YYYY-MM-DD)
+- `dueDate` (string (date) | null, optional): The due date (YYYY-MM-DD)
+- `currency` (string | null, optional): The ISO 4217 currency of the amounts, EUR by default; the amounts below must be in it
+- `subtotal` (Money | null, optional): An amount of money: a decimal string and its ISO 4217 currency
+- `total` (Money | null, optional): An amount of money: a decimal string and its ISO 4217 currency
+- `vatLines` (ExpenseVatLineInput[] | null, optional): The VAT by rate; the French legal rates only (20, 10, 5.5, 2.1, 0)
+- `euroTotal` (Money | null, optional): An amount of money: a decimal string and its ISO 4217 currency
+- `accountNumber` (string | null, optional): The chart account (its number) the charge is booked to; it must be an account of the organization
+- `vatDeductible` (boolean | null, optional): Is the VAT reclaimed when it is booked: true by default (an invoice that names the supplier, details the VAT and has a number)
+- `reverseCharge` (boolean | null, optional): Reverse charge: the supplier invoiced no VAT
+- `reverseChargeRate` (string | null, optional): The reverse charge's VAT rate in percent, a legal non-zero rate (20 by default)
+- `paymentMethod` (string | null, optional): CARD, BANK, CASH or PERSONAL
+- `paidAt` (string (date) | null, optional): The day it was paid (YYYY-MM-DD)
+- `bankCardId` (string | null, optional): The company card it was paid with (bankCard_<uuid>), for paymentMethod CARD
+- `description` (string | null, optional): The motif: the business context that backs the deduction, 2000 characters at most
+
+### CreateInboundMailSender
+
+`CreateInboundMailSender`: A sender to trust
+
+- `email` (string, required): Its e-mail address: a bare address or « Name <address> » (320 characters at most)
+
 ### CreateInvoice
 
 `CreateInvoice`: A new draft invoice. companyId: the customer, one of the organization's companies. Each line's unitPrice is in EUR, excluding VAT; without INVOICES_CUSTOMIZE_PRICE, a catalog article's line takes its catalog price (the customer's own price if it has one) and no discount, whatever is sent.
@@ -9689,6 +11337,42 @@ The members of the resources the operations answer and of the objects their bodi
 - `sourceChatMessageId` (string | null, optional): Consign this chat message (chatMessage_<uuid>): the note takes its text, its author and points at it. A message is consigned once: asking again answers the first note with 200
 - `journalAttachmentIds` (string[] | null, optional): Uploaded files to attach (journalAttachment_<uuid>), at most ten, your own and not yet attached
 - `clientKey` (string | null, optional): A key of the caller's own choosing, at most 80 characters, for an offline queue: the same key from the same member answers the note it made, with 200
+
+### CreateMileageClaim
+
+`CreateMileageClaim`: The claim of a month: the trips of the year up to its end that no claim holds yet, at the cumulated allowance
+
+- `vehicleId` (string, required): The vehicle (mileageVehicle_<uuid>): the caller's own, or anyone's for ACCOUNTING_MANAGE
+- `month` (string, required): The month (YYYY-MM), not after the current one
+- `submit` (boolean | null, optional): true: the expense is submitted for review at once; false (default): it stays a draft
+
+### CreateMileageRegularization
+
+`CreateMileageRegularization`: The year-end regularization: the allowance of the whole year as it is now, minus everything claimed
+
+- `vehicleId` (string, required): The vehicle (mileageVehicle_<uuid>): the caller's own, or anyone's for ACCOUNTING_MANAGE
+- `year` (integer (int32), required): The year, not after the current one
+
+### CreateMileageTrip
+
+`CreateMileageTrip`: A business trip to record, for the person of the vehicle
+
+- `vehicleId` (string, required): The vehicle (mileageVehicle_<uuid>): the caller's own, or anyone's for ACCOUNTING_MANAGE; not archived
+- `date` (string (date) | null, optional): The day (YYYY-MM-DD), not in the future; today by default
+- `origin` (string, required): Where it started
+- `destination` (string, required): Where it ended
+- `distanceKm` (string, required): The distance one way, in km: a decimal string, above 0 and under 10 000 (one decimal is kept)
+- `roundTrip` (boolean | null, optional): Was the way back driven too: false by default
+- `purpose` (string, required): The business reason: required, it backs the deduction
+
+### CreateMileageVehicle
+
+`CreateMileageVehicle`: A vehicle to register
+
+- `name` (string, required): Its name, 200 characters at most
+- `fiscalPower` (integer (int32), required): Its fiscal power in CV, 1 to 99
+- `electric` (boolean | null, optional): A 100 % electric vehicle: false by default
+- `userId` (string | null, optional): Whose vehicle (user_<uuid>); the caller by default. Another person's needs ACCOUNTING_MANAGE
 
 ### CreateOrder
 
@@ -10064,6 +11748,245 @@ The members of the resources the operations answer and of the objects their bodi
 - `count` (integer (int32), required): How many other active addresses the directory publishes
 - `alternatives` (EstablishmentAlternative[], required)
 
+### Expense
+
+`Expense`: An expense: a supplier invoice or a receipt the organization records, reviews and books to its ledger. subtotal, vat, total and the VAT lines are money in `currency`; euroTotal, what is booked, in EUR. vat is the sum of vatLines; journalEntryId is set while the expense is APPROVED
+
+- `id` (string, required): The expense's id (expense_<uuid>)
+- `object` (string, required): Always "expense"
+- `organizationId` (string, required): The organization's id (organization_<uuid>)
+- `status` (string, required): DRAFT (being entered), REVIEW (submitted), APPROVED (booked to the ledger) or REFUSED
+- `supplierName` (string | null, required): The supplier's name, or null
+- `supplierSiren` (string | null, required): The supplier's SIREN (9 digits), or null
+- `supplierSiret` (string | null, required): The supplier's SIRET (14 digits), or null
+- `supplierVatNumber` (string | null, required): The supplier's intra-EU VAT number, or null
+- `invoiceNumber` (string | null, required): The invoice's number, or null
+- `invoiceDate` (string (date) | null, required): The invoice's date (YYYY-MM-DD), or null
+- `dueDate` (string (date) | null, required): The invoice's due date (YYYY-MM-DD), or null
+- `currency` (string, required): The ISO 4217 currency of the document's amounts (EUR unless a foreign supplier invoiced otherwise)
+- `subtotal` (Money | null, required): An amount of money: a decimal string and its ISO 4217 currency
+- `vat` (Money | null, required): An amount of money: a decimal string and its ISO 4217 currency
+- `total` (Money | null, required): An amount of money: a decimal string and its ISO 4217 currency
+- `vatLines` (ExpenseVatLine[], required): The VAT by rate, as read from the invoice
+- `euroTotal` (Money | null, required): An amount of money: a decimal string and its ISO 4217 currency
+- `exchangeRateDate` (string (date) | null, required): The date of the ECB rate euroTotal was converted at, or null (typed, or a euro expense)
+- `accountNumber` (string | null, required): The chart account (its number: 606100) the charge is booked to, or null for the default
+- `vatDeductible` (boolean, required): Is the VAT reclaimed (deducted) when the expense is booked
+- `reverseCharge` (boolean, required): Reverse charge: the supplier invoiced no VAT, the organization assesses and deducts it itself
+- `reverseChargeRate` (string, required): The VAT rate of a reverse charge, a decimal string in percent (20 when none was set)
+- `paymentMethod` (string | null, required): CARD (a company card), BANK (a transfer or a debit), CASH (the company's) or PERSONAL (out of the author's pocket: a reimbursable expense), or null
+- `paidAt` (string (date) | null, required): The day it was paid or reimbursed (YYYY-MM-DD), or null
+- `bankCardId` (string | null, required): The company card it was paid with (bankCard_<uuid>), or null
+- `bankCardLabel` (string | null, required): The card's label (« CB Thomas ••0423 »), or null
+- `paymentSuggested` (boolean, required): Was the card chosen by Myle from the last digits read on the receipt rather than by a person
+- `description` (string | null, required): The motif: the business context (guests, purpose) that backs the deduction, or null
+- `refusalReason` (string | null, required): Why a validator refused it, or null
+- `document` (ExpenseDocument | null, required): The document an expense was made from (a PDF, a photo, a scan), served by GET …/document
+- `extraction` (ExpenseExtraction, required): How the fields of an expense were read from its document
+- `importId` (string | null, required): The import it was cut from (expenseImport_<uuid>): the invoices of one multi-invoice file, or of the files sent together; or null
+- `reimbursementId` (string | null, required): The reimbursement that settled it (expenseReimbursement_<uuid>), or null
+- `mileageVehicleId` (string | null, required): For a mileage allowance, the vehicle (mileageVehicle_<uuid>), or null
+- `mileagePeriod` (string | null, required): For a mileage allowance, its period (2026-03, or 2026-REGUL), or null
+- `journalEntryId` (string | null, required): The ledger entry that books it (journalEntry_<uuid>) while it is APPROVED, or null
+- `createdBy` (Author | null, required): Who did something: a person (USER) or the robot account of an organization API key (ROBOT), which acts in the key's name
+- `createdAt` (string (date-time), required): When it was made (RFC 3339, UTC)
+- `reviewedBy` (Author | null, required): Who did something: a person (USER) or the robot account of an organization API key (ROBOT), which acts in the key's name
+- `reviewedAt` (string (date-time) | null, required): When it was approved or refused (RFC 3339, UTC), or null
+
+### ExpenseClaimant
+
+`ExpenseClaimant`: A person who claims expenses back and how they are paid: the account kind (EMPLOYEE: 421, PARTNER: 455, an associate's current account), the IBAN and BIC of their transfers (the IBAN is never shown, only its last four characters), and what is still owed to them (approved expenses paid out of their pocket, not reimbursed yet: pendingCount, and pendingTotal in EUR)
+
+- `object` (string, required): Always "expenseClaimant"
+- `userId` (string, required): The person (user_<uuid>)
+- `organizationId` (string, required): The organization's id (organization_<uuid>)
+- `name` (string | null, required): The person's name, or null
+- `payableKind` (string, required): EMPLOYEE (account 421) or PARTNER (455); an employee until set otherwise
+- `payableAccount` (string, required): The ledger account their expenses are owed on: 421000 or 455000
+- `ibanLastFour` (string | null, required): The last four characters of their IBAN, or null without one
+- `bic` (string | null, required): Their BIC, or null
+- `pendingCount` (integer (int32), required): How many approved expenses of theirs wait to be reimbursed
+- `pendingTotal` (Money, required): An amount of money: a decimal string and its ISO 4217 currency
+
+### ExpenseDocument
+
+`ExpenseDocument`: The document an expense was made from (a PDF, a photo, a scan), served by GET …/document
+
+- `filename` (string | null, required): Its file name as sent, or null
+- `contentType` (string | null, required): Its type, as detected from its content
+- `size` (integer (int64) | null, required): Its size in bytes, or null
+- `version` (string, required): Changes whenever the document is replaced (a rotation): a cache key for clients
+
+### ExpenseExtraction
+
+`ExpenseExtraction`: How the fields of an expense were read from its document
+
+- `source` (string, required): MANUAL (typed), FACTURX (the invoice's own data), TEXT_LAYER, OCR or NONE: an open list
+- `status` (string, required): NONE, DONE or FAILED (the photo analysis was available and read nothing: ask again with …/reextract); PENDING is legacy
+
+### ExpenseImport
+
+`ExpenseImport`: What a document imported: the expenses it made, and the invoices it held that were captured already
+
+- `id` (string | null, required): The import's id (expenseImport_<uuid>): shared by the expenses of a multi-invoice document, or of the files sent with the same importId; null for a lone invoice
+- `object` (string, required): Always "expenseImport"
+- `expenses` (Expense[], required): The expenses made, DRAFT, in the order of the document's pages
+- `skippedDuplicates` (ExpenseSkippedDuplicate[], required): The invoices of a multi-invoice document that were captured before: no expense was made for them
+
+### ExpenseNeighbors
+
+`ExpenseNeighbors`: An expense's place in the list: previous, the expense right before it, and next, the one right after it; each null at an end of the list, both null when the filters leave the expense out of it
+
+- `previous` (ExpenseSummary | null, required): An expense, in short: enough to name it and to fetch it
+- `next` (ExpenseSummary | null, required): An expense, in short: enough to name it and to fetch it
+
+### ExpensePaidWithOption
+
+`ExpensePaidWithOption`: A company card the « paid with » of an expense can name
+
+- `object` (string, required): Always "expensePaidWithOption"
+- `bankCardId` (string, required): The card (bankCard_<uuid>), what an expense's bankCardId takes
+- `label` (string, required): What the selector shows: « CB Thomas ••0423 »
+- `name` (string, required): The card's name
+- `last4` (string, required): Its last four digits
+- `holderId` (string | null, required): The member who holds it (user_<uuid>), or null
+- `holderName` (string | null, required): The holder's name, or null
+- `mine` (boolean, required): Is it held by the caller
+
+### ExpenseReimbursement
+
+`ExpenseReimbursement`: A reimbursement: what one transfer pays one person back for the expenses it settles. It books a ledger entry (the person's account 421 or 455 against the bank) dated paidOn; cancelling it reverses the entry and the expenses are owed again. amount is what was paid, in EUR
+
+- `id` (string, required): The reimbursement's id (expenseReimbursement_<uuid>)
+- `object` (string, required): Always "expenseReimbursement"
+- `organizationId` (string, required): The organization's id (organization_<uuid>)
+- `userId` (string, required): The person paid back (user_<uuid>)
+- `userName` (string | null, required): Their name, or null
+- `amount` (Money, required): An amount of money: a decimal string and its ISO 4217 currency
+- `expenseCount` (integer (int32), required): How many expenses it settles
+- `expenseIds` (string[], required): The expenses it settles (expense_<uuid>); none once it is cancelled
+- `method` (string, required): TRANSFER (a pain.001 file for the bank) or RECORDED (a payment made already)
+- `paidOn` (string (date), required): The day of the payment (YYYY-MM-DD): the entry's date
+- `bankAccountId` (string | null, required): The bank account that pays (bankAccount_<uuid>), or null
+- `payableAccount` (string, required): The ledger account of the person: 421000 or 455000
+- `transferMessageId` (string | null, required): The message id of the transfer file (a TRANSFER), or null
+- `status` (string, required): PAID, or CANCELLED
+- `bankMatched` (boolean, required): Is a debit of the bank statement matched to it: then it cannot be cancelled
+- `createdAt` (string (date-time), required): When it was made (RFC 3339, UTC)
+- `cancelledAt` (string (date-time) | null, required): When it was cancelled (RFC 3339, UTC), or null
+
+### ExpenseReimbursementExclusion
+
+`ExpenseReimbursementExclusion`: A payment the plan cannot make: what is wrong with a person's account or with an expense
+
+- `expenseId` (string, required): The expense left out (expense_<uuid>)
+- `reason` (string, required): Why: NOT_FOUND, NOT_PERSONAL (paid with the company's money), NOT_APPROVED, ALREADY_REIMBURSED, ALREADY_PAID (settled by a bank match or marked paid) or NO_AMOUNT: an open list
+
+### ExpenseReimbursementPayer
+
+`ExpenseReimbursementPayer`: The organization's own side of a transfer: its name, the last four characters of its IBAN, what is missing
+
+- `name` (string, required): The name the transfer file carries as the debtor
+- `ibanLastFour` (string | null, required): The last four characters of the organization's IBAN, or null without one
+- `problem` (string | null, required): For a TRANSFER, what stops it: IBAN_MISSING, IBAN_INVALID or BIC_INVALID; else null
+
+### ExpenseReimbursementPreview
+
+`ExpenseReimbursementPreview`: What a reimbursement of the expenses asked would do, as the creation would do it: nothing is written (the totals are money in EUR)
+
+- `object` (string, required): Always "expenseReimbursementPreview"
+- `method` (string, required): TRANSFER or RECORDED
+- `executionDate` (string (date), required): The day of the payment (YYYY-MM-DD): the execution date of a transfer (a business day, today at the earliest), or the day of a payment made already
+- `bankAccountId` (string | null, required): The bank account that pays (bankAccount_<uuid>): the one asked for, else the only active one, else the oldest; or null
+- `payer` (ExpenseReimbursementPayer, required): The organization's own side of a transfer: its name, the last four characters of its IBAN, what is missing
+- `groups` (ExpenseReimbursementPreviewGroup[], required): One group per person to pay
+- `excluded` (ExpenseReimbursementExclusion[], required): The expenses asked that would not be reimbursed, and why
+- `count` (integer (int32), required): How many expenses would be reimbursed
+- `total` (Money, required): An amount of money: a decimal string and its ISO 4217 currency
+
+### ExpenseReimbursementPreviewGroup
+
+`ExpenseReimbursementPreviewGroup`: What a reimbursement would pay one person: their expenses (the oldest invoice first), the total, what stops a transfer
+
+- `userId` (string, required): The person (user_<uuid>)
+- `name` (string, required): Their name
+- `ibanLastFour` (string | null, required): The last four characters of their IBAN, or null
+- `count` (integer (int32), required): How many expenses
+- `total` (Money, required): An amount of money: a decimal string and its ISO 4217 currency
+- `expenseIds` (string[], required): The expenses (expense_<uuid>)
+- `problem` (string | null, required): For a TRANSFER, what stops it: IBAN_MISSING, IBAN_INVALID, IBAN_NOT_SEPA or BIC_INVALID; else null
+
+### ExpenseReimbursementRequest
+
+`ExpenseReimbursementRequest`: What a reimbursement asks: the expenses to pay back, and how
+
+- `expenseIds` (string[], required): The expenses to reimburse (expense_<uuid>), 1 to 500: approved, paid out of the author's pocket, not reimbursed nor paid yet
+- `method` (string | null, optional): TRANSFER (default: the answer carries the pain.001 file to submit to the bank) or RECORDED (a payment made already)
+- `executionDate` (string (date) | null, optional): The day of the payment (YYYY-MM-DD). TRANSFER: a business day, not in the past, within a year (a weekend or a holiday moves to the next business day); RECORDED: not in the future. Today by default
+- `bankAccountId` (string | null, optional): The bank account that pays (bankAccount_<uuid>); by default the only active one, else the oldest
+
+### ExpenseReimbursementSettlement
+
+`ExpenseReimbursementSettlement`: What making reimbursements answers: one reimbursement per person, and the transfer file of a TRANSFER
+
+- `object` (string, required): Always "expenseReimbursementSettlement"
+- `reimbursements` (ExpenseReimbursement[], required)
+- `transferFile` (ExpenseReimbursementTransferFile | null, required): The pain.001 file of a TRANSFER; null for a RECORDED payment
+
+### ExpenseReimbursementTransferFile
+
+`ExpenseReimbursementTransferFile`: The pain.001 file of a TRANSFER; null for a RECORDED payment
+
+- `filename` (string, required): The file's name
+- `contentType` (string, required): application/xml
+- `content` (string, required): The file itself: an ISO 20022 pain.001.001.03 credit transfer initiation, as text
+
+### ExpenseSkippedDuplicate
+
+`ExpenseSkippedDuplicate`: An invoice of a document that an expense held already, so that none was made for it
+
+- `invoiceNumber` (string | null, required): The invoice's number, or null
+- `expenseId` (string, required): The expense that holds it (expense_<uuid>)
+
+### ExpenseSummary
+
+`ExpenseSummary`: An expense, in short: enough to name it and to fetch it
+
+- `id` (string, required): The expense's id (expense_<uuid>)
+- `object` (string, required): Always "expense"
+- `status` (string, required): Its status (see the expense's)
+- `supplierName` (string | null, required): The supplier's name, or null
+- `invoiceNumber` (string | null, required): The invoice's number, or null
+
+### ExpenseSupplierSuggestion
+
+`ExpenseSupplierSuggestion`: What a supplier field of the expense form suggests: a supplier already typed, learned or received
+
+- `object` (string, required): Always "expenseSupplierSuggestion"
+- `name` (string | null, required): The supplier's name, or null
+- `siren` (string | null, required): Its SIREN, or null
+- `vatNumber` (string | null, required): Its intra-EU VAT number, or null
+- `defaultAccountNumber` (string | null, required): The chart account (its number) its expenses were booked to last, or null
+- `defaultVatDeductible` (boolean | null, required): Was the VAT of its last expenses reclaimed, or null
+- `defaultPaymentMethod` (string | null, required): How its last expenses were paid, or null
+- `timesUsed` (integer (int32), required): How many expenses name it (always 0 for a caller who sees only their own expenses)
+
+### ExpenseVatLine
+
+`ExpenseVatLine`: One VAT rate present on the invoice: the rate, the taxable base and the VAT
+
+- `rate` (string, required): The VAT rate in percent, a decimal string: 20, 10, 5.5, 2.1 or 0
+- `base` (Money | null, required): An amount of money: a decimal string and its ISO 4217 currency
+- `amount` (Money, required): An amount of money: a decimal string and its ISO 4217 currency
+
+### ExpenseVatLineInput
+
+`ExpenseVatLineInput`: A VAT line of an invoice: base (optional) and amount are money in the expense's currency
+
+- `rate` (string, required): The VAT rate in percent: 20, 10, 5.5, 2.1 or 0
+- `base` (Money | null, optional): An amount of money: a decimal string and its ISO 4217 currency
+- `amount` (Money, required): An amount of money: a decimal string and its ISO 4217 currency
+
 ### ExtendQuotation
 
 `ExtendQuotation`: A quotation's new validity
@@ -10141,6 +12064,69 @@ The members of the resources the operations answer and of the objects their bodi
 
 - `object` (string, required): Always "hostedLink"
 - `url` (string, required): The page's address, at Stripe
+
+### InboundMailAttachment
+
+`InboundMailAttachment`: What became of one attachment of a message
+
+- `filename` (string, required): Its file name
+- `contentType` (string, required): Its type
+- `size` (integer (int64), required): Its size in bytes
+- `outcome` (string, required): CREATED (an expense was made), SKIPPED, DUPLICATE (captured before) or FAILED
+- `reason` (string | null, required): Why nothing was made, when nothing was: NO_INVOICE, ANNEX, TOO_LARGE, UNSUPPORTED_TYPE…: an open list; else null
+
+### InboundMailExpense
+
+`InboundMailExpense`: An expense a message made, with where it stands against the bank statement
+
+- `expenseId` (string, required): The expense (expense_<uuid>)
+- `status` (string, required): DRAFT, REVIEW, APPROVED or REFUSED
+- `supplierName` (string | null, required): The supplier's name, or null
+- `total` (Money | null, required): An amount of money: a decimal string and its ISO 4217 currency
+- `reconciliation` (string, required): MATCHED (a bank movement is matched), PAYMENT_FOUND (a debit of the same amount waits to be validated), TO_REVIEW or REFUSED
+
+### InboundMailMessage
+
+`InboundMailMessage`: A message received at the deposit address, and what it gave. The expenses are the ones the caller can see
+
+- `id` (string, required): The message's id (inboundMailMessage_<uuid>)
+- `object` (string, required): Always "inboundMailMessage"
+- `organizationId` (string, required): The organization's id (organization_<uuid>)
+- `fromAddress` (string | null, required): The sender's address, or null
+- `fromName` (string | null, required): The sender's display name, or null
+- `subject` (string | null, required): The subject, or null
+- `receivedAt` (string (date-time), required): When it was received (RFC 3339, UTC)
+- `attachmentCount` (integer (int32), required): How many attachments it carried
+- `knownSender` (boolean, required): Was the sender trusted when it arrived (or trusted since)
+- `senderAuthenticated` (boolean | null, required): Did the mail provider authenticate the sender (DKIM/SPF aligned): false means the From cannot be believed; null for the oldest messages
+- `status` (string, required): PROCESSING (its attachments are being read), CREATED (at least one expense was made), IGNORED or FAILED
+- `reason` (string | null, required): Why nothing was made, when nothing was: NO_INVOICE, DUPLICATE, SPAM, RATE_LIMITED… an open list; else null
+- `attachments` (InboundMailAttachment[], required)
+- `expenses` (InboundMailExpense[], required)
+
+### InboundMailSender
+
+`InboundMailSender`: A sender the deposit mailbox trusts: what it sends is not « to check »
+
+- `id` (string, required): The sender's id (inboundMailSender_<uuid>)
+- `object` (string, required): Always "inboundMailSender"
+- `organizationId` (string, required): The organization's id (organization_<uuid>)
+- `email` (string, required): Its e-mail address, lower case
+- `source` (string, required): MANUAL (someone trusted it) or AUTO (learned from what the organization accepted)
+- `createdAt` (string (date-time), required): When it was trusted (RFC 3339, UTC)
+- `lastSeenAt` (string (date-time) | null, required): When it last wrote (RFC 3339, UTC), or null
+
+### InboundMailbox
+
+`InboundMailbox`: The organization's deposit mailbox: the address documents are e-mailed to. address is null until the first POST …/regenerate (a read never makes it). It is a SECRET: anyone who knows it can post documents to the organization
+
+- `object` (string, required): Always "inboundMail"
+- `organizationId` (string, required): The organization's id (organization_<uuid>)
+- `address` (string | null, required): The address to send documents to (<name>-<token>@<domain>), or null while none was made. A secret
+- `domain` (string, required): The deposit domain of this environment
+- `createdAt` (string (date-time) | null, required): When the address was made (RFC 3339, UTC), or null
+- `lastInvoiceReceivedAt` (string (date-time) | null, required): When the last message that made an expense was received (RFC 3339, UTC), or null
+- `knownSenderCount` (integer (int32), required): How many senders are trusted
 
 ### IncomeStatement
 
@@ -10666,6 +12652,85 @@ The members of the resources the operations answer and of the objects their bodi
 
 - `upTo` (string (date-time) | null, optional): The instant the caller has read up to (RFC 3339, UTC): the journal is read up to the newest note created at or before it. Now when absent. The mark never moves back, nor past the server's clock
 
+### MileageScale
+
+`MileageScale`: The scale a year's allowances are computed with: the official scale of the year, or the last known one while it is awaited
+
+- `year` (integer (int32), required): The year of the scale applied
+- `source` (string, required): Where it comes from (the decree or the BOFiP page it was read from)
+- `provisional` (boolean, required): true: the scale of the year is not published yet, the last known one applies, to be regularized later
+
+### MileageSummary
+
+`MileageSummary`: A person's year of mileage allowances, computed from their trips and claims at the scale of the year: totalDue, the allowance of the year, and totalClaimed, what was claimed, in EUR
+
+- `object` (string, required): Always "mileageSummary"
+- `year` (integer (int32), required): The year
+- `userId` (string, required): Whose year (user_<uuid>)
+- `scale` (MileageScale, required): The scale a year's allowances are computed with: the official scale of the year, or the last known one while it is awaited
+- `totalDistanceKm` (string, required): All their vehicles' km, a decimal string
+- `totalDue` (Money, required): An amount of money: a decimal string and its ISO 4217 currency
+- `totalClaimed` (Money, required): An amount of money: a decimal string and its ISO 4217 currency
+- `vehicles` (MileageSummaryVehicle[], required)
+
+### MileageSummaryMonth
+
+`MileageSummaryMonth`: A month of the summary: the km driven, the trips and how many are not claimed yet, what was claimed (claimed, money in EUR, refused claims excluded)
+
+- `month` (string, required): The month (YYYY-MM)
+- `distanceKm` (string, required): The km driven, a decimal string
+- `trips` (integer (int32), required): How many trips
+- `unclaimedTrips` (integer (int32), required): How many of them no claim holds yet
+- `claimed` (Money, required): An amount of money: a decimal string and its ISO 4217 currency
+- `expenseIds` (string[], required): The claims (expense_<uuid>)
+
+### MileageSummaryVehicle
+
+`MileageSummaryVehicle`: A vehicle of the summary: the km of the year, the allowance due at the scale, what was claimed, what remains
+
+- `vehicleId` (string, required): The vehicle (mileageVehicle_<uuid>)
+- `name` (string, required)
+- `fiscalPower` (integer (int32), required)
+- `electric` (boolean, required)
+- `distanceKm` (string, required): The km of the year, a decimal string
+- `due` (Money, required): An amount of money: a decimal string and its ISO 4217 currency
+- `claimed` (Money, required): An amount of money: a decimal string and its ISO 4217 currency
+- `toClaim` (Money, required): An amount of money: a decimal string and its ISO 4217 currency
+- `band` (string, required): The band of the scale the year's distance falls in: UP_TO_5000, FROM_5001_TO_20000 or OVER_20000
+- `months` (MileageSummaryMonth[], required): The months that have trips or claims
+
+### MileageTrip
+
+`MileageTrip`: A business trip. distanceKm is one way, totalKm counts the way back when roundTrip; a trip a claim holds (claimed) is no longer changed nor deleted
+
+- `id` (string, required): The trip's id (mileageTrip_<uuid>)
+- `object` (string, required): Always "mileageTrip"
+- `organizationId` (string, required): The organization's id (organization_<uuid>)
+- `userId` (string, required): Who drove (user_<uuid>): the person of the vehicle
+- `vehicleId` (string, required): The vehicle (mileageVehicle_<uuid>)
+- `date` (string (date), required): The day (YYYY-MM-DD)
+- `origin` (string, required): Where it started
+- `destination` (string, required): Where it ended
+- `distanceKm` (string, required): The distance one way, in km: a decimal string with one decimal ("120.5")
+- `roundTrip` (boolean, required): Was the way back driven too
+- `totalKm` (string, required): The distance counted, in km: distanceKm, twice for a round trip
+- `purpose` (string, required): The business reason, required
+- `expenseId` (string | null, required): The claim that asks for it (expense_<uuid>), or null
+- `claimed` (boolean, required): Does a claim hold it (an expense that is neither refused nor deleted): it is then read only
+
+### MileageVehicle
+
+`MileageVehicle`: A person's vehicle for the mileage allowances: its fiscal power decides the scale
+
+- `id` (string, required): The vehicle's id (mileageVehicle_<uuid>)
+- `object` (string, required): Always "mileageVehicle"
+- `organizationId` (string, required): The organization's id (organization_<uuid>)
+- `userId` (string, required): Whose vehicle it is (user_<uuid>)
+- `name` (string, required): Its name (« Clio de Thomas »)
+- `fiscalPower` (integer (int32), required): Its fiscal power in CV (1 to 99), from the registration certificate
+- `electric` (boolean, required): A 100 % electric vehicle: its allowance is raised by 20 %
+- `archived` (boolean, required): Archived: it no longer takes trips, and shows in the yearly summary only if it has some
+
 ### Money
 
 `Money`: An amount of money: a decimal string and its ISO 4217 currency
@@ -11121,6 +13186,12 @@ The members of the resources the operations answer and of the objects their bodi
 - `status` (string, required): Its status (see the quotation's)
 - `companyName` (string, required): The customer's name as the quotation froze it
 
+### RefuseExpense
+
+`RefuseExpense`: What refusing an expense says
+
+- `reason` (string | null, optional): Why: the only thing its author gets back, 2000 characters at most
+
 ### RefuseIncomingEinvoice
 
 `RefuseIncomingEinvoice`: A refusal: an AFNOR reason code (MDT-113) sent to the supplier, and an optional note kept in Myle
@@ -11161,6 +13232,12 @@ The members of the resources the operations answer and of the objects their bodi
 ### RotateChatAttachment
 
 `RotateChatAttachment`: How to turn a photo
+
+- `quarterTurns` (integer (int32), required): How many quarter turns clockwise: 1 (90°), 2 (180°) or 3 (270°)
+
+### RotateExpenseDocument
+
+`RotateExpenseDocument`: How to turn the photo of a receipt
 
 - `quarterTurns` (integer (int32), required): How many quarter turns clockwise: 1 (90°), 2 (180°) or 3 (270°)
 
@@ -11477,6 +13554,39 @@ The members of the resources the operations answer and of the objects their bodi
 - `deliveryDate` (string (date) | null, optional): Its date (YYYY-MM-DD); its order's delivery date follows
 - `tags` (string[] | null, optional): Its own tags, all of them; null for none
 
+### UpdateExpense
+
+`UpdateExpense`: A merge patch of an expense (RFC 7396): an absent member is unchanged, null clears it (not currency, vatDeductible nor reverseCharge). Money ({amount, currency}) is in the expense's currency once the patch is applied (send currency to change it); euroTotal in EUR. Only while the expense is not approved. The status moves through POST …/submit, …/approve and …/refuse.
+
+- `supplierName` (string | null, optional): The supplier's name
+- `supplierSiren` (string | null, optional): The supplier's SIREN (9 digits; a SIRET's first nine are taken)
+- `supplierSiret` (string | null, optional): The supplier's SIRET (14 digits)
+- `supplierVatNumber` (string | null, optional): The supplier's intra-EU VAT number
+- `invoiceNumber` (string | null, optional): The invoice's number
+- `invoiceDate` (string (date) | null, optional): The invoice's date (YYYY-MM-DD)
+- `dueDate` (string (date) | null, optional): The due date (YYYY-MM-DD)
+- `currency` (string | null, optional): The ISO 4217 currency of the amounts; changing it changes the euro total too
+- `subtotal` (Money | null, optional): An amount of money: a decimal string and its ISO 4217 currency
+- `total` (Money | null, optional): An amount of money: a decimal string and its ISO 4217 currency
+- `vatLines` (ExpenseVatLineInput[] | null, optional): The VAT by rate, all of them; null for none
+- `euroTotal` (Money | null, optional): An amount of money: a decimal string and its ISO 4217 currency
+- `accountNumber` (string | null, optional): The chart account (its number) the charge is booked to
+- `vatDeductible` (boolean | null, optional): Is the VAT reclaimed when it is booked
+- `reverseCharge` (boolean | null, optional): Reverse charge: the supplier invoiced no VAT
+- `reverseChargeRate` (string | null, optional): The reverse charge's VAT rate in percent; null goes back to 20
+- `paymentMethod` (string | null, optional): CARD, BANK, CASH or PERSONAL; anything but CARD clears the card
+- `paidAt` (string (date) | null, optional): The day it was paid (YYYY-MM-DD)
+- `bankCardId` (string | null, optional): The company card (bankCard_<uuid>), for paymentMethod CARD
+- `description` (string | null, optional): The motif, 2000 characters at most
+
+### UpdateExpenseClaimant
+
+`UpdateExpenseClaimant`: A merge patch of a claimant (RFC 7396): an absent member is unchanged, null clears the IBAN or the BIC (not the kind). Changing someone's IBAN is the validators' alone, and the audit trail keeps it masked
+
+- `payableKind` (string | null, optional): EMPLOYEE (their expenses are owed on account 421) or PARTNER (455, an associate's current account)
+- `iban` (string | null, optional): The IBAN of their reimbursement transfers: spaces and case are ignored, the key is checked
+- `bic` (string | null, optional): The BIC of their bank, optional
+
 ### UpdateInvoice
 
 `UpdateInvoice`: A merge patch of a draft invoice (RFC 7396): an absent member is unchanged. Its lines, customer and description are not changed here yet.
@@ -11491,6 +13601,27 @@ The members of the resources the operations answer and of the objects their bodi
 - `tags` (string[] | null, optional): Tags to ADD, as #hashtags on a last line of the text (a note's tags are the hashtags of its text): the ones it already carries are skipped; a note carries ten at most. To drop a tag, edit the body. null is refused
 - `noteDate` (string (date) | null, optional): Refile the note under this day (YYYY-MM-DD, within ten years back and a year ahead); null is refused
 - `journalAttachmentIds` (string[] | null, optional): Uploaded files to ATTACH (journalAttachment_<uuid>), your own and not yet attached, ten at most on the note once added; null is refused
+
+### UpdateMileageTrip
+
+`UpdateMileageTrip`: A merge patch of a trip no claim holds (RFC 7396): an absent member is unchanged; none can be null
+
+- `vehicleId` (string | null, optional): The vehicle (mileageVehicle_<uuid>): one of the same person's, not archived
+- `date` (string (date) | null, optional): The day (YYYY-MM-DD), not in the future
+- `origin` (string | null, optional): Where it started
+- `destination` (string | null, optional): Where it ended
+- `distanceKm` (string | null, optional): The distance one way, in km: a decimal string, above 0 and under 10 000
+- `roundTrip` (boolean | null, optional): Was the way back driven too
+- `purpose` (string | null, optional): The business reason
+
+### UpdateMileageVehicle
+
+`UpdateMileageVehicle`: A merge patch of a vehicle (RFC 7396): an absent member is unchanged; none can be null
+
+- `name` (string | null, optional): Its name, 200 characters at most
+- `fiscalPower` (integer (int32) | null, optional): Its fiscal power in CV, 1 to 99
+- `electric` (boolean | null, optional): A 100 % electric vehicle
+- `archived` (boolean | null, optional): true archives it (it takes no new trip), false brings it back
 
 ### UpdateOrder
 

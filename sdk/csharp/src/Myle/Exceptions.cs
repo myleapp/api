@@ -1721,6 +1721,486 @@ public sealed class DeliveryNoteDeliveryNoteLotBlockedException : ConflictExcept
 }
 
 /// <summary>
+/// <c>409 expenses.expense.already-booked</c>: The expense is approved: it was booked to the ledger and is no longer
+/// corrected, submitted again or re-read. Refuse it first (the entry is reversed), then correct it. Nothing was
+/// written.
+/// </summary>
+public sealed class ExpenseExpenseAlreadyBookedException : ConflictException
+{
+    /// <summary>The error code of this class.</summary>
+    public const string ErrorCode = "expenses.expense.already-booked";
+
+    /// <summary>The HTTP status the document gives this code; null when it names none.</summary>
+    public static int? ErrorStatus => 409;
+
+    /// <summary>An exception from an error answer.</summary>
+    public ExpenseExpenseAlreadyBookedException(MyleApiErrorDetails details) : base(details) { }
+}
+
+/// <summary>
+/// <c>409 expenses.expense.refused</c>: The expense is refused: only a member who reviews the accounting reopens it
+/// (POST …/submit) before it is corrected, submitted or approved. Nothing was written.
+/// </summary>
+public sealed class ExpenseExpenseRefusedException : ConflictException
+{
+    /// <summary>The error code of this class.</summary>
+    public const string ErrorCode = "expenses.expense.refused";
+
+    /// <summary>The HTTP status the document gives this code; null when it names none.</summary>
+    public static int? ErrorStatus => 409;
+
+    /// <summary>An exception from an error answer.</summary>
+    public ExpenseExpenseRefusedException(MyleApiErrorDetails details) : base(details) { }
+}
+
+/// <summary>
+/// <c>409 expenses.expense.changed</c>: The expense was approved, refused or rewritten by someone else while this write
+/// ran: read it again and retry. Nothing was written.
+/// </summary>
+public sealed class ExpenseExpenseChangedException : ConflictException
+{
+    /// <summary>The error code of this class.</summary>
+    public const string ErrorCode = "expenses.expense.changed";
+
+    /// <summary>The HTTP status the document gives this code; null when it names none.</summary>
+    public static int? ErrorStatus => 409;
+
+    /// <summary>An exception from an error answer.</summary>
+    public ExpenseExpenseChangedException(MyleApiErrorDetails details) : base(details) { }
+}
+
+/// <summary>
+/// <c>422 expenses.expense.amount-mismatch</c>: The subtotal plus the VAT lines does not give the total (a rounding of
+/// two cents is accepted): one of the three was misread or mistyped. Correct it first (PATCH). Nothing was written.
+/// </summary>
+public sealed class ExpenseExpenseAmountMismatchException : UnprocessableEntityException
+{
+    /// <summary>The error code of this class.</summary>
+    public const string ErrorCode = "expenses.expense.amount-mismatch";
+
+    /// <summary>The HTTP status the document gives this code; null when it names none.</summary>
+    public static int? ErrorStatus => 422;
+
+    /// <summary>An exception from an error answer.</summary>
+    public ExpenseExpenseAmountMismatchException(MyleApiErrorDetails details) : base(details) =>
+        Context = ReadContext(base.Context, MyleJsonContext.Default.ExpenseExpenseAmountMismatchContext);
+
+    /// <summary>The detail of the error, typed.</summary>
+    public new ExpenseExpenseAmountMismatchContext Context { get; }
+}
+
+/// <summary>
+/// <c>422 expenses.expense.missing-total</c>: The expense has no total (including VAT): it cannot be booked. Nothing
+/// was written.
+/// </summary>
+public sealed class ExpenseExpenseMissingTotalException : UnprocessableEntityException
+{
+    /// <summary>The error code of this class.</summary>
+    public const string ErrorCode = "expenses.expense.missing-total";
+
+    /// <summary>The HTTP status the document gives this code; null when it names none.</summary>
+    public static int? ErrorStatus => 422;
+
+    /// <summary>An exception from an error answer.</summary>
+    public ExpenseExpenseMissingTotalException(MyleApiErrorDetails details) : base(details) { }
+}
+
+/// <summary>
+/// <c>422 expenses.expense.missing-euro-total</c>: The expense is in a foreign currency and has no total in euros (the
+/// reference rate of its invoice date could not be read): send euroTotal, the amount the bank debited. Nothing was
+/// written.
+/// </summary>
+public sealed class ExpenseExpenseMissingEuroTotalException : UnprocessableEntityException
+{
+    /// <summary>The error code of this class.</summary>
+    public const string ErrorCode = "expenses.expense.missing-euro-total";
+
+    /// <summary>The HTTP status the document gives this code; null when it names none.</summary>
+    public static int? ErrorStatus => 422;
+
+    /// <summary>An exception from an error answer.</summary>
+    public ExpenseExpenseMissingEuroTotalException(MyleApiErrorDetails details) : base(details) { }
+}
+
+/// <summary>
+/// <c>422 expenses.expense.reverse-charge-with-vat</c>: Under reverse charge the supplier invoiced no VAT, but the
+/// expense carries VAT lines: booking both would deduct the VAT and assess it again. Remove the lines or the reverse
+/// charge. Nothing was written.
+/// </summary>
+public sealed class ExpenseExpenseReverseChargeWithVatException : UnprocessableEntityException
+{
+    /// <summary>The error code of this class.</summary>
+    public const string ErrorCode = "expenses.expense.reverse-charge-with-vat";
+
+    /// <summary>The HTTP status the document gives this code; null when it names none.</summary>
+    public static int? ErrorStatus => 422;
+
+    /// <summary>An exception from an error answer.</summary>
+    public ExpenseExpenseReverseChargeWithVatException(MyleApiErrorDetails details) : base(details) { }
+}
+
+/// <summary>
+/// <c>422 expenses.expense.vat-justification-missing</c>: VAT is only deductible on an invoice that names the
+/// supplier's tax identity, details the VAT by rate and has a number (CGI art. 271): complete those, or send
+/// vatDeductible false. Nothing was written.
+/// </summary>
+public sealed class ExpenseExpenseVatJustificationMissingException : UnprocessableEntityException
+{
+    /// <summary>The error code of this class.</summary>
+    public const string ErrorCode = "expenses.expense.vat-justification-missing";
+
+    /// <summary>The HTTP status the document gives this code; null when it names none.</summary>
+    public static int? ErrorStatus => 422;
+
+    /// <summary>An exception from an error answer.</summary>
+    public ExpenseExpenseVatJustificationMissingException(MyleApiErrorDetails details) : base(details) =>
+        Context = ReadContext(base.Context, MyleJsonContext.Default.ExpenseExpenseVatJustificationMissingContext);
+
+    /// <summary>The detail of the error, typed.</summary>
+    public new ExpenseExpenseVatJustificationMissingContext Context { get; }
+}
+
+/// <summary>
+/// <c>409 expenses.expense.duplicate-einvoice</c>: The same supplier invoice was already received as an e-invoice:
+/// booking this expense too would deduct its VAT twice. Send force true to book it anyway. Nothing was written.
+/// </summary>
+public sealed class ExpenseExpenseDuplicateEinvoiceException : ConflictException
+{
+    /// <summary>The error code of this class.</summary>
+    public const string ErrorCode = "expenses.expense.duplicate-einvoice";
+
+    /// <summary>The HTTP status the document gives this code; null when it names none.</summary>
+    public static int? ErrorStatus => 409;
+
+    /// <summary>An exception from an error answer.</summary>
+    public ExpenseExpenseDuplicateEinvoiceException(MyleApiErrorDetails details) : base(details) =>
+        Context = ReadContext(base.Context, MyleJsonContext.Default.ExpenseExpenseDuplicateEinvoiceContext);
+
+    /// <summary>The detail of the error, typed.</summary>
+    public new ExpenseExpenseDuplicateEinvoiceContext Context { get; }
+}
+
+/// <summary>
+/// <c>422 expenses.expense.not-bookable</c>: No ledger entry can be made from this expense as it stands. Nothing was
+/// written.
+/// </summary>
+public sealed class ExpenseExpenseNotBookableException : UnprocessableEntityException
+{
+    /// <summary>The error code of this class.</summary>
+    public const string ErrorCode = "expenses.expense.not-bookable";
+
+    /// <summary>The HTTP status the document gives this code; null when it names none.</summary>
+    public static int? ErrorStatus => 422;
+
+    /// <summary>An exception from an error answer.</summary>
+    public ExpenseExpenseNotBookableException(MyleApiErrorDetails details) : base(details) { }
+}
+
+/// <summary>
+/// <c>409 expenses.expense.reimbursed</c>: The expense was reimbursed to its author: refusing it would leave the
+/// reimbursement's entry without its counterpart. Cancel the reimbursement first. Nothing was changed.
+/// </summary>
+public sealed class ExpenseExpenseReimbursedException : ConflictException
+{
+    /// <summary>The error code of this class.</summary>
+    public const string ErrorCode = "expenses.expense.reimbursed";
+
+    /// <summary>The HTTP status the document gives this code; null when it names none.</summary>
+    public static int? ErrorStatus => 409;
+
+    /// <summary>An exception from an error answer.</summary>
+    public ExpenseExpenseReimbursedException(MyleApiErrorDetails details) : base(details) { }
+}
+
+/// <summary>
+/// <c>409 expenses.expense.retained</c>: The expense was booked to the ledger at some point, or a bank transaction is
+/// matched to it: it and its document back the books and are kept 10 years (L. 102 B LPF), so it is neither deleted nor
+/// is its document rotated. Nothing was changed.
+/// </summary>
+public sealed class ExpenseExpenseRetainedException : ConflictException
+{
+    /// <summary>The error code of this class.</summary>
+    public const string ErrorCode = "expenses.expense.retained";
+
+    /// <summary>The HTTP status the document gives this code; null when it names none.</summary>
+    public static int? ErrorStatus => 409;
+
+    /// <summary>An exception from an error answer.</summary>
+    public ExpenseExpenseRetainedException(MyleApiErrorDetails details) : base(details) =>
+        Context = ReadContext(base.Context, MyleJsonContext.Default.ExpenseExpenseRetainedContext);
+
+    /// <summary>The detail of the error, typed.</summary>
+    public new ExpenseExpenseRetainedContext Context { get; }
+}
+
+/// <summary>
+/// <c>409 expenses.expense.duplicate</c>: This supplier invoice was captured already (the same supplier and invoice
+/// number): for a document holding several invoices, every one was. Nothing was created.
+/// </summary>
+public sealed class ExpenseExpenseDuplicateException : ConflictException
+{
+    /// <summary>The error code of this class.</summary>
+    public const string ErrorCode = "expenses.expense.duplicate";
+
+    /// <summary>The HTTP status the document gives this code; null when it names none.</summary>
+    public static int? ErrorStatus => 409;
+
+    /// <summary>An exception from an error answer.</summary>
+    public ExpenseExpenseDuplicateException(MyleApiErrorDetails details) : base(details) =>
+        Context = ReadContext(base.Context, MyleJsonContext.Default.ExpenseExpenseDuplicateContext);
+
+    /// <summary>The detail of the error, typed.</summary>
+    public new ExpenseExpenseDuplicateContext Context { get; }
+}
+
+/// <summary>
+/// <c>415 expenses.expense.type-not-allowed</c>: Only a PDF or an image (a photo or a scan, not an SVG) is kept as a
+/// receipt. Nothing was stored.
+/// </summary>
+public sealed class ExpenseExpenseTypeNotAllowedException : UnsupportedMediaTypeException
+{
+    /// <summary>The error code of this class.</summary>
+    public const string ErrorCode = "expenses.expense.type-not-allowed";
+
+    /// <summary>The HTTP status the document gives this code; null when it names none.</summary>
+    public static int? ErrorStatus => 415;
+
+    /// <summary>An exception from an error answer.</summary>
+    public ExpenseExpenseTypeNotAllowedException(MyleApiErrorDetails details) : base(details) =>
+        Context = ReadContext(base.Context, MyleJsonContext.Default.ExpenseExpenseTypeNotAllowedContext);
+
+    /// <summary>The detail of the error, typed.</summary>
+    public new ExpenseExpenseTypeNotAllowedContext Context { get; }
+}
+
+/// <summary>
+/// <c>404 expenses.expense.no-document</c>: The expense has no document (it was entered by hand).
+/// </summary>
+public sealed class ExpenseExpenseNoDocumentException : NotFoundException
+{
+    /// <summary>The error code of this class.</summary>
+    public const string ErrorCode = "expenses.expense.no-document";
+
+    /// <summary>The HTTP status the document gives this code; null when it names none.</summary>
+    public static int? ErrorStatus => 404;
+
+    /// <summary>An exception from an error answer.</summary>
+    public ExpenseExpenseNoDocumentException(MyleApiErrorDetails details) : base(details) =>
+        Context = ReadContext(base.Context, MyleJsonContext.Default.ExpenseExpenseNoDocumentContext);
+
+    /// <summary>The detail of the error, typed.</summary>
+    public new ExpenseExpenseNoDocumentContext Context { get; }
+}
+
+/// <summary>
+/// <c>415 expenses.expense.not-rotatable</c>: Only a JPEG, PNG or WebP image can be rotated. Nothing was changed.
+/// </summary>
+public sealed class ExpenseExpenseNotRotatableException : UnsupportedMediaTypeException
+{
+    /// <summary>The error code of this class.</summary>
+    public const string ErrorCode = "expenses.expense.not-rotatable";
+
+    /// <summary>The HTTP status the document gives this code; null when it names none.</summary>
+    public static int? ErrorStatus => 415;
+
+    /// <summary>An exception from an error answer.</summary>
+    public ExpenseExpenseNotRotatableException(MyleApiErrorDetails details) : base(details) =>
+        Context = ReadContext(base.Context, MyleJsonContext.Default.ExpenseExpenseNotRotatableContext);
+
+    /// <summary>The detail of the error, typed.</summary>
+    public new ExpenseExpenseNotRotatableContext Context { get; }
+}
+
+/// <summary>
+/// <c>413 expenses.expense.image-too-large</c>: The image is too large to be rotated (its decoded size is bounded).
+/// Nothing was changed.
+/// </summary>
+public sealed class ExpenseExpenseImageTooLargeException : PayloadTooLargeException
+{
+    /// <summary>The error code of this class.</summary>
+    public const string ErrorCode = "expenses.expense.image-too-large";
+
+    /// <summary>The HTTP status the document gives this code; null when it names none.</summary>
+    public static int? ErrorStatus => 413;
+
+    /// <summary>An exception from an error answer.</summary>
+    public ExpenseExpenseImageTooLargeException(MyleApiErrorDetails details) : base(details) { }
+}
+
+/// <summary>
+/// <c>409 expenses.expense.shared-demo-asset</c>: This receipt is shared by every demo organization: it is never
+/// rewritten. Nothing was changed.
+/// </summary>
+public sealed class ExpenseExpenseSharedDemoAssetException : ConflictException
+{
+    /// <summary>The error code of this class.</summary>
+    public const string ErrorCode = "expenses.expense.shared-demo-asset";
+
+    /// <summary>The HTTP status the document gives this code; null when it names none.</summary>
+    public static int? ErrorStatus => 409;
+
+    /// <summary>An exception from an error answer.</summary>
+    public ExpenseExpenseSharedDemoAssetException(MyleApiErrorDetails details) : base(details) { }
+}
+
+/// <summary>
+/// <c>409 expenses.reimbursement.plan-changed</c>: One or more of the expenses asked can no longer be reimbursed (not
+/// approved, not paid out of the author's pocket, reimbursed or paid already, with no amount, or unknown): a
+/// reimbursement is all or nothing. Read POST …/reimbursements/preview for the reason of each. Nothing was written.
+/// </summary>
+public sealed class ExpenseReimbursementPlanChangedException : ConflictException
+{
+    /// <summary>The error code of this class.</summary>
+    public const string ErrorCode = "expenses.reimbursement.plan-changed";
+
+    /// <summary>The HTTP status the document gives this code; null when it names none.</summary>
+    public static int? ErrorStatus => 409;
+
+    /// <summary>An exception from an error answer.</summary>
+    public ExpenseReimbursementPlanChangedException(MyleApiErrorDetails details) : base(details) =>
+        Context = ReadContext(base.Context, MyleJsonContext.Default.ExpenseReimbursementPlanChangedContext);
+
+    /// <summary>The detail of the error, typed.</summary>
+    public new ExpenseReimbursementPlanChangedContext Context { get; }
+}
+
+/// <summary>
+/// <c>422 expenses.reimbursement.claimant-account</c>: A transfer needs the person's IBAN, valid and in the SEPA area,
+/// and a well-formed BIC if there is one: set them with PATCH …/expenses/claimants/{userId} (or send method RECORDED if
+/// the payment was made already). Nothing was written.
+/// </summary>
+public sealed class ExpenseReimbursementClaimantAccountException : UnprocessableEntityException
+{
+    /// <summary>The error code of this class.</summary>
+    public const string ErrorCode = "expenses.reimbursement.claimant-account";
+
+    /// <summary>The HTTP status the document gives this code; null when it names none.</summary>
+    public static int? ErrorStatus => 422;
+
+    /// <summary>An exception from an error answer.</summary>
+    public ExpenseReimbursementClaimantAccountException(MyleApiErrorDetails details) : base(details) =>
+        Context = ReadContext(base.Context, MyleJsonContext.Default.ExpenseReimbursementClaimantAccountContext);
+
+    /// <summary>The detail of the error, typed.</summary>
+    public new ExpenseReimbursementClaimantAccountContext Context { get; }
+}
+
+/// <summary>
+/// <c>422 expenses.reimbursement.payer-account</c>: A transfer file needs the organization's own IBAN, valid, and a
+/// well-formed BIC if there is one: they are set in the organization's settings. Nothing was written.
+/// </summary>
+public sealed class ExpenseReimbursementPayerAccountException : UnprocessableEntityException
+{
+    /// <summary>The error code of this class.</summary>
+    public const string ErrorCode = "expenses.reimbursement.payer-account";
+
+    /// <summary>The HTTP status the document gives this code; null when it names none.</summary>
+    public static int? ErrorStatus => 422;
+
+    /// <summary>An exception from an error answer.</summary>
+    public ExpenseReimbursementPayerAccountException(MyleApiErrorDetails details) : base(details) =>
+        Context = ReadContext(base.Context, MyleJsonContext.Default.ExpenseReimbursementPayerAccountContext);
+
+    /// <summary>The detail of the error, typed.</summary>
+    public new ExpenseReimbursementPayerAccountContext Context { get; }
+}
+
+/// <summary>
+/// <c>409 expenses.reimbursement.bank-matched</c>: A debit of the bank statement is matched to this reimbursement: undo
+/// that match first. Nothing was changed.
+/// </summary>
+public sealed class ExpenseReimbursementBankMatchedException : ConflictException
+{
+    /// <summary>The error code of this class.</summary>
+    public const string ErrorCode = "expenses.reimbursement.bank-matched";
+
+    /// <summary>The HTTP status the document gives this code; null when it names none.</summary>
+    public static int? ErrorStatus => 409;
+
+    /// <summary>An exception from an error answer.</summary>
+    public ExpenseReimbursementBankMatchedException(MyleApiErrorDetails details) : base(details) { }
+}
+
+/// <summary>
+/// <c>409 expenses.mileage.trip-claimed</c>: A claim (an expense that is not refused) holds this trip: it is no longer
+/// changed nor deleted. Refuse or delete the claim first. Nothing was changed.
+/// </summary>
+public sealed class ExpenseMileageTripClaimedException : ConflictException
+{
+    /// <summary>The error code of this class.</summary>
+    public const string ErrorCode = "expenses.mileage.trip-claimed";
+
+    /// <summary>The HTTP status the document gives this code; null when it names none.</summary>
+    public static int? ErrorStatus => 409;
+
+    /// <summary>An exception from an error answer.</summary>
+    public ExpenseMileageTripClaimedException(MyleApiErrorDetails details) : base(details) { }
+}
+
+/// <summary>
+/// <c>409 expenses.mileage.nothing-to-claim</c>: No trip of the year up to that month is left to claim, or nothing more
+/// is due at the cumulated distance (regularize the year if trips changed). Nothing was written.
+/// </summary>
+public sealed class ExpenseMileageNothingToClaimException : ConflictException
+{
+    /// <summary>The error code of this class.</summary>
+    public const string ErrorCode = "expenses.mileage.nothing-to-claim";
+
+    /// <summary>The HTTP status the document gives this code; null when it names none.</summary>
+    public static int? ErrorStatus => 409;
+
+    /// <summary>An exception from an error answer.</summary>
+    public ExpenseMileageNothingToClaimException(MyleApiErrorDetails details) : base(details) { }
+}
+
+/// <summary>
+/// <c>409 expenses.mileage.nothing-to-regularize</c>: The year's claims already match the scale. Nothing was written.
+/// </summary>
+public sealed class ExpenseMileageNothingToRegularizeException : ConflictException
+{
+    /// <summary>The error code of this class.</summary>
+    public const string ErrorCode = "expenses.mileage.nothing-to-regularize";
+
+    /// <summary>The HTTP status the document gives this code; null when it names none.</summary>
+    public static int? ErrorStatus => 409;
+
+    /// <summary>An exception from an error answer.</summary>
+    public ExpenseMileageNothingToRegularizeException(MyleApiErrorDetails details) : base(details) { }
+}
+
+/// <summary>
+/// <c>409 expenses.mileage.changed</c>: The trip was moved to another vehicle or deleted by someone else while this
+/// write ran: read it again and retry. Nothing was written.
+/// </summary>
+public sealed class ExpenseMileageChangedException : ConflictException
+{
+    /// <summary>The error code of this class.</summary>
+    public const string ErrorCode = "expenses.mileage.changed";
+
+    /// <summary>The HTTP status the document gives this code; null when it names none.</summary>
+    public static int? ErrorStatus => 409;
+
+    /// <summary>An exception from an error answer.</summary>
+    public ExpenseMileageChangedException(MyleApiErrorDetails details) : base(details) { }
+}
+
+/// <summary>
+/// <c>404 expenses.inbound-mail.disabled</c>: This environment has no deposit domain: there is no deposit mailbox to
+/// read or change.
+/// </summary>
+public sealed class ExpenseInboundMailDisabledException : NotFoundException
+{
+    /// <summary>The error code of this class.</summary>
+    public const string ErrorCode = "expenses.inbound-mail.disabled";
+
+    /// <summary>The HTTP status the document gives this code; null when it names none.</summary>
+    public static int? ErrorStatus => 404;
+
+    /// <summary>An exception from an error answer.</summary>
+    public ExpenseInboundMailDisabledException(MyleApiErrorDetails details) : base(details) { }
+}
+
+/// <summary>
 /// <c>403 journal.journal-note.not-author</c>: A journal note is edited and deleted by its author, by the member who
 /// consigned it, and, for a deletion, by a member who manages the organization's roles. Nothing was written.
 /// </summary>
@@ -3117,6 +3597,33 @@ public static class MyleErrorCatalog
         ["delivery-notes.delivery-note.deposit-draft-pending"] = typeof(DeliveryNoteDeliveryNoteDepositDraftPendingException),
         ["delivery-notes.delivery-note.recipient-unsubscribed"] = typeof(DeliveryNoteDeliveryNoteRecipientUnsubscribedException),
         ["delivery-notes.delivery-note.lot-blocked"] = typeof(DeliveryNoteDeliveryNoteLotBlockedException),
+        ["expenses.expense.already-booked"] = typeof(ExpenseExpenseAlreadyBookedException),
+        ["expenses.expense.refused"] = typeof(ExpenseExpenseRefusedException),
+        ["expenses.expense.changed"] = typeof(ExpenseExpenseChangedException),
+        ["expenses.expense.amount-mismatch"] = typeof(ExpenseExpenseAmountMismatchException),
+        ["expenses.expense.missing-total"] = typeof(ExpenseExpenseMissingTotalException),
+        ["expenses.expense.missing-euro-total"] = typeof(ExpenseExpenseMissingEuroTotalException),
+        ["expenses.expense.reverse-charge-with-vat"] = typeof(ExpenseExpenseReverseChargeWithVatException),
+        ["expenses.expense.vat-justification-missing"] = typeof(ExpenseExpenseVatJustificationMissingException),
+        ["expenses.expense.duplicate-einvoice"] = typeof(ExpenseExpenseDuplicateEinvoiceException),
+        ["expenses.expense.not-bookable"] = typeof(ExpenseExpenseNotBookableException),
+        ["expenses.expense.reimbursed"] = typeof(ExpenseExpenseReimbursedException),
+        ["expenses.expense.retained"] = typeof(ExpenseExpenseRetainedException),
+        ["expenses.expense.duplicate"] = typeof(ExpenseExpenseDuplicateException),
+        ["expenses.expense.type-not-allowed"] = typeof(ExpenseExpenseTypeNotAllowedException),
+        ["expenses.expense.no-document"] = typeof(ExpenseExpenseNoDocumentException),
+        ["expenses.expense.not-rotatable"] = typeof(ExpenseExpenseNotRotatableException),
+        ["expenses.expense.image-too-large"] = typeof(ExpenseExpenseImageTooLargeException),
+        ["expenses.expense.shared-demo-asset"] = typeof(ExpenseExpenseSharedDemoAssetException),
+        ["expenses.reimbursement.plan-changed"] = typeof(ExpenseReimbursementPlanChangedException),
+        ["expenses.reimbursement.claimant-account"] = typeof(ExpenseReimbursementClaimantAccountException),
+        ["expenses.reimbursement.payer-account"] = typeof(ExpenseReimbursementPayerAccountException),
+        ["expenses.reimbursement.bank-matched"] = typeof(ExpenseReimbursementBankMatchedException),
+        ["expenses.mileage.trip-claimed"] = typeof(ExpenseMileageTripClaimedException),
+        ["expenses.mileage.nothing-to-claim"] = typeof(ExpenseMileageNothingToClaimException),
+        ["expenses.mileage.nothing-to-regularize"] = typeof(ExpenseMileageNothingToRegularizeException),
+        ["expenses.mileage.changed"] = typeof(ExpenseMileageChangedException),
+        ["expenses.inbound-mail.disabled"] = typeof(ExpenseInboundMailDisabledException),
         ["journal.journal-note.not-author"] = typeof(JournalJournalNoteNotAuthorException),
         ["journal.journal-note.empty"] = typeof(JournalJournalNoteEmptyException),
         ["journal.journal-note.source-deleted"] = typeof(JournalJournalNoteSourceDeletedException),
@@ -3286,6 +3793,33 @@ public static class MyleErrorCatalog
         "delivery-notes.delivery-note.deposit-draft-pending" => new DeliveryNoteDeliveryNoteDepositDraftPendingException(details),
         "delivery-notes.delivery-note.recipient-unsubscribed" => new DeliveryNoteDeliveryNoteRecipientUnsubscribedException(details),
         "delivery-notes.delivery-note.lot-blocked" => new DeliveryNoteDeliveryNoteLotBlockedException(details),
+        "expenses.expense.already-booked" => new ExpenseExpenseAlreadyBookedException(details),
+        "expenses.expense.refused" => new ExpenseExpenseRefusedException(details),
+        "expenses.expense.changed" => new ExpenseExpenseChangedException(details),
+        "expenses.expense.amount-mismatch" => new ExpenseExpenseAmountMismatchException(details),
+        "expenses.expense.missing-total" => new ExpenseExpenseMissingTotalException(details),
+        "expenses.expense.missing-euro-total" => new ExpenseExpenseMissingEuroTotalException(details),
+        "expenses.expense.reverse-charge-with-vat" => new ExpenseExpenseReverseChargeWithVatException(details),
+        "expenses.expense.vat-justification-missing" => new ExpenseExpenseVatJustificationMissingException(details),
+        "expenses.expense.duplicate-einvoice" => new ExpenseExpenseDuplicateEinvoiceException(details),
+        "expenses.expense.not-bookable" => new ExpenseExpenseNotBookableException(details),
+        "expenses.expense.reimbursed" => new ExpenseExpenseReimbursedException(details),
+        "expenses.expense.retained" => new ExpenseExpenseRetainedException(details),
+        "expenses.expense.duplicate" => new ExpenseExpenseDuplicateException(details),
+        "expenses.expense.type-not-allowed" => new ExpenseExpenseTypeNotAllowedException(details),
+        "expenses.expense.no-document" => new ExpenseExpenseNoDocumentException(details),
+        "expenses.expense.not-rotatable" => new ExpenseExpenseNotRotatableException(details),
+        "expenses.expense.image-too-large" => new ExpenseExpenseImageTooLargeException(details),
+        "expenses.expense.shared-demo-asset" => new ExpenseExpenseSharedDemoAssetException(details),
+        "expenses.reimbursement.plan-changed" => new ExpenseReimbursementPlanChangedException(details),
+        "expenses.reimbursement.claimant-account" => new ExpenseReimbursementClaimantAccountException(details),
+        "expenses.reimbursement.payer-account" => new ExpenseReimbursementPayerAccountException(details),
+        "expenses.reimbursement.bank-matched" => new ExpenseReimbursementBankMatchedException(details),
+        "expenses.mileage.trip-claimed" => new ExpenseMileageTripClaimedException(details),
+        "expenses.mileage.nothing-to-claim" => new ExpenseMileageNothingToClaimException(details),
+        "expenses.mileage.nothing-to-regularize" => new ExpenseMileageNothingToRegularizeException(details),
+        "expenses.mileage.changed" => new ExpenseMileageChangedException(details),
+        "expenses.inbound-mail.disabled" => new ExpenseInboundMailDisabledException(details),
         "journal.journal-note.not-author" => new JournalJournalNoteNotAuthorException(details),
         "journal.journal-note.empty" => new JournalJournalNoteEmptyException(details),
         "journal.journal-note.source-deleted" => new JournalJournalNoteSourceDeletedException(details),

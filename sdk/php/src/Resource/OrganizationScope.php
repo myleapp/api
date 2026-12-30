@@ -77,6 +77,27 @@ final class OrganizationScope
     public readonly DeliveryModes $deliveryModes;
 
     /**
+     * Paying the members back for the expenses they advanced: who claims what and how they are paid, a reimbursement
+     * previewed, made (one transfer per person, its pain.001 file) and cancelled, the monthly summary of a person, the
+     * company cards to choose « paid with ». `/organizations/{id}/expenses`.
+     */
+    public readonly Expenses $expenses;
+
+    /**
+     * The mileage allowances (indemnités kilométriques): a person's vehicles and business trips, the yearly scale
+     * applied to them, the month's claim and the year-end regularization, which end as expenses.
+     * `/organizations/{id}/mileage`.
+     */
+    public readonly Mileage $mileage;
+
+    /**
+     * The deposit mailbox: the e-mail address suppliers send their invoices to (a secret: anyone who knows it can post
+     * documents), the messages it received and what they gave, the senders it trusts.
+     * `/organizations/{id}/inbound-mail`.
+     */
+    public readonly InboundMail $inboundMail;
+
+    /**
      * The organization's shared logbook: dated notes written or consigned from a chat message, their tags, reactions,
      * pins, revisions, and who has read the journal. `/organizations/{id}/journal-notes`.
      */
@@ -194,6 +215,9 @@ final class OrganizationScope
         $this->orders = new Orders($transport, $organizationId);
         $this->deliveryNotes = new DeliveryNotes($transport, $organizationId);
         $this->deliveryModes = new DeliveryModes($transport, $organizationId);
+        $this->expenses = new Expenses($transport, $organizationId);
+        $this->mileage = new Mileage($transport, $organizationId);
+        $this->inboundMail = new InboundMail($transport, $organizationId);
         $this->journalNotes = new JournalNotes($transport, $organizationId);
         $this->einvoicing = new EinvoicingResource($transport, $organizationId);
         $this->einvoices = new Einvoices($transport, $organizationId);

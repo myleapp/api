@@ -11,6 +11,9 @@ import { Quotations } from './quotations.js';
 import { Orders } from './orders.js';
 import { DeliveryNotes } from './delivery-notes.js';
 import { DeliveryModes } from './delivery-modes.js';
+import { Expenses } from './expenses.js';
+import { Mileage } from './mileage.js';
+import { InboundMail } from './inbound-mail.js';
 import { JournalNotes } from './journal-notes.js';
 import { EinvoicingResource } from './einvoicing-resource.js';
 import { Einvoices } from './einvoices.js';
@@ -75,6 +78,24 @@ export class OrganizationScope {
    * `/organizations/{id}/delivery-modes`.
    */
   readonly deliveryModes: DeliveryModes;
+  /**
+   * Paying the members back for the expenses they advanced: who claims what and how they are paid, a reimbursement
+   * previewed, made (one transfer per person, its pain.001 file) and cancelled, the monthly summary of a person,
+   * the company cards to choose « paid with ». `/organizations/{id}/expenses`.
+   */
+  readonly expenses: Expenses;
+  /**
+   * The mileage allowances (indemnités kilométriques): a person's vehicles and business trips, the yearly scale
+   * applied to them, the month's claim and the year-end regularization, which end as expenses.
+   * `/organizations/{id}/mileage`.
+   */
+  readonly mileage: Mileage;
+  /**
+   * The deposit mailbox: the e-mail address suppliers send their invoices to (a secret: anyone who knows it can
+   * post documents), the messages it received and what they gave, the senders it trusts.
+   * `/organizations/{id}/inbound-mail`.
+   */
+  readonly inboundMail: InboundMail;
   /**
    * The organization's shared logbook: dated notes written or consigned from a chat message, their tags, reactions,
    * pins, revisions, and who has read the journal. `/organizations/{id}/journal-notes`.
@@ -178,6 +199,9 @@ export class OrganizationScope {
     this.orders = new Orders(client, organizationId);
     this.deliveryNotes = new DeliveryNotes(client, organizationId);
     this.deliveryModes = new DeliveryModes(client, organizationId);
+    this.expenses = new Expenses(client, organizationId);
+    this.mileage = new Mileage(client, organizationId);
+    this.inboundMail = new InboundMail(client, organizationId);
     this.journalNotes = new JournalNotes(client, organizationId);
     this.einvoicing = new EinvoicingResource(client, organizationId);
     this.einvoices = new Einvoices(client, organizationId);

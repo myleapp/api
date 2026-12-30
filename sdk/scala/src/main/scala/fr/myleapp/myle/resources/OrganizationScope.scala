@@ -53,6 +53,24 @@ final class OrganizationScope private[myle] (core: SyncCore, val id: String) {
     */
   lazy val deliveryModes: DeliveryModes = new DeliveryModes(core, organizationId)
 
+  /** Paying the members back for the expenses they advanced: who claims what and how they are paid, a reimbursement
+    * previewed, made (one transfer per person, its pain.001 file) and cancelled, the monthly summary of a person, the
+    * company cards to choose « paid with ». `/organizations/{id}/expenses`.
+    */
+  lazy val expenses: Expenses = new Expenses(core, organizationId)
+
+  /** The mileage allowances (indemnités kilométriques): a person's vehicles and business trips, the yearly scale
+    * applied to them, the month's claim and the year-end regularization, which end as expenses.
+    * `/organizations/{id}/mileage`.
+    */
+  lazy val mileage: Mileage = new Mileage(core, organizationId)
+
+  /** The deposit mailbox: the e-mail address suppliers send their invoices to (a secret: anyone who knows it can post
+    * documents), the messages it received and what they gave, the senders it trusts.
+    * `/organizations/{id}/inbound-mail`.
+    */
+  lazy val inboundMail: InboundMail = new InboundMail(core, organizationId)
+
   /** The organization's shared logbook: dated notes written or consigned from a chat message, their tags, reactions,
     * pins, revisions, and who has read the journal. `/organizations/{id}/journal-notes`.
     */
@@ -206,6 +224,24 @@ final class FutureOrganizationScope private[myle] (core: FutureCore, val id: Str
     * `/organizations/{id}/delivery-modes`.
     */
   lazy val deliveryModes: FutureDeliveryModes = new FutureDeliveryModes(core, organizationId)
+
+  /** Paying the members back for the expenses they advanced: who claims what and how they are paid, a reimbursement
+    * previewed, made (one transfer per person, its pain.001 file) and cancelled, the monthly summary of a person, the
+    * company cards to choose « paid with ». `/organizations/{id}/expenses`.
+    */
+  lazy val expenses: FutureExpenses = new FutureExpenses(core, organizationId)
+
+  /** The mileage allowances (indemnités kilométriques): a person's vehicles and business trips, the yearly scale
+    * applied to them, the month's claim and the year-end regularization, which end as expenses.
+    * `/organizations/{id}/mileage`.
+    */
+  lazy val mileage: FutureMileage = new FutureMileage(core, organizationId)
+
+  /** The deposit mailbox: the e-mail address suppliers send their invoices to (a secret: anyone who knows it can post
+    * documents), the messages it received and what they gave, the senders it trusts.
+    * `/organizations/{id}/inbound-mail`.
+    */
+  lazy val inboundMail: FutureInboundMail = new FutureInboundMail(core, organizationId)
 
   /** The organization's shared logbook: dated notes written or consigned from a chat message, their tags, reactions,
     * pins, revisions, and who has read the journal. `/organizations/{id}/journal-notes`.

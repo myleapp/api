@@ -1273,7 +1273,7 @@ dependencies = [
 
 [[package]]
 name = "myle"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "futures-core",
  "futures-util",
@@ -1287,7 +1287,7 @@ dependencies = [
 
 [[package]]
 name = "myle-cli"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "assert_cmd",
  "base64",
