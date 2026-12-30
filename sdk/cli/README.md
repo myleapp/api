@@ -2,12 +2,12 @@
 
 The Myle API from a terminal, with the [Stripe CLI](https://docs.stripe.com/cli)'s commands and habits: if you
 know `stripe`, you know `myle`. Built on the Rust SDK (`../rust`), generated from the API's OpenAPI document by
-`sdk/generator` (Apache-2.0). Version `0.3.0`, `Myle-API-Version: 2026-11-21`. Guide:
+`sdk/generator` (Apache-2.0). Version `0.4.0`, `Myle-API-Version: 2026-11-21`. Guide:
 <https://developers.myleapp.fr/en/guides/cli>.
 
 ```sh
-myle login --interactive                       # paste a key: stored in ~/.config/myle/config.toml (mode 600)
-myle whoami
+myle login                                     # the browser: Myle's consent page, then back to the terminal
+myle auth status
 myle articles list --status ACTIVE --limit 3   # the project's organization, or --organization organization_…
 myle articles retrieve article_…
 myle articles create -d name="Œufs" -d number=A0012 -d vatRate=5.5 -d unitPrice[amount]=0.45 -d unitPrice[currency]=EUR
@@ -24,10 +24,13 @@ etag=$(myle articles retrieve article_… -i --format json | jq -r '.headers.eta
 
 | Command | What |
 |---|---|
-| `myle login [--interactive]` | Reads a key on stdin (never as an argument), checks it with `GET /me`, stores it for the project |
-| `myle logout [--all]` | Forgets the project's key (every project's) |
-| `myle config --list` · `--set <key> <value>` · `--unset <key>` | The project's settings: `api_key`, `organization`, `base_url`, `api_version`, `accept_language` |
-| `myle whoami` | Who the key is (`GET /me`), which project, key id and suffix |
+| `myle login [--no-browser] [--web]` | Logs in with the browser (on a terminal): Myle's consent page, then back to the terminal; with no browser here (`--no-browser`, SSH, no display), an address to open on any device and the code it shows to paste. Kept in the system keyring, else `credentials.toml` (mode 600) |
+| `myle login --with-key` · `--interactive` | Reads an API key on stdin (`--interactive`: at a prompt; never as an argument), checks it with `GET /me`, stores it in `config.toml` for the project. Off a terminal, plain `myle login` still does this, with a warning, until the next major version |
+| `myle logout [--all]` | Revokes the project's login in Myle and forgets it, even offline (a key: forgets it; revoke the key itself in Myle) |
+| `myle auth status` | The credential in use: its kind, where it comes from, the user, its organizations, when it ends (`--format json` for a script; exit 1 when not logged in) |
+| `myle auth token` | An access token of the project's login, valid 5 minutes at least, on stdout (`--format json`: `{accessToken, expiresAt}`); never the refresh token |
+| `myle config --list` · `--set <key> <value>` · `--unset <key>` | The project's settings: `api_key`, `organization`, `base_url`, `api_version`, `accept_language`, `credential_store` |
+| `myle whoami` | Who the credential is (`GET /me`), which project, key id and suffix, as JSON |
 | `myle me` | `GET /me` |
 | `myle <resource> <verb>` | A resource command: `myle resources` lists them |
 | `myle get` / `post` / `patch` / `delete <path>` | Raw HTTP on any path of the API |
@@ -50,9 +53,42 @@ answers files), `--all` / `--auto-paging` (every page of a list), `--max-retries
 by default, 0 for none), `--accept-language fr|en` (`MYLE_ACCEPT_LANGUAGE`, or the project's
 `accept_language`), `--color on|off|auto`, `--log-level debug|info|warn|error`, `--config <file>`.
 
+## Logging in
+
+`myle login` on a terminal opens Myle's consent page in the browser (`BROWSER`, else `xdg-open`, `open`, the
+Windows URL handler; never through a shell): tick the organizations the CLI may reach, « Autoriser », and the
+browser comes back to a listener of the CLI on `127.0.0.1`, on a port the system picks. Over SSH, without a
+display, or with `--no-browser`, it prints the address to open on any device; the page then shows a code to
+paste in the terminal (it expires in 5 minutes). The login (OAuth client `myle-cli`, scope `api`) acts as you,
+with your current rights, in the organizations ticked only, and never for what needs a person in Myle web (API
+keys, members, subscription, sign-in methods). Its access token lasts 30 minutes and renews itself as you use
+the CLI; 90 days unused end it (`cli.login-expired`: run `myle login` again). It shows as « Myle CLI — <this
+machine's name> » in Myle, « Applications connectées », where it can be revoked; `myle logout` revokes it too.
+
+It is kept in the system keyring (Keychain, Credential Manager, the Secret Service: « Myle CLI »,
+`<project>@<API host>`), else, with a warning, in `credentials.toml` next to `config.toml` (mode 600 in a
+directory of mode 700 on Linux and macOS; on Windows, the access the user's profile folder gives).
+`MYLE_CREDENTIAL_STORE=file|keyring` or `myle config --set credential_store file` choose; `keyring` refuses the
+file (`cli.keyring-unavailable`). One `myle` renews at a time (a lock per project): run as many in parallel
+as you like.
+
+Precedence: `--api-key` > `MYLE_API_KEY` > the project's login or key. Scripts and CI keep API keys:
+`echo "$MYLE_KEY" | myle login --with-key`, or `MYLE_API_KEY`. A project has one credential: logging in
+replaces its key, `--with-key` replaces its login. `myle auth token` gives a fresh access token to another
+program (the MCP server, a one-off `curl -H "Authorization: Bearer $(myle auth token)"`).
+
+Errors of the login (exit code 1): `cli.login-cancelled`, `cli.login-timeout` (10 minutes),
+`cli.login-state-mismatch`, `cli.login-unavailable` (a Myle server without browser login: use `--with-key`),
+`cli.login-expired`, `cli.refresh-unavailable` (Myle could not renew now: still logged in, try again),
+`cli.keyring-unavailable`, `cli.not-logged-in`. A `403 auth.session.refused` on an organization not ticked at
+the consent gets a `hint` naming it.
+
+## Errors and logs
+
 Errors: the API's error object (`code`, `context`, `error`, `request_id`, plus `retry_after` in seconds when
-the API sent `Retry-After`) as JSON on stderr; exit code 1 (2 for a usage error). Tokens are never printed or
-logged: only their key id and suffix.
+the API sent `Retry-After`, `hint` when the CLI knows more) as JSON on stderr; exit code 1 (2 for a usage
+error). Tokens and codes are never printed or logged, even with `--log-level debug`: only a key's id and
+suffix.
 
 In a script: pass `--format json`. Warnings and messages are then off, so stderr holds the error object alone;
 `--log-level warn` (or `info`, `debug`) brings them back as JSON lines (`{"level": "warn", "message": …}`).

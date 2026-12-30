@@ -97,6 +97,7 @@ namespace Myle;
 [JsonSerializable(typeof(CoreValidationFailedContext))]
 [JsonSerializable(typeof(CoreValidationFailedContextField))]
 [JsonSerializable(typeof(CorrectableInvoice))]
+[JsonSerializable(typeof(Credential))]
 [JsonSerializable(typeof(CrmCompanyAccountingNumberTakenContext))]
 [JsonSerializable(typeof(CrmCompanyInvalidIdentifierContext))]
 [JsonSerializable(typeof(CrmCompanyInvalidSiretContext))]

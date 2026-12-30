@@ -41,4 +41,8 @@ public sealed record User : MyleObject
     /// <summary>When the account was created (RFC 3339, UTC).</summary>
     [JsonPropertyName("createdAt")]
     public DateTimeOffset CreatedAt { get; init; }
+
+    /// <summary>What this request was authenticated with, and what it reaches.</summary>
+    [JsonPropertyName("credential")]
+    public Credential Credential { get; init; } = null!;
 }

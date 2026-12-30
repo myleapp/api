@@ -73,7 +73,9 @@ public sealed class Me
     /// <remarks>
     /// <para>
     /// Returns the user the credential belongs to: the signed-in person for a session or a user key; for an
-    /// organization key, its robot account (object robot, id robot_&lt;uuid&gt;).
+    /// organization key, its robot account (object robot, id robot_&lt;uuid&gt;). <c>credential</c> says what the
+    /// request was authenticated with and which organizations it reaches (the Myle CLI reads it after <c>myle
+    /// login</c>).
     /// </para>
     /// <para>
     /// <c>GET /me</c>

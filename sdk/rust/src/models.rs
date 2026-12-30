@@ -2265,6 +2265,34 @@ pub struct CorrectableInvoice {
     pub extra: serde_json::Map<String, serde_json::Value>,
 }
 
+/// What this request was authenticated with, and what it reaches
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct Credential {
+    /// SESSION (a web or mobile session), USER_KEY (a user API key), ORGANIZATION_KEY (an organization API key)
+    /// or OAUTH_GRANT (an application the person authorized, such as the Myle CLI)
+    pub kind: String,
+    /// The API key's id (apiKey_&lt;uuid&gt;) for USER_KEY and ORGANIZATION_KEY, else null
+    #[serde(rename = "apiKeyId", default)]
+    pub api_key_id: Option<String>,
+    /// The application's id (for example myle-cli) for OAUTH_GRANT, else null
+    #[serde(rename = "clientId", default)]
+    pub client_id: Option<String>,
+    /// The organizations this credential reaches (organization_&lt;uuid&gt;): the ones the person ticked for
+    /// OAUTH_GRANT, the one of an ORGANIZATION_KEY, the key's list for a USER_KEY narrowed to some. Null: all the
+    /// user's organizations
+    #[serde(rename = "organizationIds", default)]
+    pub organization_ids: Option<Vec<String>>,
+    /// When the credential stops working if nothing changes (RFC 3339, UTC): the key's expiry, or for OAUTH_GRANT
+    /// the end of the authorization, which an application that renews it (the Myle CLI) moves forward each time
+    /// it refreshes. Null: no end (a session, a key that does not expire)
+    #[serde(rename = "expiresAt", default)]
+    pub expires_at: Option<String>,
+    /// The members this SDK does not know yet, as received.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
 /// The detail of this error
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
@@ -6319,6 +6347,8 @@ pub struct User {
     /// When the account was created (RFC 3339, UTC)
     #[serde(rename = "createdAt")]
     pub created_at: String,
+    /// What this request was authenticated with, and what it reaches
+    pub credential: Credential,
     /// The members this SDK does not know yet, as received.
     #[serde(flatten)]
     pub extra: serde_json::Map<String, serde_json::Value>,

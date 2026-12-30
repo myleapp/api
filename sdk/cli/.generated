@@ -2,8 +2,10 @@
 Cargo.toml
 LICENSE
 README.md
+src/auth.rs
 src/commands.rs
 src/config.rs
+src/credentials.rs
 src/data.rs
 src/invoke.rs
 src/main.rs

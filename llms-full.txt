@@ -56,7 +56,7 @@ The signed-in user.
 
 `GET /me` · operationId `getMe`
 
-Returns the user the credential belongs to: the signed-in person for a session or a user key; for an organization key, its robot account (object robot, id robot_<uuid>).
+Returns the user the credential belongs to: the signed-in person for a session or a user key; for an organization key, its robot account (object robot, id robot_<uuid>). `credential` says what the request was authenticated with and which organizations it reaches (the Myle CLI reads it after `myle login`).
 
 Access: an API key.
 
@@ -9751,6 +9751,16 @@ The members of the resources the operations answer and of the objects their bodi
 - `organizationIds` (string[] | null, optional): The organizations it may act in (organization_<uuid>), among yours; absent or null for all of them
 - `rights` (string[] | null, optional): The rights it is narrowed to (RightType names, see GET /rights); absent or null for all of yours
 
+### Credential
+
+`Credential`: What this request was authenticated with, and what it reaches
+
+- `kind` (string, required): SESSION (a web or mobile session), USER_KEY (a user API key), ORGANIZATION_KEY (an organization API key) or OAUTH_GRANT (an application the person authorized, such as the Myle CLI)
+- `apiKeyId` (string | null, required): The API key's id (apiKey_<uuid>) for USER_KEY and ORGANIZATION_KEY, else null
+- `clientId` (string | null, required): The application's id (for example myle-cli) for OAUTH_GRANT, else null
+- `organizationIds` (string[] | null, required): The organizations this credential reaches (organization_<uuid>): the ones the person ticked for OAUTH_GRANT, the one of an ORGANIZATION_KEY, the key's list for a USER_KEY narrowed to some. Null: all the user's organizations
+- `expiresAt` (string (date-time) | null, required): When the credential stops working if nothing changes (RFC 3339, UTC): the key's expiry, or for OAUTH_GRANT the end of the authorization, which an application that renews it (the Myle CLI) moves forward each time it refreshes. Null: no end (a session, a key that does not expire)
+
 ### DebitFee
 
 `DebitFee`: The last SEPA debit of an invoice, in EUR: amount debited, fee withheld (stripeFee, Stripe's, plus myleFee, Myle's commission incl. VAT).
@@ -11556,6 +11566,7 @@ The members of the resources the operations answer and of the objects their bodi
 - `firstName` (string, required): First name
 - `lastName` (string, required): Last name
 - `createdAt` (string (date-time), required): When the account was created (RFC 3339, UTC)
+- `credential` (Credential, required): What this request was authenticated with, and what it reaches
 
 ### VatBox
 

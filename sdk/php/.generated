@@ -317,6 +317,7 @@ src/Model/CoreRateLimitedContext.php
 src/Model/CoreValidationFailedContext.php
 src/Model/CoreValidationFailedContextField.php
 src/Model/CorrectableInvoice.php
+src/Model/Credential.php
 src/Model/CrmCompanyAccountingNumberTakenContext.php
 src/Model/CrmCompanyInvalidIdentifierContext.php
 src/Model/CrmCompanyInvalidSiretContext.php

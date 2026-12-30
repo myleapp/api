@@ -1657,6 +1657,33 @@ export interface CreateUserApiKey {
 }
 
 /**
+ * What this request was authenticated with, and what it reaches
+ */
+export interface Credential {
+  /**
+   * SESSION (a web or mobile session), USER_KEY (a user API key), ORGANIZATION_KEY (an organization API key) or
+   * OAUTH_GRANT (an application the person authorized, such as the Myle CLI)
+   */
+  kind: string;
+  /** The API key's id (apiKey_<uuid>) for USER_KEY and ORGANIZATION_KEY, else null */
+  apiKeyId: string | null;
+  /** The application's id (for example myle-cli) for OAUTH_GRANT, else null */
+  clientId: string | null;
+  /**
+   * The organizations this credential reaches (organization_<uuid>): the ones the person ticked for OAUTH_GRANT,
+   * the one of an ORGANIZATION_KEY, the key's list for a USER_KEY narrowed to some. Null: all the user's
+   * organizations
+   */
+  organizationIds: Array<string> | null;
+  /**
+   * When the credential stops working if nothing changes (RFC 3339, UTC): the key's expiry, or for OAUTH_GRANT the
+   * end of the authorization, which an application that renews it (the Myle CLI) moves forward each time it
+   * refreshes. Null: no end (a session, a key that does not expire)
+   */
+  expiresAt: string | null;
+}
+
+/**
  * The detail of this error
  */
 export interface CrmCompanyAccountingNumberTakenContext {
@@ -5314,6 +5341,8 @@ export interface User {
   lastName: string;
   /** When the account was created (RFC 3339, UTC) */
   createdAt: string;
+  /** What this request was authenticated with, and what it reaches */
+  credential: Credential;
 }
 
 /**

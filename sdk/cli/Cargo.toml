@@ -23,13 +23,20 @@ path = "src/main.rs"
 workspace = true
 
 [dependencies]
-myle = { path = "../rust", version = "=0.3.0" }
+myle = { path = "../rust", version = "=0.4.0" }
 clap = { version = "4.6.7", features = ["derive", "env", "wrap_help"] }
 clap_complete = "4.6.11"
 serde_json = { version = "1.0.154", features = ["preserve_order"] }
-tokio = { version = "1.54.1", features = ["rt"] }
+tokio = { version = "1.54.1", features = ["rt", "time"] }
 toml = "1.2.1"
 rpassword = "7.5.4"
+reqwest = { version = "0.13.5", default-features = false, features = ["rustls", "http2", "system-proxy"] }
+url = "2.5.8"
+keyring = "4.2.0"
+sha2 = "0.11.3"
+base64 = "0.23.1"
+getrandom = "0.4.3"
+hostname = "0.4.2"
 
 [dev-dependencies]
 assert_cmd = "2.2.2"

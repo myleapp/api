@@ -96,7 +96,7 @@
           "Me"
         ],
         "summary" : "Get the signed-in user",
-        "description" : "Returns the user the credential belongs to: the signed-in person for a session or a user key; for an organization key, its robot account (object robot, id robot_<uuid>).",
+        "description" : "Returns the user the credential belongs to: the signed-in person for a session or a user key; for an organization key, its robot account (object robot, id robot_<uuid>). `credential` says what the request was authenticated with and which organizations it reaches (the Myle CLI reads it after `myle login`).",
         "operationId" : "getMe",
         "parameters" : [
           {
@@ -132328,6 +132328,56 @@
           }
         }
       },
+      "CredentialResource" : {
+        "title" : "CredentialResource",
+        "description" : "What this request was authenticated with, and what it reaches",
+        "type" : "object",
+        "required" : [
+          "kind",
+          "apiKeyId",
+          "clientId",
+          "organizationIds",
+          "expiresAt"
+        ],
+        "properties" : {
+          "kind" : {
+            "description" : "SESSION (a web or mobile session), USER_KEY (a user API key), ORGANIZATION_KEY (an organization API key) or OAUTH_GRANT (an application the person authorized, such as the Myle CLI)",
+            "type" : "string"
+          },
+          "apiKeyId" : {
+            "description" : "The API key's id (apiKey_<uuid>) for USER_KEY and ORGANIZATION_KEY, else null",
+            "type" : [
+              "string",
+              "null"
+            ]
+          },
+          "clientId" : {
+            "description" : "The application's id (for example myle-cli) for OAUTH_GRANT, else null",
+            "type" : [
+              "string",
+              "null"
+            ]
+          },
+          "organizationIds" : {
+            "description" : "The organizations this credential reaches (organization_<uuid>): the ones the person ticked for OAUTH_GRANT, the one of an ORGANIZATION_KEY, the key's list for a USER_KEY narrowed to some. Null: all the user's organizations",
+            "type" : [
+              "array",
+              "null"
+            ],
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "expiresAt" : {
+            "description" : "When the credential stops working if nothing changes (RFC 3339, UTC): the key's expiry, or for OAUTH_GRANT the end of the authorization, which an application that renews it (the Myle CLI) moves forward each time it refreshes. Null: no end (a session, a key that does not expire)",
+            "type" : [
+              "string",
+              "null"
+            ],
+            "format" : "date-time"
+          }
+        }
+      },
       "DebitFeeResource" : {
         "title" : "DebitFeeResource",
         "description" : "The last SEPA debit of an invoice, in EUR: amount debited, fee withheld (stripeFee, Stripe's, plus myleFee, Myle's commission incl. VAT).",
@@ -140911,7 +140961,8 @@
           "email",
           "firstName",
           "lastName",
-          "createdAt"
+          "createdAt",
+          "credential"
         ],
         "properties" : {
           "id" : {
@@ -140938,6 +140989,9 @@
             "description" : "When the account was created (RFC 3339, UTC)",
             "type" : "string",
             "format" : "date-time"
+          },
+          "credential" : {
+            "$ref" : "#/components/schemas/CredentialResource"
           }
         }
       },

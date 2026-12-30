@@ -58,7 +58,7 @@ export const TOOLS: ToolDefinition[] = [
   {
     name: "get_me",
     title: "Get the signed-in user",
-    description: "Get the signed-in user. Returns the user the credential belongs to: the signed-in person for a session or a user key; for an organization key, its robot account (object robot, id robot_<uuid>). (GET /me) Answers {etag, data}.",
+    description: "Get the signed-in user. Returns the user the credential belongs to: the signed-in person for a session or a user key; for an organization key, its robot account (object robot, id robot_<uuid>). `credential` says what the request was authenticated with and which organizations it reaches (the Myle CLI reads it after `myle login`). (GET /me) Answers {etag, data}.",
     inputSchema: {
       "type": "object",
       "properties": {},

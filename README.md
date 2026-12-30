@@ -24,7 +24,7 @@ before opening a pull request.
 
 ## The `myle` CLI
 
-The Myle API from a terminal, the Stripe CLI's way: `myle login --interactive`, `myle articles list`,
+The Myle API from a terminal, the Stripe CLI's way: `myle login` (in the browser), `myle articles list`,
 `myle get /me`. Guide: [developers.myleapp.fr/en/guides/cli](https://developers.myleapp.fr/en/guides/cli).
 
 ```sh

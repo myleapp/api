@@ -5,8 +5,12 @@
 //! idempotency key and retries — then printed. A raw path that matches an operation of the table is typed like the
 //! resource command (`-d` after its schema, its idempotency, its pagination, its files). A file answer (a PDF) is
 //! written as received with `-o <file>` (`-o -`: stdout), never printed on a terminal.
+//!
+//! The credential, in Stripe's order: `--api-key`, `MYLE_API_KEY`, then the project's — its key, or its browser login
+//! (`myle login`, [`crate::credentials`]), whose access token is renewed through the SDK's token provider.
 
 use std::io::{BufRead, IsTerminal, Write};
+use std::sync::Arc;
 use std::time::Instant;
 
 use myle::ResponseInfo;
@@ -17,6 +21,7 @@ use serde_json::{Map, Value};
 
 use crate::commands::OPS;
 use crate::config::Config;
+use crate::credentials::{Provider, Session, Store, StoreKind};
 use crate::data;
 use crate::output::{Format, Output};
 use crate::Settings;
@@ -194,10 +199,12 @@ impl Invocation {
     }
 }
 
-/// Why a command failed: the SDK's error (an error answer, the network), or the CLI's own.
+/// Why a command failed: the SDK's error (an error answer, the network), the same with what the CLI knows about it
+/// (`hint`, added to the error object), or the CLI's own.
 #[derive(Debug)]
 pub enum Failure {
     Sdk(myle::Error),
+    Hinted { error: myle::Error, hint: String },
     Local { code: String, message: String },
 }
 
@@ -213,27 +220,74 @@ impl From<myle::Error> for Failure {
     }
 }
 
-/// Where the key comes from.
-#[derive(Debug, Clone, Copy)]
+/// Where the credential comes from.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Source {
     Flag,
     Env,
     Config,
+    Keyring,
+    File,
+}
+
+impl Source {
+    pub fn name(self) -> &'static str {
+        match self {
+            Source::Flag => "flag",
+            Source::Env => "env",
+            Source::Config => "config",
+            Source::Keyring => "keyring",
+            Source::File => "file",
+        }
+    }
 }
 
 impl From<Source> for Value {
     fn from(s: Source) -> Value {
-        Value::String(match s {
-            Source::Flag => "flag",
-            Source::Env => "env",
-            Source::Config => "config",
-        }.into())
+        Value::String(s.name().into())
     }
+}
+
+/// What a call authenticates with.
+pub enum Credential {
+    /// An API key: `--api-key`, `MYLE_API_KEY` or the project's.
+    Key(String, Source),
+    /// The project's browser login.
+    Login(Arc<Session>),
+    /// An access token just obtained (`myle login`, before anything is stored).
+    Bearer(String),
+}
+
+impl Credential {
+    pub fn source(&self) -> Option<Source> {
+        match self {
+            Credential::Key(_, source) => Some(*source),
+            Credential::Login(session) => Some(match session.store.kind {
+                StoreKind::Keyring => Source::Keyring,
+                StoreKind::File => Source::File,
+            }),
+            Credential::Bearer(_) => None,
+        }
+    }
+}
+
+/// The API's address of a project: `MYLE_BASE_URL`, else its `base_url`, else <https://api.myleapp.fr>.
+pub fn base_url(project: &str, config: &Config) -> String {
+    env("MYLE_BASE_URL").or_else(|| config.get(project, "base_url")).unwrap_or_else(|| myle::DEFAULT_BASE_URL.to_string()).trim_end_matches('/').to_string()
+}
+
+/// Where a project's browser login is kept, if it has one (`auth = "oauth"` in its table).
+pub fn login_store(project: &str, config: &Config) -> Option<Store> {
+    if config.get(project, "auth").as_deref() != Some("oauth") {
+        return None;
+    }
+    let kind = config.get(project, "credentials").and_then(|k| StoreKind::parse(&k)).unwrap_or(StoreKind::Keyring);
+    Some(Store::new(kind, &config.dir(), project, &base_url(project, config)))
 }
 
 /// What every call needs: the client, the organization, how to print.
 pub struct Context<'a> {
-    pub api_key: Option<(String, Source)>,
+    pub credential: Option<Credential>,
     pub organization: Option<String>,
     base_url: Option<String>,
     api_version: Option<String>,
@@ -250,17 +304,38 @@ fn env(name: &str) -> Option<String> {
 }
 
 impl<'a> Context<'a> {
-    /// The settings, in Stripe's order: the flag, the environment, the project of the config file.
-    pub fn new(settings: &Settings, project: &str, config: &Config, out: &'a Output) -> Self {
-        let api_key = settings
+    /// The settings, in Stripe's order: the flag, the environment, the project of the config file (its browser login,
+    /// else its key).
+    pub fn new(settings: &Settings, project: &str, config: &Config, out: &'a Output) -> Result<Self, Failure> {
+        let key = settings
             .api_key
             .clone()
             .map(|k| (k, Source::Flag))
-            .or_else(|| env("MYLE_API_KEY").map(|k| (k, Source::Env)))
-            .or_else(|| config.get(project, "api_key").map(|k| (k, Source::Config)));
+            .or_else(|| env("MYLE_API_KEY").map(|k| (k, Source::Env)));
+        let credential = match key {
+            Some((key, source)) => Some(Credential::Key(key, source)),
+            None => match login_store(project, config) {
+                Some(store) => {
+                    let where_ = store.describe();
+                    let session = Session::open(store, out.logger())?.ok_or_else(|| {
+                        Failure::local(
+                            "cli.not-logged-in",
+                            format!("Project {project} has no connection left in {where_}: run `myle login`"),
+                        )
+                    })?;
+                    Some(Credential::Login(session))
+                }
+                None => config.get(project, "api_key").map(|k| Credential::Key(k, Source::Config)),
+            },
+        };
+        Ok(Self::with(credential, settings, project, config, out))
+    }
+
+    /// The same settings with this credential.
+    pub fn with(credential: Option<Credential>, settings: &Settings, project: &str, config: &Config, out: &'a Output) -> Self {
         let organization = settings.organization.clone().or_else(|| env("MYLE_ORGANIZATION")).or_else(|| config.get(project, "organization"));
         Self {
-            api_key,
+            credential,
             organization,
             base_url: env("MYLE_BASE_URL").or_else(|| config.get(project, "base_url")),
             api_version: config.get(project, "api_version"),
@@ -274,8 +349,10 @@ impl<'a> Context<'a> {
 
     fn client(&self) -> Result<Myle, Failure> {
         let mut builder = Myle::builder().myle_client(format!("cli/{}", env!("CARGO_PKG_VERSION")));
-        if let Some((key, _)) = &self.api_key {
-            builder = builder.api_key(key);
+        match &self.credential {
+            Some(Credential::Key(key, _)) | Some(Credential::Bearer(key)) => builder = builder.api_key(key),
+            Some(Credential::Login(session)) => builder = builder.token_provider(Provider(session.clone())),
+            None => {}
         }
         if let Some(url) = &self.base_url {
             builder = builder.base_url(url);
@@ -304,23 +381,69 @@ impl<'a> Context<'a> {
     }
 
     fn need_key(&self) -> Result<(), Failure> {
-        if self.api_key.is_none() {
+        if self.credential.is_none() {
             return Err(Failure::local(
                 "cli.no-api-key",
-                format!(
-                    "No API key for project {}: run `myle login --interactive`, pass --api-key, or set MYLE_API_KEY",
-                    self.project
-                ),
+                format!("Not logged in for project {}: run `myle login`, pass --api-key, or set MYLE_API_KEY", self.project),
             ));
         }
         Ok(())
     }
 
-    /// `GET /me`, for `whoami` and `login`.
+    /// `GET /me`, for `whoami`, `auth status` and `login`.
     pub async fn call_me(&self) -> Result<Value, Failure> {
         self.need_key()?;
-        let answer = self.client()?.request(Method::GET, "/me").operation("getMe", "/me").send().await?;
+        let answer = self.client()?.request(Method::GET, "/me").operation("getMe", "/me").send().await.map_err(|e| self.failure(e, None))?;
         Ok(answer.json()?)
+    }
+
+    /// An organization's name, to show next to its id: `None` when Myle does not say it (the id is then shown alone).
+    /// On one line whatever was typed in Myle: it goes to a terminal.
+    pub async fn organization_name(&self, id: &str) -> Option<String> {
+        let path = format!("/organizations/{id}");
+        let answer = self.client().ok()?.request(Method::GET, &path).operation("getOrganization", "/organizations/{id}").send().await.ok()?;
+        let body: Value = answer.json().ok()?;
+        let name: String = body["name"].as_str()?.chars().filter(|c| !c.is_control()).collect();
+        Some(name.trim().to_string()).filter(|n| !n.is_empty())
+    }
+
+    /// What the CLI knows of an error of the API: a renewal of the login that failed (its own error), an organization
+    /// out of the login's authorization, an operation no credential of a terminal may call.
+    fn failure(&self, error: myle::Error, organization: Option<&str>) -> Failure {
+        let login = match &self.credential {
+            Some(Credential::Login(session)) => {
+                if let Some(failure) = session.take_failure() {
+                    return failure;
+                }
+                Some(session)
+            }
+            _ => None,
+        };
+        let Some(meta) = error.api_error() else { return Failure::Sdk(error) };
+        let hint = match (meta.status, meta.code.as_str()) {
+            (403, "auth.session.refused") => login.map(|session| {
+                let granted = session.tokens().organization_ids;
+                match (organization, granted) {
+                    (Some(org), Some(granted)) if !granted.iter().any(|g| g == org) => format!(
+                        "Organization {org} is not in the authorization of this login (it covers {}): run `myle login` \
+                         again and tick it on Myle's consent page",
+                        if granted.is_empty() { "none".to_string() } else { granted.join(", ") }
+                    ),
+                    _ => "This login may not reach it: an organization not ticked on Myle's consent page is refused. \
+                          Run `myle login` again to change them"
+                        .to_string(),
+                }
+            }),
+            (403, "auth.session.required") => Some(
+                "Only a person signed in to Myle (the web app) can do this: neither `myle login` nor an API key may"
+                    .to_string(),
+            ),
+            _ => None,
+        };
+        match hint {
+            Some(hint) => Failure::Hinted { error, hint },
+            None => Failure::Sdk(error),
+        }
     }
 
     /// Sends an invocation and prints its answer.
@@ -398,7 +521,7 @@ impl<'a> Context<'a> {
                 Ok(a) => a,
                 Err(e) => {
                     self.out.debug(&format!("← {} in {elapsed} ms", e.status().map_or("no answer".into(), |s| s.to_string())));
-                    return Err(e.into());
+                    return Err(self.failure(e, organization_of(&path)));
                 }
             };
             self.out.debug(&format!(
@@ -663,6 +786,17 @@ pub fn enveloped(info: &ResponseInfo, body: Value) -> Value {
 
 fn write(path: &str, bytes: &[u8]) -> Result<(), Failure> {
     std::fs::write(path, bytes).map_err(|e| Failure::local("cli.output", format!("cannot write {path}: {e}")))
+}
+
+/// The organization of a path: `/organizations/<id>/…`.
+fn organization_of(path: &str) -> Option<&str> {
+    let mut segments = path.split('?').next().unwrap_or_default().split('/').filter(|s| !s.is_empty());
+    while let Some(segment) = segments.next() {
+        if segment == "organizations" {
+            return segments.next();
+        }
+    }
+    None
 }
 
 fn query_string(query: &[(String, String)]) -> String {

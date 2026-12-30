@@ -1,8 +1,10 @@
 // Copied by sdk/generator from sdk/generator/templates/cli/src/config.rs: edit the template.
 
 //! The config file, `~/.config/myle/config.toml` (Stripe's is `~/.config/stripe/config.toml`): one table per
-//! project (`[default]`, `[work]`…) holding `api_key`, `organization`, `base_url`, `api_version`. Written with mode
-//! 600 in a directory of mode 700; the key is never printed, only its id and suffix ([`mask`]).
+//! project (`[default]`, `[work]`…) holding `api_key`, `organization`, `base_url`, `api_version`, and for a browser
+//! login `auth = "oauth"` and where its tokens are (`credentials`: the keyring or `credentials.toml`, never this
+//! file). Written with mode 600 in a directory of mode 700; the key is never printed, only its id and suffix
+//! ([`mask`]).
 
 use std::path::{Path, PathBuf};
 
@@ -37,6 +39,16 @@ impl Config {
         Ok(Self { path: path.to_path_buf(), table })
     }
 
+    /// The directory of the file: `credentials.toml` and the locks of the browser logins.
+    pub fn dir(&self) -> PathBuf {
+        self.path.parent().filter(|d| !d.as_os_str().is_empty()).unwrap_or(Path::new(".")).to_path_buf()
+    }
+
+    /// The projects (the tables of the file).
+    pub fn projects(&self) -> Vec<String> {
+        self.table.iter().filter(|(_, v)| v.is_table()).map(|(k, _)| k.clone()).collect()
+    }
+
     pub fn is_empty(&self) -> bool {
         self.table.is_empty()
     }
@@ -62,15 +74,6 @@ impl Config {
     /// Forgets a project (its key with it).
     pub fn remove_project(&mut self, project: &str) -> bool {
         self.table.remove(project).is_some()
-    }
-
-    /// Forgets every project; answers their names.
-    pub fn remove_all(&mut self) -> Vec<String> {
-        let names: Vec<String> = self.table.iter().filter(|(_, v)| v.is_table()).map(|(k, _)| k.clone()).collect();
-        for name in &names {
-            self.table.remove(name);
-        }
-        names
     }
 
     /// Writes the file: mode 600, its directory 700 (Unix), through a temporary file renamed over it.

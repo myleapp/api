@@ -100,7 +100,9 @@ public final class Me {
      * Get the signed-in user.
      *
      * <p>Returns the user the credential belongs to: the signed-in person for a session or a user key; for an
-     * organization key, its robot account (object robot, id robot_&lt;uuid&gt;).
+     * organization key, its robot account (object robot, id robot_&lt;uuid&gt;). {@code credential} says what the
+     * request was authenticated with and which organizations it reaches (the Myle CLI reads it after {@code myle
+     * login}).
      *
      * <p><code>GET /me</code>
      *

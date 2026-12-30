@@ -57,7 +57,8 @@ class Me:
         """Get the signed-in user.
 
         Returns the user the credential belongs to: the signed-in person for a session or a user key; for an
-        organization key, its robot account (object robot, id robot_<uuid>).
+        organization key, its robot account (object robot, id robot_<uuid>). `credential` says what the request
+        was authenticated with and which organizations it reaches (the Myle CLI reads it after `myle login`).
 
         ``GET /me``
 
@@ -124,7 +125,8 @@ class AsyncMe:
         """Get the signed-in user.
 
         Returns the user the credential belongs to: the signed-in person for a session or a user key; for an
-        organization key, its robot account (object robot, id robot_<uuid>).
+        organization key, its robot account (object robot, id robot_<uuid>). `credential` says what the request
+        was authenticated with and which organizations it reaches (the Myle CLI reads it after `myle login`).
 
         ``GET /me``
 

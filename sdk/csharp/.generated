@@ -103,6 +103,7 @@ src/Myle/Models/CoreRateLimitedContext.cs
 src/Myle/Models/CoreValidationFailedContext.cs
 src/Myle/Models/CoreValidationFailedContextField.cs
 src/Myle/Models/CorrectableInvoice.cs
+src/Myle/Models/Credential.cs
 src/Myle/Models/CrmCompanyAccountingNumberTakenContext.cs
 src/Myle/Models/CrmCompanyInvalidIdentifierContext.cs
 src/Myle/Models/CrmCompanyInvalidSiretContext.cs

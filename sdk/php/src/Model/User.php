@@ -36,6 +36,8 @@ final readonly class User extends MyleObject
         public string $lastName,
         /** When the account was created (RFC 3339, UTC). */
         public string $createdAt,
+        /** What this request was authenticated with, and what it reaches. */
+        public Credential $credential,
         array $raw = [],
         ?ResponseInfo $lastResponse = null,
     ) {
@@ -56,6 +58,7 @@ final readonly class User extends MyleObject
             firstName: Json::asString($data['firstName'] ?? null),
             lastName: Json::asString($data['lastName'] ?? null),
             createdAt: Json::asString($data['createdAt'] ?? null),
+            credential: Credential::fromArray(Json::asObject($data['credential'] ?? null)),
             raw: $data,
             lastResponse: $lastResponse,
         );

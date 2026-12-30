@@ -102,6 +102,7 @@ __all__ = [
     "CoreValidationFailedContext",
     "CoreValidationFailedContextField",
     "CorrectableInvoice",
+    "Credential",
     "CrmCompanyAccountingNumberTakenContext",
     "CrmCompanyInvalidIdentifierContext",
     "CrmCompanyInvalidSiretContext",
@@ -2457,6 +2458,42 @@ class CorrectableInvoice(MyleObject):
             issue_date=data.get("issueDate"),
             total=model(Money, data.get("total")),
             status=data.get("status"),
+        )
+        obj._keep(data)
+        return obj
+
+
+@dataclass(kw_only=True)
+class Credential(MyleObject):
+    """What this request was authenticated with, and what it reaches"""
+
+    kind: str
+    """SESSION (a web or mobile session), USER_KEY (a user API key), ORGANIZATION_KEY (an organization API key) or
+    OAUTH_GRANT (an application the person authorized, such as the Myle CLI)
+    """
+    api_key_id: str | None
+    """The API key's id (apiKey_<uuid>) for USER_KEY and ORGANIZATION_KEY, else null"""
+    client_id: str | None
+    """The application's id (for example myle-cli) for OAUTH_GRANT, else null"""
+    organization_ids: list[str] | None
+    """The organizations this credential reaches (organization_<uuid>): the ones the person ticked for OAUTH_GRANT,
+    the one of an ORGANIZATION_KEY, the key's list for a USER_KEY narrowed to some. Null: all the user's
+    organizations
+    """
+    expires_at: str | None
+    """When the credential stops working if nothing changes (RFC 3339, UTC): the key's expiry, or for OAUTH_GRANT
+    the end of the authorization, which an application that renews it (the Myle CLI) moves forward each time it
+    refreshes. Null: no end (a session, a key that does not expire)
+    """
+
+    @classmethod
+    def from_dict(cls, data: Any) -> Credential:
+        obj = cls(
+            kind=data.get("kind"),
+            api_key_id=data.get("apiKeyId"),
+            client_id=data.get("clientId"),
+            organization_ids=data.get("organizationIds"),
+            expires_at=data.get("expiresAt"),
         )
         obj._keep(data)
         return obj
@@ -7243,6 +7280,8 @@ class User(MyleObject):
     """Last name"""
     created_at: str
     """When the account was created (RFC 3339, UTC)"""
+    credential: Credential
+    """What this request was authenticated with, and what it reaches"""
 
     @classmethod
     def from_dict(cls, data: Any) -> User:
@@ -7253,6 +7292,7 @@ class User(MyleObject):
             first_name=data.get("firstName"),
             last_name=data.get("lastName"),
             created_at=data.get("createdAt"),
+            credential=model(Credential, data.get("credential")),
         )
         obj._keep(data)
         return obj

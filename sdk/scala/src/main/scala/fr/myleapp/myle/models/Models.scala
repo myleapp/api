@@ -2998,6 +2998,41 @@ object CreateUserApiKey {
   }
 }
 
+/** What this request was authenticated with, and what it reaches.
+  *
+  * `raw` gives the JSON as received (unknown members included).
+  *
+  * @param kind SESSION (a web or mobile session), USER_KEY (a user API key), ORGANIZATION_KEY (an organization API
+  *   key) or OAUTH_GRANT (an application the person authorized, such as the Myle CLI)
+  * @param apiKeyId The API key's id (apiKey_<uuid>) for USER_KEY and ORGANIZATION_KEY, else null
+  * @param clientId The application's id (for example myle-cli) for OAUTH_GRANT, else null
+  * @param organizationIds The organizations this credential reaches (organization_<uuid>): the ones the person
+  *   ticked for OAUTH_GRANT, the one of an ORGANIZATION_KEY, the key's list for a USER_KEY narrowed to some. Null: all
+  *   the user's organizations
+  * @param expiresAt When the credential stops working if nothing changes (RFC 3339, UTC): the key's expiry, or for
+  *   OAUTH_GRANT the end of the authorization, which an application that renews it (the Myle CLI) moves forward each
+  *   time it refreshes. Null: no end (a session, a key that does not expire)
+  */
+final case class Credential(
+    kind: String,
+    apiKeyId: Option[String],
+    clientId: Option[String],
+    organizationIds: Option[List[String]],
+    expiresAt: Option[String]
+) extends MyleObject
+
+object Credential {
+  implicit lazy val decoder: Decoder[Credential] = Decoder.instance { c =>
+    for {
+      v0 <- c.get[String]("kind")
+      v1 <- c.get[Option[String]]("apiKeyId")
+      v2 <- c.get[Option[String]]("clientId")
+      v3 <- c.get[Option[List[String]]]("organizationIds")
+      v4 <- c.get[Option[String]]("expiresAt")
+    } yield MyleObject.keep(Credential(v0, v1, v2, v3, v4), c.value)
+  }
+}
+
 /** The detail of this error.
   *
   * `raw` gives the JSON as received (unknown members included).
@@ -9541,6 +9576,7 @@ object UpdateUserApiKey {
   * @param firstName First name
   * @param lastName Last name
   * @param createdAt When the account was created (RFC 3339, UTC)
+  * @param credential What this request was authenticated with, and what it reaches
   */
 final case class User(
     id: String,
@@ -9548,7 +9584,8 @@ final case class User(
     email: String,
     firstName: String,
     lastName: String,
-    createdAt: String
+    createdAt: String,
+    credential: Credential
 ) extends MyleObject
 
 object User {
@@ -9560,7 +9597,8 @@ object User {
       v3 <- c.get[String]("firstName")
       v4 <- c.get[String]("lastName")
       v5 <- c.get[String]("createdAt")
-    } yield MyleObject.keep(User(v0, v1, v2, v3, v4, v5), c.value)
+      v6 <- c.get[Credential]("credential")
+    } yield MyleObject.keep(User(v0, v1, v2, v3, v4, v5, v6), c.value)
   }
 }
 

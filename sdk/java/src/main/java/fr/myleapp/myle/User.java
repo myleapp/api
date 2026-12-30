@@ -16,6 +16,7 @@ import java.time.OffsetDateTime;
  * @param firstName First name.
  * @param lastName Last name.
  * @param createdAt When the account was created (RFC 3339, UTC).
+ * @param credential What this request was authenticated with, and what it reaches.
  * @param meta the JSON as received, the etag and the response: see {@link MyleObject}
  */
 public record User(
@@ -25,6 +26,7 @@ public record User(
         String firstName,
         String lastName,
         OffsetDateTime createdAt,
+        Credential credential,
         ResponseMeta meta) implements MyleObject {
 
     /**
@@ -36,9 +38,12 @@ public record User(
      * @param firstName First name.
      * @param lastName Last name.
      * @param createdAt When the account was created (RFC 3339, UTC).
+     * @param credential What this request was authenticated with, and what it reaches.
      */
-    public User(String id, String object, String email, String firstName, String lastName, OffsetDateTime createdAt) {
-        this(id, object, email, firstName, lastName, createdAt, ResponseMeta.NONE);
+    public User(
+            String id, String object, String email, String firstName, String lastName, OffsetDateTime createdAt,
+            Credential credential) {
+        this(id, object, email, firstName, lastName, createdAt, credential, ResponseMeta.NONE);
     }
 
     static User fromJson(JsonNode json) {
@@ -53,6 +58,7 @@ public record User(
                 Json.string(json, "firstName"),
                 Json.string(json, "lastName"),
                 Json.dateTime(json, "createdAt"),
+                Json.model(json, "credential", Credential::fromJson),
                 meta);
     }
 }

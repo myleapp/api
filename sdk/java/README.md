@@ -5,18 +5,18 @@ exception class per error code, auto-pagination, idempotent retries, `ETag` / `I
 `java.net.http`, Jackson as the only dependency. Generated from the API's OpenAPI document by `sdk/generator`
 (Apache-2.0).
 
-SDK version `0.3.0`, built against `Myle-API-Version: 2026-11-21`.
+SDK version `0.4.0`, built against `Myle-API-Version: 2026-11-21`.
 
 ```xml
 <dependency>
     <groupId>fr.myleapp</groupId>
     <artifactId>myle</artifactId>
-    <version>0.3.0</version>
+    <version>0.4.0</version>
 </dependency>
 ```
 
 ```kotlin
-implementation("fr.myleapp:myle:0.3.0") // Gradle
+implementation("fr.myleapp:myle:0.4.0") // Gradle
 ```
 
 ## Quick start

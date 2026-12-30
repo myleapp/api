@@ -220,6 +220,7 @@ src/main/java/fr/myleapp/myle/CoreValidationFailedContext.java
 src/main/java/fr/myleapp/myle/CoreValidationFailedContextField.java
 src/main/java/fr/myleapp/myle/CoreValidationFailedException.java
 src/main/java/fr/myleapp/myle/CorrectableInvoice.java
+src/main/java/fr/myleapp/myle/Credential.java
 src/main/java/fr/myleapp/myle/CrmCompanyAccountingNumberTakenContext.java
 src/main/java/fr/myleapp/myle/CrmCompanyAccountingNumberTakenException.java
 src/main/java/fr/myleapp/myle/CrmCompanyIdentifierRequiredException.java

@@ -103,6 +103,10 @@ impl Logger {
     pub fn warn(&self, message: &str) {
         self.log(Level::Warn, "warning: ", message);
     }
+
+    pub fn debug(&self, message: &str) {
+        self.log(Level::Debug, "[debug] ", message);
+    }
 }
 
 impl Output {
@@ -200,7 +204,7 @@ impl Output {
     pub fn failure(&self, failure: &Failure) {
         let mut value = failure.envelope();
         if self.error_headers.load(Ordering::Relaxed)
-            && let Failure::Sdk(error) = failure
+            && let Failure::Sdk(error) | Failure::Hinted { error, .. } = failure
             && let Some(meta) = error.api_error()
         {
             let info = myle::ResponseInfo { status: meta.status, headers: meta.headers.clone() };
@@ -222,38 +226,50 @@ impl Output {
 }
 
 impl Failure {
-    /// The error as Stripe prints it: the error object, JSON.
+    /// The error as Stripe prints it: the error object, JSON; with `hint` when the CLI knows more (an organization
+    /// out of a login's authorization).
     pub fn envelope(&self) -> Value {
         match self {
             Failure::Local { code, message } => json!({ "code": code, "context": {}, "error": message, "request_id": null }),
-            Failure::Sdk(error) => match error.api_error() {
-                Some(meta) => {
-                    let mut value = if meta.body.get("code").is_some() {
-                        meta.body.clone()
-                    } else {
-                        json!({
-                            "code": if meta.code.is_empty() { format!("http.{}", meta.status) } else { meta.code.clone() },
-                            "context": meta.raw_context,
-                            "error": meta.message,
-                            "request_id": meta.request_id,
-                        })
-                    };
-                    // How long to wait before trying again (a final 429, a 503): `Retry-After`, in whole seconds.
-                    if let (Some(wait), Some(object)) = (meta.retry_after, value.as_object_mut()) {
-                        object.insert("retry_after".into(), json!(wait.as_secs_f64().ceil() as u64));
-                    }
-                    value
+            Failure::Hinted { error, hint } => {
+                let mut value = sdk_envelope(error);
+                if let Some(object) = value.as_object_mut() {
+                    object.insert("hint".into(), json!(hint));
                 }
-                None => {
-                    let code = match error {
-                        myle::Error::Connection(_) => "cli.connection-failed",
-                        myle::Error::Timeout(_) => "cli.timeout",
-                        myle::Error::Decode { .. } => "cli.unreadable-answer",
-                        _ => "cli.invalid-request",
-                    };
-                    json!({ "code": code, "context": {}, "error": error.to_string(), "request_id": null })
-                }
-            },
+                value
+            }
+            Failure::Sdk(error) => sdk_envelope(error),
+        }
+    }
+}
+
+fn sdk_envelope(error: &myle::Error) -> Value {
+    match error.api_error() {
+        Some(meta) => {
+            let mut value = if meta.body.get("code").is_some() {
+                meta.body.clone()
+            } else {
+                json!({
+                    "code": if meta.code.is_empty() { format!("http.{}", meta.status) } else { meta.code.clone() },
+                    "context": meta.raw_context,
+                    "error": meta.message,
+                    "request_id": meta.request_id,
+                })
+            };
+            // How long to wait before trying again (a final 429, a 503): `Retry-After`, in whole seconds.
+            if let (Some(wait), Some(object)) = (meta.retry_after, value.as_object_mut()) {
+                object.insert("retry_after".into(), json!(wait.as_secs_f64().ceil() as u64));
+            }
+            value
+        }
+        None => {
+            let code = match error {
+                myle::Error::Connection(_) => "cli.connection-failed",
+                myle::Error::Timeout(_) => "cli.timeout",
+                myle::Error::Decode { .. } => "cli.unreadable-answer",
+                _ => "cli.invalid-request",
+            };
+            json!({ "code": code, "context": {}, "error": error.to_string(), "request_id": null })
         }
     }
 }
